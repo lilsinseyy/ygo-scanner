@@ -71,8 +71,6 @@ const CONFIG = {
   // Feste Version: ein Update des CDN-Pakets kann die App nicht unbemerkt verändern
   tesseractUrl: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
   fetchTimeout: 10000,
-  ocrLineHeight: 140,          // px – Textzeilen werden für die OCR auf diese Höhe vergrößert
-  ocrMinConfidence: 45,        // darunter gilt ein OCR-Ergebnis als unsicher
   maxMatches: 20,              // max. angezeigte Treffer         // ms – hängende Anfragen abbrechen
   ocrLanguages: ['deu', 'eng', 'fra'],
   cardRatio: 59 / 86,          // Kartenformat Breite/Höhe
@@ -96,6 +94,8 @@ const CODE_LANG = {
 
 let stream = null;
 let torchOn = false;
+let scanHints = null;      // Zusatzinfos vom letzten Scan für die unscharfe Suche
+let lastCaptureInfo = '';  // z. B. "Foto 1400×2040" – hilft bei der Fehlersuche
 let busy = false;
 let lastSetCode = null;
 let lastLookup = null;     // letzte erfolgreiche Preisabfrage – Vorlage für "Zur Sammlung"
@@ -183,8 +183,9 @@ async function toggleCamera() {
     stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: 'environment' },
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
+        // so hoch wie möglich im 4:3-Format (wie Handyfotos) – kleine Schrift braucht Pixel
+        width: { ideal: 4096 },
+        height: { ideal: 3072 },
       },
       audio: false,
     });
@@ -278,15 +279,16 @@ function frameCropRect(video) {
   };
 }
 
-function captureFrame() {
+// Liefert den Bildausschnitt des Rahmens; nutzt ein echtes Foto (volle Kamera-Auflösung),
+// wenn der Browser das kann (Chrome auf Android), sonst ein Standbild aus dem Video.
+async function captureCard() {
   const video = els.camera;
-  if (!video.videoWidth || !video.videoHeight) return null;
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  if (!vw || !vh) return null;
 
-  const { sx, sy, sw, sh } = frameCropRect(video);
-  const canvas = els.canvas;
-  canvas.width = Math.round(sw);
-  canvas.height = Math.round(sh);
-  canvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  const rect = frameCropRect(video);
+  const norm = { x: rect.sx / vw, y: rect.sy / vh, w: rect.sw / vw, h: rect.sh / vh };
 
   // Rückmeldung: kurzes Vibrieren + Aufblitzen des Rahmens
   navigator.vibrate?.(40);
@@ -294,7 +296,64 @@ function captureFrame() {
   void els.cameraWrap.offsetWidth; // Animation neu starten
   els.cameraWrap.classList.add('flash');
 
+  let source = video;
+  let crop = rect;
+  let mode = 'Video';
+
+  const photo = await takeFullPhoto();
+  if (photo) {
+    const mapped = mapToPhoto(norm, vw, vh, photo.width, photo.height);
+    // Nur verwenden, wenn das Foto wirklich mehr Pixel hat und das Format passt
+    if (mapped && mapped.sw > rect.sw * 1.2) {
+      source = photo;
+      crop = mapped;
+      mode = 'Foto';
+    }
+  }
+
+  // Auf max. 2000 px Höhe begrenzen (reicht für kleine Schrift, schont den Speicher)
+  const scale = Math.min(1, 2000 / crop.sh);
+  const canvas = els.canvas;
+  canvas.width = Math.round(crop.sw * scale);
+  canvas.height = Math.round(crop.sh * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, canvas.width, canvas.height);
+  photo?.close?.();
+
+  lastCaptureInfo = `${mode} ${canvas.width}×${canvas.height}`;
   return canvas;
+}
+
+async function takeFullPhoto() {
+  const track = videoTrack();
+  if (!track || !('ImageCapture' in window)) return null;
+  try {
+    const capture = new ImageCapture(track);
+    const blob = await capture.takePhoto();
+    const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+    // Manche Geräte schalten beim Foto das Licht aus → wieder einschalten
+    if (torchOn) track.applyConstraints({ advanced: [{ torch: true }] }).catch(() => {});
+    return bitmap;
+  } catch (err) {
+    console.warn('Foto nicht möglich, nutze Video-Standbild', err);
+    return null;
+  }
+}
+
+// Rechnet den Rahmen (relativ zum Videobild) auf das Foto um.
+// Annahme: das Video ist ein mittiger Ausschnitt des Fotos (typisch bei Handykameras).
+function mapToPhoto(norm, vw, vh, pw, ph) {
+  const videoAspect = vw / vh;
+  const photoAspect = pw / ph;
+  if ((videoAspect > 1) !== (photoAspect > 1)) return null; // Hoch-/Querformat passt nicht
+  let cw = pw;
+  let ch = ph;
+  if (photoAspect > videoAspect) cw = ph * videoAspect;
+  else ch = pw / videoAspect;
+  const cx = (pw - cw) / 2;
+  const cy = (ph - ch) / 2;
+  return { sx: cx + norm.x * cw, sy: cy + norm.y * ch, sw: norm.w * cw, sh: norm.h * ch };
 }
 
 /* ---------- Upload ---------- */
@@ -326,6 +385,7 @@ async function handleUpload(event) {
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    lastCaptureInfo = `Upload ${canvas.width}×${canvas.height}`;
     await processCanvas(canvas, 'Upload');
   } catch (err) {
     setStatus('Fehler', err.message);
@@ -334,7 +394,14 @@ async function handleUpload(event) {
 
 async function handleScan() {
   if (busy) return;
-  const canvas = captureFrame();
+  setBusy(true);
+  setStatus('Aufnahme…', 'Karte ruhig halten.');
+  let canvas = null;
+  try {
+    canvas = await captureCard();
+  } finally {
+    setBusy(false);
+  }
   if (!canvas) {
     setStatus('Kein Bild', 'Die Kamera liefert noch kein Bild. Versuche es gleich noch einmal.');
     return;
@@ -483,13 +550,27 @@ function getWorker() {
 // Typische OCR-Verwechslungen im Zahlenteil des Set-Codes korrigieren
 const DIGIT_FIX = { O: '0', D: '0', Q: '0', I: '1', L: '1', Z: '2', S: '5', B: '8', G: '6' };
 
+const fixDigits = (text) => text.replace(/[ODQILZSBG]/g, (c) => DIGIT_FIX[c]);
+
 function extractSetCode(text) {
-  const match = text.toUpperCase().replace(/[–—]/g, '-')
-    .match(/\b([A-Z0-9]{2,5})-([A-Z]{0,2})([0-9ODQILZSBG]{3})\b/);
+  const t = text.toUpperCase().replace(/[–—_~]/g, '-');
+  // Normalfall mit Bindestrich: MAMS-EN122, LOB-DE005, LOB-005
+  let match = t.match(/\b([A-Z0-9]{2,5}) ?- ?([A-Z]{0,2})([0-9ODQILZSBG]{3})\b/);
+  // OCR hat den Bindestrich verschluckt, aber ein Sprachkürzel ist da: MAMSEN122
+  if (!match) match = t.match(/\b([A-Z0-9]{3,4})(EN|DE|FR|IT|SP|PT)([0-9ODQILZSBG]{3})\b/);
   if (!match) return null;
-  const num = match[3].replace(/[ODQILZSBG]/g, (c) => DIGIT_FIX[c]);
   const [, set, lang] = match;
+  const num = fixDigits(match[3]);
   return { full: `${set}-${lang}${num}`, set, lang, num };
+}
+
+// Kartennummer (Passcode): 8 Ziffern unten links auf der Karte, eindeutig pro Karte
+function extractPasscodes(text) {
+  const tokens = text.toUpperCase().match(/(?<![0-9A-Z])[0-9ODQILZSBG]{8}(?![0-9A-Z])/g) ?? [];
+  const codes = tokens
+    .filter((tok) => tok.replace(/\D/g, '').length >= 6) // überwiegend echte Ziffern
+    .map(fixDigits);
+  return [...new Set(codes)];
 }
 
 function cleanName(text) {
@@ -529,42 +610,84 @@ function otsuThreshold(values) {
   return threshold;
 }
 
-// Schneidet einen Bereich aus, vergrößert ihn und erzeugt mehrere Varianten:
-// kontrastverstärkt, schwarz/weiß, invertiert (helle Foil-Schrift) und Blau-Kanal (Gold-Schrift)
-function ocrVariants(source, rect) {
-  const sx = Math.round(source.width * rect.left);
-  const sy = Math.round(source.height * rect.top);
-  const sw = Math.max(1, Math.round(source.width * rect.width));
-  const sh = Math.max(1, Math.round(source.height * rect.height));
-  const scale = clamp(CONFIG.ocrLineHeight / sh, 1, 4);
-  const w = Math.round(sw * scale);
-  const h = Math.round(sh * scale);
-
-  const base = document.createElement('canvas');
-  base.width = w;
-  base.height = h;
-  const ctx = base.getContext('2d', { willReadFrequently: true });
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
-  const { data } = ctx.getImageData(0, 0, w, h);
-
-  const lum = new Uint8ClampedArray(w * h);
-  const blue = new Uint8ClampedArray(w * h);
-  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-    lum[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-    blue[p] = data[i + 2];
+// Lokale (adaptive) Schwelle: vergleicht jeden Pixel mit seiner Umgebung –
+// robust gegen Spiegelungen, die nur Teile der Schrift aufhellen
+function adaptiveThreshold(values, w, h, radius, offset = 10) {
+  const integral = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let row = 0;
+    for (let x = 0; x < w; x++) {
+      row += values[y * w + x];
+      integral[(y + 1) * (w + 1) + x + 1] = integral[y * (w + 1) + x + 1] + row;
+    }
   }
+  const out = new Uint8ClampedArray(w * h);
+  for (let y = 0; y < h; y++) {
+    const y0 = Math.max(0, y - radius), y1 = Math.min(h, y + radius + 1);
+    for (let x = 0; x < w; x++) {
+      const x0 = Math.max(0, x - radius), x1 = Math.min(w, x + radius + 1);
+      const sum = integral[y1 * (w + 1) + x1] - integral[y0 * (w + 1) + x1]
+        - integral[y1 * (w + 1) + x0] + integral[y0 * (w + 1) + x0];
+      const mean = sum / ((x1 - x0) * (y1 - y0));
+      out[y * w + x] = values[y * w + x] > mean - offset ? 255 : 0;
+    }
+  }
+  return out;
+}
+
+// Schneidet einen Bereich aus, bringt die Schrift auf eine gut lesbare Höhe und erzeugt
+// die in zone.variants gewünschten Varianten: gray, adaptive, binary, inverted, blue
+function ocrVariants(source, zone) {
+  const sx = Math.round(source.width * zone.left);
+  const sy = Math.round(source.height * zone.top);
+  const sw = Math.max(1, Math.round(source.width * zone.width));
+  const sh = Math.max(1, Math.round(source.height * zone.height));
+  const linePx = source.height * zone.line; // erwartete Schrifthöhe im Original
+  const cache = new Map();
+
+  const prepare = (lineHeight) => {
+    if (cache.has(lineHeight)) return cache.get(lineHeight);
+    let scale = clamp(lineHeight / linePx, 0.5, 4);
+    scale = Math.min(scale, Math.sqrt(2_500_000 / (sw * sh))); // Speicher schonen
+    const w = Math.max(1, Math.round(sw * scale));
+    const h = Math.max(1, Math.round(sh * scale));
+    const base = document.createElement('canvas');
+    base.width = w;
+    base.height = h;
+    const ctx = base.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
+    const { data } = ctx.getImageData(0, 0, w, h);
+    const lum = new Uint8ClampedArray(w * h);
+    const blue = new Uint8ClampedArray(w * h);
+    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+      lum[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      blue[p] = data[i + 2];
+    }
+    const prepared = { w, h, lum, blue, lineHeight };
+    cache.set(lineHeight, prepared);
+    return prepared;
+  };
 
   // Kontrast strecken: 2. bis 98. Perzentil auf 0–255
   const stretch = (values) => {
-    const sorted = Array.from(values).sort((a, b) => a - b);
-    const lo = sorted[Math.floor(sorted.length * 0.02)];
-    const hi = sorted[Math.floor(sorted.length * 0.98)];
-    const range = Math.max(1, hi - lo);
-    return values.map((v) => clamp(((v - lo) * 255) / range, 0, 255));
+    const hist = new Uint32Array(256);
+    values.forEach((v) => hist[v]++);
+    const pick = (q) => {
+      let acc = 0;
+      for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= values.length * q) return i; }
+      return 255;
+    };
+    const lo = pick(0.02);
+    const range = Math.max(1, pick(0.98) - lo);
+    return values.map((v) => ((v - lo) * 255) / range);
+  };
+  const binarize = (values) => {
+    const t = otsuThreshold(values);
+    return values.map((v) => (v > t ? 255 : 0));
   };
 
-  const toCanvas = (values) => {
+  const toCanvas = ({ w, h }, values) => {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
@@ -578,32 +701,44 @@ function ocrVariants(source, rect) {
     return c;
   };
 
-  const gray = stretch(lum);
-  const t = otsuThreshold(gray);
-  const binary = gray.map((v) => (v > t ? 255 : 0));
-  const inverted = binary.map((v) => 255 - v);
-  const blueStretched = stretch(blue);
-  const tb = otsuThreshold(blueStretched);
-  const blueBinary = blueStretched.map((v) => (v > tb ? 255 : 0));
+  const make = {
+    gray: (p) => stretch(p.lum),
+    adaptive: (p) => adaptiveThreshold(stretch(p.lum), p.w, p.h, Math.max(8, Math.round(p.lineHeight * 0.75))),
+    binary: (p) => binarize(stretch(p.lum)),
+    inverted: (p) => binarize(stretch(p.lum)).map((v) => 255 - v),
+    blue: (p) => binarize(stretch(p.blue)),
+  };
 
-  return [binary, inverted, gray, blueBinary].map(toCanvas);
+  // Varianten erst bei Bedarf erzeugen (spart Zeit, wenn früh ein gutes Ergebnis kommt)
+  return zone.variants.map(([kind, lineHeight]) => () => {
+    const prepared = prepare(lineHeight);
+    return toCanvas(prepared, make[kind](prepared));
+  });
 }
 
-// Probiert alle Varianten und nimmt das sicherste plausible Ergebnis
-async function recognizeBest(worker, source, rect, isValid) {
-  await worker.setParameters({ tessedit_pageseg_mode: '7' }); // eine Textzeile
-  let best = { text: '', confidence: -1 };
+// Liest einen Bereich in allen Varianten; stopWhen(ergebnisse) kann früh abbrechen
+async function recognizeAll(worker, source, zone, stopWhen = () => false) {
+  await worker.setParameters({
+    tessedit_pageseg_mode: zone.psm,
+    tessedit_char_whitelist: zone.whitelist ?? '',
+  });
+  const results = [];
   try {
-    for (const variant of ocrVariants(source, rect)) {
-      const { data } = await worker.recognize(variant);
-      const text = data.text.trim();
-      if (isValid(text) && data.confidence > best.confidence) best = { text, confidence: data.confidence };
-      if (best.confidence >= 85) break; // gut genug, Zeit sparen
+    for (const makeVariant of ocrVariants(source, zone)) {
+      const { data } = await worker.recognize(makeVariant());
+      results.push({ text: data.text.trim(), confidence: data.confidence });
+      if (stopWhen(results)) break;
     }
   } finally {
-    await worker.setParameters({ tessedit_pageseg_mode: '3' }); // zurück auf automatisch
+    await worker.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' });
   }
-  return best.confidence >= CONFIG.ocrMinConfidence ? best.text : '';
+  return results;
+}
+
+// Teil-Code ohne Set-Kürzel, z. B. "EN122" – hilft bei der Auswahl ähnlicher Karten
+function extractPartialCode(text) {
+  const match = text.toUpperCase().match(/(EN|DE|FR|IT|SP|PT)([0-9ODQILZSBG]{3})(?![0-9A-Z])/);
+  return match ? { lang: match[1], num: fixDigits(match[2]) } : null;
 }
 
 function plausibleName(text) {
@@ -612,28 +747,68 @@ function plausibleName(text) {
   return name.length >= 3 && letters / name.length >= 0.6;
 }
 
-// Bereiche auf einer zugeschnittenen Karte (Anteile von Breite/Höhe)
+// Bereiche auf einer zugeschnittenen Karte (Anteile von Breite/Höhe).
+// line = erwartete Schrifthöhe · psm 6 = Textblock, 11 = verstreuter Text
+// variants = [Aufbereitung, Ziel-Schrifthöhe in px] – Reihenfolge nach Erfolgsquote in Tests
 const OCR_ZONES = {
-  name: { left: 0.06, top: 0.035, width: 0.75, height: 0.08 },
-  code: { left: 0.5, top: 0.68, width: 0.47, height: 0.1 },
+  name: {
+    left: 0.05, top: 0.025, width: 0.78, height: 0.085, line: 0.045, psm: '6',
+    variants: [['gray', 64], ['gray', 40], ['binary', 64], ['inverted', 64], ['blue', 64]],
+  },
+  code: {
+    left: 0.5, top: 0.69, width: 0.48, height: 0.08, line: 0.02, psm: '11',
+    whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-',
+    variants: [['gray', 40], ['binary', 40], ['gray', 64], ['adaptive', 64]],
+  },
+  passcode: {
+    left: 0.02, top: 0.925, width: 0.5, height: 0.06, line: 0.02, psm: '6',
+    variants: [['gray', 40], ['gray', 48], ['gray', 64], ['binary', 48], ['adaptive', 64]],
+  },
 };
 
 async function readCard(canvas, isCropped) {
   const worker = await getWorker();
   const full = await worker.recognize(canvas);
-  let code = extractSetCode(full.data.text);
+  const texts = { name: [], code: [full.data.text], passcode: [full.data.text] };
   let name = '';
 
   if (isCropped) {
-    name = cleanName(await recognizeBest(worker, canvas, OCR_ZONES.name, plausibleName));
-    if (!code) {
-      const codeText = await recognizeBest(worker, canvas, OCR_ZONES.code, (t) => Boolean(extractSetCode(t)));
-      code = extractSetCode(codeText);
-    }
+    // Kartennummer und Set-Code zuerst: sie glänzen fast nie und sind eindeutig
+    const pass = await recognizeAll(worker, canvas, OCR_ZONES.passcode,
+      (r) => extractPasscodes(r.at(-1).text).length > 0);
+    texts.passcode.push(...pass.map((r) => r.text));
+
+    const code = await recognizeAll(worker, canvas, OCR_ZONES.code,
+      (r) => Boolean(extractSetCode(r.at(-1).text)));
+    texts.code.push(...code.map((r) => r.text));
+
+    const names = await recognizeAll(worker, canvas, OCR_ZONES.name,
+      (r) => r.at(-1).confidence >= 85 && plausibleName(r.at(-1).text));
+    texts.name = names.map((r) => r.text);
+    const best = names
+      .filter((r) => plausibleName(r.text))
+      .sort((a, b) => b.confidence - a.confidence)[0];
+    if (best && best.confidence >= 40) name = cleanName(best.text);
   }
   if (name.length < 3) name = guessName(full.data.text);
 
-  return { name, code };
+  // Alle Kandidaten sammeln – geprüft wird später gegen die Datenbank
+  const codes = [];
+  texts.code.forEach((t) => {
+    const c = extractSetCode(t);
+    if (c && !codes.some((x) => x.full === c.full)) codes.push(c);
+  });
+  const passcodes = [...new Set(texts.passcode.flatMap(extractPasscodes))];
+  const partial = texts.code.map(extractPartialCode).find(Boolean) ?? null;
+
+  return {
+    name,
+    code: codes[0] ?? null,
+    codes,
+    passcodes,
+    partial,
+    extraText: texts.name.join(' '), // alle gelesenen Namensvarianten für die unscharfe Suche
+  };
 }
 
 /* Set-Code → Kartenname: funktioniert auch, wenn der Name glänzt */
@@ -670,6 +845,19 @@ async function nameFromSetCode(code, lang) {
   return '';
 }
 
+// Kartennummer → Kartenname (die Datenbank nutzt die Kartennummer als ID)
+async function nameFromPasscode(passcodes, lang) {
+  for (const id of passcodes.slice(0, 3)) {
+    if (API_LANG[lang]) {
+      const localized = await apiGet('cardinfo.php', { id, language: API_LANG[lang] });
+      if (localized?.data?.[0]?.name) return localized.data[0].name;
+    }
+    const english = await apiGet('cardinfo.php', { id });
+    if (english?.data?.[0]?.name) return english.data[0].name;
+  }
+  return '';
+}
+
 /* ---------- Ablauf eines Scans ---------- */
 
 async function processCanvas(canvas, source) {
@@ -684,11 +872,11 @@ async function processCanvas(canvas, source) {
     resetAuth(); // neuer Scan = vermutlich neue Karte
     showResult(result, ['Text wird erkannt…']);
 
-    let card = { name: '', code: null };
+    let card = { name: '', code: null, codes: [], passcodes: [], partial: null, extraText: '' };
     let ocrNote = '';
     try {
       card = await readCard(canvas, result.isCropped);
-      if (!card.name && !card.code) ocrNote = 'Kein Text erkannt – gib den Namen manuell ein.';
+      if (!card.name && !card.code && !card.passcodes.length) ocrNote = 'Kein Text erkannt – gib den Namen manuell ein.';
     } catch (err) {
       console.warn(err);
       ocrNote = 'Texterkennung nicht verfügbar (offline?). Gib den Namen manuell ein.';
@@ -702,30 +890,45 @@ async function processCanvas(canvas, source) {
       }
     }
 
-    // Set-Code ist zuverlässiger als ein (evtl. glänzender) Name
-    let nameSource = card.name ? 'Texterkennung' : '';
-    if (card.code) {
-      try {
-        const byCode = await nameFromSetCode(card.code, els.language.value);
-        if (byCode) {
-          card.name = byCode;
-          nameSource = 'Set-Code';
-        }
-      } catch (err) {
-        console.warn(err);
+    // Reihenfolge nach Zuverlässigkeit: Kartennummer > Set-Code > gelesener Name
+    let nameSource = card.name ? 'Texterkennung, unsicher' : '';
+    try {
+      let resolved = '';
+      if (card.passcodes.length) {
+        resolved = await nameFromPasscode(card.passcodes, els.language.value);
+        if (resolved) nameSource = 'Kartennummer';
       }
+      for (const code of (card.codes ?? []).slice(0, 3)) {
+        if (resolved) break;
+        resolved = await nameFromSetCode(code, els.language.value);
+        if (resolved) {
+          nameSource = 'Set-Code';
+          card.code = code;
+          lastSetCode = code;
+        }
+      }
+      if (resolved) card.name = resolved;
+    } catch (err) {
+      console.warn(err);
     }
     if (card.name) els.cardName.value = card.name;
+    scanHints = { partial: card.partial, extraText: card.extraText };
 
-    const tip = !card.code && result.isCropped
-      ? 'Tipp bei glänzenden Namen: Licht aus, Karte leicht kippen, bis der Name nicht spiegelt – und darauf achten, dass der Set-Code rechts unter dem Bild gut lesbar ist.'
-      : '';
+    const sure = nameSource === 'Kartennummer' || nameSource === 'Set-Code';
+    let tip = '';
+    if (!result.isCropped) {
+      tip = 'Tipp: Schneide das Foto vorher so zu, dass nur die Karte zu sehen ist – oder nutze die Kamera mit dem Rahmen.';
+    } else if (!sure) {
+      tip = 'Tipp: Karte formatfüllend in den Rahmen, Licht aus, leicht kippen bis nichts spiegelt. Wichtig sind vor allem die Kartennummer unten links und der Set-Code rechts unter dem Bild.';
+    }
 
     showResult(result, [
       card.name && `Erkannter Name: ${card.name} (über ${nameSource})`,
       card.code && `Set-Code: ${card.code.full}`,
+      card.passcodes.length > 0 && `Kartennummer: ${card.passcodes.join(', ')}`,
       ocrNote,
       tip,
+      lastCaptureInfo && `Aufnahme: ${lastCaptureInfo}`,
     ]);
 
     addHistory({
@@ -827,8 +1030,8 @@ function showMatches() {
   });
 
   els.priceResult.replaceChildren(
-    el('strong', `${cards.length} Treffer für „${query}“`),
-    el('p', 'Tippe die richtige Karte an:', { class: 'hint' }),
+    el('strong', lastResults.fuzzy ? `Unsicher erkannt: „${query}“` : `${cards.length} Treffer für „${query}“`),
+    el('p', lastResults.fuzzy ? 'Meintest du eine dieser Karten? (ähnlichste zuerst)' : 'Tippe die richtige Karte an:', { class: 'hint' }),
     list,
   );
   if (cards.length > CONFIG.maxMatches) {
@@ -891,6 +1094,74 @@ function handlePriceResultClick(event) {
   if (event.target.closest('button.back-to-matches')) showMatches();
 }
 
+/* Fehlertolerante Suche für ungenau erkannte Namen */
+
+function normalizeName(text) {
+  return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ß]/g, '');
+}
+
+// Ähnlichkeit 0–1 über gemeinsame Buchstabenpaare (robust gegen Tippfehler und Müll-Zeichen)
+function similarity(a, b) {
+  const pairs = (text) => {
+    const t = normalizeName(text);
+    const list = [];
+    for (let i = 0; i < t.length - 1; i++) list.push(t.slice(i, i + 2));
+    return list;
+  };
+  const pa = pairs(a);
+  const pb = pairs(b);
+  if (!pa.length || !pb.length) return 0;
+  const counts = new Map();
+  pb.forEach((p) => counts.set(p, (counts.get(p) ?? 0) + 1));
+  let shared = 0;
+  pa.forEach((p) => {
+    const n = counts.get(p);
+    if (n) { shared++; counts.set(p, n - 1); }
+  });
+  return (2 * shared) / (pa.length + pb.length);
+}
+
+async function fuzzySearch(query, lang) {
+  const hints = scanHints ?? {};
+  // Wortteile aus der Suche und aus allen gelesenen Namensvarianten
+  const words = `${query} ${hints.extraText ?? ''}`.match(/[A-Za-zÀ-ÿß]{4,}/g) ?? [];
+  // Lange OCR-Wörter enthalten oft Fehler oder verschmolzene Wörter ("MADAMEAVERRE") –
+  // deshalb mit Anfang und Ende suchen ("madam", "verre"), kurze Wörter ganz
+  const fragments = new Set();
+  [...new Set(words.map((w) => w.toLowerCase()))]
+    .sort((a, b) => b.length - a.length)
+    .forEach((w) => {
+      if (w.length >= 7) {
+        fragments.add(w.slice(0, 5));
+        fragments.add(w.slice(-5));
+      } else {
+        fragments.add(w);
+      }
+    });
+
+  const found = new Map();
+  for (const fragment of [...fragments].slice(0, 8)) {
+    let cards = await fetchCards(fragment, lang);
+    if (!cards.length && API_LANG[lang]) cards = await fetchCards(fragment, 'EN');
+    cards.slice(0, 300).forEach((c) => found.set(c.id ?? c.name, c));
+  }
+
+  const compareText = `${query} ${hints.extraText ?? ''}`;
+  const hasPartial = (card) => Boolean(hints.partial) && (card.card_sets ?? [])
+    .some((s) => s.set_code?.endsWith(hints.partial.num));
+
+  return [...found.values()]
+    .map((card) => {
+      const score = Math.max(similarity(query, card.name), similarity(compareText, card.name));
+      // Passt die Nummer aus dem Set-Code (z. B. …122), ist die Karte sehr wahrscheinlich richtig
+      return { card, score: score + (hasPartial(card) ? 0.4 : 0) };
+    })
+    .filter((x) => x.score >= 0.3)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, CONFIG.maxMatches)
+    .map((x) => x.card);
+}
+
 async function lookupPrice(name, lang, code = null) {
   name = name.trim();
   if (name.length < 2) {
@@ -906,7 +1177,15 @@ async function lookupPrice(name, lang, code = null) {
     if (!cards.length && API_LANG[lang]) cards = await fetchCards(name, 'EN'); // Fallback
 
     if (!cards.length) {
-      showMessage(`Keine Karte zu „${name}“ gefunden. Prüfe die Schreibweise oder wähle eine andere Sprache.`);
+      // Fehlertolerant weitersuchen: mit Wortteilen, dann nach Ähnlichkeit sortieren
+      showMessage(`Keine exakte Karte zu „${name}“ – suche ähnliche…`);
+      const similar = await fuzzySearch(name, lang);
+      if (similar.length) {
+        lastResults = { cards: similar, query: name, lang, code, fuzzy: true };
+        showMatches();
+      } else {
+        showMessage(`Keine Karte zu „${name}“ gefunden. Prüfe die Schreibweise oder wähle eine andere Sprache.`);
+      }
       return;
     }
 
@@ -1768,7 +2047,7 @@ async function init() {
   els.imageInput.addEventListener('change', handleUpload);
   els.priceForm.addEventListener('submit', handlePriceSubmit);
   els.priceResult.addEventListener('click', handlePriceResultClick);
-  els.cardName.addEventListener('input', () => { lastSetCode = null; });
+  els.cardName.addEventListener('input', () => { lastSetCode = null; scanHints = null; });
   els.clearHistory.addEventListener('click', clearHistory);
   els.themeButton.addEventListener('click', toggleTheme);
 
