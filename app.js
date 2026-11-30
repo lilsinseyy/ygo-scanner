@@ -71,6 +71,8 @@ const CONFIG = {
   // Feste Version: ein Update des CDN-Pakets kann die App nicht unbemerkt verändern
   tesseractUrl: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
   fetchTimeout: 10000,
+  ocrLineHeight: 140,          // px – Textzeilen werden für die OCR auf diese Höhe vergrößert
+  ocrMinConfidence: 45,        // darunter gilt ein OCR-Ergebnis als unsicher
   maxMatches: 20,              // max. angezeigte Treffer         // ms – hängende Anfragen abbrechen
   ocrLanguages: ['deu', 'eng', 'fra'],
   cardRatio: 59 / 86,          // Kartenformat Breite/Höhe
@@ -478,9 +480,16 @@ function getWorker() {
   return workerPromise;
 }
 
+// Typische OCR-Verwechslungen im Zahlenteil des Set-Codes korrigieren
+const DIGIT_FIX = { O: '0', D: '0', Q: '0', I: '1', L: '1', Z: '2', S: '5', B: '8', G: '6' };
+
 function extractSetCode(text) {
-  const match = text.toUpperCase().match(/\b([A-Z0-9]{2,5})-([A-Z]{0,2})(\d{3})\b/);
-  return match ? { full: match[0], set: match[1], lang: match[2], num: match[3] } : null;
+  const match = text.toUpperCase().replace(/[–—]/g, '-')
+    .match(/\b([A-Z0-9]{2,5})-([A-Z]{0,2})([0-9ODQILZSBG]{3})\b/);
+  if (!match) return null;
+  const num = match[3].replace(/[ODQILZSBG]/g, (c) => DIGIT_FIX[c]);
+  const [, set, lang] = match;
+  return { full: `${set}-${lang}${num}`, set, lang, num };
 }
 
 function cleanName(text) {
@@ -497,27 +506,168 @@ function guessName(text) {
     .find((line) => line.replace(/[^A-Za-zÀ-ÿß]/g, '').length >= 4) ?? '';
 }
 
+/* Bildvorverarbeitung für OCR: glänzende (Foil-)Schrift lesbarer machen */
+
+function otsuThreshold(values) {
+  const hist = new Array(256).fill(0);
+  values.forEach((v) => hist[v]++);
+  const total = values.length;
+  let sum = 0;
+  for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sumB = 0, wB = 0, best = 0, threshold = 127;
+  for (let t = 0; t < 256; t++) {
+    wB += hist[t];
+    if (!wB) continue;
+    const wF = total - wB;
+    if (!wF) break;
+    sumB += t * hist[t];
+    const mB = sumB / wB;
+    const mF = (sum - sumB) / wF;
+    const between = wB * wF * (mB - mF) ** 2;
+    if (between > best) { best = between; threshold = t; }
+  }
+  return threshold;
+}
+
+// Schneidet einen Bereich aus, vergrößert ihn und erzeugt mehrere Varianten:
+// kontrastverstärkt, schwarz/weiß, invertiert (helle Foil-Schrift) und Blau-Kanal (Gold-Schrift)
+function ocrVariants(source, rect) {
+  const sx = Math.round(source.width * rect.left);
+  const sy = Math.round(source.height * rect.top);
+  const sw = Math.max(1, Math.round(source.width * rect.width));
+  const sh = Math.max(1, Math.round(source.height * rect.height));
+  const scale = clamp(CONFIG.ocrLineHeight / sh, 1, 4);
+  const w = Math.round(sw * scale);
+  const h = Math.round(sh * scale);
+
+  const base = document.createElement('canvas');
+  base.width = w;
+  base.height = h;
+  const ctx = base.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+
+  const lum = new Uint8ClampedArray(w * h);
+  const blue = new Uint8ClampedArray(w * h);
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    lum[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    blue[p] = data[i + 2];
+  }
+
+  // Kontrast strecken: 2. bis 98. Perzentil auf 0–255
+  const stretch = (values) => {
+    const sorted = Array.from(values).sort((a, b) => a - b);
+    const lo = sorted[Math.floor(sorted.length * 0.02)];
+    const hi = sorted[Math.floor(sorted.length * 0.98)];
+    const range = Math.max(1, hi - lo);
+    return values.map((v) => clamp(((v - lo) * 255) / range, 0, 255));
+  };
+
+  const toCanvas = (values) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const cctx = c.getContext('2d');
+    const img = cctx.createImageData(w, h);
+    for (let p = 0, i = 0; p < values.length; p++, i += 4) {
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = values[p];
+      img.data[i + 3] = 255;
+    }
+    cctx.putImageData(img, 0, 0);
+    return c;
+  };
+
+  const gray = stretch(lum);
+  const t = otsuThreshold(gray);
+  const binary = gray.map((v) => (v > t ? 255 : 0));
+  const inverted = binary.map((v) => 255 - v);
+  const blueStretched = stretch(blue);
+  const tb = otsuThreshold(blueStretched);
+  const blueBinary = blueStretched.map((v) => (v > tb ? 255 : 0));
+
+  return [binary, inverted, gray, blueBinary].map(toCanvas);
+}
+
+// Probiert alle Varianten und nimmt das sicherste plausible Ergebnis
+async function recognizeBest(worker, source, rect, isValid) {
+  await worker.setParameters({ tessedit_pageseg_mode: '7' }); // eine Textzeile
+  let best = { text: '', confidence: -1 };
+  try {
+    for (const variant of ocrVariants(source, rect)) {
+      const { data } = await worker.recognize(variant);
+      const text = data.text.trim();
+      if (isValid(text) && data.confidence > best.confidence) best = { text, confidence: data.confidence };
+      if (best.confidence >= 85) break; // gut genug, Zeit sparen
+    }
+  } finally {
+    await worker.setParameters({ tessedit_pageseg_mode: '3' }); // zurück auf automatisch
+  }
+  return best.confidence >= CONFIG.ocrMinConfidence ? best.text : '';
+}
+
+function plausibleName(text) {
+  const name = cleanName(text);
+  const letters = name.replace(/[^A-Za-zÀ-ÿß]/g, '').length;
+  return name.length >= 3 && letters / name.length >= 0.6;
+}
+
+// Bereiche auf einer zugeschnittenen Karte (Anteile von Breite/Höhe)
+const OCR_ZONES = {
+  name: { left: 0.06, top: 0.035, width: 0.75, height: 0.08 },
+  code: { left: 0.5, top: 0.68, width: 0.47, height: 0.1 },
+};
+
 async function readCard(canvas, isCropped) {
   const worker = await getWorker();
   const full = await worker.recognize(canvas);
-  const code = extractSetCode(full.data.text);
-
+  let code = extractSetCode(full.data.text);
   let name = '';
+
   if (isCropped) {
-    // Namensleiste liegt bei zugeschnittenen Karten oben links
-    const top = await worker.recognize(canvas, {
-      rectangle: {
-        left: Math.round(canvas.width * 0.06),
-        top: Math.round(canvas.height * 0.035),
-        width: Math.round(canvas.width * 0.75),
-        height: Math.round(canvas.height * 0.08),
-      },
-    });
-    name = cleanName(top.data.text);
+    name = cleanName(await recognizeBest(worker, canvas, OCR_ZONES.name, plausibleName));
+    if (!code) {
+      const codeText = await recognizeBest(worker, canvas, OCR_ZONES.code, (t) => Boolean(extractSetCode(t)));
+      code = extractSetCode(codeText);
+    }
   }
   if (name.length < 3) name = guessName(full.data.text);
 
   return { name, code };
+}
+
+/* Set-Code → Kartenname: funktioniert auch, wenn der Name glänzt */
+
+async function apiGet(endpoint, params) {
+  let res;
+  try {
+    res = await fetch(`${CONFIG.api}/${endpoint}?${new URLSearchParams(params)}`, {
+      credentials: 'omit',          // keine Cookies mitsenden
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout?.(CONFIG.fetchTimeout),
+    });
+  } catch (err) {
+    if (err.name === 'TimeoutError' || err.name === 'AbortError') {
+      throw new Error('Zeitüberschreitung – Server antwortet nicht.');
+    }
+    throw err;
+  }
+  if (res.status === 400) return null; // API meldet "nicht gefunden" mit 400
+  if (!res.ok) throw new Error(`Server antwortet mit Fehler ${res.status}.`);
+  return res.json();
+}
+
+async function nameFromSetCode(code, lang) {
+  // Datenbank führt Codes auf Englisch: LOB-DE005 → LOB-EN005 (alte Karten: LOB-005)
+  const candidates = [...new Set([`${code.set}-EN${code.num}`, `${code.set}-${code.num}`, `${code.set}-E${code.num}`])];
+  for (const setcode of candidates) {
+    const info = await apiGet('cardsetsinfo.php', { setcode });
+    if (!info?.id) continue;
+    if (!API_LANG[lang]) return info.name;
+    const localized = await apiGet('cardinfo.php', { id: info.id, language: API_LANG[lang] });
+    return localized?.data?.[0]?.name ?? info.name;
+  }
+  return '';
 }
 
 /* ---------- Ablauf eines Scans ---------- */
@@ -544,7 +694,6 @@ async function processCanvas(canvas, source) {
       ocrNote = 'Texterkennung nicht verfügbar (offline?). Gib den Namen manuell ein.';
     }
 
-    if (card.name) els.cardName.value = card.name;
     lastSetCode = card.code;
     if (card.code) {
       const lang = CODE_LANG[card.code.lang];
@@ -553,10 +702,30 @@ async function processCanvas(canvas, source) {
       }
     }
 
+    // Set-Code ist zuverlässiger als ein (evtl. glänzender) Name
+    let nameSource = card.name ? 'Texterkennung' : '';
+    if (card.code) {
+      try {
+        const byCode = await nameFromSetCode(card.code, els.language.value);
+        if (byCode) {
+          card.name = byCode;
+          nameSource = 'Set-Code';
+        }
+      } catch (err) {
+        console.warn(err);
+      }
+    }
+    if (card.name) els.cardName.value = card.name;
+
+    const tip = !card.code && result.isCropped
+      ? 'Tipp bei glänzenden Namen: Licht aus, Karte leicht kippen, bis der Name nicht spiegelt – und darauf achten, dass der Set-Code rechts unter dem Bild gut lesbar ist.'
+      : '';
+
     showResult(result, [
-      card.name && `Erkannter Name: ${card.name}`,
+      card.name && `Erkannter Name: ${card.name} (über ${nameSource})`,
       card.code && `Set-Code: ${card.code.full}`,
       ocrNote,
+      tip,
     ]);
 
     addHistory({
@@ -580,26 +749,10 @@ async function processCanvas(canvas, source) {
 /* ---------- Preisabfrage ---------- */
 
 async function fetchCards(name, lang) {
-  const params = new URLSearchParams({ fname: name });
-  if (API_LANG[lang]) params.set('language', API_LANG[lang]);
-
-  let res;
-  try {
-    res = await fetch(`${CONFIG.api}/cardinfo.php?${params}`, {
-      credentials: 'omit',          // keine Cookies mitsenden
-      referrerPolicy: 'no-referrer',
-      signal: AbortSignal.timeout?.(CONFIG.fetchTimeout),
-    });
-  } catch (err) {
-    if (err.name === 'TimeoutError' || err.name === 'AbortError') {
-      throw new Error('Zeitüberschreitung – Server antwortet nicht.');
-    }
-    throw err;
-  }
-  if (res.status === 400) return []; // API meldet "keine Karte gefunden" mit 400
-  if (!res.ok) throw new Error(`Server antwortet mit Fehler ${res.status}.`);
-  const json = await res.json();
-  return json.data ?? [];
+  const params = { fname: name };
+  if (API_LANG[lang]) params.language = API_LANG[lang];
+  const json = await apiGet('cardinfo.php', params);
+  return json?.data ?? [];
 }
 
 function pickCard(cards, name) {
