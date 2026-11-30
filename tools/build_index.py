@@ -22,7 +22,7 @@ import requests
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(__file__))
-from fingerprint import FP_VERSION, fingerprint  # noqa: E402
+from fingerprint import FP_VERSION, PHASH_BYTES, fingerprint  # noqa: E402
 
 API = "https://db.ygoprodeck.com/api/v7/cardinfo.php"
 OUT = os.path.join(os.path.dirname(__file__), "..", "data", "card-index.json")
@@ -80,7 +80,7 @@ def load_previous():
     color = base64.b64decode(old["color"])
     known = {}
     for i, img_id in enumerate(old["imgs"]):
-        known[img_id] = (phash[i * 8:(i + 1) * 8], color[i * 48:(i + 1) * 48])
+        known[img_id] = (phash[i * PHASH_BYTES:(i + 1) * PHASH_BYTES], color[i * 48:(i + 1) * 48])
     return known
 
 

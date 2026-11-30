@@ -3,20 +3,24 @@
 WICHTIG: Muss exakt dem Algorithmus in app.js (artFingerprint) entsprechen.
 Änderungen hier immer auch dort machen und FP_VERSION erhöhen.
 
-Fingerabdruck = 64-Bit-pHash (Graustufen, DCT) + 4×4-Farbraster (normalisiert).
+Fingerabdruck = pHash mit 99 Bits (Graustufen, DCT 10×10 aus 32×32, in 16 Bytes)
++ 4×4-Farbraster (normalisiert). Getestet: guter Kompromiss aus Unterscheidbarkeit
+und Robustheit gegen Verschiebung/Spiegelung (die App sucht zusätzlich versetzt).
 """
 
 import math
 
 import numpy as np
 
-FP_VERSION = 1
+FP_VERSION = 2
 INSET = 0.06      # Rand, der weggeschnitten wird (Rahmen, ungenauer Zuschnitt)
-GRID = 32         # Größe für die DCT
+GRID = 32         # Verkleinerung vor der DCT
+FREQ = 10         # genutzte DCT-Frequenzen je Richtung → 10×10 = 100 (99 genutzte) Bits
+PHASH_BYTES = 16  # 100 Bits, aufgerundet auf 4 × 32 Bit
 COLOR_GRID = 4    # Farbraster 4×4
 
 # Kosinus-Tabelle für DCT-II: COS[u][x] = cos((2x+1)·u·π / (2·GRID))
-COS = np.array([[math.cos((2 * x + 1) * u * math.pi / (2 * GRID)) for x in range(GRID)] for u in range(8)])
+COS = np.array([[math.cos((2 * x + 1) * u * math.pi / (2 * GRID)) for x in range(GRID)] for u in range(FREQ)])
 
 
 def _area_resize(arr, size):
@@ -34,7 +38,7 @@ def _area_resize(arr, size):
 
 
 def fingerprint(img):
-    """img: PIL.Image (nur das Artwork). Gibt (phash_bytes[8], color_bytes[48]) zurück."""
+    """img: PIL.Image (nur das Artwork). Gibt (phash_bytes[16], color_bytes[48]) zurück."""
     rgb = np.asarray(img.convert("RGB"), dtype=np.float64)
     h, w = rgb.shape[:2]
     dy, dx = int(h * INSET), int(w * INSET)
@@ -43,13 +47,13 @@ def fingerprint(img):
     gray = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
     small = _area_resize(gray, GRID)
 
-    # DCT-II, nur die 8×8 niedrigsten Frequenzen: D[v][u] = Σy Σx g[y][x]·COS[u][x]·COS[v][y]
+    # DCT-II, nur die FREQ×FREQ niedrigsten Frequenzen: D[v][u] = Σy Σx g[y][x]·COS[u][x]·COS[v][y]
     dct = COS @ small.T  # (u, y)
     dct = (COS @ dct.T)  # (v, u)
-    coeffs = dct.flatten()  # Index k = v*8 + u
+    coeffs = dct.flatten()  # Index k = v*FREQ + u
     median = float(np.median(coeffs[1:]))
-    phash = bytearray(8)
-    for k in range(1, 64):
+    phash = bytearray(PHASH_BYTES)
+    for k in range(1, FREQ * FREQ):
         if coeffs[k] > median:
             phash[k >> 3] |= 1 << (k & 7)
 

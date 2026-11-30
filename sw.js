@@ -7,7 +7,7 @@
    OCR (CDN):   nach erstem Laden gecacht
    ========================================================= */
 
-const VERSION = 'v1.7.1';            // bei jeder Änderung der App-Dateien erhöhen
+const VERSION = 'v1.8.0';            // bei jeder Änderung der App-Dateien erhöhen
 const APP_CACHE = `ygo-app-${VERSION}`;
 const RUNTIME_CACHE = 'ygo-runtime';
 
@@ -54,6 +54,12 @@ self.addEventListener('fetch', (event) => {
   // Preis-API nie cachen
   if (url.hostname === 'db.ygoprodeck.com') return;
 
+  // Bild-Datenbank: sofort aus dem Cache, im Hintergrund aktualisieren (wöchentliche Updates)
+  if (url.origin === self.location.origin && url.pathname.includes('/data/')) {
+    event.respondWith(staleWhileRevalidate(event, request, RUNTIME_CACHE));
+    return;
+  }
+
   // Eigene App-Dateien: Cache zuerst, sonst Netz
   if (url.origin === self.location.origin) {
     event.respondWith(cacheFirst(request, APP_CACHE));
@@ -85,4 +91,21 @@ async function cacheFirst(request, cacheName) {
     }
     throw err;
   }
+}
+
+async function staleWhileRevalidate(event, request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  const update = fetch(request)
+    .then((response) => {
+      if (response.ok) cache.put(request, response.clone());
+      return response;
+    })
+    .catch(() => null);
+  if (cached) {
+    event.waitUntil(update); // Update fertig laden, auch wenn die Seite schon weiter ist
+    return cached;
+  }
+  const fresh = await update;
+  return fresh ?? new Response('{}', { status: 503, headers: { 'Content-Type': 'application/json' } });
 }
