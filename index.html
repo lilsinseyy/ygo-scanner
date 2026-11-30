@@ -64,7 +64,6 @@
         <div class="scan-frame" id="scanFrame" aria-hidden="true">
           <span class="name-zone"></span>
         </div>
-        <p class="scan-hint" aria-hidden="true">Karte in den Rahmen legen</p>
         <button type="button" id="cameraPlaceholder" class="camera-placeholder">
           <span class="placeholder-card" aria-hidden="true">
             <img id="lastScanImg" class="last-scan" alt="" hidden>
@@ -78,6 +77,22 @@
         <button type="button" id="torchButton" class="torch" hidden aria-pressed="false">Licht an</button>
         <label for="cameraSelect" class="visually-hidden">Kamera wählen</label>
         <select id="cameraSelect" class="camera-select" hidden></select>
+
+        <!-- Bedienung direkt im Kamerabild: kein Scrollen nötig -->
+        <div class="camera-bar">
+          <label class="cam-btn" for="imageInput" title="Bild auswählen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-5 4 4 3-3 4 4"/></svg>
+            <span class="cam-label">Bild</span>
+          </label>
+          <input type="file" id="imageInput" class="visually-hidden" accept="image/*" capture="environment">
+          <button type="button" id="scanButton" class="shutter" disabled aria-label="Karte scannen">
+            <span class="shutter-ring"></span>
+          </button>
+          <button type="button" id="startCamera" class="cam-btn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+            <span class="cam-label" id="startCameraLabel">Kamera an</span>
+          </button>
+        </div>
       </div>
       <canvas id="canvas" hidden></canvas>
 
@@ -99,13 +114,6 @@
         <p class="exposure-hint">Spiegelt die Karte? Regler nach links – das Bild wird dunkler. Ganz links („extra“) stellt die App die Belichtungszeit selbst ein, falls die Kamera das erlaubt.</p>
       </div>
 
-      <div class="controls">
-        <button type="button" id="startCamera">Kamera starten</button>
-        <button type="button" id="scanButton" disabled>Karte scannen</button>
-        <label class="upload" for="imageInput">Bild auswählen</label>
-        <input type="file" id="imageInput" class="visually-hidden"
-               accept="image/*" capture="environment">
-      </div>
     </section>
 
     <section class="result" aria-labelledby="resultTitle">
@@ -333,7 +341,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.23</p>
+      <p>YGO Scanner – Version 1.24</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

@@ -72,7 +72,7 @@ function attachStream(newStream) {
   stream = newStream;
   els.camera.srcObject = stream;
   els.cameraWrap.classList.add('active');
-  els.startCamera.textContent = 'Kamera stoppen';
+  setCameraButton(true);
   els.scanButton.disabled = busy;
 }
 
@@ -150,7 +150,7 @@ function stopCamera() {
   torchOn = false;
   els.torchButton.hidden = true;
   updateTorchButton();
-  els.startCamera.textContent = 'Kamera starten';
+  setCameraButton(false);
   els.scanButton.disabled = true;
 }
 
@@ -497,4 +497,13 @@ function renderCameraPlaceholder() {
   els.placeholderSub.textContent = hasScan
     ? (last.name ? `Zuletzt: ${last.name}` : 'Tippen, um die Kamera zu starten')
     : 'Karte danach in den Rahmen legen';
+}
+
+// Kamera-Knopf in der Leiste: Beschriftung und Zustand
+function setCameraButton(on) {
+  els.startCameraLabel.textContent = on ? 'Kamera aus' : 'Kamera an';
+  els.startCamera.setAttribute('aria-pressed', String(on));
+  els.startCamera.setAttribute('aria-label', on ? 'Kamera ausschalten' : 'Kamera einschalten');
+  // Beim Einschalten das ganze Kamerabild samt Auslöser ins Bild holen
+  if (on) els.cameraWrap.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }

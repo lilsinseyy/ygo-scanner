@@ -13,12 +13,13 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.23.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.24.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
   cameraWrap: $('cameraWrap'),
   cameraPlaceholder: $('cameraPlaceholder'),
+  startCameraLabel: $('startCameraLabel'),
   lastScanImg: $('lastScanImg'),
   placeholderText: $('placeholderText'),
   placeholderSub: $('placeholderSub'),

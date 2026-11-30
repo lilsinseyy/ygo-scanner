@@ -129,6 +129,7 @@ function showCard(card) {
     cmLink,
   ]);
   els.priceResult.replaceChildren(details);
+  renderGradingLinks(card, print, lang);
   renderSetOverview(card, print);
 
   if (cards.length > 1) {
@@ -365,4 +366,30 @@ function renderSetOverview(card, print) {
   };
   render();
   loadSetDates().then(render);
+}
+
+/* ---------- PSA-Population (Grading): Links zu den offiziellen Zahlen ----------
+   PSA bietet keine Suche nach Kartennamen an – deshalb öffnen wir die
+   passende Suche im Browser (englischer Kartenname + Set). */
+
+function renderGradingLinks(card, print, lang) {
+  const box = el('div', null, { class: 'grading-links' });
+  box.append(el('strong', 'Grading-Population'));
+  const psa = el('a', 'PSA-Population suchen ↗', { target: '_blank', rel: 'noopener' });
+  const pc = el('a', 'PSA & CGC bei PriceCharting ↗', { target: '_blank', rel: 'noopener' });
+  box.append(psa, pc, el('small', 'Wie oft die Karte schon mit PSA 1–10 bewertet wurde – öffnet im Browser.'));
+  els.priceResult.append(box);
+
+  const setLinks = (englishName) => {
+    const setName = print?.set_name ?? '';
+    psa.href = `https://www.google.com/search?q=${encodeURIComponent(`site:psacard.com/pop "${englishName}" ${setName} yugioh`.trim())}`;
+    pc.href = `https://www.pricecharting.com/search-products?type=prices&q=${encodeURIComponent(`${englishName} ${setName}`.trim())}`;
+  };
+  setLinks(card.name);
+  // PSA führt Yu-Gi-Oh!-Karten unter dem englischen Namen
+  if (API_LANG[lang] && card.id) {
+    apiGet('cardinfo.php', { id: card.id })
+      .then((json) => { if (json?.data?.[0]?.name) setLinks(json.data[0].name); })
+      .catch(() => {});
+  }
 }
