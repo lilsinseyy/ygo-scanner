@@ -11,6 +11,8 @@ const $ = (id) => document.getElementById(id);
 // Läuft die App als installierte Android-App (Capacitor) statt im Browser?
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
+const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
+const APP_VERSION = '1.16.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -40,6 +42,16 @@ const els = {
   securityStatus: $('securityStatus'),
   appDownload: $('appDownload'),
   resultLinks: $('resultLinks'),
+  updateBanner: $('updateBanner'),
+  updateText: $('updateText'),
+  updateLink: $('updateLink'),
+  updateDismiss: $('updateDismiss'),
+  seriesMode: $('seriesMode'),
+  seriesInfo: $('seriesInfo'),
+  seriesCount: $('seriesCount'),
+  toast: $('toast'),
+  toastText: $('toastText'),
+  toastUndo: $('toastUndo'),
   // Sammlung
   addFromPrice: $('addFromPrice'),
   addManual: $('addManual'),
@@ -89,7 +101,7 @@ const CONFIG = {
   ratioTolerance: 0.05,
   maxImageSize: 1600,          // Uploads werden auf max. 1600 px verkleinert
   maxHistory: 50,
-  storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection', camera: 'ygo.camera', exposure: 'ygo.exposure' },
+  storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection', camera: 'ygo.camera', exposure: 'ygo.exposure', series: 'ygo.series', updateDismissed: 'ygo.updateDismissed', decks: 'ygo.decks', banlist: 'ygo.banlist' },
 };
 
 const LANG_NAMES = { DE: 'Deutsch', EN: 'Englisch', FR: 'Französisch', IT: 'Italienisch', ES: 'Spanisch', PT: 'Portugiesisch' };
@@ -1488,6 +1500,8 @@ async function processCanvas(canvas, source) {
       status: result.status,
     });
 
+    // Serien-Scan: sicher erkannte Karten sofort, unsichere nach Antippen in der Trefferliste
+    seriesArmed = seriesOn() && Boolean(card.name || art.candidates.length);
     if (card.name) await lookupPrice(card.name, els.language.value, card.code);
     else if (art.candidates.length) await showArtCandidates(art.candidates, els.language.value, card.code);
     els.resultLinks.hidden = !(card.name || art.candidates.length);
@@ -1634,6 +1648,7 @@ function showCard(card) {
   els.addFromPrice.hidden = false;
   renderAuthResult();
   markNews('preis');
+  seriesAdd();
 }
 
 function handlePriceResultClick(event) {
@@ -1785,6 +1800,7 @@ async function lookupPrice(name, lang, code = null) {
 
 function handlePriceSubmit(event) {
   event.preventDefault();
+  seriesArmed = false; // manuelle Suche fügt nie automatisch hinzu
   if (busy) return;
   lookupPrice(els.cardName.value, els.language.value, lastSetCode);
 }
@@ -2525,6 +2541,127 @@ function setRefCard(card, print, lang) {
   markNews('echtheit');
 }
 
+/* ---------- Update-Hinweis (nur Android-App) ---------- */
+
+function compareVersions(a, b) {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff) return diff;
+  }
+  return 0;
+}
+
+async function checkForUpdate() {
+  if (!IS_NATIVE) return; // die Web-Version aktualisiert sich selbst
+  try {
+    const res = await fetch(RELEASE_API, {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout?.(8000),
+    });
+    if (!res.ok) return;
+    const latest = /v(\d+(?:\.\d+)+)/.exec((await res.json()).name ?? '')?.[1];
+    if (!latest || compareVersions(latest, APP_VERSION) <= 0) return;
+    if (load(CONFIG.storage.updateDismissed, null) === latest) return; // für diese Version weggeklickt
+    els.updateText.textContent = `Neue Version ${latest} verfügbar (du hast ${APP_VERSION})`;
+    els.updateLink.href = APK_URL;
+    els.updateBanner.hidden = false;
+    els.updateDismiss.onclick = () => {
+      save(CONFIG.storage.updateDismissed, latest);
+      els.updateBanner.hidden = true;
+    };
+  } catch {
+    /* offline o. Ä. – beim nächsten Start wieder */
+  }
+}
+
+/* ---------- Hinweis unten mit "Rückgängig" ---------- */
+
+let toastTimer = null;
+
+function showToast(text, undo = null) {
+  els.toastText.textContent = text;
+  els.toastUndo.hidden = !undo;
+  els.toastUndo.onclick = () => {
+    undo?.();
+    els.toast.hidden = true;
+  };
+  els.toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { els.toast.hidden = true; }, 6000);
+}
+
+/* ---------- Serien-Scan ---------- */
+
+let seriesArmed = false; // der laufende Scan darf automatisch hinzufügen
+let seriesCount = 0;
+
+function seriesOn() {
+  return els.seriesMode.checked;
+}
+
+function updateSeriesInfo() {
+  els.seriesInfo.hidden = !seriesOn();
+  els.seriesCount.textContent = seriesCount;
+}
+
+// Fügt eine Karte hinzu bzw. erhöht die Anzahl; liefert eine Rückgängig-Funktion
+function addToCollection(prefill) {
+  const data = sanitizeEntry({
+    id: newId(),
+    name: prefill.name,
+    code: prefill.code,
+    rarity: prefill.rarity,
+    language: prefill.language,
+    condition: 'NM',
+    firstEdition: prefill.firstEdition,
+    quantity: 1,
+    price: prefill.price,
+    priceManual: false,
+    priceUpdated: prefill.price != null ? new Date().toISOString() : null,
+    auth: prefill.auth ?? null,
+  });
+  const collection = getCollection();
+  const existing = collection.find((e) => mergeKey(e) === mergeKey(data));
+  let undo;
+  let total;
+  if (existing) {
+    existing.quantity = Math.min(999, existing.quantity + 1);
+    total = existing.quantity;
+    undo = () => {
+      const list = getCollection();
+      const entry = list.find((e) => e.id === existing.id);
+      if (!entry) return;
+      if (entry.quantity > 1) entry.quantity -= 1;
+      else list.splice(list.indexOf(entry), 1);
+      saveCollection(list);
+    };
+  } else {
+    collection.unshift(data);
+    total = 1;
+    undo = () => saveCollection(getCollection().filter((e) => e.id !== data.id));
+  }
+  saveCollection(collection);
+  return { undo, total };
+}
+
+function seriesAdd() {
+  if (!seriesArmed || !lastLookup) return;
+  seriesArmed = false;
+  const { undo, total } = addToCollection({ ...lastLookup, auth: authSummary() });
+  seriesCount += 1;
+  updateSeriesInfo();
+  markNews('sammlung');
+  navigator.vibrate?.([30, 40, 30]);
+  showToast(`✓ ${lastLookup.name} hinzugefügt${total > 1 ? ` (jetzt ${total}×)` : ''}`, () => {
+    undo();
+    seriesCount = Math.max(0, seriesCount - 1);
+    updateSeriesInfo();
+  });
+}
+
 /* ---------- Menü (Tabs) ---------- */
 
 const TABS = ['scan', 'preis', 'echtheit', 'sammlung', 'mehr'];
@@ -2623,6 +2760,14 @@ async function init() {
 
   initTheme();
   initTabs();
+  checkForUpdate();
+  els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));
+  updateSeriesInfo();
+  els.seriesMode.addEventListener('change', () => {
+    save(CONFIG.storage.series, seriesOn());
+    seriesCount = 0;
+    updateSeriesInfo();
+  });
   if (!IS_NATIVE && /Android/i.test(navigator.userAgent)) {
     els.appDownload.href = APK_URL;
     els.appDownload.hidden = false;
@@ -2682,7 +2827,7 @@ async function init() {
   els.imageInput.addEventListener('click', warmUp); // Datei-Dialog offen → schon mal laden
   els.priceForm.addEventListener('submit', handlePriceSubmit);
   els.priceResult.addEventListener('click', handlePriceResultClick);
-  els.cardName.addEventListener('input', () => { lastSetCode = null; scanHints = null; });
+  els.cardName.addEventListener('input', () => { lastSetCode = null; scanHints = null; seriesArmed = false; });
   els.clearHistory.addEventListener('click', clearHistory);
   els.themeButton.addEventListener('click', toggleTheme);
 

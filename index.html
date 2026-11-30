@@ -10,7 +10,7 @@
     default-src 'self';
     script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval';
     worker-src 'self' blob:;
-    connect-src 'self' https://db.ygoprodeck.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com;
+    connect-src 'self' https://db.ygoprodeck.com https://api.github.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com;
     img-src 'self' data: blob:;
     media-src 'self' blob: mediastream:;
     style-src 'self';
@@ -34,6 +34,12 @@
       <p>Kartensammlung &amp; Echtheitsprüfung</p>
     </header>
 
+    <div id="updateBanner" class="update-banner" role="status" hidden>
+      <span id="updateText">Neue Version verfügbar</span>
+      <a id="updateLink" class="update-link" target="_blank" rel="noopener">Herunterladen</a>
+      <button type="button" id="updateDismiss" class="update-dismiss" aria-label="Hinweis schließen">✕</button>
+    </div>
+
     <div class="tab-panel" id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
     <section class="scanner" aria-labelledby="scannerTitle">
       <h2 id="scannerTitle" class="visually-hidden">Scanner</h2>
@@ -49,6 +55,12 @@
         <select id="cameraSelect" class="camera-select" hidden></select>
       </div>
       <canvas id="canvas" hidden></canvas>
+
+      <label class="series-toggle" for="seriesMode">
+        <input type="checkbox" id="seriesMode">
+        <span><strong>Serien-Scan</strong> – sicher erkannte Karten landen direkt in der Sammlung</span>
+      </label>
+      <p id="seriesInfo" class="series-info" hidden>In dieser Serie erfasst: <strong id="seriesCount">0</strong></p>
 
       <div class="exposure" id="exposureBox" hidden>
         <label for="exposureSlider">Belichtung</label>
@@ -176,7 +188,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.15</p>
+      <p>YGO Scanner – Version 1.16</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -205,6 +217,11 @@
       <span>Mehr</span>
     </button>
   </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button type="button" id="toastUndo">Rückgängig</button>
+  </div>
 
   <dialog id="cardDialog" aria-labelledby="dialogTitle">
     <form id="cardForm" novalidate>
