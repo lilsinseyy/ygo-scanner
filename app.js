@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.17.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.18.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -43,6 +43,31 @@ const els = {
   appDownload: $('appDownload'),
   resultLinks: $('resultLinks'),
   addToDeck: $('addToDeck'),
+  collectionSelect: $('collectionSelect'),
+  collectionMenu: $('collectionMenu'),
+  collectionMenuBox: $('collectionMenuBox'),
+  collNew: $('collNew'),
+  collRename: $('collRename'),
+  collDelete: $('collDelete'),
+  statValueLabel: $('statValueLabel'),
+  filterMark: $('filterMark'),
+  shareList: $('shareList'),
+  fCollection: $('fCollection'),
+  fMark: $('fMark'),
+  seriesTarget: $('seriesTarget'),
+  missingToWishlist: $('missingToWishlist'),
+  collDialog: $('collDialog'),
+  collForm: $('collForm'),
+  collDialogTitle: $('collDialogTitle'),
+  collName: $('collName'),
+  collError: $('collError'),
+  collCancel: $('collCancel'),
+  moveDialog: $('moveDialog'),
+  moveForm: $('moveForm'),
+  moveCard: $('moveCard'),
+  moveTarget: $('moveTarget'),
+  moveQty: $('moveQty'),
+  moveCancel: $('moveCancel'),
   viewDecks: $('viewDecks'),
   viewBanlist: $('viewBanlist'),
   deckListView: $('deckListView'),
@@ -135,7 +160,7 @@ const CONFIG = {
   ratioTolerance: 0.05,
   maxImageSize: 1600,          // Uploads werden auf max. 1600 px verkleinert
   maxHistory: 50,
-  storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection', camera: 'ygo.camera', exposure: 'ygo.exposure', series: 'ygo.series', updateDismissed: 'ygo.updateDismissed', decks: 'ygo.decks', banlist: 'ygo.banlist' },
+  storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection', camera: 'ygo.camera', exposure: 'ygo.exposure', series: 'ygo.series', updateDismissed: 'ygo.updateDismissed', decks: 'ygo.decks', banlist: 'ygo.banlist', collections: 'ygo.collections', activeCollection: 'ygo.activeCollection', target: 'ygo.target' },
 };
 
 const LANG_NAMES = { DE: 'Deutsch', EN: 'Englisch', FR: 'Französisch', IT: 'Italienisch', ES: 'Spanisch', PT: 'Portugiesisch' };
@@ -1929,8 +1954,104 @@ function sanitizeEntry(raw) {
     note: String(raw.note ?? '').slice(0, 300),
     auth: sanitizeAuth(raw.auth),
     cardId: Number.isInteger(raw.cardId) ? raw.cardId : null, // Datenbank-ID (für Decks)
+    collectionId: typeof raw.collectionId === 'string' && raw.collectionId ? raw.collectionId.slice(0, 64) : MAIN_COLLECTION,
+    mark: MARKS[raw.mark] ? raw.mark : '',
     added: typeof raw.added === 'string' ? raw.added : new Date().toISOString(),
   };
+}
+
+/* Mehrere Sammlungen: jede Karte gehört zu genau einer (= wo sie liegt).
+   Die Wunschliste ist eine besondere Sammlung für Karten, die du noch nicht hast. */
+
+const MAIN_COLLECTION = 'main';
+const WISHLIST = 'wishlist';
+const ALL = 'all';
+const MARKS = { trade: 'Zum Tauschen', sell: 'Zu verkaufen' };
+
+function getCollections() {
+  const data = load(CONFIG.storage.collections, null);
+  const list = Array.isArray(data)
+    ? data
+      .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && c.id !== WISHLIST && c.id !== ALL)
+      .map((c) => ({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || 'Sammlung' }))
+    : [];
+  if (!list.some((c) => c.id === MAIN_COLLECTION)) list.unshift({ id: MAIN_COLLECTION, name: 'Meine Sammlung' });
+  return list;
+}
+
+function saveCollections(list) {
+  save(CONFIG.storage.collections, list);
+}
+
+function collectionName(id) {
+  if (id === WISHLIST) return 'Wunschliste';
+  if (id === ALL) return 'Alle Sammlungen';
+  return getCollections().find((c) => c.id === id)?.name ?? 'Meine Sammlung';
+}
+
+let activeCollection = load(CONFIG.storage.activeCollection, MAIN_COLLECTION);
+
+// Wohin neue Karten gehen: die angezeigte Sammlung, sonst die zuletzt gewählte
+function defaultTarget() {
+  if (activeCollection !== ALL) return activeCollection;
+  const last = load(CONFIG.storage.target, MAIN_COLLECTION);
+  return last === WISHLIST || getCollections().some((c) => c.id === last) ? last : MAIN_COLLECTION;
+}
+
+function fillCollectionOptions(select, { includeAll = false, includeWishlist = true, exclude = null, value = null } = {}) {
+  select.replaceChildren();
+  if (includeAll) select.append(el('option', 'Alle Sammlungen', { value: ALL }));
+  getCollections().filter((c) => c.id !== exclude).forEach((c) => select.append(el('option', c.name, { value: c.id })));
+  if (includeWishlist && exclude !== WISHLIST) select.append(el('option', '★ Wunschliste', { value: WISHLIST }));
+  if (value && [...select.options].some((o) => o.value === value)) select.value = value;
+}
+
+function renderCollectionPicker() {
+  if (activeCollection !== ALL && activeCollection !== WISHLIST && !getCollections().some((c) => c.id === activeCollection)) {
+    activeCollection = MAIN_COLLECTION;
+  }
+  fillCollectionOptions(els.collectionSelect, { includeAll: true, value: activeCollection });
+  const fixed = activeCollection === ALL || activeCollection === WISHLIST;
+  els.collRename.disabled = fixed;
+  els.collDelete.disabled = fixed || activeCollection === MAIN_COLLECTION;
+  fillCollectionOptions(els.seriesTarget, { value: load(CONFIG.storage.target, MAIN_COLLECTION) });
+}
+
+// Fügt einen Eintrag hinzu oder erhöht einen gleichen in derselben Sammlung
+function mergeInto(collection, entry) {
+  const existing = collection.find((e) => mergeKey(e) === mergeKey(entry));
+  if (existing) {
+    existing.quantity = Math.min(999, existing.quantity + entry.quantity);
+    if (entry.price != null) {
+      existing.price = entry.price;
+      existing.priceManual = entry.priceManual;
+      existing.priceUpdated = entry.priceUpdated;
+    }
+    if (entry.auth) existing.auth = entry.auth;
+    if (entry.cardId != null) existing.cardId = entry.cardId;
+    return existing;
+  }
+  collection.unshift(entry);
+  return entry;
+}
+
+const sameCard = (a, b) => (a.cardId != null && b.cardId != null
+  ? a.cardId === b.cardId
+  : normalizeName(a.name) === normalizeName(b.name));
+
+// Bekommst du eine Karte, verschwindet sie (in dieser Anzahl) von der Wunschliste
+function removeFromWishlist(collection, card, qty) {
+  let left = qty;
+  let removed = 0;
+  collection
+    .filter((e) => e.collectionId === WISHLIST && sameCard(e, card))
+    .forEach((e) => {
+      const take = Math.min(left, e.quantity);
+      e.quantity -= take;
+      left -= take;
+      removed += take;
+    });
+  return { list: collection.filter((e) => e.quantity > 0), removed };
 }
 
 function getCollection() {
@@ -1948,7 +2069,7 @@ function saveCollection(collection) {
 }
 
 function mergeKey(e) {
-  return [e.name.toLowerCase(), e.code, e.language, e.condition, e.firstEdition].join('|');
+  return [e.collectionId, e.name.toLowerCase(), e.code, e.language, e.condition, e.firstEdition].join('|');
 }
 
 function entryValue(e) {
@@ -1977,6 +2098,8 @@ function openCardDialog(prefill = {}, id = null) {
   dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
   dialogAuth = prefill.auth ?? null;
   dialogCardId = prefill.cardId ?? null;
+  fillCollectionOptions(els.fCollection, { value: prefill.collectionId ?? defaultTarget() });
+  els.fMark.value = MARKS[prefill.mark] ? prefill.mark : '';
 
   if (typeof els.cardDialog.showModal === 'function') {
     els.cardDialog.showModal();
@@ -2032,9 +2155,11 @@ function handleCardSubmit(event) {
     note: els.fNote.value,
     auth: dialogAuth,
     cardId: dialogCardId,
+    collectionId: els.fCollection.value,
+    mark: els.fMark.value,
   });
 
-  const collection = getCollection();
+  let collection = getCollection();
 
   if (editingId) {
     const index = collection.findIndex((e) => e.id === editingId);
@@ -2046,21 +2171,19 @@ function handleCardSubmit(event) {
     }
     setCollectionStatus(`„${data.name}“ aktualisiert.`);
   } else {
-    // Gleiche Karte (Name, Set, Sprache, Zustand, Auflage) → Anzahl erhöhen statt doppelt anlegen
-    const existing = collection.find((e) => mergeKey(e) === mergeKey(data));
-    if (existing) {
-      existing.quantity = Math.min(999, existing.quantity + data.quantity);
-      if (data.price != null) {
-        existing.price = data.price;
-        existing.priceManual = data.priceManual;
-        existing.priceUpdated = data.priceUpdated;
-      }
-      if (data.auth) existing.auth = data.auth;
-      setCollectionStatus(`„${data.name}“ war schon da – jetzt ${existing.quantity}×.`);
-    } else {
-      collection.unshift(data);
-      setCollectionStatus(`„${data.name}“ hinzugefügt.`);
+    // Gleiche Karte (Sammlung, Name, Set, Sprache, Zustand, Auflage) → Anzahl erhöhen
+    const before = collection.find((e) => mergeKey(e) === mergeKey(data));
+    const merged = mergeInto(collection, data);
+    const where = collectionName(data.collectionId);
+    setCollectionStatus(before
+      ? `„${data.name}“ war schon in „${where}“ – jetzt ${merged.quantity}×.`
+      : `„${data.name}“ zu „${where}“ hinzugefügt.`);
+    if (data.collectionId !== WISHLIST) {
+      const result = removeFromWishlist(collection, data, data.quantity);
+      collection = result.list;
+      if (result.removed) showToast(`★ ${result.removed}× ${data.name} von der Wunschliste gestrichen`);
     }
+    save(CONFIG.storage.target, data.collectionId);
   }
 
   saveCollection(collection);
@@ -2075,8 +2198,10 @@ function filteredCollection() {
   const lang = els.filterLanguage.value;
   const sort = els.sortCollection.value;
 
-  const list = getCollection().filter((e) => {
+  const mark = els.filterMark.value;
+  const list = entriesInView().filter((e) => {
     if (lang && e.language !== lang) return false;
+    if (mark === 'none' ? e.mark : mark && e.mark !== mark) return false;
     if (!query) return true;
     return [e.name, e.code, e.rarity, e.note].some((v) => v.toLowerCase().includes(query));
   });
@@ -2091,8 +2216,17 @@ function filteredCollection() {
   return list.sort(sorters[sort] ?? sorters.date);
 }
 
+// Einträge der gewählten Sammlung ("Alle" = alle außer Wunschliste)
+function entriesInView() {
+  const all = getCollection();
+  return activeCollection === ALL
+    ? all.filter((e) => e.collectionId !== WISHLIST)
+    : all.filter((e) => e.collectionId === activeCollection);
+}
+
 function renderStats() {
-  const collection = getCollection();
+  const collection = entriesInView();
+  els.statValueLabel.textContent = activeCollection === WISHLIST ? 'Kosten' : activeCollection === ALL ? 'Gesamtwert (alle)' : 'Wert';
   const cards = collection.reduce((sum, e) => sum + e.quantity, 0);
   const value = collection.reduce((sum, e) => sum + entryValue(e), 0);
   els.statCards.textContent = cards;
@@ -2100,19 +2234,24 @@ function renderStats() {
   els.statValue.textContent = euro.format(value);
 
   const hasEntries = collection.length > 0;
-  els.updatePrices.disabled = !hasEntries;
-  els.exportCsv.disabled = !hasEntries;
-  els.exportBackup.disabled = !hasEntries;
+  const hasAny = getCollection().length > 0;
+  els.updatePrices.disabled = !hasAny;
+  els.exportCsv.disabled = !hasAny;
+  els.exportBackup.disabled = !hasAny;
+  els.shareList.disabled = !hasEntries;
 }
 
 function renderCollection() {
+  renderCollectionPicker();
   renderStats();
   const list = filteredCollection();
   els.collectionList.replaceChildren();
 
   if (!list.length) {
-    const empty = getCollection().length === 0
-      ? 'Noch keine Karten. Scanne eine Karte oder füge sie manuell hinzu.'
+    const empty = entriesInView().length === 0
+      ? (activeCollection === WISHLIST
+        ? 'Die Wunschliste ist leer. Füge Karten hinzu oder übernimm fehlende Karten aus einem Deck.'
+        : 'Noch keine Karten. Scanne eine Karte oder füge sie manuell hinzu.')
       : 'Keine Treffer für diesen Filter.';
     els.collectionList.append(el('li', empty, { class: 'empty' }));
     return;
@@ -2131,6 +2270,10 @@ function renderCollection() {
       e.firstEdition && '1. Auflage',
     ].filter(Boolean).join(' · ');
     if (meta) info.append(el('small', meta));
+    const tags = el('div', null, { class: 'entry-tags' });
+    if (activeCollection === ALL) tags.append(el('span', collectionName(e.collectionId), { class: 'tag' }));
+    if (e.mark) tags.append(el('span', MARKS[e.mark], { class: `tag tag-${e.mark}` }));
+    if (tags.childElementCount) info.append(tags);
     if (e.auth) {
       const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
       info.append(el('small', `Check: ${e.auth.verdict}${score}`, { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
@@ -2153,6 +2296,7 @@ function renderCollection() {
       el('span', String(e.quantity), { class: 'qty', 'aria-label': 'Anzahl' }),
       el('button', '+', { type: 'button', 'data-action': 'inc', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} erhöhen` }),
       el('button', 'Bearbeiten', { type: 'button', 'data-action': 'edit', 'data-id': e.id }),
+      el('button', e.collectionId === WISHLIST ? 'Habe ich ✓' : 'Verschieben', { type: 'button', 'data-action': 'move', 'data-id': e.id }),
       el('button', 'Löschen', { type: 'button', 'data-action': 'delete', 'data-id': e.id, class: 'danger' }),
     );
 
@@ -2186,12 +2330,144 @@ function handleCollectionClick(event) {
     case 'edit':
       openCardDialog(entry, entry.id);
       break;
+    case 'move':
+      openMoveDialog(entry);
+      break;
     case 'delete':
       if (window.confirm(`„${entry.name}“ (${entry.quantity}×) aus der Sammlung löschen?`)) {
         saveCollection(collection.filter((e) => e.id !== id));
         setCollectionStatus(`„${entry.name}“ gelöscht.`);
       }
       break;
+  }
+}
+
+/* Verschieben (auch Teilmengen) */
+
+let movingId = null;
+
+function openMoveDialog(entry) {
+  movingId = entry.id;
+  const fromWishlist = entry.collectionId === WISHLIST;
+  els.moveDialog.querySelector('h2').textContent = fromWishlist ? 'Karte bekommen – wohin?' : 'Verschieben';
+  els.moveCard.textContent = `${entry.name} · ${entry.quantity}× in „${collectionName(entry.collectionId)}“`;
+  fillCollectionOptions(els.moveTarget, { exclude: entry.collectionId, includeWishlist: !fromWishlist, value: defaultTarget() });
+  els.moveQty.max = entry.quantity;
+  els.moveQty.value = entry.quantity;
+  els.moveDialog.showModal();
+}
+
+function handleMove(event) {
+  event.preventDefault();
+  const collection = getCollection();
+  const entry = collection.find((e) => e.id === movingId);
+  const target = els.moveTarget.value;
+  const qty = clamp(Number.parseInt(els.moveQty.value, 10) || 1, 1, entry?.quantity ?? 1);
+  if (!entry || !target) return;
+  entry.quantity -= qty;
+  mergeInto(collection, sanitizeEntry({ ...entry, id: newId(), quantity: qty, collectionId: target, added: new Date().toISOString() }));
+  saveCollection(collection.filter((e) => e.quantity > 0));
+  els.moveDialog.close();
+  showToast(`${qty}× ${entry.name} → ${collectionName(target)}`);
+}
+
+/* Sammlungen anlegen, umbenennen, löschen */
+
+let collDialogMode = 'new';
+
+function openCollDialog(mode) {
+  collDialogMode = mode;
+  els.collDialogTitle.textContent = mode === 'new' ? 'Neue Sammlung' : 'Sammlung umbenennen';
+  els.collName.value = mode === 'new' ? '' : collectionName(activeCollection);
+  els.collError.textContent = '';
+  els.collectionMenuBox.hidden = true;
+  els.collDialog.showModal();
+  els.collName.focus();
+}
+
+function handleCollSubmit(event) {
+  event.preventDefault();
+  const name = els.collName.value.trim().slice(0, 40);
+  const list = getCollections();
+  if (!name) {
+    els.collError.textContent = 'Bitte einen Namen eingeben.';
+    return;
+  }
+  const clash = list.find((c) => c.name.toLowerCase() === name.toLowerCase()
+    && (collDialogMode === 'new' || c.id !== activeCollection)); // beim Umbenennen darf der eigene Name bleiben
+  if (clash || name.toLowerCase() === 'wunschliste') {
+    els.collError.textContent = 'Diesen Namen gibt es schon.';
+    return;
+  }
+  if (collDialogMode === 'new') {
+    const id = newId();
+    list.push({ id, name });
+    activeCollection = id;
+  } else {
+    const current = list.find((c) => c.id === activeCollection);
+    if (current) current.name = name;
+  }
+  saveCollections(list);
+  save(CONFIG.storage.activeCollection, activeCollection);
+  els.collDialog.close();
+  renderCollection();
+}
+
+function deleteActiveCollection() {
+  els.collectionMenuBox.hidden = true;
+  if ([ALL, WISHLIST, MAIN_COLLECTION].includes(activeCollection)) return;
+  const name = collectionName(activeCollection);
+  const count = getCollection().filter((e) => e.collectionId === activeCollection).length;
+  const question = count
+    ? `Sammlung „${name}“ löschen? Ihre ${count} Einträge werden nach „Meine Sammlung“ verschoben.`
+    : `Sammlung „${name}“ löschen?`;
+  if (!window.confirm(question)) return;
+  const collection = getCollection();
+  const moved = [];
+  collection.forEach((e) => {
+    if (e.collectionId === activeCollection) moved.push({ ...e, collectionId: MAIN_COLLECTION });
+  });
+  const rest = collection.filter((e) => e.collectionId !== activeCollection);
+  moved.forEach((e) => mergeInto(rest, e));
+  saveCollections(getCollections().filter((c) => c.id !== activeCollection));
+  activeCollection = MAIN_COLLECTION;
+  save(CONFIG.storage.activeCollection, activeCollection);
+  saveCollection(rest);
+  setCollectionStatus(`Sammlung „${name}“ gelöscht.`);
+}
+
+/* Liste als Text teilen (z. B. Tausch- oder Wunschliste per WhatsApp) */
+
+async function shareList() {
+  const list = filteredCollection();
+  if (!list.length) return;
+  const mark = els.filterMark.value;
+  const title = activeCollection === WISHLIST
+    ? 'Suche (Wunschliste)'
+    : MARKS[mark] ? `${MARKS[mark]} (${collectionName(activeCollection)})` : collectionName(activeCollection);
+  const lines = [...list].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((e) => {
+    const details = [e.code, LANG_NAMES[e.language], CONDITIONS[e.condition], e.firstEdition && '1. Auflage'].filter(Boolean).join(', ');
+    return `${e.quantity}× ${e.name}${details ? ` (${details})` : ''}`;
+  });
+  const text = [`${title}:`, ...lines, '', '– erstellt mit YGO Scanner'].join('\n');
+  try {
+    if (IS_NATIVE && nativePlugin('Share')?.share) {
+      await nativePlugin('Share').share({ title, text, dialogTitle: 'Liste teilen' });
+    } else if (navigator.share) {
+      await navigator.share({ title, text });
+    } else {
+      await navigator.clipboard.writeText(text);
+      showToast('Liste in die Zwischenablage kopiert.');
+    }
+  } catch (err) {
+    if (err?.name !== 'AbortError' && !/cancel/i.test(err?.message ?? '')) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Liste in die Zwischenablage kopiert.');
+      } catch {
+        setCollectionStatus('Teilen nicht möglich.');
+      }
+    }
   }
 }
 
@@ -2295,8 +2571,9 @@ function exportCsv() {
   };
   const num = (value) => (value == null ? '' : value.toFixed(2).replace('.', ','));
 
-  const header = ['Name', 'Set-Code', 'Seltenheit', 'Sprache', 'Zustand', '1. Auflage', 'Anzahl', 'Preis/Stück (€)', 'Gesamt (€)', 'Preis manuell', 'Preis vom', 'Echtheits-Check', 'Notiz', 'Hinzugefügt'];
+  const header = ['Sammlung', 'Markierung', 'Name', 'Set-Code', 'Seltenheit', 'Sprache', 'Zustand', '1. Auflage', 'Anzahl', 'Preis/Stück (€)', 'Gesamt (€)', 'Preis manuell', 'Preis vom', 'Echtheits-Check', 'Notiz', 'Hinzugefügt'];
   const rows = collection.map((e) => [
+    esc(collectionName(e.collectionId)), esc(MARKS[e.mark] ?? ''),
     esc(e.name), esc(e.code), esc(e.rarity), esc(LANG_NAMES[e.language]), esc(CONDITIONS[e.condition]),
     e.firstEdition ? 'Ja' : 'Nein', e.quantity, num(e.price), num(e.price == null ? null : entryValue(e)),
     e.priceManual ? 'Ja' : 'Nein', e.priceUpdated ? e.priceUpdated.slice(0, 10) : '',
@@ -2314,6 +2591,7 @@ function exportBackup() {
     version: 1,
     exported: new Date().toISOString(),
     collection: getCollection(),
+    collections: getCollections(),
     history: getHistory(),
   };
   downloadFile(`ygo-backup-${today()}.json`, JSON.stringify(backup, null, 2), 'application/json');
@@ -2344,6 +2622,17 @@ async function importBackup(event) {
       else added++;
       byId.set(e.id, e);
     });
+
+    // Sammlungs-Namen aus dem Backup übernehmen (bestehende bleiben)
+    if (Array.isArray(data.collections)) {
+      const known = getCollections();
+      data.collections
+        .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && ![WISHLIST, ALL].includes(c.id))
+        .forEach((c) => {
+          if (!known.some((k) => k.id === c.id)) known.push({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || 'Sammlung' });
+        });
+      saveCollections(known);
+    }
 
     if (Array.isArray(data.history) && !getHistory().length) {
       const validHistory = data.history
@@ -2671,8 +2960,10 @@ function addToCollection(prefill) {
     priceUpdated: prefill.price != null ? new Date().toISOString() : null,
     auth: prefill.auth ?? null,
     cardId: prefill.cardId ?? null,
+    collectionId: prefill.collectionId ?? els.seriesTarget.value ?? defaultTarget(),
   });
-  const collection = getCollection();
+  let collection = getCollection();
+  if (data.collectionId !== WISHLIST) collection = removeFromWishlist(collection, data, 1).list;
   const existing = collection.find((e) => mergeKey(e) === mergeKey(data));
   let undo;
   let total;
@@ -2704,7 +2995,7 @@ function seriesAdd() {
   updateSeriesInfo();
   markNews('sammlung');
   navigator.vibrate?.([30, 40, 30]);
-  showToast(`✓ ${lastLookup.name} hinzugefügt${total > 1 ? ` (jetzt ${total}×)` : ''}`, () => {
+  showToast(`✓ ${lastLookup.name} → ${collectionName(els.seriesTarget.value)}${total > 1 ? ` (jetzt ${total}×)` : ''}`, () => {
     undo();
     seriesCount = Math.max(0, seriesCount - 1);
     updateSeriesInfo();
@@ -2880,9 +3171,11 @@ function checkDeck(deck) {
 
 /* Abgleich mit der Sammlung */
 
+// Zählt über alle Sammlungen – ohne Wunschliste und ohne Karten "zu verkaufen"
 function ownedCount(card, collection) {
   const name = normalizeName(card.name);
   return collection
+    .filter((e) => e.collectionId !== WISHLIST && e.mark !== 'sell')
     .filter((e) => (e.cardId != null ? e.cardId === card.id : normalizeName(e.name) === name))
     .reduce((sum, e) => sum + e.quantity, 0);
 }
@@ -2898,6 +3191,30 @@ function missingCards(deck) {
   return [...needed.values()]
     .map((c) => ({ ...c, owned: ownedCount(c, collection), missing: Math.max(0, c.qty - ownedCount(c, collection)) }))
     .filter((c) => c.missing > 0);
+}
+
+// Fehlende Karten eines Decks auf die Wunschliste (nur was dort noch nicht steht)
+function addMissingToWishlist() {
+  const deck = getDecks().find((d) => d.id === currentDeckId);
+  if (!deck) return;
+  const collection = getCollection();
+  let added = 0;
+  missingCards(deck).forEach((c) => {
+    const card = { name: c.name, cardId: c.id };
+    const wished = collection
+      .filter((e) => e.collectionId === WISHLIST && sameCard(e, card))
+      .reduce((sum, e) => sum + e.quantity, 0);
+    const qty = c.missing - wished;
+    if (qty <= 0) return;
+    mergeInto(collection, sanitizeEntry({
+      id: newId(), name: c.name, cardId: c.id, quantity: qty, price: c.price,
+      language: els.language.value, condition: 'NM', collectionId: WISHLIST, note: `für Deck „${deck.name}“`,
+    }));
+    added += qty;
+  });
+  saveCollection(collection);
+  showToast(added ? `★ ${added} Karte${added === 1 ? '' : 'n'} auf die Wunschliste gesetzt` : 'Alles schon auf der Wunschliste.');
+  if (added) markNews('sammlung');
 }
 
 /* Ansichten */
@@ -3235,6 +3552,7 @@ function initDecks() {
     if (button) changeDeckCard(button.dataset.part, Number(button.dataset.id), button.dataset.act, button.dataset.to);
   }));
   els.exportYdk.addEventListener('click', exportYdk);
+  els.missingToWishlist.addEventListener('click', addMissingToWishlist);
   els.deleteDeck.addEventListener('click', () => {
     const deck = getDecks().find((d) => d.id === currentDeckId);
     if (!deck || !window.confirm(`Deck „${deck.name}“ löschen?`)) return;
@@ -3394,6 +3712,26 @@ async function init() {
   els.filterLanguage.addEventListener('change', renderCollection);
   els.sortCollection.addEventListener('change', renderCollection);
   els.collectionList.addEventListener('click', handleCollectionClick);
+  els.collectionSelect.addEventListener('change', () => {
+    activeCollection = els.collectionSelect.value;
+    save(CONFIG.storage.activeCollection, activeCollection);
+    els.collectionMenuBox.hidden = true;
+    renderCollection();
+  });
+  els.collectionMenu.addEventListener('click', () => {
+    els.collectionMenuBox.hidden = !els.collectionMenuBox.hidden;
+    els.collectionMenu.setAttribute('aria-expanded', String(!els.collectionMenuBox.hidden));
+  });
+  els.collNew.addEventListener('click', () => openCollDialog('new'));
+  els.collRename.addEventListener('click', () => openCollDialog('rename'));
+  els.collDelete.addEventListener('click', deleteActiveCollection);
+  els.collForm.addEventListener('submit', handleCollSubmit);
+  els.collCancel.addEventListener('click', () => els.collDialog.close());
+  els.moveForm.addEventListener('submit', handleMove);
+  els.moveCancel.addEventListener('click', () => els.moveDialog.close());
+  els.filterMark.addEventListener('change', renderCollection);
+  els.shareList.addEventListener('click', shareList);
+  els.seriesTarget.addEventListener('change', () => save(CONFIG.storage.target, els.seriesTarget.value));
   els.updatePrices.addEventListener('click', updateAllPrices);
   els.exportCsv.addEventListener('click', exportCsv);
   els.exportBackup.addEventListener('click', exportBackup);

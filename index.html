@@ -60,7 +60,11 @@
         <input type="checkbox" id="seriesMode">
         <span><strong>Serien-Scan</strong> – sicher erkannte Karten landen direkt in der Sammlung</span>
       </label>
-      <p id="seriesInfo" class="series-info" hidden>In dieser Serie erfasst: <strong id="seriesCount">0</strong></p>
+      <div id="seriesInfo" class="series-info" hidden>
+        <label for="seriesTarget">Ziel:</label>
+        <select id="seriesTarget"></select>
+        <span>Erfasst: <strong id="seriesCount">0</strong></span>
+      </div>
 
       <div class="exposure" id="exposureBox" hidden>
         <label for="exposureSlider">Belichtung</label>
@@ -132,12 +136,23 @@
 
     <div class="tab-panel" id="panel-sammlung" role="tabpanel" aria-labelledby="tab-sammlung" hidden>
     <section class="collection" aria-labelledby="collectionTitle">
-      <h2 id="collectionTitle">Meine Sammlung</h2>
+      <h2 id="collectionTitle" class="visually-hidden">Sammlungen</h2>
+
+      <div class="coll-picker">
+        <label for="collectionSelect">Sammlung</label>
+        <select id="collectionSelect"></select>
+        <button type="button" id="collectionMenu" aria-label="Sammlung verwalten" aria-expanded="false">⋯</button>
+      </div>
+      <div id="collectionMenuBox" class="coll-menu" hidden>
+        <button type="button" id="collNew">+ Neue Sammlung</button>
+        <button type="button" id="collRename">Umbenennen</button>
+        <button type="button" id="collDelete" class="danger">Löschen</button>
+      </div>
 
       <div class="stats">
         <div><strong id="statCards">0</strong><small>Karten</small></div>
         <div><strong id="statUnique">0</strong><small>Einträge</small></div>
-        <div><strong id="statValue">0,00 €</strong><small>Gesamtwert</small></div>
+        <div><strong id="statValue">0,00 €</strong><small id="statValueLabel">Gesamtwert</small></div>
       </div>
 
       <button type="button" id="addManual" class="add-button">+ Karte manuell hinzufügen</button>
@@ -157,6 +172,14 @@
           <option value="PT">Portugiesisch</option>
         </select>
 
+        <label for="filterMark" class="visually-hidden">Nach Markierung filtern</label>
+        <select id="filterMark">
+          <option value="">Alle Markierungen</option>
+          <option value="trade">Zum Tauschen</option>
+          <option value="sell">Zu verkaufen</option>
+          <option value="none">Ohne Markierung</option>
+        </select>
+
         <label for="sortCollection" class="visually-hidden">Sortieren</label>
         <select id="sortCollection">
           <option value="date">Neueste zuerst</option>
@@ -169,6 +192,7 @@
       <ul id="collectionList"></ul>
 
       <div class="collection-actions">
+        <button type="button" id="shareList">Liste teilen</button>
         <button type="button" id="updatePrices">Preise aktualisieren</button>
         <button type="button" id="exportCsv">CSV exportieren</button>
         <button type="button" id="exportBackup">Backup speichern</button>
@@ -226,6 +250,7 @@
         <div id="deckMissing" class="deck-missing"></div>
 
         <div class="deck-toolbar">
+          <button type="button" id="missingToWishlist">Fehlende auf Wunschliste</button>
           <button type="button" id="exportYdk">Als .ydk exportieren</button>
           <button type="button" id="deleteDeck" class="danger">Deck löschen</button>
         </div>
@@ -250,7 +275,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.17</p>
+      <p>YGO Scanner – Version 1.18</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -288,6 +313,34 @@
     <span id="toastText"></span>
     <button type="button" id="toastUndo">Rückgängig</button>
   </div>
+
+  <dialog id="collDialog" aria-labelledby="collDialogTitle">
+    <form id="collForm" class="dialog-body" novalidate>
+      <h2 id="collDialogTitle">Neue Sammlung</h2>
+      <label for="collName">Name</label>
+      <input type="text" id="collName" maxlength="40" autocomplete="off" placeholder="z. B. Ordner 1, Tauschbox …">
+      <p id="collError" class="form-error" aria-live="assertive"></p>
+      <div class="dialog-actions">
+        <button type="button" id="collCancel">Abbrechen</button>
+        <button type="submit" class="primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="moveDialog" aria-labelledby="moveTitle">
+    <form id="moveForm" class="dialog-body" novalidate>
+      <h2 id="moveTitle">Verschieben</h2>
+      <p id="moveCard" class="hint"></p>
+      <label for="moveTarget">Nach</label>
+      <select id="moveTarget"></select>
+      <label for="moveQty">Anzahl</label>
+      <input type="number" id="moveQty" min="1" value="1" inputmode="numeric">
+      <div class="dialog-actions">
+        <button type="button" id="moveCancel">Abbrechen</button>
+        <button type="submit" class="primary">Verschieben</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="deckPickDialog" aria-labelledby="deckPickTitle">
     <div class="dialog-body">
@@ -371,6 +424,21 @@
       <label class="check" for="fFirstEdition">
         <input type="checkbox" id="fFirstEdition"> 1. Auflage
       </label>
+
+      <div class="row">
+        <div>
+          <label for="fCollection">Sammlung</label>
+          <select id="fCollection"></select>
+        </div>
+        <div>
+          <label for="fMark">Markierung</label>
+          <select id="fMark">
+            <option value="">Keine</option>
+            <option value="trade">Zum Tauschen</option>
+            <option value="sell">Zu verkaufen</option>
+          </select>
+        </div>
+      </div>
 
       <label for="fNote">Notiz</label>
       <textarea id="fNote" rows="2" maxlength="300"></textarea>

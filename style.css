@@ -1532,3 +1532,99 @@ dialog::backdrop {
     align-items: center;
   }
 }
+
+/* ---------- Mehrere Sammlungen ---------- */
+
+.coll-picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.coll-picker label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.coll-picker select,
+.series-info select,
+#moveTarget,
+#moveQty,
+#collName {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.coll-picker select {
+  font-weight: 700;
+}
+
+#collectionMenu {
+  min-width: 44px;
+  padding: 0;
+  font-size: 1.2rem;
+}
+
+.coll-menu {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.coll-menu[hidden] {
+  display: none;
+}
+
+.coll-menu button {
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 0.85rem;
+}
+
+.entry-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.tag-trade { background: #3b82c4; border-color: #3b82c4; color: #fff; }
+.tag-sell { background: var(--warn); border-color: var(--warn); color: #fff; }
+
+.series-info {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.series-info select {
+  min-height: 40px;
+  font-size: 0.9rem;
+}
+
+.dialog-body .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
