@@ -830,9 +830,10 @@ const FP = { version: 2, inset: 0.06, grid: 32, freq: 10, phashBytes: 16, colorG
 const FP_BITS = FP.freq * FP.freq - 1; // 99 genutzte Bits (ohne Gleichanteil)
 // Lage des Kartenbilds auf einer normalen Karte (Anteile von Breite/Höhe)
 const ART_ZONE = { left: 0.119, top: 0.181, width: 0.762, height: 0.523 };
-// Abstand = Anteil abweichender Bits (0–1) + kleiner Farbanteil. Fremde Bilder liegen bei ~0,45,
-// gleiche Karte je nach Spiegelung/Versatz bei ~0,05–0,30 (Tests mit der Testkarte).
-const MATCH = { strong: 0.22, strongGap: 0.06, candidate: 0.36, maxCandidates: 6, colorWeight: 0.006 };
+// Abstand = Anteil abweichender Bits (0–1) + kleiner Farbanteil. Kalibriert an der echten
+// Datenbank (14.653 Bilder): der ähnlichste FREMDE Nachbar liegt im Median bei 0,30,
+// bei 5 % unter 0,26. Darüber wären Vorschläge meist Zufall → strenge Schwellen.
+const MATCH = { strong: 0.20, strongGap: 0.05, candidate: 0.25, maxCandidates: 6, colorWeight: 0.006 };
 // Versatz-Suche: Karte liegt selten exakt im Rahmen → Bildfeld leicht verschoben mitprüfen
 const ART_OFFSETS = [-0.03, 0, 0.03];
 
