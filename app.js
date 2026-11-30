@@ -333,41 +333,71 @@ function hasTorch() {
 
 let exposureTimer = null;
 
-function exposureCaps() {
-  const caps = videoTrack()?.getCapabilities?.() ?? {};
+// Reicht die Belichtungskorrektur der Kamera nicht, geht es mit manueller Belichtungszeit
+// noch bis zu EXTRA_STOPS Stufen dunkler (jede Stufe = halbe Belichtungszeit).
+const EXTRA_STOPS = 4;
+let exposureState = null; // { ec: {min,max}|null, manual: {min,max,base,iso}|null }
+
+function readExposureCaps() {
+  const track = videoTrack();
+  const caps = track?.getCapabilities?.() ?? {};
+  const settings = track?.getSettings?.() ?? {};
   const range = caps.exposureCompensation;
-  return range && Number.isFinite(range.min) && Number.isFinite(range.max) && range.max > range.min ? range : null;
+  const ec = range && Number.isFinite(range.min) && Number.isFinite(range.max) && range.max > range.min ? range : null;
+
+  let manual = null;
+  const time = caps.exposureTime;
+  if (caps.exposureMode?.includes?.('manual') && time && Number.isFinite(time.min) && Number.isFinite(time.max)) {
+    // Aktuelle automatische Belichtungszeit als Ausgangspunkt (Einheit: 100 µs), sonst 1/60 s
+    const base = clamp(Number.isFinite(settings.exposureTime) ? settings.exposureTime : 166.7, time.min, time.max);
+    manual = { min: time.min, max: time.max, base, iso: Number.isFinite(settings.iso) ? settings.iso : null };
+  }
+  return ec || manual ? { ec, manual } : null;
 }
+
+// Untergrenze des normalen Bereichs (darunter beginnt "extra dunkel")
+const ecMin = () => exposureState?.ec?.min ?? 0;
 
 function formatExposure(value) {
   const v = Math.round(value * 10) / 10;
-  return v === 0 ? '0 (Auto)' : `${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString('de-DE')}`;
+  if (v === 0) return '0 (Auto)';
+  const text = `${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString('de-DE')}`;
+  return value < ecMin() - 0.01 ? `${text} extra` : text;
 }
 
 async function applyExposure(value) {
   const track = videoTrack();
-  if (!track) return;
+  if (!track || !exposureState) return;
   try {
-    await track.applyConstraints({ advanced: [{ exposureMode: 'continuous', exposureCompensation: value }] });
-  } catch {
-    try {
-      await track.applyConstraints({ advanced: [{ exposureCompensation: value }] });
-    } catch {
-      setStatus('Belichtung', 'Die Kamera hat die Einstellung gerade abgelehnt.');
+    if (value >= ecMin() - 0.01 || !exposureState.manual) {
+      const constraint = { exposureMode: 'continuous' };
+      if (exposureState.ec) constraint.exposureCompensation = clamp(value, exposureState.ec.min, exposureState.ec.max);
+      await track.applyConstraints({ advanced: [constraint] });
+    } else {
+      // Manuell: Ausgangszeit um (Korrektur-Untergrenze + Zusatzstufen) halbieren
+      const stops = -value; // gesamt dunkler als Auto, in Stufen
+      const { min, max, base, iso } = exposureState.manual;
+      const constraint = { exposureMode: 'manual', exposureTime: clamp(base / 2 ** stops, min, max) };
+      if (iso != null) constraint.iso = iso; // ISO festhalten, sonst hellt die Kamera wieder auf
+      await track.applyConstraints({ advanced: [constraint] });
     }
+  } catch {
+    setStatus('Belichtung', 'Die Kamera hat die Einstellung gerade abgelehnt.');
   }
 }
 
 async function setupExposure() {
-  const range = exposureCaps();
-  els.exposureBox.hidden = !range;
-  if (!range) return;
-  els.exposureSlider.min = range.min;
-  els.exposureSlider.max = range.max;
-  els.exposureSlider.step = range.step || 0.1;
+  exposureState = readExposureCaps();
+  els.exposureBox.hidden = !exposureState;
+  if (!exposureState) return;
+  const min = ecMin() - (exposureState.manual ? EXTRA_STOPS : 0);
+  const max = exposureState.ec?.max ?? 0;
+  els.exposureSlider.min = min;
+  els.exposureSlider.max = max;
+  els.exposureSlider.step = exposureState.ec?.step || 0.1;
   // Gespeicherten Wert wiederherstellen (pro Kamera)
   const saved = load(CONFIG.storage.exposure, {})[streamDeviceId(stream)] ?? 0;
-  const value = clamp(saved, range.min, range.max);
+  const value = clamp(saved, min, max);
   els.exposureSlider.value = value;
   els.exposureValue.textContent = formatExposure(value);
   if (value !== 0) await applyExposure(value);
