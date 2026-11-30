@@ -183,9 +183,10 @@ async function toggleCamera() {
     stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: 'environment' },
-        // so hoch wie möglich im 4:3-Format (wie Handyfotos) – kleine Schrift braucht Pixel
-        width: { ideal: 4096 },
-        height: { ideal: 3072 },
+        // 4:3 wie Handyfotos, aber moderat: sehr hohe Werte lassen manche Handys eine
+        // andere Kamera ohne Blitz wählen. Die volle Auflösung kommt über takePhoto().
+        width: { ideal: 1920 },
+        height: { ideal: 1440 },
       },
       audio: false,
     });
@@ -222,11 +223,18 @@ function videoTrack() {
   return stream?.getVideoTracks()[0] ?? null;
 }
 
+function hasTorch() {
+  return Boolean(videoTrack()?.getCapabilities?.().torch);
+}
+
+// Manche Handys melden den Blitz erst kurz nach dem Kamerastart → mehrmals nachsehen
 function setupTorch() {
-  const caps = videoTrack()?.getCapabilities?.() ?? {};
-  els.torchButton.hidden = !caps.torch;
   torchOn = false;
   updateTorchButton();
+  els.torchButton.hidden = !hasTorch();
+  [500, 1500, 3000].forEach((ms) => setTimeout(() => {
+    if (stream && hasTorch()) els.torchButton.hidden = false;
+  }, ms));
 }
 
 function updateTorchButton() {
@@ -242,8 +250,8 @@ async function toggleTorch() {
     torchOn = !torchOn;
     updateTorchButton();
   } catch {
-    els.torchButton.hidden = true;
-    setStatus('Licht nicht verfügbar', 'Dein Gerät erlaubt die Taschenlampe im Browser nicht.');
+    // Knopf nicht verstecken – oft klappt es beim nächsten Versuch
+    setStatus('Licht nicht verfügbar', 'Das Licht ließ sich gerade nicht schalten. Versuche es nochmal oder starte die Kamera neu.');
   }
 }
 
@@ -330,7 +338,10 @@ async function takeFullPhoto() {
   if (!track || !('ImageCapture' in window)) return null;
   try {
     const capture = new ImageCapture(track);
-    const blob = await capture.takePhoto();
+    // Automatischen Blitz beim Foto verhindern – er spiegelt auf Foil-Karten extrem
+    const photoCaps = await capture.getPhotoCapabilities?.().catch(() => null);
+    const settings = photoCaps?.fillLightMode?.includes('off') ? { fillLightMode: 'off' } : undefined;
+    const blob = await capture.takePhoto(settings);
     const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
     // Manche Geräte schalten beim Foto das Licht aus → wieder einschalten
     if (torchOn) track.applyConstraints({ advanced: [{ torch: true }] }).catch(() => {});
