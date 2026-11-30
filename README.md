@@ -14,9 +14,7 @@ Web-App (PWA) für Yu-Gi-Oh!-Karten: scannen, Echtheit prüfen, Preise recherchi
 ## Android-App
 
 Die App gibt es auch als Android-App – mit Google-Texterkennung (ML Kit), die kleine Schrift wie Set-Code und Kartennummer deutlich besser liest:
-**[ygo-scanner.apk herunterladen](https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk)** – oder QR-Code scannen:
-
-<img src="download-qr.png" alt="QR-Code zum Download der Android-App" width="220">
+**[ygo-scanner.apk herunterladen](https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk)**
 
 - Gebaut automatisch über GitHub Actions (`.github/workflows/build-android.yml`) mit Capacitor
 - Signiert mit `android-signing/release.keystore`; das Passwort liegt nur als Secret
