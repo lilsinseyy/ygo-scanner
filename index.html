@@ -172,6 +172,14 @@
           <option value="PT">Portugiesisch</option>
         </select>
 
+        <label for="filterEdition" class="visually-hidden">Nach Auflage filtern</label>
+        <select id="filterEdition">
+          <option value="">Alle Auflagen</option>
+          <option value="first">1. Auflage</option>
+          <option value="unlimited">Unlimited</option>
+          <option value="limited">Limited Edition</option>
+        </select>
+
         <label for="filterMark" class="visually-hidden">Nach Markierung filtern</label>
         <select id="filterMark">
           <option value="">Alle Markierungen</option>
@@ -275,7 +283,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.18</p>
+      <p>YGO Scanner – Version 1.19</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -421,9 +429,12 @@
         </div>
       </div>
 
-      <label class="check" for="fFirstEdition">
-        <input type="checkbox" id="fFirstEdition"> 1. Auflage
-      </label>
+      <label for="fEdition">Auflage</label>
+      <select id="fEdition">
+        <option value="unlimited">Unlimited</option>
+        <option value="first">1. Auflage (1st Edition)</option>
+        <option value="limited">Limited Edition</option>
+      </select>
 
       <div class="row">
         <div>

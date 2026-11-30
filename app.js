@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.18.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.19.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -142,7 +142,8 @@ const els = {
   fCondition: $('fCondition'),
   fQuantity: $('fQuantity'),
   fPrice: $('fPrice'),
-  fFirstEdition: $('fFirstEdition'),
+  fEdition: $('fEdition'),
+  filterEdition: $('filterEdition'),
   fNote: $('fNote'),
   formError: $('formError'),
   cancelDialog: $('cancelDialog'),
@@ -164,6 +165,8 @@ const CONFIG = {
 };
 
 const LANG_NAMES = { DE: 'Deutsch', EN: 'Englisch', FR: 'Französisch', IT: 'Italienisch', ES: 'Spanisch', PT: 'Portugiesisch' };
+// Auflage: 1st Edition, Unlimited oder Limited Edition (steht links unter dem Kartenbild)
+const EDITIONS = { first: '1. Auflage', unlimited: 'Unlimited', limited: 'Limited Edition' };
 const CONDITIONS = { MT: 'Mint', NM: 'Near Mint', EX: 'Excellent', GD: 'Good', LP: 'Light Played', PL: 'Played', PO: 'Poor' };
 
 // YGOPRODeck unterstützt diese Sprachen; EN ist Standard, ES wird nicht unterstützt.
@@ -1082,6 +1085,14 @@ function nativePlugin(name) {
 }
 
 const FIRST_EDITION = /1\.\s*Auflage|1st\s*Edition|1(?:re|ère)\s*[ÉE]dition|1a\s*Edizione|1\.?\s*Edici[oó]n/i;
+const LIMITED_EDITION = /Limited\s*Edition|Limitierte\s*Auflage|[ÉE]dition\s*Limit[ée]e|Edizione\s*Limitata|Edici[oó]n\s*Limitada/i;
+
+// Ohne Schriftzug ist die Karte Unlimited
+function detectEdition(text) {
+  if (FIRST_EDITION.test(text)) return 'first';
+  if (LIMITED_EDITION.test(text)) return 'limited';
+  return 'unlimited';
+}
 
 async function identifyCardNative(canvas, isCropped, art, onStep) {
   const plugin = nativePlugin('CardOcr');
@@ -1117,7 +1128,7 @@ async function identifyCardNative(canvas, isCropped, art, onStep) {
 
   const out = {
     name: '', nameSource: '', code: codes[0] ?? null, passcodes, partial,
-    extraText: allText.replace(/\n/g, ' '), firstEdition: FIRST_EDITION.test(allText),
+    extraText: allText.replace(/\n/g, ' '), edition: detectEdition(allText),
   };
 
   for (const code of codes.slice(0, 3)) {
@@ -1525,7 +1536,7 @@ async function processCanvas(canvas, source) {
     lastSetCode = card.code;
     const nameSource = card.nameSource;
     if (card.name) els.cardName.value = card.name;
-    scanHints = { partial: card.partial, extraText: card.extraText, imageCandidates: art.candidates, firstEdition: Boolean(card.firstEdition) };
+    scanHints = { partial: card.partial, extraText: card.extraText, imageCandidates: art.candidates, edition: card.edition ?? null };
 
     const sure = ['Kartennummer', 'Set-Code', 'Bilderkennung'].includes(nameSource);
     const artLine = {
@@ -1545,7 +1556,7 @@ async function processCanvas(canvas, source) {
       card.name && `Erkannter Name: ${card.name} (über ${nameSource})`,
       card.code && `Set-Code: ${card.code.full}`,
       card.passcodes.length > 0 && `Kartennummer: ${card.passcodes.join(', ')}`,
-      card.firstEdition && '1. Auflage erkannt',
+      card.edition && `Auflage: ${EDITIONS[card.edition]}`,
       artLine,
       ocrNote,
       tip,
@@ -1557,6 +1568,7 @@ async function processCanvas(canvas, source) {
       source,
       name: card.name,
       code: card.code?.full ?? '',
+      edition: card.edition ?? '',
       score: result.score,
       status: result.status,
     });
@@ -1691,7 +1703,8 @@ function showCard(card) {
     `Cardmarket (Ø): ${formatPrice(prices.cardmarket_price, 'EUR')}`,
     `TCGplayer (Ø): ${formatPrice(prices.tcgplayer_price, 'USD')}`,
     print && `Ausgabe: ${print.set_name} · ${print.set_rarity} · ${formatPrice(print.set_price, 'USD')}`,
-    'Durchschnittspreis über alle Ausgaben, nicht sprachspezifisch.',
+    scanHints?.edition && `Auflage (Scan): ${EDITIONS[scanHints.edition]}`,
+    'Durchschnittspreis über alle Ausgaben – unabhängig von Sprache und Auflage (1. Auflage ist oft mehr wert).',
     cmLink,
   ]);
   els.priceResult.replaceChildren(details);
@@ -1707,7 +1720,7 @@ function showCard(card) {
     rarity: print?.set_rarity ?? '',
     language: lang,
     price: Number.isFinite(cmPrice) && cmPrice > 0 ? cmPrice : null,
-    firstEdition: Boolean(scanHints?.firstEdition),
+    edition: scanHints?.edition ?? 'unlimited',
     cardId: card.id ?? null,
   };
   els.addFromPrice.hidden = false;
@@ -1898,7 +1911,7 @@ function renderHistory() {
 
   history.forEach((item) => {
     const li = el('li');
-    const label = [item.name || 'Unbekannte Karte', item.code].filter(Boolean).join(' · ');
+    const label = [item.name || 'Unbekannte Karte', item.code, EDITIONS[item.edition]].filter(Boolean).join(' · ');
     const button = el('button', label, { type: 'button', class: 'history-item' });
     button.addEventListener('click', () => {
       els.cardName.value = item.name || '';
@@ -1946,7 +1959,8 @@ function sanitizeEntry(raw) {
     rarity: String(raw.rarity ?? '').trim().slice(0, 60),
     language: LANG_NAMES[raw.language] ? raw.language : 'EN',
     condition: CONDITIONS[raw.condition] ? raw.condition : 'NM',
-    firstEdition: Boolean(raw.firstEdition),
+    // ältere Einträge kannten nur "1. Auflage ja/nein"
+    edition: EDITIONS[raw.edition] ? raw.edition : (raw.firstEdition ? 'first' : 'unlimited'),
     quantity,
     price: toPrice(raw.price),
     priceManual: Boolean(raw.priceManual),
@@ -2069,7 +2083,7 @@ function saveCollection(collection) {
 }
 
 function mergeKey(e) {
-  return [e.collectionId, e.name.toLowerCase(), e.code, e.language, e.condition, e.firstEdition].join('|');
+  return [e.collectionId, e.name.toLowerCase(), e.code, e.language, e.condition, e.edition].join('|');
 }
 
 function entryValue(e) {
@@ -2092,7 +2106,7 @@ function openCardDialog(prefill = {}, id = null) {
   els.fCondition.value = CONDITIONS[prefill.condition] ? prefill.condition : 'NM';
   els.fQuantity.value = prefill.quantity ?? 1;
   els.fPrice.value = prefill.price != null ? prefill.price.toFixed(2) : '';
-  els.fFirstEdition.checked = Boolean(prefill.firstEdition);
+  els.fEdition.value = EDITIONS[prefill.edition] ? prefill.edition : (prefill.firstEdition ? 'first' : 'unlimited');
   els.fNote.value = prefill.note ?? '';
   els.formError.textContent = '';
   dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
@@ -2147,7 +2161,7 @@ function handleCardSubmit(event) {
     rarity: els.fRarity.value,
     language: els.fLanguage.value,
     condition: els.fCondition.value,
-    firstEdition: els.fFirstEdition.checked,
+    edition: els.fEdition.value,
     quantity,
     price,
     priceManual,
@@ -2199,7 +2213,9 @@ function filteredCollection() {
   const sort = els.sortCollection.value;
 
   const mark = els.filterMark.value;
+  const edition = els.filterEdition.value;
   const list = entriesInView().filter((e) => {
+    if (edition && e.edition !== edition) return false;
     if (lang && e.language !== lang) return false;
     if (mark === 'none' ? e.mark : mark && e.mark !== mark) return false;
     if (!query) return true;
@@ -2267,7 +2283,7 @@ function renderCollection() {
       e.rarity,
       LANG_NAMES[e.language],
       CONDITIONS[e.condition],
-      e.firstEdition && '1. Auflage',
+      EDITIONS[e.edition],
     ].filter(Boolean).join(' · ');
     if (meta) info.append(el('small', meta));
     const tags = el('div', null, { class: 'entry-tags' });
@@ -2446,7 +2462,7 @@ async function shareList() {
     ? 'Suche (Wunschliste)'
     : MARKS[mark] ? `${MARKS[mark]} (${collectionName(activeCollection)})` : collectionName(activeCollection);
   const lines = [...list].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((e) => {
-    const details = [e.code, LANG_NAMES[e.language], CONDITIONS[e.condition], e.firstEdition && '1. Auflage'].filter(Boolean).join(', ');
+    const details = [e.code, LANG_NAMES[e.language], CONDITIONS[e.condition], EDITIONS[e.edition]].filter(Boolean).join(', ');
     return `${e.quantity}× ${e.name}${details ? ` (${details})` : ''}`;
   });
   const text = [`${title}:`, ...lines, '', '– erstellt mit YGO Scanner'].join('\n');
@@ -2571,11 +2587,11 @@ function exportCsv() {
   };
   const num = (value) => (value == null ? '' : value.toFixed(2).replace('.', ','));
 
-  const header = ['Sammlung', 'Markierung', 'Name', 'Set-Code', 'Seltenheit', 'Sprache', 'Zustand', '1. Auflage', 'Anzahl', 'Preis/Stück (€)', 'Gesamt (€)', 'Preis manuell', 'Preis vom', 'Echtheits-Check', 'Notiz', 'Hinzugefügt'];
+  const header = ['Sammlung', 'Markierung', 'Name', 'Set-Code', 'Seltenheit', 'Sprache', 'Zustand', 'Auflage', 'Anzahl', 'Preis/Stück (€)', 'Gesamt (€)', 'Preis manuell', 'Preis vom', 'Echtheits-Check', 'Notiz', 'Hinzugefügt'];
   const rows = collection.map((e) => [
     esc(collectionName(e.collectionId)), esc(MARKS[e.mark] ?? ''),
     esc(e.name), esc(e.code), esc(e.rarity), esc(LANG_NAMES[e.language]), esc(CONDITIONS[e.condition]),
-    e.firstEdition ? 'Ja' : 'Nein', e.quantity, num(e.price), num(e.price == null ? null : entryValue(e)),
+    esc(EDITIONS[e.edition]), e.quantity, num(e.price), num(e.price == null ? null : entryValue(e)),
     e.priceManual ? 'Ja' : 'Nein', e.priceUpdated ? e.priceUpdated.slice(0, 10) : '',
     esc(e.auth ? `${e.auth.verdict}${e.auth.score != null ? ` (${e.auth.score} %)` : ''}` : ''), esc(e.note), e.added.slice(0, 10),
   ].join(';'));
@@ -2681,7 +2697,7 @@ const AUTH_CHECKS = [
   {
     id: 'code', weight: 1, title: 'Set-Code',
     question: 'Passt der Set-Code zu Karte und Sprache?',
-    help: 'Rechts unter dem Kartenbild steht ein Code wie LOB-DE005. Der Sprachteil muss zur Karte passen (DE = Deutsch, EN = Englisch, FR = Französisch …), und die Karte muss in diesem Set existieren – siehe Vergleichsdaten.',
+    help: 'Links unter dem Bild steht bei 1. Auflage bzw. Limited Edition der passende Schriftzug (Unlimited: keiner). Rechts unter dem Kartenbild steht ein Code wie LOB-DE005. Der Sprachteil muss zur Karte passen (DE = Deutsch, EN = Englisch, FR = Französisch …), und die Karte muss in diesem Set existieren – siehe Vergleichsdaten.',
   },
   {
     id: 'copyright', weight: 1, title: 'Copyright-Zeile',
@@ -2953,7 +2969,7 @@ function addToCollection(prefill) {
     rarity: prefill.rarity,
     language: prefill.language,
     condition: 'NM',
-    firstEdition: prefill.firstEdition,
+    edition: prefill.edition,
     quantity: 1,
     price: prefill.price,
     priceManual: false,
@@ -3730,6 +3746,7 @@ async function init() {
   els.moveForm.addEventListener('submit', handleMove);
   els.moveCancel.addEventListener('click', () => els.moveDialog.close());
   els.filterMark.addEventListener('change', renderCollection);
+  els.filterEdition.addEventListener('change', renderCollection);
   els.shareList.addEventListener('click', shareList);
   els.seriesTarget.addEventListener('change', () => save(CONFIG.storage.target, els.seriesTarget.value));
   els.updatePrices.addEventListener('click', updateAllPrices);
