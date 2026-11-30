@@ -185,6 +185,8 @@ async function init() {
   });
 
   els.startCamera.addEventListener('click', toggleCamera);
+  els.cameraPlaceholder.addEventListener('click', () => { if (!stream) toggleCamera(); }); // Platzhalter antippen = Kamera an
+  renderCameraPlaceholder();
   els.torchButton.addEventListener('click', toggleTorch);
   els.cameraSelect.addEventListener('change', switchCamera);
   els.exposureSlider.addEventListener('input', onExposureInput);

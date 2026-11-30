@@ -468,3 +468,33 @@ async function handleScan() {
   }
   await processCanvas(canvas, 'Kamera');
 }
+
+/* Platzhalter bei ausgeschalteter Kamera: zeigt die zuletzt gescannte Karte */
+
+const LAST_SCAN_KEY = 'ygo.lastScan';
+
+function rememberLastScan(canvas, name) {
+  try {
+    const scale = Math.min(1, 360 / canvas.height); // kleines Vorschaubild reicht
+    const thumb = document.createElement('canvas');
+    thumb.width = Math.round(canvas.width * scale);
+    thumb.height = Math.round(canvas.height * scale);
+    thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height);
+    save(LAST_SCAN_KEY, { image: thumb.toDataURL('image/jpeg', 0.8), name: name || '' });
+  } catch {
+    /* nur Komfort – wenn es nicht klappt, bleibt der Platzhalter ohne Bild */
+  }
+  renderCameraPlaceholder();
+}
+
+function renderCameraPlaceholder() {
+  const last = load(LAST_SCAN_KEY, null);
+  const hasScan = typeof last?.image === 'string' && last.image.startsWith('data:image/');
+  els.lastScanImg.hidden = !hasScan;
+  if (hasScan) els.lastScanImg.src = last.image;
+  els.lastScanImg.parentElement.classList.toggle('has-scan', hasScan);
+  els.placeholderText.textContent = hasScan ? 'Nächste Karte scannen' : 'Tippen, um die Kamera zu starten';
+  els.placeholderSub.textContent = hasScan
+    ? (last.name ? `Zuletzt: ${last.name}` : 'Tippen, um die Kamera zu starten')
+    : 'Karte danach in den Rahmen legen';
+}

@@ -70,6 +70,8 @@ async function processCanvas(canvas, source) {
       lastCaptureInfo && `Aufnahme: ${lastCaptureInfo}`,
     ]);
 
+    rememberLastScan(canvas, card.name);
+
     addHistory({
       date: new Date().toISOString(),
       source,

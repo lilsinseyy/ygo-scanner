@@ -59,12 +59,22 @@
     <section class="scanner" aria-labelledby="scannerTitle">
       <h2 id="scannerTitle" class="visually-hidden">Scanner</h2>
       <div class="camera-wrap" id="cameraWrap">
-        <video id="camera" autoplay playsinline muted aria-label="Kameravorschau"></video>
+        <video id="camera" autoplay playsinline muted aria-label="Kameravorschau"
+               poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
         <div class="scan-frame" id="scanFrame" aria-hidden="true">
           <span class="name-zone"></span>
         </div>
         <p class="scan-hint" aria-hidden="true">Karte in den Rahmen legen</p>
-        <p class="camera-off" aria-hidden="true">Kamera ist aus</p>
+        <button type="button" id="cameraPlaceholder" class="camera-placeholder">
+          <span class="placeholder-card" aria-hidden="true">
+            <img id="lastScanImg" class="last-scan" alt="" hidden>
+            <span class="placeholder-icon">
+              <svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            </span>
+          </span>
+          <span class="placeholder-text" id="placeholderText">Tippen, um die Kamera zu starten</span>
+          <span class="placeholder-sub" id="placeholderSub">Karte danach in den Rahmen legen</span>
+        </button>
         <button type="button" id="torchButton" class="torch" hidden aria-pressed="false">Licht an</button>
         <label for="cameraSelect" class="visually-hidden">Kamera wählen</label>
         <select id="cameraSelect" class="camera-select" hidden></select>
@@ -323,7 +333,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.21</p>
+      <p>YGO Scanner – Version 1.22</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

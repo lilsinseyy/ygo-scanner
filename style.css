@@ -2081,3 +2081,130 @@ dialog::backdrop {
   font-size: 0.85rem;
   white-space: nowrap;
 }
+
+/* ---------- Platzhalter, solange die Kamera aus ist ---------- */
+
+/* Video ohne Bild unsichtbar – sonst zeigt Android ein graues Play-Symbol */
+.camera-wrap:not(.active) #camera {
+  visibility: hidden;
+}
+
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  border: 0;
+  border-radius: 0;
+  color: #f3ead7;
+  cursor: pointer;
+  /* Wirbel aus Strahlen + dunkle Vignette, angelehnt an eine Kartenrückseite */
+  background:
+    radial-gradient(circle at 50% 50%, rgb(12 10 8 / 0) 0%, rgb(12 10 8 / 0.55) 55%, rgb(12 10 8 / 0.95) 100%),
+    repeating-conic-gradient(from 0deg at 50% 50%, rgb(224 178 79 / 0.10) 0deg 7deg, rgb(120 70 20 / 0.06) 7deg 14deg),
+    radial-gradient(circle at 50% 50%, #3a2a16 0%, #1a120a 60%, #0c0a08 100%);
+  box-shadow: none;
+}
+
+.camera-placeholder:hover:not(:disabled) {
+  border-color: transparent;
+}
+
+.camera-wrap.active .camera-placeholder {
+  display: none;
+}
+
+/* Goldene Karten-Kontur mit Kamera-Symbol */
+.placeholder-card {
+  display: grid;
+  place-items: center;
+  width: 38%;
+  aspect-ratio: 59 / 86;
+  border: 2px solid #e0b24f;
+  border-radius: 10px;
+  background: radial-gradient(circle, rgb(224 178 79 / 0.18), rgb(0 0 0 / 0.35) 70%);
+  box-shadow: 0 0 22px rgb(224 178 79 / 0.35), inset 0 0 18px rgb(0 0 0 / 0.6);
+}
+
+.placeholder-card {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Letzte gescannte Karte im Rahmen */
+.last-scan {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.last-scan[hidden] {
+  display: none;
+}
+
+.placeholder-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+/* Mit Karte: Kamera-Symbol als runder Knopf unten rechts */
+.placeholder-card.has-scan .placeholder-icon {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2a1d0d, #0c0a08);
+  border: 2px solid #e0b24f;
+  box-shadow: 0 0 12px rgb(0 0 0 / 0.7);
+}
+
+.placeholder-card.has-scan .placeholder-icon svg {
+  width: 58%;
+}
+
+.placeholder-card svg {
+  width: 44%;
+  fill: none;
+  stroke: #f3d27a;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgb(243 210 122 / 0.5));
+}
+
+.placeholder-text {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  color: #f3d27a;
+  text-shadow: 0 1px 4px #000;
+}
+
+.placeholder-sub {
+  font-size: 0.8rem;
+  color: #b6a789;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .placeholder-card {
+    animation: placeholder-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes placeholder-glow {
+    0%, 100% { box-shadow: 0 0 16px rgb(224 178 79 / 0.25), inset 0 0 18px rgb(0 0 0 / 0.6); }
+    50% { box-shadow: 0 0 30px rgb(224 178 79 / 0.5), inset 0 0 18px rgb(0 0 0 / 0.6); }
+  }
+}
