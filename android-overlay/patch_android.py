@@ -5,6 +5,7 @@ Aufruf: python3 android-overlay/patch_android.py <versionCode> <versionName>
 - eigene App-Icons statt Capacitor-Logo
 - Versionsnummer, damit sich Updates über die alte Version installieren lassen
 - Sicherheitsregel: Capacitor fügt eigene Skripte direkt in die Seite ein → erlauben
+- eigener nativer Code (Google-Texterkennung ML Kit) samt Abhängigkeit
 """
 
 import os
@@ -52,6 +53,27 @@ def patch_version(code, name):
     open(path, "w", encoding="utf-8").write(gradle)
 
 
+MLKIT = "implementation 'com.google.mlkit:text-recognition:16.0.1'"
+
+
+def patch_native_code():
+    """Eigene Java-Dateien (Plugins, MainActivity) ins Projekt kopieren."""
+    package_dir = os.path.join(ANDROID, "java", "io", "github", "lilsinseyy", "ygoscanner")
+    os.makedirs(package_dir, exist_ok=True)
+    source = os.path.join(ROOT, "android-overlay", "java")
+    for name in os.listdir(source):
+        if name.endswith(".java"):
+            shutil.copy(os.path.join(source, name), os.path.join(package_dir, name))
+
+    path = os.path.join(ROOT, "android", "app", "build.gradle")
+    gradle = open(path, encoding="utf-8").read()
+    if MLKIT not in gradle:
+        gradle, n = re.subn(r"(\ndependencies\s*\{)", r"\1\n    " + MLKIT, gradle, count=1)
+        if not n:
+            sys.exit("dependencies-Block in app/build.gradle nicht gefunden.")
+    open(path, "w", encoding="utf-8").write(gradle)
+
+
 def patch_csp():
     path = os.path.join(ROOT, "www", "index.html")
     html = open(path, encoding="utf-8").read()
@@ -65,4 +87,5 @@ if __name__ == "__main__":
     patch_icons()
     patch_version(version_code, version_name)
     patch_csp()
+    patch_native_code()
     print(f"Android-Projekt angepasst: Version {version_name} ({version_code})")

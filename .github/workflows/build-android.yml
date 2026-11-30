@@ -93,3 +93,18 @@ jobs:
             gh release create android-latest --target main --title "Android-App (aktuell) – v$VERSION_NAME" --notes "$NOTES"
           fi
           gh release upload android-latest ygo-scanner.apk --clobber
+
+      - name: Download-QR-Code erzeugen
+        run: |
+          pip install --quiet segno
+          python3 -c "import segno; segno.make('https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk', error='m').save('download-qr.png', scale=14, border=4, dark='#10131c', light='#ffffff')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add download-qr.png
+          if git diff --cached --quiet; then
+            echo "QR-Code unverändert."
+          else
+            git commit -m "Download-QR-Code für die Android-App"
+            git pull --rebase origin main
+            git push
+          fi

@@ -1000,9 +1000,79 @@ function setLanguageFromCode(code) {
   if (lang && [...els.language.options].some((o) => o.value === lang)) els.language.value = lang;
 }
 
+/* Google-Texterkennung (ML Kit) – nur in der Android-App, deutlich besser bei kleiner Schrift */
+
+function nativePlugin(name) {
+  const cap = window.Capacitor;
+  return cap?.Plugins?.[name] ?? (typeof cap?.registerPlugin === 'function' ? cap.registerPlugin(name) : null);
+}
+
+const FIRST_EDITION = /1\.\s*Auflage|1st\s*Edition|1(?:re|ère)\s*[ÉE]dition|1a\s*Edizione|1\.?\s*Edici[oó]n/i;
+
+async function identifyCardNative(canvas, isCropped, art, onStep) {
+  const plugin = nativePlugin('CardOcr');
+  if (!plugin?.recognize) throw new Error('CardOcr nicht verfügbar');
+  onStep('Text wird gelesen…');
+  const image = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
+  const res = await plugin.recognize({ image });
+  const lines = Array.isArray(res?.lines) ? res.lines : [];
+  const H = res?.height || canvas.height;
+  const W = res?.width || canvas.width;
+  const allText = res?.text ?? lines.map((l) => l.text).join('\n');
+  const lang = () => els.language.value;
+
+  // Set-Codes (je Zeile, dann Gesamttext), Kartennummern (untere Zeilen zuerst)
+  const codes = [];
+  [...lines.map((l) => l.text), allText].forEach((t) => {
+    const c = extractSetCode(t);
+    if (c && !codes.some((x) => x.full === c.full)) codes.push(c);
+  });
+  const byBottom = [...lines].sort((a, b) => (b.y ?? 0) - (a.y ?? 0));
+  const passcodes = [...new Set([...byBottom.flatMap((l) => extractPasscodes(l.text)), ...extractPasscodes(allText)])];
+  const partial = lines.map((l) => extractPartialCode(l.text)).find(Boolean) ?? null;
+
+  // Name: bei zugeschnittenen Karten die Zeile oben in der Namensleiste
+  let name = '';
+  if (isCropped) {
+    const top = lines
+      .filter((l) => l.y != null && l.y + l.h / 2 < H * 0.13 && l.x < W * 0.8 && plausibleName(l.text))
+      .sort((a, b) => b.text.length - a.text.length)[0];
+    if (top) name = cleanName(top.text);
+  }
+  if (name.length < 3) name = guessName(allText);
+
+  const out = {
+    name: '', nameSource: '', code: codes[0] ?? null, passcodes, partial,
+    extraText: allText.replace(/\n/g, ' '), firstEdition: FIRST_EDITION.test(allText),
+  };
+
+  for (const code of codes.slice(0, 3)) {
+    setLanguageFromCode(code);
+    const resolved = await nameFromSetCode(code, lang()).catch(() => '');
+    if (resolved) return { ...out, name: resolved, nameSource: 'Set-Code', code };
+  }
+  if (art.status === 'strong') {
+    const resolved = await nameFromPasscode([String(art.best.id)], lang()).catch(() => '') || art.best.name;
+    return { ...out, name: resolved, nameSource: 'Bilderkennung' };
+  }
+  if (passcodes.length) {
+    const resolved = await nameFromPasscode(passcodes, lang()).catch(() => '');
+    if (resolved) return { ...out, name: resolved, nameSource: 'Kartennummer' };
+  }
+  return { ...out, name, nameSource: name ? 'Texterkennung, unsicher' : '' };
+}
+
 // Erkennt die Karte Schritt für Schritt und hört auf, sobald sie sicher feststeht.
 // Reihenfolge nach Tempo und Zuverlässigkeit: Set-Code → Kartennummer → Bild → Name.
 async function identifyCard(canvas, isCropped, art, onStep) {
+  // In der Android-App zuerst die Google-Texterkennung, bei Problemen Tesseract
+  if (IS_NATIVE) {
+    try {
+      return await identifyCardNative(canvas, isCropped, art, onStep);
+    } catch (err) {
+      console.warn('Google-Texterkennung nicht verfügbar, nutze Tesseract', err);
+    }
+  }
   const worker = await getWorker();
   const out = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '' };
   const lang = () => els.language.value;
@@ -1075,7 +1145,7 @@ async function identifyCard(canvas, isCropped, art, onStep) {
 
 // Lädt Texterkennung und Bild-Datenbank vorab, damit der erste Scan nicht warten muss
 function warmUp() {
-  getWorker().catch(() => {});
+  if (!IS_NATIVE) getWorker().catch(() => {}); // die Android-App nutzt die Google-Texterkennung
   loadCardIndex().catch(() => {});
 }
 
@@ -1381,7 +1451,7 @@ async function processCanvas(canvas, source) {
     lastSetCode = card.code;
     const nameSource = card.nameSource;
     if (card.name) els.cardName.value = card.name;
-    scanHints = { partial: card.partial, extraText: card.extraText, imageCandidates: art.candidates };
+    scanHints = { partial: card.partial, extraText: card.extraText, imageCandidates: art.candidates, firstEdition: Boolean(card.firstEdition) };
 
     const sure = ['Kartennummer', 'Set-Code', 'Bilderkennung'].includes(nameSource);
     const artLine = {
@@ -1401,6 +1471,7 @@ async function processCanvas(canvas, source) {
       card.name && `Erkannter Name: ${card.name} (über ${nameSource})`,
       card.code && `Set-Code: ${card.code.full}`,
       card.passcodes.length > 0 && `Kartennummer: ${card.passcodes.join(', ')}`,
+      card.firstEdition && '1. Auflage erkannt',
       artLine,
       ocrNote,
       tip,
@@ -1555,6 +1626,7 @@ function showCard(card) {
     rarity: print?.set_rarity ?? '',
     language: lang,
     price: Number.isFinite(cmPrice) && cmPrice > 0 ? cmPrice : null,
+    firstEdition: Boolean(scanHints?.firstEdition),
   };
   els.addFromPrice.hidden = false;
   renderAuthResult();
