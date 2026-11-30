@@ -74,7 +74,7 @@ const CONFIG = {
   fetchTimeout: 10000,
   maxMatches: 20,              // max. angezeigte Treffer
   cardIndexUrl: 'data/card-index.json', // Bild-Datenbank (wird per GitHub Actions gebaut)         // ms – hängende Anfragen abbrechen
-  ocrLanguages: ['deu', 'eng', 'fra'],
+  ocrLanguages: ['eng', 'deu'],  // jede weitere Sprache macht die Erkennung spürbar langsamer
   cardRatio: 59 / 86,          // Kartenformat Breite/Höhe
   ratioTolerance: 0.05,
   maxImageSize: 1600,          // Uploads werden auf max. 1600 px verkleinert
@@ -249,6 +249,7 @@ async function toggleCamera() {
   }
 
   els.startCamera.disabled = true;
+  warmUp();
   try {
     const saved = load(CONFIG.storage.camera, null);
     let current;
@@ -859,68 +860,107 @@ function plausibleName(text) {
 const OCR_ZONES = {
   name: {
     left: 0.05, top: 0.025, width: 0.78, height: 0.085, line: 0.045, psm: '6',
-    variants: [['gray', 64], ['gray', 40], ['binary', 64], ['inverted', 64], ['blue', 64]],
+    variants: [['gray', 64], ['gray', 40], ['binary', 64], ['inverted', 64]],
   },
   code: {
     left: 0.5, top: 0.69, width: 0.48, height: 0.08, line: 0.02, psm: '11',
     whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-',
-    variants: [['gray', 40], ['binary', 40], ['gray', 64], ['adaptive', 64]],
+    variants: [['gray', 40], ['binary', 40], ['gray', 64]],
   },
   passcode: {
     left: 0.02, top: 0.925, width: 0.5, height: 0.06, line: 0.02, psm: '6',
-    variants: [['gray', 40], ['gray', 48], ['gray', 64], ['binary', 48], ['adaptive', 64]],
+    variants: [['gray', 40], ['gray', 64], ['binary', 48]],
   },
 };
 
-async function readCard(canvas, isCropped) {
+function setLanguageFromCode(code) {
+  const lang = CODE_LANG[code?.lang];
+  if (lang && [...els.language.options].some((o) => o.value === lang)) els.language.value = lang;
+}
+
+// Erkennt die Karte Schritt für Schritt und hört auf, sobald sie sicher feststeht.
+// Reihenfolge nach Tempo und Zuverlässigkeit: Set-Code → Kartennummer → Bild → Name.
+async function identifyCard(canvas, isCropped, art, onStep) {
   const worker = await getWorker();
-  const full = await worker.recognize(canvas);
-  const texts = { name: [], code: [full.data.text], passcode: [full.data.text] };
-  let name = '';
+  const out = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '' };
+  const lang = () => els.language.value;
 
-  if (isCropped) {
-    // Kartennummer und Set-Code zuerst: sie glänzen fast nie und sind eindeutig
-    const pass = await recognizeAll(worker, canvas, OCR_ZONES.passcode,
-      (r) => extractPasscodes(r.at(-1).text).length > 0);
-    texts.passcode.push(...pass.map((r) => r.text));
+  if (!isCropped) {
+    // Unbeschnittenes Foto: ganzes Bild lesen (langsamer, nur hier nötig)
+    onStep('Text wird gelesen…');
+    const text = (await worker.recognize(canvas)).data.text;
+    out.code = extractSetCode(text);
+    out.passcodes = extractPasscodes(text);
+    out.name = guessName(text);
+  } else {
+    // 1. Set-Code: legt Sprache und Ausgabe fest und liefert oft schon den Namen
+    onStep('Set-Code wird gelesen…');
+    const codeTexts = (await recognizeAll(worker, canvas, OCR_ZONES.code,
+      (r) => Boolean(extractSetCode(r.at(-1).text)))).map((r) => r.text);
+    const codes = [];
+    codeTexts.forEach((t) => {
+      const c = extractSetCode(t);
+      if (c && !codes.some((x) => x.full === c.full)) codes.push(c);
+    });
+    out.partial = codeTexts.map(extractPartialCode).find(Boolean) ?? null;
+    for (const code of codes.slice(0, 3)) {
+      setLanguageFromCode(code);
+      const name = await nameFromSetCode(code, lang()).catch(() => '');
+      if (name) return { ...out, name, nameSource: 'Set-Code', code };
+    }
+    out.code = codes[0] ?? null;
 
-    const code = await recognizeAll(worker, canvas, OCR_ZONES.code,
-      (r) => Boolean(extractSetCode(r.at(-1).text)));
-    texts.code.push(...code.map((r) => r.text));
+    // 2. Bilderkennung sicher → fertig (Kartennummer und Name nicht mehr nötig)
+    if (art.status === 'strong') {
+      const name = await nameFromPasscode([String(art.best.id)], lang()).catch(() => '') || art.best.name;
+      return { ...out, name, nameSource: 'Bilderkennung' };
+    }
 
+    // 3. Kartennummer
+    onStep('Kartennummer wird gelesen…');
+    const passTexts = (await recognizeAll(worker, canvas, OCR_ZONES.passcode,
+      (r) => extractPasscodes(r.at(-1).text).length > 0)).map((r) => r.text);
+    out.passcodes = [...new Set(passTexts.flatMap(extractPasscodes))];
+    if (out.passcodes.length) {
+      const name = await nameFromPasscode(out.passcodes, lang()).catch(() => '');
+      if (name) return { ...out, name, nameSource: 'Kartennummer' };
+    }
+
+    // 4. Name (am unzuverlässigsten bei glänzender Schrift)
+    onStep('Name wird gelesen…');
     const names = await recognizeAll(worker, canvas, OCR_ZONES.name,
       (r) => r.at(-1).confidence >= 85 && plausibleName(r.at(-1).text));
-    texts.name = names.map((r) => r.text);
-    const best = names
-      .filter((r) => plausibleName(r.text))
-      .sort((a, b) => b.confidence - a.confidence)[0];
-    if (best && best.confidence >= 40) name = cleanName(best.text);
+    out.extraText = names.map((r) => r.text).join(' ');
+    const best = names.filter((r) => plausibleName(r.text)).sort((a, b) => b.confidence - a.confidence)[0];
+    if (best && best.confidence >= 40) out.name = cleanName(best.text);
   }
-  if (name.length < 3) name = guessName(full.data.text);
 
-  // Alle Kandidaten sammeln – geprüft wird später gegen die Datenbank
-  const codes = [];
-  texts.code.forEach((t) => {
-    const c = extractSetCode(t);
-    if (c && !codes.some((x) => x.full === c.full)) codes.push(c);
-  });
-  const passcodes = [...new Set(texts.passcode.flatMap(extractPasscodes))];
-  const partial = texts.code.map(extractPartialCode).find(Boolean) ?? null;
+  // Unbeschnittenes Foto: gefundene Codes noch prüfen
+  if (!isCropped) {
+    if (out.code) {
+      setLanguageFromCode(out.code);
+      const name = await nameFromSetCode(out.code, lang()).catch(() => '');
+      if (name) return { ...out, name, nameSource: 'Set-Code' };
+    }
+    if (out.passcodes.length) {
+      const name = await nameFromPasscode(out.passcodes, lang()).catch(() => '');
+      if (name) return { ...out, name, nameSource: 'Kartennummer' };
+    }
+  }
+  if (out.name) out.nameSource = 'Texterkennung, unsicher';
+  return out;
+}
 
-  return {
-    name,
-    code: codes[0] ?? null,
-    codes,
-    passcodes,
-    partial,
-    extraText: texts.name.join(' '), // alle gelesenen Namensvarianten für die unscharfe Suche
-  };
+// Lädt Texterkennung und Bild-Datenbank vorab, damit der erste Scan nicht warten muss
+function warmUp() {
+  getWorker().catch(() => {});
+  loadCardIndex().catch(() => {});
 }
 
 /* ---------- Bilderkennung (Artwork-Fingerabdruck) ----------
    WICHTIG: muss exakt tools/fingerprint.py entsprechen (gleiche FP-Version). */
 
-const FP = { version: 2, inset: 0.06, grid: 32, freq: 10, phashBytes: 16, colorGrid: 4 };
+const FP = { version: 2, inset: 0.06, grid: 32, freq: 10, phashBytes: 16, colorGrid: 4, maxSide: 320 };
 const FP_BITS = FP.freq * FP.freq - 1; // 99 genutzte Bits (ohne Gleichanteil)
 // Lage des Kartenbilds auf einer normalen Karte (Anteile von Breite/Höhe)
 const ART_ZONE = { left: 0.119, top: 0.181, width: 0.762, height: 0.523 };
@@ -967,16 +1007,21 @@ function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 })
   const h = zh - 2 * dy;
   if (w < FP.grid || h < FP.grid) return null;
 
+  // Große Ausschnitte vorher verkleinern: spart ~90 % Rechenzeit, Ergebnis praktisch gleich
+  const s = Math.min(1, FP.maxSide / Math.max(w, h));
+  const cw = Math.max(FP.grid, Math.round(w * s));
+  const ch = Math.max(FP.grid, Math.round(h * s));
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  c.width = cw;
+  c.height = ch;
   const ctx = c.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(source, zx + dx, zy + dy, w, h, 0, 0, w, h); // 1:1, keine Skalierung
-  const { data } = ctx.getImageData(0, 0, w, h);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, zx + dx, zy + dy, w, h, 0, 0, cw, ch);
+  const { data } = ctx.getImageData(0, 0, cw, ch);
 
-  const rgb = new Float64Array(w * h * 3);
-  const gray = new Float64Array(w * h);
-  for (let i = 0, p = 0; p < w * h; i += 4, p++) {
+  const rgb = new Float64Array(cw * ch * 3);
+  const gray = new Float64Array(cw * ch);
+  for (let i = 0, p = 0; p < cw * ch; i += 4, p++) {
     rgb[p * 3] = data[i];
     rgb[p * 3 + 1] = data[i + 1];
     rgb[p * 3 + 2] = data[i + 2];
@@ -984,7 +1029,7 @@ function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 })
   }
 
   // pHash: DCT-II der 32×32-Verkleinerung, 10×10 niedrigste Frequenzen gegen Median
-  const small = areaResize(gray, w, h, 1, FP.grid);
+  const small = areaResize(gray, cw, ch, 1, FP.grid);
   const n = FP.freq * FP.freq;
   const coeffs = new Float64Array(n);
   for (let v = 0; v < FP.freq; v++) {
@@ -1007,7 +1052,7 @@ function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 })
 
   // Farbraster 4×4, je Kanal normalisiert (unabhängig von Helligkeit/Kontrast)
   const cells = FP.colorGrid * FP.colorGrid;
-  const grid = areaResize(rgb, w, h, 3, FP.colorGrid);
+  const grid = areaResize(rgb, cw, ch, 3, FP.colorGrid);
   const color = new Uint8Array(cells * 3);
   for (let ch = 0; ch < 3; ch++) {
     let mean = 0;
@@ -1123,13 +1168,12 @@ async function recognizeArtwork(canvas) {
 
 // Karten per ID laden (in der gewählten Sprache, sonst Englisch)
 async function cardsByIds(ids, lang) {
-  const cards = [];
-  for (const id of ids) {
-    let json = API_LANG[lang] ? await apiGet('cardinfo.php', { id, language: API_LANG[lang] }) : null;
-    if (!json?.data?.length) json = await apiGet('cardinfo.php', { id });
-    if (json?.data?.[0]) cards.push(json.data[0]);
-  }
-  return cards;
+  const cards = await Promise.all(ids.map(async (id) => {
+    let json = API_LANG[lang] ? await apiGet('cardinfo.php', { id, language: API_LANG[lang] }).catch(() => null) : null;
+    if (!json?.data?.length) json = await apiGet('cardinfo.php', { id }).catch(() => null);
+    return json?.data?.[0] ?? null;
+  }));
+  return cards.filter(Boolean); // Reihenfolge bleibt erhalten (wahrscheinlichste zuerst)
 }
 
 /* Set-Code → Kartenname: funktioniert auch, wenn der Name glänzt */
@@ -1202,52 +1246,18 @@ async function processCanvas(canvas, source) {
         console.warn(err);
       }
     }
-    showResult(result, ['Text wird erkannt…']);
-
-    let card = { name: '', code: null, codes: [], passcodes: [], partial: null, extraText: '' };
+    let card = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '' };
     let ocrNote = '';
     try {
-      card = await readCard(canvas, result.isCropped);
+      card = await identifyCard(canvas, result.isCropped, art, (step) => showResult(result, [step]));
       if (!card.name && !card.code && !card.passcodes.length) ocrNote = 'Kein Text erkannt – gib den Namen manuell ein.';
     } catch (err) {
       console.warn(err);
       ocrNote = 'Texterkennung nicht verfügbar (offline?). Gib den Namen manuell ein.';
+      if (art.status === 'strong') card = { ...card, name: art.best.name, nameSource: 'Bilderkennung' };
     }
-
     lastSetCode = card.code;
-    if (card.code) {
-      const lang = CODE_LANG[card.code.lang];
-      if (lang && [...els.language.options].some((o) => o.value === lang)) {
-        els.language.value = lang;
-      }
-    }
-
-    // Reihenfolge nach Zuverlässigkeit: Kartennummer > Set-Code > gelesener Name
-    let nameSource = card.name ? 'Texterkennung, unsicher' : '';
-    try {
-      let resolved = '';
-      if (card.passcodes.length) {
-        resolved = await nameFromPasscode(card.passcodes, els.language.value);
-        if (resolved) nameSource = 'Kartennummer';
-      }
-      for (const code of (card.codes ?? []).slice(0, 3)) {
-        if (resolved) break;
-        resolved = await nameFromSetCode(code, els.language.value);
-        if (resolved) {
-          nameSource = 'Set-Code';
-          card.code = code;
-          lastSetCode = code;
-        }
-      }
-      if (!resolved && art.status === 'strong') {
-        resolved = await nameFromPasscode([String(art.best.id)], els.language.value).catch(() => '')
-          || art.best.name; // offline: Name aus der Bild-Datenbank (Englisch)
-        if (resolved) nameSource = 'Bilderkennung';
-      }
-      if (resolved) card.name = resolved;
-    } catch (err) {
-      console.warn(err);
-    }
+    const nameSource = card.nameSource;
     if (card.name) els.cardName.value = card.name;
     scanHints = { partial: card.partial, extraText: card.extraText, imageCandidates: art.candidates };
 
@@ -1487,12 +1497,13 @@ async function fuzzySearch(query, lang) {
       }
     });
 
+  // Alle Wortteile gleichzeitig abfragen (max. 8 – bleibt unter dem API-Limit von 20/s)
   const found = new Map();
-  for (const fragment of [...fragments].slice(0, 8)) {
-    let cards = await fetchCards(fragment, lang);
-    if (!cards.length && API_LANG[lang]) cards = await fetchCards(fragment, 'EN');
-    cards.slice(0, 300).forEach((c) => found.set(c.id ?? c.name, c));
-  }
+  const lists = await Promise.all([...fragments].slice(0, 8).map(async (fragment) => {
+    const cards = await fetchCards(fragment, lang).catch(() => []);
+    return cards.length || !API_LANG[lang] ? cards : fetchCards(fragment, 'EN').catch(() => []);
+  }));
+  lists.forEach((cards) => cards.slice(0, 300).forEach((c) => found.set(c.id ?? c.name, c)));
 
   // Kandidaten aus der Bilderkennung dazunehmen
   const imageIds = (hints.imageCandidates ?? []).map((c) => c.id);
@@ -2412,6 +2423,7 @@ async function init() {
   els.camera.addEventListener('loadedmetadata', setupTorch); // Fähigkeiten erst nach Start bekannt
   els.scanButton.addEventListener('click', handleScan);
   els.imageInput.addEventListener('change', handleUpload);
+  els.imageInput.addEventListener('click', warmUp); // Datei-Dialog offen → schon mal laden
   els.priceForm.addEventListener('submit', handlePriceSubmit);
   els.priceResult.addEventListener('click', handlePriceResultClick);
   els.cardName.addEventListener('input', () => { lastSetCode = null; scanHints = null; });
