@@ -1,0 +1,51 @@
+name: Bild-Datenbank aktualisieren
+
+# Baut data/card-index.json (Fingerabdrücke aller Kartenbilder) für die Bilderkennung.
+# Läuft automatisch, wenn sich der Builder ändert, jeden Montag früh (neue Karten)
+# und auf Knopfdruck unter "Actions" → "Bild-Datenbank aktualisieren" → "Run workflow".
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+  push:
+    branches: [main]
+    paths:
+      - "tools/**"
+      - ".github/workflows/build-index.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-index
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Abhängigkeiten installieren
+        run: pip install pillow numpy requests
+
+      - name: Index bauen
+        run: python tools/build_index.py
+
+      - name: Index speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/card-index.json
+          if git diff --cached --quiet; then
+            echo "Keine Änderungen."
+          else
+            git commit -m "Bild-Datenbank aktualisiert"
+            git pull --rebase origin main
+            git push
+          fi
