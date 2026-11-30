@@ -2208,3 +2208,71 @@ dialog::backdrop {
     50% { box-shadow: 0 0 30px rgb(224 178 79 / 0.5), inset 0 0 18px rgb(0 0 0 / 0.6); }
   }
 }
+
+/* ---------- Ausgaben einer Karte ---------- */
+
+.set-overview {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+
+.set-overview summary {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.set-overview ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.set-overview li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.set-overview li.scanned {
+  border-color: #b5862c;
+  background: rgb(224 178 79 / 0.12);
+}
+
+.set-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.set-head strong {
+  font-size: 0.88rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.set-price {
+  flex: none;
+  font-family: var(--font-display);
+  color: var(--accent);
+  font-size: 0.88rem;
+}
+
+.set-overview small {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.set-overview .hint {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}

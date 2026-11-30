@@ -129,6 +129,7 @@ function showCard(card) {
     cmLink,
   ]);
   els.priceResult.replaceChildren(details);
+  renderSetOverview(card, print);
 
   if (cards.length > 1) {
     els.priceResult.append(el('button', `Andere Karte wählen (${cards.length} Treffer)`, { type: 'button', class: 'back-to-matches' }));
@@ -303,4 +304,65 @@ function handlePriceSubmit(event) {
   seriesArmed = false; // manuelle Suche fügt nie automatisch hinzu
   if (busy) return;
   lookupPrice(els.cardName.value, els.language.value, lastSetCode);
+}
+
+/* ---------- In welchen Ausgaben (Sets) gibt es die Karte? ---------- */
+
+const SET_DATES_KEY = 'ygo.setDates';
+let setDatesPromise = null;
+
+// Erscheinungsdaten aller Sets (einmal pro Woche aktualisiert)
+function loadSetDates() {
+  if (!setDatesPromise) {
+    setDatesPromise = (async () => {
+      const cached = load(SET_DATES_KEY, null);
+      if (cached?.dates && Date.now() - Date.parse(cached.updated) < 7 * 86_400_000) return cached.dates;
+      const list = await apiGet('cardsets.php', {});
+      if (!Array.isArray(list)) return cached?.dates ?? {};
+      const dates = {};
+      list.forEach((s) => {
+        if (s?.set_name && s.tcg_date) dates[s.set_name] = s.tcg_date;
+      });
+      save(SET_DATES_KEY, { updated: new Date().toISOString(), dates });
+      return dates;
+    })().catch(() => {
+      setDatesPromise = null;
+      return {};
+    });
+  }
+  return setDatesPromise;
+}
+
+function renderSetOverview(card, print) {
+  const sets = Array.isArray(card.card_sets) ? card.card_sets : [];
+  if (!sets.length) return;
+
+  const box = el('details', null, { class: 'set-overview' });
+  const summary = el('summary', `In ${sets.length} Ausgabe${sets.length === 1 ? '' : 'n'} erschienen`);
+  const list = el('ul');
+  box.append(summary, list,
+    el('p', 'Codes laut Datenbank auf Englisch (-EN); deutsche Karten tragen stattdessen -DE. Preise: TCGplayer je Ausgabe.', { class: 'hint' }));
+  els.priceResult.append(box);
+
+  const fmt = new Intl.DateTimeFormat('de-LU', { month: 'short', year: 'numeric' });
+  const render = (dates = {}) => {
+    const rows = sets.map((s) => ({ ...s, date: dates[s.set_name] ?? null }))
+      .sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || a.set_code.localeCompare(b.set_code));
+    list.replaceChildren();
+    rows.forEach((s) => {
+      const isScanned = print && s.set_code === print.set_code && s.set_rarity === print.set_rarity;
+      const li = el('li', null, { class: isScanned ? 'scanned' : '' });
+      const head = el('div', null, { class: 'set-head' });
+      head.append(el('strong', s.set_name), el('span', formatPrice(s.set_price, 'USD'), { class: 'set-price' }));
+      const meta = [s.set_code, s.set_rarity, s.date && fmt.format(new Date(s.date)), isScanned && '← deine Ausgabe']
+        .filter(Boolean).join(' · ');
+      li.append(head, el('small', meta));
+      list.append(li);
+    });
+    const first = rows.find((r) => r.date);
+    summary.textContent = `In ${sets.length} Ausgabe${sets.length === 1 ? '' : 'n'} erschienen`
+      + (first ? ` · erstmals ${new Date(first.date).getFullYear()} (${first.set_code.split('-')[0]})` : '');
+  };
+  render();
+  loadSetDates().then(render);
 }
