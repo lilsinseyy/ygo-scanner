@@ -184,10 +184,10 @@ async function toggleCamera() {
     stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: 'environment' },
-        // 4:3 wie Handyfotos, aber moderat: sehr hohe Werte lassen manche Handys eine
-        // andere Kamera ohne Blitz wählen. Die volle Auflösung kommt über takePhoto().
+        // Genau wie in v1.6 (dort war der Blitz verfügbar): andere Auflösungen lassen manche
+        // Handys eine Kamera ohne Blitz wählen. Die volle Auflösung kommt über takePhoto().
         width: { ideal: 1920 },
-        height: { ideal: 1440 },
+        height: { ideal: 1080 },
       },
       audio: false,
     });
