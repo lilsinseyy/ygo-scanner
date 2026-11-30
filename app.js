@@ -1,0 +1,1628 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – app.js
+   Kamera/Upload → Bildanalyse → Texterkennung (OCR) →
+   Preisabfrage (YGOPRODeck) → Historie
+   ========================================================= */
+
+const $ = (id) => document.getElementById(id);
+
+const els = {
+  camera: $('camera'),
+  cameraWrap: $('cameraWrap'),
+  scanFrame: $('scanFrame'),
+  torchButton: $('torchButton'),
+  canvas: $('canvas'),
+  startCamera: $('startCamera'),
+  scanButton: $('scanButton'),
+  imageInput: $('imageInput'),
+  scoreCircle: $('scoreCircle'),
+  statusText: $('statusText'),
+  details: $('details'),
+  priceForm: $('priceForm'),
+  cardName: $('cardName'),
+  language: $('language'),
+  priceButton: $('priceButton'),
+  priceResult: $('priceResult'),
+  history: $('history'),
+  clearHistory: $('clearHistory'),
+  themeButton: $('themeButton'),
+  securityStatus: $('securityStatus'),
+  // Sammlung
+  addFromPrice: $('addFromPrice'),
+  addManual: $('addManual'),
+  statCards: $('statCards'),
+  statUnique: $('statUnique'),
+  statValue: $('statValue'),
+  collectionSearch: $('collectionSearch'),
+  filterLanguage: $('filterLanguage'),
+  sortCollection: $('sortCollection'),
+  collectionList: $('collectionList'),
+  updatePrices: $('updatePrices'),
+  exportCsv: $('exportCsv'),
+  exportBackup: $('exportBackup'),
+  importBackup: $('importBackup'),
+  collectionStatus: $('collectionStatus'),
+  // Echtheits-Check
+  authReference: $('authReference'),
+  authList: $('authList'),
+  authResult: $('authResult'),
+  authReset: $('authReset'),
+  // Dialog
+  cardDialog: $('cardDialog'),
+  cardForm: $('cardForm'),
+  dialogTitle: $('dialogTitle'),
+  fName: $('fName'),
+  fCode: $('fCode'),
+  fRarity: $('fRarity'),
+  fLanguage: $('fLanguage'),
+  fCondition: $('fCondition'),
+  fQuantity: $('fQuantity'),
+  fPrice: $('fPrice'),
+  fFirstEdition: $('fFirstEdition'),
+  fNote: $('fNote'),
+  formError: $('formError'),
+  cancelDialog: $('cancelDialog'),
+};
+
+const CONFIG = {
+  api: 'https://db.ygoprodeck.com/api/v7',
+  // Feste Version: ein Update des CDN-Pakets kann die App nicht unbemerkt verändern
+  tesseractUrl: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+  fetchTimeout: 10000,
+  maxMatches: 20,              // max. angezeigte Treffer         // ms – hängende Anfragen abbrechen
+  ocrLanguages: ['deu', 'eng', 'fra'],
+  cardRatio: 59 / 86,          // Kartenformat Breite/Höhe
+  ratioTolerance: 0.05,
+  maxImageSize: 1600,          // Uploads werden auf max. 1600 px verkleinert
+  maxHistory: 50,
+  storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection' },
+};
+
+const LANG_NAMES = { DE: 'Deutsch', EN: 'Englisch', FR: 'Französisch', IT: 'Italienisch', ES: 'Spanisch', PT: 'Portugiesisch' };
+const CONDITIONS = { MT: 'Mint', NM: 'Near Mint', EX: 'Excellent', GD: 'Good', LP: 'Light Played', PL: 'Played', PO: 'Poor' };
+
+// YGOPRODeck unterstützt diese Sprachen; EN ist Standard, ES wird nicht unterstützt.
+const API_LANG = { DE: 'de', FR: 'fr', IT: 'it', PT: 'pt' };
+
+// Sprachkürzel im Set-Code (z. B. LOB-DE001, alt: LOB-G001) → Auswahlwert
+const CODE_LANG = {
+  DE: 'DE', G: 'DE', EN: 'EN', E: 'EN', '': 'EN',
+  FR: 'FR', F: 'FR', IT: 'IT', I: 'IT', SP: 'ES', S: 'ES', PT: 'PT', P: 'PT',
+};
+
+let stream = null;
+let torchOn = false;
+let busy = false;
+let lastSetCode = null;
+let lastLookup = null;     // letzte erfolgreiche Preisabfrage – Vorlage für "Zur Sammlung"
+let lastResults = null;    // alle Treffer der letzten Suche { cards, query, lang, code }
+let lastPhoto = null;      // Ergebnis der letzten Fotoanalyse
+let refCard = null;        // gewählte Karte als Vergleich für den Echtheits-Check
+let authAnswers = {};      // Antworten der Checkliste { checkId: 'ok' | 'unsure' | 'bad' }
+let dialogAuth = null;     // Check-Ergebnis, das mit dem Dialog gespeichert wird
+let editingId = null;      // ID des Eintrags, der im Dialog bearbeitet wird
+let dialogApiPrice = null; // vorbefüllter API-Preis, um manuelle Änderungen zu erkennen
+
+/* ---------- Hilfsfunktionen ---------- */
+
+function load(key, fallback) {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* Speicher voll oder gesperrt – App läuft trotzdem weiter */
+  }
+}
+
+function el(tag, text, attrs = {}) {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+  return node;
+}
+
+function setLines(target, lines) {
+  target.replaceChildren();
+  lines.filter(Boolean).forEach((line, i) => {
+    if (i > 0) target.append(el('br'));
+    target.append(typeof line === 'string' ? document.createTextNode(line) : line);
+  });
+}
+
+function setStatus(title, ...lines) {
+  els.statusText.textContent = title;
+  setLines(els.details, lines);
+}
+
+function setBusy(state) {
+  busy = state;
+  els.scanButton.disabled = state || !stream;
+  els.priceButton.disabled = state;
+  els.imageInput.disabled = state;
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.crossOrigin = 'anonymous';
+    script.referrerPolicy = 'no-referrer';
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`Script konnte nicht geladen werden: ${src}`));
+    document.head.append(script);
+  });
+}
+
+/* ---------- Kamera ---------- */
+
+async function toggleCamera() {
+  if (stream) {
+    stopCamera();
+    return;
+  }
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    setStatus('Kamera nicht verfügbar',
+      'Dein Browser unterstützt keinen Kamerazugriff oder die Seite läuft nicht über HTTPS.');
+    return;
+  }
+
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+      },
+      audio: false,
+    });
+    els.camera.srcObject = stream;
+    els.cameraWrap.classList.add('active');
+    els.startCamera.textContent = 'Kamera stoppen';
+    els.scanButton.disabled = busy;
+    setStatus('Kamera aktiv', 'Halte die Karte flach und gut beleuchtet ins Bild.');
+  } catch (err) {
+    const msg = err.name === 'NotAllowedError'
+      ? 'Zugriff verweigert. Erlaube die Kamera in den Browser-Einstellungen.'
+      : err.name === 'NotFoundError'
+        ? 'Keine Kamera gefunden.'
+        : 'Kamera konnte nicht gestartet werden.';
+    setStatus('Kamerafehler', msg);
+  }
+}
+
+function stopCamera() {
+  stream?.getTracks().forEach((track) => track.stop()); // schaltet auch das Licht aus
+  stream = null;
+  els.camera.srcObject = null;
+  els.cameraWrap.classList.remove('active');
+  torchOn = false;
+  els.torchButton.hidden = true;
+  updateTorchButton();
+  els.startCamera.textContent = 'Kamera starten';
+  els.scanButton.disabled = true;
+}
+
+/* Taschenlampe – nur wo der Browser sie anbietet (Chrome auf Android, nicht iPhone) */
+
+function videoTrack() {
+  return stream?.getVideoTracks()[0] ?? null;
+}
+
+function setupTorch() {
+  const caps = videoTrack()?.getCapabilities?.() ?? {};
+  els.torchButton.hidden = !caps.torch;
+  torchOn = false;
+  updateTorchButton();
+}
+
+function updateTorchButton() {
+  els.torchButton.textContent = torchOn ? 'Licht aus' : 'Licht an';
+  els.torchButton.setAttribute('aria-pressed', String(torchOn));
+}
+
+async function toggleTorch() {
+  const track = videoTrack();
+  if (!track) return;
+  try {
+    await track.applyConstraints({ advanced: [{ torch: !torchOn }] });
+    torchOn = !torchOn;
+    updateTorchButton();
+  } catch {
+    els.torchButton.hidden = true;
+    setStatus('Licht nicht verfügbar', 'Dein Gerät erlaubt die Taschenlampe im Browser nicht.');
+  }
+}
+
+/* Aufnahme: nur den Bereich im Scan-Rahmen ausschneiden */
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function frameCropRect(video) {
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  const vr = video.getBoundingClientRect();
+  const fr = els.scanFrame.getBoundingClientRect();
+  if (!vr.width || !vr.height || !fr.width || !fr.height) return { sx: 0, sy: 0, sw: vw, sh: vh };
+
+  // Video wird per object-fit: cover skaliert und mittig beschnitten → zurückrechnen
+  const scale = Math.max(vr.width / vw, vr.height / vh);
+  const offsetX = (vr.width - vw * scale) / 2;
+  const offsetY = (vr.height - vh * scale) / 2;
+
+  const pad = 0.03; // etwas Rand, falls die Karte nicht ganz exakt im Rahmen liegt
+  const fx = fr.left - vr.left - fr.width * pad;
+  const fy = fr.top - vr.top - fr.height * pad;
+  const fw = fr.width * (1 + 2 * pad);
+  const fh = fr.height * (1 + 2 * pad);
+
+  const sx = clamp((fx - offsetX) / scale, 0, vw - 1);
+  const sy = clamp((fy - offsetY) / scale, 0, vh - 1);
+  return {
+    sx,
+    sy,
+    sw: clamp(fw / scale, 1, vw - sx),
+    sh: clamp(fh / scale, 1, vh - sy),
+  };
+}
+
+function captureFrame() {
+  const video = els.camera;
+  if (!video.videoWidth || !video.videoHeight) return null;
+
+  const { sx, sy, sw, sh } = frameCropRect(video);
+  const canvas = els.canvas;
+  canvas.width = Math.round(sw);
+  canvas.height = Math.round(sh);
+  canvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+  // Rückmeldung: kurzes Vibrieren + Aufblitzen des Rahmens
+  navigator.vibrate?.(40);
+  els.cameraWrap.classList.remove('flash');
+  void els.cameraWrap.offsetWidth; // Animation neu starten
+  els.cameraWrap.classList.add('flash');
+
+  return canvas;
+}
+
+/* ---------- Upload ---------- */
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Bild konnte nicht geladen werden.')); };
+    img.src = url;
+  });
+}
+
+async function handleUpload(event) {
+  const file = event.target.files?.[0];
+  event.target.value = ''; // dieselbe Datei erneut wählbar machen
+  if (!file || busy) return;
+
+  if (!file.type.startsWith('image/')) {
+    setStatus('Ungültige Datei', 'Bitte wähle ein Bild aus.');
+    return;
+  }
+
+  try {
+    const img = await loadImage(file);
+    const scale = Math.min(1, CONFIG.maxImageSize / Math.max(img.width, img.height));
+    const canvas = els.canvas;
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    await processCanvas(canvas, 'Upload');
+  } catch (err) {
+    setStatus('Fehler', err.message);
+  }
+}
+
+async function handleScan() {
+  if (busy) return;
+  const canvas = captureFrame();
+  if (!canvas) {
+    setStatus('Kein Bild', 'Die Kamera liefert noch kein Bild. Versuche es gleich noch einmal.');
+    return;
+  }
+  await processCanvas(canvas, 'Kamera');
+}
+
+/* ---------- Bildanalyse ---------- */
+
+function analyzeImage(source) {
+  // Für die Analyse auf max. 400 px verkleinern (schnell genug fürs Handy)
+  const scale = Math.min(1, 400 / Math.max(source.width, source.height));
+  const w = Math.max(3, Math.round(source.width * scale));
+  const h = Math.max(3, Math.round(source.height * scale));
+
+  const tmp = document.createElement('canvas');
+  tmp.width = w;
+  tmp.height = h;
+  const ctx = tmp.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+
+  const gray = new Float32Array(w * h);
+  let sumLum = 0;
+  let sumSat = 0;
+  let clipped = 0;
+
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    const r = data[i], g = data[i + 1], b = data[i + 2];
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    gray[p] = lum;
+    sumLum += lum;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    sumSat += max === 0 ? 0 : (max - min) / max;
+    if (lum < 8 || lum > 247) clipped++;
+  }
+
+  // Schärfe = Varianz des Laplace-Filters
+  let sum = 0, sumSq = 0, count = 0;
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const p = y * w + x;
+      const lap = 4 * gray[p] - gray[p - 1] - gray[p + 1] - gray[p - w] - gray[p + w];
+      sum += lap;
+      sumSq += lap * lap;
+      count++;
+    }
+  }
+  const mean = sum / count;
+
+  const n = w * h;
+  return {
+    sharpness: sumSq / count - mean * mean,
+    brightness: sumLum / n,
+    saturation: sumSat / n,
+    clipRatio: clipped / n,
+    ratio: Math.min(source.width, source.height) / Math.max(source.width, source.height),
+  };
+}
+
+function evaluate(m) {
+  const quality = [];     // Probleme mit dem Foto
+  const suspicious = [];  // mögliche Hinweise auf die Karte selbst
+  const info = [];
+  let score = 100;
+
+  if (m.sharpness < 60) {
+    score -= 35;
+    quality.push('Bild unscharf – Schrift und Kanten sind nicht beurteilbar.');
+  } else if (m.sharpness < 150) {
+    score -= 10;
+    quality.push('Bild leicht unscharf.');
+  }
+
+  if (m.brightness < 60) {
+    score -= 20;
+    quality.push('Bild zu dunkel.');
+  } else if (m.brightness > 200) {
+    score -= 20;
+    quality.push('Bild überbelichtet.');
+  }
+
+  if (m.clipRatio > 0.15) {
+    score -= 10;
+    quality.push('Starke Spiegelungen oder Schatten.');
+  }
+
+  if (m.saturation > 0.65) {
+    score -= 15;
+    suspicious.push('Ungewöhnlich kräftige Farben – bei Fälschungen häufig, kann aber auch am Licht liegen.');
+  } else if (m.saturation < 0.12) {
+    score -= 15;
+    suspicious.push('Sehr blasse Farben – kann auf schwachen Druck oder schlechtes Licht hindeuten.');
+  }
+
+  const isCropped = Math.abs(m.ratio - CONFIG.cardRatio) <= CONFIG.ratioTolerance;
+  if (!isCropped) info.push('Bild ist nicht auf die Karte zugeschnitten – Format nicht prüfbar.');
+
+  score = Math.max(0, Math.min(100, Math.round(score)));
+
+  const badQuality = m.sharpness < 60 || m.brightness < 60 || m.brightness > 200;
+  let status, level;
+  if (badQuality) {
+    status = 'Bild ungeeignet – bitte neu scannen';
+    level = 'bad';
+  } else if (suspicious.length) {
+    status = 'Genauer prüfen';
+    level = 'warn';
+  } else {
+    status = 'Keine Auffälligkeiten';
+    level = 'good';
+  }
+
+  return { score, status, level, findings: [...quality, ...suspicious, ...info], suspicious, isCropped };
+}
+
+function showResult(result, extraLines = []) {
+  els.scoreCircle.textContent = result.score;
+  els.scoreCircle.dataset.level = result.level;
+  setStatus(
+    result.status,
+    ...result.findings,
+    ...extraLines,
+    'Hinweis: Eine Fotoanalyse ersetzt keine echte Prüfung (Lupe, Lichttest, Hologramm, Rückseite).',
+  );
+}
+
+/* ---------- Texterkennung (OCR) ---------- */
+
+let workerPromise = null;
+
+function getWorker() {
+  if (!workerPromise) {
+    workerPromise = (async () => {
+      if (!window.Tesseract) await loadScript(CONFIG.tesseractUrl);
+      return window.Tesseract.createWorker(CONFIG.ocrLanguages);
+    })().catch((err) => {
+      workerPromise = null; // beim nächsten Scan erneut versuchen
+      throw err;
+    });
+  }
+  return workerPromise;
+}
+
+function extractSetCode(text) {
+  const match = text.toUpperCase().match(/\b([A-Z0-9]{2,5})-([A-Z]{0,2})(\d{3})\b/);
+  return match ? { full: match[0], set: match[1], lang: match[2], num: match[3] } : null;
+}
+
+function cleanName(text) {
+  return text
+    .replace(/[^A-Za-zÀ-ÿß0-9 '\-&.,!?]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function guessName(text) {
+  return text
+    .split('\n')
+    .map(cleanName)
+    .find((line) => line.replace(/[^A-Za-zÀ-ÿß]/g, '').length >= 4) ?? '';
+}
+
+async function readCard(canvas, isCropped) {
+  const worker = await getWorker();
+  const full = await worker.recognize(canvas);
+  const code = extractSetCode(full.data.text);
+
+  let name = '';
+  if (isCropped) {
+    // Namensleiste liegt bei zugeschnittenen Karten oben links
+    const top = await worker.recognize(canvas, {
+      rectangle: {
+        left: Math.round(canvas.width * 0.06),
+        top: Math.round(canvas.height * 0.035),
+        width: Math.round(canvas.width * 0.75),
+        height: Math.round(canvas.height * 0.08),
+      },
+    });
+    name = cleanName(top.data.text);
+  }
+  if (name.length < 3) name = guessName(full.data.text);
+
+  return { name, code };
+}
+
+/* ---------- Ablauf eines Scans ---------- */
+
+async function processCanvas(canvas, source) {
+  setBusy(true);
+  els.scoreCircle.textContent = '…';
+  delete els.scoreCircle.dataset.level;
+  setStatus('Analysiere…', 'Bildqualität wird geprüft.');
+
+  try {
+    const result = evaluate(analyzeImage(canvas));
+    lastPhoto = result;
+    resetAuth(); // neuer Scan = vermutlich neue Karte
+    showResult(result, ['Text wird erkannt…']);
+
+    let card = { name: '', code: null };
+    let ocrNote = '';
+    try {
+      card = await readCard(canvas, result.isCropped);
+      if (!card.name && !card.code) ocrNote = 'Kein Text erkannt – gib den Namen manuell ein.';
+    } catch (err) {
+      console.warn(err);
+      ocrNote = 'Texterkennung nicht verfügbar (offline?). Gib den Namen manuell ein.';
+    }
+
+    if (card.name) els.cardName.value = card.name;
+    lastSetCode = card.code;
+    if (card.code) {
+      const lang = CODE_LANG[card.code.lang];
+      if (lang && [...els.language.options].some((o) => o.value === lang)) {
+        els.language.value = lang;
+      }
+    }
+
+    showResult(result, [
+      card.name && `Erkannter Name: ${card.name}`,
+      card.code && `Set-Code: ${card.code.full}`,
+      ocrNote,
+    ]);
+
+    addHistory({
+      date: new Date().toISOString(),
+      source,
+      name: card.name,
+      code: card.code?.full ?? '',
+      score: result.score,
+      status: result.status,
+    });
+
+    if (card.name) await lookupPrice(card.name, els.language.value, card.code);
+  } catch (err) {
+    console.error(err);
+    setStatus('Fehler bei der Analyse', err.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+/* ---------- Preisabfrage ---------- */
+
+async function fetchCards(name, lang) {
+  const params = new URLSearchParams({ fname: name });
+  if (API_LANG[lang]) params.set('language', API_LANG[lang]);
+
+  let res;
+  try {
+    res = await fetch(`${CONFIG.api}/cardinfo.php?${params}`, {
+      credentials: 'omit',          // keine Cookies mitsenden
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout?.(CONFIG.fetchTimeout),
+    });
+  } catch (err) {
+    if (err.name === 'TimeoutError' || err.name === 'AbortError') {
+      throw new Error('Zeitüberschreitung – Server antwortet nicht.');
+    }
+    throw err;
+  }
+  if (res.status === 400) return []; // API meldet "keine Karte gefunden" mit 400
+  if (!res.ok) throw new Error(`Server antwortet mit Fehler ${res.status}.`);
+  const json = await res.json();
+  return json.data ?? [];
+}
+
+function pickCard(cards, name) {
+  const lower = name.toLowerCase();
+  return cards.find((c) => c.name.toLowerCase() === lower) ?? cards[0];
+}
+
+function findPrint(card, code) {
+  if (!code || !card.card_sets) return null;
+  return card.card_sets.find((s) => {
+    const parsed = extractSetCode(s.set_code);
+    return parsed && parsed.set === code.set && parsed.num === code.num;
+  }) ?? null;
+}
+
+function formatPrice(value, currency) {
+  const num = Number.parseFloat(value);
+  if (!Number.isFinite(num) || num <= 0) return '–';
+  return new Intl.NumberFormat('de-LU', { style: 'currency', currency }).format(num);
+}
+
+// Sortiert Treffer: passender Set-Code > exakter Name > Name beginnt mit Suche > Rest (A–Z)
+function rankCards(cards, query, code) {
+  const q = query.toLowerCase();
+  const rank = (c) => {
+    const n = c.name.toLowerCase();
+    if (code && findPrint(c, code)) return 0;
+    if (n === q) return 1;
+    if (n.startsWith(q)) return 2;
+    return 3;
+  };
+  return [...cards].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de'));
+}
+
+function cardMeta(card) {
+  const stats = card.atk != null
+    ? (card.def != null ? `ATK ${card.atk} / DEF ${card.def}` : `ATK ${card.atk}`)
+    : null;
+  return [
+    card.type,
+    card.attribute,
+    card.level != null && `Stufe ${card.level}`,
+    card.linkval != null && `Link ${card.linkval}`,
+    stats,
+  ].filter(Boolean).join(' · ');
+}
+
+function showMessage(text) {
+  els.priceResult.textContent = text;
+  els.addFromPrice.hidden = true;
+  lastLookup = null;
+  renderAuthResult();
+}
+
+// Liste zum Antippen, wenn die Suche mehrere Karten findet
+function showMatches() {
+  const { cards, query } = lastResults;
+  els.addFromPrice.hidden = true;
+  lastLookup = null;
+
+  const list = el('ul', null, { class: 'match-list' });
+  cards.slice(0, CONFIG.maxMatches).forEach((card, index) => {
+    const button = el('button', null, { type: 'button', class: 'match', 'data-index': String(index) });
+    const text = el('span', null, { class: 'match-text' });
+    text.append(el('strong', card.name));
+    const meta = cardMeta(card);
+    if (meta) text.append(el('small', meta));
+    button.append(text, el('span', formatPrice(card.card_prices?.[0]?.cardmarket_price, 'EUR'), { class: 'match-price' }));
+    const li = el('li');
+    li.append(button);
+    list.append(li);
+  });
+
+  els.priceResult.replaceChildren(
+    el('strong', `${cards.length} Treffer für „${query}“`),
+    el('p', 'Tippe die richtige Karte an:', { class: 'hint' }),
+    list,
+  );
+  if (cards.length > CONFIG.maxMatches) {
+    els.priceResult.append(el('p', `Nur die ersten ${CONFIG.maxMatches} werden angezeigt – gib den Namen genauer ein.`, { class: 'hint' }));
+  }
+}
+
+// Detailansicht einer Karte inkl. Preis und "Zur Sammlung"
+function showCard(card) {
+  const { cards, lang, code } = lastResults;
+  const prices = card.card_prices?.[0] ?? {};
+  const print = findPrint(card, code);
+  setRefCard(card, print, lang);
+
+  const cmLink = el('a', 'Auf Cardmarket ansehen', {
+    href: `https://www.cardmarket.com/de/YuGiOh/Products/Search?searchString=${encodeURIComponent(card.name)}`,
+    target: '_blank',
+    rel: 'noopener',
+  });
+
+  const details = el('p');
+  setLines(details, [
+    el('strong', card.name),
+    cardMeta(card),
+    `Cardmarket (Ø): ${formatPrice(prices.cardmarket_price, 'EUR')}`,
+    `TCGplayer (Ø): ${formatPrice(prices.tcgplayer_price, 'USD')}`,
+    print && `Ausgabe: ${print.set_name} · ${print.set_rarity} · ${formatPrice(print.set_price, 'USD')}`,
+    'Durchschnittspreis über alle Ausgaben, nicht sprachspezifisch.',
+    cmLink,
+  ]);
+  els.priceResult.replaceChildren(details);
+
+  if (cards.length > 1) {
+    els.priceResult.append(el('button', `Andere Karte wählen (${cards.length} Treffer)`, { type: 'button', class: 'back-to-matches' }));
+  }
+
+  const cmPrice = Number.parseFloat(prices.cardmarket_price);
+  lastLookup = {
+    name: card.name,
+    code: code?.full ?? '',
+    rarity: print?.set_rarity ?? '',
+    language: lang,
+    price: Number.isFinite(cmPrice) && cmPrice > 0 ? cmPrice : null,
+  };
+  els.addFromPrice.hidden = false;
+  renderAuthResult();
+}
+
+function handlePriceResultClick(event) {
+  if (!lastResults) return;
+  const match = event.target.closest('button.match');
+  if (match) {
+    const card = lastResults.cards[Number(match.dataset.index)];
+    if (card) {
+      showCard(card);
+      els.priceResult.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    return;
+  }
+  if (event.target.closest('button.back-to-matches')) showMatches();
+}
+
+async function lookupPrice(name, lang, code = null) {
+  name = name.trim();
+  if (name.length < 2) {
+    showMessage('Bitte mindestens 2 Zeichen eingeben.');
+    return;
+  }
+
+  showMessage('Suche Preis…');
+  lastResults = null;
+
+  try {
+    let cards = await fetchCards(name, lang);
+    if (!cards.length && API_LANG[lang]) cards = await fetchCards(name, 'EN'); // Fallback
+
+    if (!cards.length) {
+      showMessage(`Keine Karte zu „${name}“ gefunden. Prüfe die Schreibweise oder wähle eine andere Sprache.`);
+      return;
+    }
+
+    cards = rankCards(cards, name, code);
+    lastResults = { cards, query: name, lang, code };
+
+    // Eindeutig: nur ein Treffer, exakter Name oder passender Set-Code → direkt anzeigen
+    const top = cards[0];
+    const certain = cards.length === 1
+      || top.name.toLowerCase() === name.toLowerCase()
+      || (code && findPrint(top, code));
+
+    if (certain) showCard(top);
+    else showMatches();
+  } catch (err) {
+    console.error(err);
+    showMessage(navigator.onLine
+      ? `Preisabfrage fehlgeschlagen: ${err.message}`
+      : 'Keine Internetverbindung.');
+  }
+}
+
+function handlePriceSubmit(event) {
+  event.preventDefault();
+  if (busy) return;
+  lookupPrice(els.cardName.value, els.language.value, lastSetCode);
+}
+
+/* ---------- Historie ---------- */
+
+function getHistory() {
+  const history = load(CONFIG.storage.history, []);
+  return Array.isArray(history) ? history : [];
+}
+
+function addHistory(entry) {
+  const history = [entry, ...getHistory()].slice(0, CONFIG.maxHistory);
+  save(CONFIG.storage.history, history);
+  renderHistory();
+}
+
+function renderHistory() {
+  const history = getHistory();
+  els.history.replaceChildren();
+  els.clearHistory.disabled = history.length === 0;
+
+  if (!history.length) {
+    els.history.append(el('li', 'Noch keine Scans.'));
+    return;
+  }
+
+  const fmt = new Intl.DateTimeFormat('de-LU', { dateStyle: 'short', timeStyle: 'short' });
+
+  history.forEach((item) => {
+    const li = el('li');
+    const label = [item.name || 'Unbekannte Karte', item.code].filter(Boolean).join(' · ');
+    const button = el('button', label, { type: 'button', class: 'history-item' });
+    button.addEventListener('click', () => {
+      els.cardName.value = item.name || '';
+      lastSetCode = item.code ? extractSetCode(item.code) : null;
+      els.cardName.focus();
+    });
+    li.append(
+      button,
+      el('small', `${fmt.format(new Date(item.date))} · ${item.source} · Score ${item.score} · ${item.status}`),
+    );
+    els.history.append(li);
+  });
+}
+
+function clearHistory() {
+  if (!getHistory().length) return;
+  if (!window.confirm('Gesamte Scan-Historie löschen?')) return;
+  save(CONFIG.storage.history, []);
+  renderHistory();
+}
+
+/* ---------- Sammlung ---------- */
+
+const euro = new Intl.NumberFormat('de-LU', { style: 'currency', currency: 'EUR' });
+
+function newId() {
+  return window.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function toPrice(value) {
+  const num = typeof value === 'number' ? value : Number.parseFloat(String(value ?? '').replace(',', '.'));
+  return Number.isFinite(num) && num >= 0 ? Math.round(num * 100) / 100 : null;
+}
+
+// Bringt jeden Eintrag (auch aus importierten Backups) in eine sichere, einheitliche Form
+function sanitizeEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const name = String(raw.name ?? '').trim().slice(0, 120);
+  if (!name) return null;
+  const quantity = Math.min(999, Math.max(1, Number.parseInt(raw.quantity, 10) || 1));
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 64) : newId(),
+    name,
+    code: String(raw.code ?? '').trim().toUpperCase().slice(0, 20),
+    rarity: String(raw.rarity ?? '').trim().slice(0, 60),
+    language: LANG_NAMES[raw.language] ? raw.language : 'EN',
+    condition: CONDITIONS[raw.condition] ? raw.condition : 'NM',
+    firstEdition: Boolean(raw.firstEdition),
+    quantity,
+    price: toPrice(raw.price),
+    priceManual: Boolean(raw.priceManual),
+    priceUpdated: typeof raw.priceUpdated === 'string' ? raw.priceUpdated : null,
+    note: String(raw.note ?? '').slice(0, 300),
+    auth: sanitizeAuth(raw.auth),
+    added: typeof raw.added === 'string' ? raw.added : new Date().toISOString(),
+  };
+}
+
+function getCollection() {
+  const data = load(CONFIG.storage.collection, []);
+  return Array.isArray(data) ? data.map(sanitizeEntry).filter(Boolean) : [];
+}
+
+function saveCollection(collection) {
+  save(CONFIG.storage.collection, collection);
+  renderCollection();
+}
+
+function mergeKey(e) {
+  return [e.name.toLowerCase(), e.code, e.language, e.condition, e.firstEdition].join('|');
+}
+
+function entryValue(e) {
+  return (e.price ?? 0) * e.quantity;
+}
+
+function setCollectionStatus(text) {
+  els.collectionStatus.textContent = text;
+}
+
+/* Dialog */
+
+function openCardDialog(prefill = {}, id = null) {
+  editingId = id;
+  els.dialogTitle.textContent = id ? 'Karte bearbeiten' : 'Karte hinzufügen';
+  els.fName.value = prefill.name ?? '';
+  els.fCode.value = prefill.code ?? '';
+  els.fRarity.value = prefill.rarity ?? '';
+  els.fLanguage.value = LANG_NAMES[prefill.language] ? prefill.language : els.language.value;
+  els.fCondition.value = CONDITIONS[prefill.condition] ? prefill.condition : 'NM';
+  els.fQuantity.value = prefill.quantity ?? 1;
+  els.fPrice.value = prefill.price != null ? prefill.price.toFixed(2) : '';
+  els.fFirstEdition.checked = Boolean(prefill.firstEdition);
+  els.fNote.value = prefill.note ?? '';
+  els.formError.textContent = '';
+  dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
+  dialogAuth = prefill.auth ?? null;
+
+  if (typeof els.cardDialog.showModal === 'function') {
+    els.cardDialog.showModal();
+  } else {
+    els.cardDialog.setAttribute('open', ''); // sehr alte Browser
+  }
+  els.fName.focus();
+}
+
+function closeCardDialog() {
+  if (typeof els.cardDialog.close === 'function') els.cardDialog.close();
+  else els.cardDialog.removeAttribute('open');
+  editingId = null;
+}
+
+function handleCardSubmit(event) {
+  event.preventDefault();
+
+  const name = els.fName.value.trim();
+  const quantity = Number.parseInt(els.fQuantity.value, 10);
+  const priceRaw = els.fPrice.value.trim();
+  const price = priceRaw === '' ? null : toPrice(priceRaw);
+
+  if (!name) {
+    els.formError.textContent = 'Bitte einen Kartennamen eingeben.';
+    els.fName.focus();
+    return;
+  }
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
+    els.formError.textContent = 'Anzahl muss zwischen 1 und 999 liegen.';
+    els.fQuantity.focus();
+    return;
+  }
+  if (priceRaw !== '' && price == null) {
+    els.formError.textContent = 'Bitte einen gültigen Preis eingeben.';
+    els.fPrice.focus();
+    return;
+  }
+
+  const priceManual = price != null && price !== dialogApiPrice;
+  const data = sanitizeEntry({
+    id: editingId ?? newId(),
+    name,
+    code: els.fCode.value,
+    rarity: els.fRarity.value,
+    language: els.fLanguage.value,
+    condition: els.fCondition.value,
+    firstEdition: els.fFirstEdition.checked,
+    quantity,
+    price,
+    priceManual,
+    priceUpdated: price != null && !priceManual ? new Date().toISOString() : null,
+    note: els.fNote.value,
+    auth: dialogAuth,
+  });
+
+  const collection = getCollection();
+
+  if (editingId) {
+    const index = collection.findIndex((e) => e.id === editingId);
+    if (index === -1) {
+      collection.unshift(data);
+    } else {
+      data.added = collection[index].added;
+      collection[index] = data;
+    }
+    setCollectionStatus(`„${data.name}“ aktualisiert.`);
+  } else {
+    // Gleiche Karte (Name, Set, Sprache, Zustand, Auflage) → Anzahl erhöhen statt doppelt anlegen
+    const existing = collection.find((e) => mergeKey(e) === mergeKey(data));
+    if (existing) {
+      existing.quantity = Math.min(999, existing.quantity + data.quantity);
+      if (data.price != null) {
+        existing.price = data.price;
+        existing.priceManual = data.priceManual;
+        existing.priceUpdated = data.priceUpdated;
+      }
+      if (data.auth) existing.auth = data.auth;
+      setCollectionStatus(`„${data.name}“ war schon da – jetzt ${existing.quantity}×.`);
+    } else {
+      collection.unshift(data);
+      setCollectionStatus(`„${data.name}“ hinzugefügt.`);
+    }
+  }
+
+  saveCollection(collection);
+  closeCardDialog();
+}
+
+/* Liste */
+
+function filteredCollection() {
+  const query = els.collectionSearch.value.trim().toLowerCase();
+  const lang = els.filterLanguage.value;
+  const sort = els.sortCollection.value;
+
+  const list = getCollection().filter((e) => {
+    if (lang && e.language !== lang) return false;
+    if (!query) return true;
+    return [e.name, e.code, e.rarity, e.note].some((v) => v.toLowerCase().includes(query));
+  });
+
+  const byName = (a, b) => a.name.localeCompare(b.name, 'de');
+  const sorters = {
+    date: (a, b) => b.added.localeCompare(a.added),
+    name: byName,
+    value: (a, b) => entryValue(b) - entryValue(a) || byName(a, b),
+    set: (a, b) => (a.code || '~').localeCompare(b.code || '~') || byName(a, b),
+  };
+  return list.sort(sorters[sort] ?? sorters.date);
+}
+
+function renderStats() {
+  const collection = getCollection();
+  const cards = collection.reduce((sum, e) => sum + e.quantity, 0);
+  const value = collection.reduce((sum, e) => sum + entryValue(e), 0);
+  els.statCards.textContent = cards;
+  els.statUnique.textContent = collection.length;
+  els.statValue.textContent = euro.format(value);
+
+  const hasEntries = collection.length > 0;
+  els.updatePrices.disabled = !hasEntries;
+  els.exportCsv.disabled = !hasEntries;
+  els.exportBackup.disabled = !hasEntries;
+}
+
+function renderCollection() {
+  renderStats();
+  const list = filteredCollection();
+  els.collectionList.replaceChildren();
+
+  if (!list.length) {
+    const empty = getCollection().length === 0
+      ? 'Noch keine Karten. Scanne eine Karte oder füge sie manuell hinzu.'
+      : 'Keine Treffer für diesen Filter.';
+    els.collectionList.append(el('li', empty, { class: 'empty' }));
+    return;
+  }
+
+  list.forEach((e) => {
+    const li = el('li', null, { class: 'card-entry' });
+
+    const info = el('div', null, { class: 'card-info' });
+    info.append(el('strong', e.name));
+    const meta = [
+      e.code,
+      e.rarity,
+      LANG_NAMES[e.language],
+      CONDITIONS[e.condition],
+      e.firstEdition && '1. Auflage',
+    ].filter(Boolean).join(' · ');
+    if (meta) info.append(el('small', meta));
+    if (e.auth) {
+      const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
+      info.append(el('small', `Check: ${e.auth.verdict}${score}`, { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
+    }
+    if (e.note) info.append(el('small', e.note, { class: 'note' }));
+
+    const value = el('div', null, { class: 'card-value' });
+    if (e.price != null) {
+      value.append(
+        el('strong', euro.format(entryValue(e))),
+        el('small', `${e.quantity} × ${euro.format(e.price)}${e.priceManual ? ' (manuell)' : ''}`),
+      );
+    } else {
+      value.append(el('strong', '–'), el('small', `${e.quantity} × kein Preis`));
+    }
+
+    const actions = el('div', null, { class: 'card-actions' });
+    actions.append(
+      el('button', '−', { type: 'button', 'data-action': 'dec', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} verringern` }),
+      el('span', String(e.quantity), { class: 'qty', 'aria-label': 'Anzahl' }),
+      el('button', '+', { type: 'button', 'data-action': 'inc', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} erhöhen` }),
+      el('button', 'Bearbeiten', { type: 'button', 'data-action': 'edit', 'data-id': e.id }),
+      el('button', 'Löschen', { type: 'button', 'data-action': 'delete', 'data-id': e.id, class: 'danger' }),
+    );
+
+    li.append(info, value, actions);
+    els.collectionList.append(li);
+  });
+}
+
+function handleCollectionClick(event) {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const { action, id } = button.dataset;
+  const collection = getCollection();
+  const entry = collection.find((e) => e.id === id);
+  if (!entry) return;
+
+  switch (action) {
+    case 'inc':
+      entry.quantity = Math.min(999, entry.quantity + 1);
+      saveCollection(collection);
+      break;
+    case 'dec':
+      if (entry.quantity > 1) {
+        entry.quantity -= 1;
+        saveCollection(collection);
+      } else if (window.confirm(`„${entry.name}“ aus der Sammlung entfernen?`)) {
+        saveCollection(collection.filter((e) => e.id !== id));
+        setCollectionStatus(`„${entry.name}“ entfernt.`);
+      }
+      break;
+    case 'edit':
+      openCardDialog(entry, entry.id);
+      break;
+    case 'delete':
+      if (window.confirm(`„${entry.name}“ (${entry.quantity}×) aus der Sammlung löschen?`)) {
+        saveCollection(collection.filter((e) => e.id !== id));
+        setCollectionStatus(`„${entry.name}“ gelöscht.`);
+      }
+      break;
+  }
+}
+
+/* Preise aktualisieren */
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function updateAllPrices() {
+  const collection = getCollection();
+  const targets = collection.filter((e) => !e.priceManual);
+  if (!targets.length) {
+    setCollectionStatus('Alle Preise sind manuell gesetzt – nichts zu aktualisieren.');
+    return;
+  }
+  if (!navigator.onLine) {
+    setCollectionStatus('Keine Internetverbindung.');
+    return;
+  }
+
+  // Jede Karte nur einmal abfragen, auch wenn sie mehrfach in der Sammlung ist
+  const groups = new Map();
+  targets.forEach((e) => {
+    const key = `${e.name.toLowerCase()}|${e.language}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(e);
+  });
+
+  els.updatePrices.disabled = true;
+  let done = 0;
+  let updated = 0;
+  let failed = 0;
+  const now = new Date().toISOString();
+
+  for (const entries of groups.values()) {
+    done++;
+    setCollectionStatus(`Aktualisiere Preise… ${done}/${groups.size}`);
+    try {
+      const { name, language } = entries[0];
+      let cards = await fetchCards(name, language);
+      if (!cards.length && API_LANG[language]) cards = await fetchCards(name, 'EN');
+      const card = cards.length ? pickCard(cards, name) : null;
+      const price = toPrice(card?.card_prices?.[0]?.cardmarket_price);
+      if (price != null && price > 0) {
+        entries.forEach((e) => { e.price = price; e.priceUpdated = now; });
+        updated += entries.length;
+      } else {
+        failed += entries.length;
+      }
+    } catch {
+      failed += entries.length;
+    }
+    await sleep(120); // API schonen (Limit: 20 Anfragen/Sekunde)
+  }
+
+  saveCollection(collection);
+  els.updatePrices.disabled = false;
+  setCollectionStatus(
+    `${updated} Preis${updated === 1 ? '' : 'e'} aktualisiert` +
+    (failed ? `, ${failed} nicht gefunden` : '') +
+    '. Manuelle Preise wurden nicht verändert.',
+  );
+}
+
+/* Export & Import */
+
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = el('a', null, { href: url, download: filename });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function exportCsv() {
+  const collection = getCollection();
+  if (!collection.length) return;
+
+  const esc = (value) => {
+    let text = String(value ?? '');
+    if (/^[=+\-@]/.test(text)) text = `'${text}`; // schützt vor Formel-Ausführung in Excel
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  const num = (value) => (value == null ? '' : value.toFixed(2).replace('.', ','));
+
+  const header = ['Name', 'Set-Code', 'Seltenheit', 'Sprache', 'Zustand', '1. Auflage', 'Anzahl', 'Preis/Stück (€)', 'Gesamt (€)', 'Preis manuell', 'Preis vom', 'Echtheits-Check', 'Notiz', 'Hinzugefügt'];
+  const rows = collection.map((e) => [
+    esc(e.name), esc(e.code), esc(e.rarity), esc(LANG_NAMES[e.language]), esc(CONDITIONS[e.condition]),
+    e.firstEdition ? 'Ja' : 'Nein', e.quantity, num(e.price), num(e.price == null ? null : entryValue(e)),
+    e.priceManual ? 'Ja' : 'Nein', e.priceUpdated ? e.priceUpdated.slice(0, 10) : '',
+    esc(e.auth ? `${e.auth.verdict}${e.auth.score != null ? ` (${e.auth.score} %)` : ''}` : ''), esc(e.note), e.added.slice(0, 10),
+  ].join(';'));
+
+  // BOM + Semikolon, damit Excel (deutsch) Umlaute und Spalten richtig erkennt
+  downloadFile(`ygo-sammlung-${today()}.csv`, `﻿${[header.join(';'), ...rows].join('\r\n')}`, 'text/csv;charset=utf-8');
+  setCollectionStatus('CSV exportiert.');
+}
+
+function exportBackup() {
+  const backup = {
+    app: 'ygo-scanner',
+    version: 1,
+    exported: new Date().toISOString(),
+    collection: getCollection(),
+    history: getHistory(),
+  };
+  downloadFile(`ygo-backup-${today()}.json`, JSON.stringify(backup, null, 2), 'application/json');
+  setCollectionStatus('Backup gespeichert. Bewahre die Datei gut auf.');
+}
+
+async function importBackup(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+
+  try {
+    if (file.size > 5 * 1024 * 1024) throw new Error('Datei ist zu groß.');
+    const data = JSON.parse(await file.text());
+    const incoming = Array.isArray(data) ? data : data?.collection;
+    if (!Array.isArray(incoming)) throw new Error('Keine gültige Backup-Datei.');
+
+    const entries = incoming.map(sanitizeEntry).filter(Boolean);
+    if (!entries.length) throw new Error('Backup enthält keine Karten.');
+
+    // Gleiche ID → überschreiben, neue ID → hinzufügen (mehrfacher Import erzeugt keine Duplikate)
+    const collection = getCollection();
+    const byId = new Map(collection.map((e) => [e.id, e]));
+    let added = 0;
+    let replaced = 0;
+    entries.forEach((e) => {
+      if (byId.has(e.id)) replaced++;
+      else added++;
+      byId.set(e.id, e);
+    });
+
+    if (Array.isArray(data.history) && !getHistory().length) {
+      const validHistory = data.history
+        .filter((h) => h && typeof h.date === 'string' && !Number.isNaN(Date.parse(h.date)))
+        .slice(0, CONFIG.maxHistory);
+      save(CONFIG.storage.history, validHistory);
+      renderHistory();
+    }
+
+    saveCollection([...byId.values()]);
+    setCollectionStatus(`Backup geladen: ${added} neu, ${replaced} aktualisiert.`);
+  } catch (err) {
+    setCollectionStatus(`Import fehlgeschlagen: ${err instanceof SyntaxError ? 'Datei ist kein gültiges JSON.' : err.message}`);
+  }
+}
+
+/* ---------- Echtheits-Check (Checkliste) ---------- */
+
+// weight: wie stark der Punkt zählt · critical: "Auffällig" hier = starker Verdacht
+const AUTH_CHECKS = [
+  {
+    id: 'light', weight: 3, critical: true, title: 'Lichttest',
+    question: 'Scheint nur wenig, gedämpftes Licht durch?',
+    help: 'Halte die Taschenlampe deines Handys im dunklen Raum direkt hinter die Karte. Echte Karten lassen meist nur wenig gedämpftes Licht durch, viele Fälschungen leuchten deutlich heller. Am aussagekräftigsten im direkten Vergleich mit einer sicher echten Karte.',
+  },
+  {
+    id: 'holo', weight: 3, critical: true, title: 'Hologramm',
+    question: 'Ist unten rechts ein echtes Hologramm?',
+    help: 'Offizielle Karten haben unten rechts auf der Vorderseite ein kleines quadratisches Hologramm. Beim Kippen verändert es sich sichtbar. Fehlt es, ist es nur aufgedruckt oder ein glänzender Aufkleber, ist das ein starkes Warnzeichen.',
+  },
+  {
+    id: 'text', weight: 2, title: 'Text & Werte',
+    question: 'Stimmen Name, Kartentext und Werte – ohne Fehler?',
+    help: 'Vergleiche Name, Kartentext, Stufe und ATK/DEF mit den Vergleichsdaten oben (erscheinen nach der Preissuche). Rechtschreibfehler, falsche Werte, ungewohnte Schriftarten oder zu dicke Buchstaben sind typisch für Fälschungen.',
+  },
+  {
+    id: 'back', weight: 2, title: 'Rückseite',
+    question: 'Gleicht die Rückseite einer sicher echten Karte?',
+    help: 'Lege eine Karte daneben, die sicher echt ist (z. B. aus einem selbst geöffneten Booster). Vergleiche Brauntöne, Wirbelmuster und Logos. Fälschungen sind oft zu hell, zu orange oder zu dunkel, und das Muster ist unscharf.',
+  },
+  {
+    id: 'print', weight: 2, title: 'Druckqualität',
+    question: 'Ist der Druck gestochen scharf?',
+    help: 'Betrachte Kartenbild, Rahmen und kleine Schrift mit dem Kamera-Zoom. Sichtbare Pixel, Raster, verwaschene oder übersättigte Farben deuten auf eine Fälschung hin.',
+  },
+  {
+    id: 'code', weight: 1, title: 'Set-Code',
+    question: 'Passt der Set-Code zu Karte und Sprache?',
+    help: 'Rechts unter dem Kartenbild steht ein Code wie LOB-DE005. Der Sprachteil muss zur Karte passen (DE = Deutsch, EN = Englisch, FR = Französisch …), und die Karte muss in diesem Set existieren – siehe Vergleichsdaten.',
+  },
+  {
+    id: 'copyright', weight: 1, title: 'Copyright-Zeile',
+    question: 'Ist die Copyright-Zeile unten vorhanden und lesbar?',
+    help: 'Am unteren Rand der Vorderseite steht eine kleine Copyright-Zeile mit „KONAMI“. Bei Fälschungen fehlt sie oft oder ist unleserlich.',
+  },
+  {
+    id: 'feel', weight: 1, title: 'Haptik',
+    question: 'Fühlt sich die Karte normal an?',
+    help: 'Im Vergleich zu einer echten Karte sind Fälschungen oft zu dünn, zu biegsam, zu glatt oder plastikartig oder glänzen auffällig stark.',
+  },
+  {
+    id: 'size', weight: 1, title: 'Größe',
+    question: 'Misst die Karte genau 59 × 86 mm?',
+    help: 'Miss mit einem Lineal nach oder lege die Karte genau auf eine echte. Schon 1 mm Abweichung ist verdächtig.',
+  },
+  {
+    id: 'source', weight: 1, title: 'Herkunft & Preis',
+    question: 'Ist der Verkäufer seriös und der Preis plausibel?',
+    help: 'Eine wertvolle Karte weit unter Marktpreis, ein Verkäufer ohne Bewertungen oder Wörter wie „Proxy“, „Custom“ oder „Orica“ in der Beschreibung sind Warnzeichen.',
+  },
+];
+
+const AUTH_OPTIONS = [
+  ['ok', 'Passt'],
+  ['unsure', 'Unsicher'],
+  ['bad', 'Auffällig'],
+];
+
+function sanitizeAuth(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.verdict !== 'string') return null;
+  const pct = (v) => (Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : null);
+  return {
+    verdict: raw.verdict.slice(0, 60),
+    level: ['good', 'warn', 'bad'].includes(raw.level) ? raw.level : null,
+    score: pct(raw.score),
+    coverage: pct(raw.coverage),
+    date: typeof raw.date === 'string' ? raw.date.slice(0, 30) : null,
+  };
+}
+
+function evaluateAuth() {
+  let ok = 0;
+  let bad = 0;
+  let total = 0;
+  let criticalBad = false;
+  const failed = [];
+
+  AUTH_CHECKS.forEach((check) => {
+    total += check.weight;
+    const answer = authAnswers[check.id];
+    if (answer === 'ok') ok += check.weight;
+    if (answer === 'bad') {
+      bad += check.weight;
+      failed.push(check.title);
+      if (check.critical) criticalBad = true;
+    }
+  });
+
+  const answered = Object.keys(authAnswers).length;
+  let score = ok + bad ? Math.round((100 * ok) / (ok + bad)) : null;
+  // Ein kritischer Punkt (Licht/Hologramm) wiegt schwerer als viele unauffällige
+  if (criticalBad && score != null) score = Math.min(score, 25);
+  const coverage = Math.round((100 * (ok + bad)) / total);
+
+  let verdict;
+  let level;
+  if (!answered) {
+    verdict = 'Noch nichts geprüft';
+    level = null;
+  } else if (criticalBad || bad >= 4) {
+    verdict = 'Starker Fälschungsverdacht';
+    level = 'bad';
+  } else if (bad > 0) {
+    verdict = 'Auffällig – genauer prüfen';
+    level = 'warn';
+  } else if (coverage >= 60) {
+    verdict = 'Keine Hinweise auf Fälschung';
+    level = 'good';
+  } else {
+    verdict = 'Bisher unauffällig – prüfe weitere Punkte';
+    level = null;
+  }
+
+  return { answered, score, coverage, verdict, level, failed };
+}
+
+// Kurzfassung zum Speichern in der Sammlung (null, wenn nichts geprüft)
+function authSummary() {
+  const r = evaluateAuth();
+  if (!r.answered) return null;
+  return sanitizeAuth({ verdict: r.verdict, level: r.level, score: r.score, coverage: r.coverage, date: new Date().toISOString() });
+}
+
+function renderAuthList() {
+  els.authList.replaceChildren();
+  AUTH_CHECKS.forEach((check) => {
+    const fieldset = el('fieldset', null, { class: 'auth-item' });
+
+    const legend = el('legend');
+    legend.append(el('strong', check.title), el('span', check.question));
+
+    const options = el('div', null, { class: 'auth-options' });
+    AUTH_OPTIONS.forEach(([value, label]) => {
+      const id = `auth-${check.id}-${value}`;
+      const input = el('input', null, {
+        type: 'radio', name: `auth-${check.id}`, id, value, 'data-check': check.id, class: 'visually-hidden',
+      });
+      input.checked = authAnswers[check.id] === value;
+      options.append(input, el('label', label, { for: id, class: `opt opt-${value}` }));
+    });
+
+    const help = el('details');
+    help.append(el('summary', 'So prüfst du das'), el('p', check.help));
+
+    fieldset.append(legend, options, help);
+    const li = el('li');
+    li.append(fieldset);
+    els.authList.append(li);
+  });
+}
+
+function renderAuthResult() {
+  const r = evaluateAuth();
+  const box = els.authResult;
+  box.replaceChildren();
+  box.dataset.level = r.level ?? 'none';
+
+  box.append(el('strong', r.verdict, { class: 'auth-verdict' }));
+
+  const progress = `${r.answered} von ${AUTH_CHECKS.length} Punkten beantwortet · ${r.coverage} % abgedeckt`;
+  box.append(el('small', r.score != null ? `Echtheits-Score ${r.score} % · ${progress}` : progress));
+
+  const meter = el('div', null, { class: 'auth-meter', role: 'presentation' });
+  const fill = el('span');
+  fill.style.width = `${r.coverage}%`; // per CSSOM erlaubt, auch mit strenger Sicherheitsregel
+  meter.append(fill);
+  box.append(meter);
+
+  if (r.failed.length) box.append(el('p', `Auffällig: ${r.failed.join(', ')}`));
+
+  if (lastPhoto?.suspicious?.length) {
+    box.append(el('p', `Hinweis aus der Fotoanalyse: ${lastPhoto.suspicious.join(' ')}`));
+  }
+
+  if (r.answered) {
+    box.append(el('p', lastLookup
+      ? 'Wird beim Hinzufügen zur Sammlung mitgespeichert.'
+      : 'Suche zuerst den Preis der Karte, um das Ergebnis mit ihr zu speichern.', { class: 'hint' }));
+  }
+
+  box.append(el('p', 'Keine Garantie: Bei wertvollen Karten lohnt sich eine professionelle Prüfung (Grading-Service).', { class: 'hint' }));
+  els.authReset.disabled = !r.answered;
+}
+
+function resetAuth() {
+  authAnswers = {};
+  renderAuthList();
+  renderAuthResult();
+}
+
+// Vergleichsdaten der gewählten Karte (offizieller Text, Werte, Ausgabe)
+function setRefCard(card, print, lang) {
+  if (refCard && refCard.name !== card.name) resetAuth(); // andere Karte → neue Prüfung
+  refCard = { ...card, print, lang };
+
+  const box = els.authReference;
+  box.replaceChildren();
+  box.append(el('strong', `Vergleichsdaten: ${card.name}`));
+  const meta = cardMeta(card);
+  if (meta) box.append(el('small', meta));
+  if (print) box.append(el('small', `Ausgabe: ${print.set_code} · ${print.set_name} · ${print.set_rarity}`));
+
+  if (card.desc) {
+    const details = el('details');
+    details.append(el('summary', 'Offizieller Kartentext'), el('p', card.desc, { class: 'card-desc' }));
+    box.append(details);
+  }
+
+  if (Array.isArray(card.card_sets) && card.card_sets.length) {
+    const details = el('details');
+    details.append(el('summary', `Erschienen in ${card.card_sets.length} Ausgabe${card.card_sets.length === 1 ? '' : 'n'}`));
+    const list = el('ul', null, { class: 'set-list' });
+    card.card_sets.slice(0, 40).forEach((s) => list.append(el('li', `${s.set_code} · ${s.set_rarity} · ${s.set_name}`)));
+    details.append(list);
+    box.append(details);
+  }
+
+  if (lang !== 'EN') {
+    box.append(el('small', 'Set-Codes werden von der Datenbank auf Englisch geführt (z. B. -EN statt -DE).', { class: 'hint' }));
+  }
+  box.hidden = false;
+  renderAuthResult();
+}
+
+/* ---------- Theme ---------- */
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  els.themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
+  document.querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', theme === 'dark' ? '#10131c' : '#f4f5f8');
+}
+
+function initTheme() {
+  const stored = load(CONFIG.storage.theme, null);
+  const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true;
+  applyTheme(stored ?? (prefersDark ? 'dark' : 'light'));
+}
+
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  save(CONFIG.storage.theme, next);
+}
+
+/* ---------- Umgebungsprüfung & PWA ---------- */
+
+async function checkEnvironment() {
+  const problems = [];
+  const missing = Object.entries(els).filter(([, node]) => !node).map(([key]) => key);
+
+  if (missing.length) problems.push(`Fehlende Elemente: ${missing.join(', ')}`);
+  if (!window.isSecureContext) problems.push('kein HTTPS (Kamera gesperrt)');
+  if (!navigator.mediaDevices?.getUserMedia) problems.push('keine Kamera-API');
+
+  try {
+    localStorage.setItem('ygo.test', '1');
+    localStorage.removeItem('ygo.test');
+  } catch {
+    problems.push('Historie kann nicht gespeichert werden');
+  }
+
+  let offline = false;
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    try {
+      await navigator.serviceWorker.register('sw.js');
+      offline = true;
+    } catch {
+      /* sw.js fehlt noch – App funktioniert online trotzdem */
+    }
+  }
+
+  els.securityStatus.textContent = problems.length
+    ? `Systemprüfung: ${problems.join(' · ')}`
+    : `Systemprüfung OK${offline ? ' · Offline bereit' : ''}`;
+
+  return missing.length === 0;
+}
+
+/* ---------- Start ---------- */
+
+async function init() {
+  if (!(await checkEnvironment())) return; // HTML unvollständig – nichts verbinden
+
+  initTheme();
+  renderHistory();
+  renderCollection();
+  renderAuthList();
+  renderAuthResult();
+
+  // Echtheits-Check
+  els.authList.addEventListener('change', (event) => {
+    const input = event.target.closest('input[data-check]');
+    if (!input) return;
+    authAnswers[input.dataset.check] = input.value;
+    renderAuthResult();
+  });
+  els.authReset.addEventListener('click', () => {
+    resetAuth();
+    els.authList.querySelector('input')?.focus();
+  });
+
+  // Sammlung
+  els.addFromPrice.addEventListener('click', () => {
+    if (lastLookup) openCardDialog({ ...lastLookup, auth: authSummary() });
+  });
+  els.addManual.addEventListener('click', () => openCardDialog({ name: els.cardName.value.trim() }));
+  els.collectionSearch.addEventListener('input', renderCollection);
+  els.filterLanguage.addEventListener('change', renderCollection);
+  els.sortCollection.addEventListener('change', renderCollection);
+  els.collectionList.addEventListener('click', handleCollectionClick);
+  els.updatePrices.addEventListener('click', updateAllPrices);
+  els.exportCsv.addEventListener('click', exportCsv);
+  els.exportBackup.addEventListener('click', exportBackup);
+  els.importBackup.addEventListener('change', importBackup);
+  els.cardForm.addEventListener('submit', handleCardSubmit);
+  els.cancelDialog.addEventListener('click', closeCardDialog);
+  els.cardDialog.addEventListener('close', () => { editingId = null; });
+  // Tippen auf den abgedunkelten Hintergrund schließt den Dialog
+  els.cardDialog.addEventListener('click', (event) => {
+    if (event.target === els.cardDialog) closeCardDialog();
+  });
+
+  // Änderungen aus einem anderen Tab übernehmen
+  window.addEventListener('storage', (event) => {
+    if (event.key === CONFIG.storage.collection) renderCollection();
+    if (event.key === CONFIG.storage.history) renderHistory();
+  });
+
+  els.startCamera.addEventListener('click', toggleCamera);
+  els.torchButton.addEventListener('click', toggleTorch);
+  els.camera.addEventListener('loadedmetadata', setupTorch); // Fähigkeiten erst nach Start bekannt
+  els.scanButton.addEventListener('click', handleScan);
+  els.imageInput.addEventListener('change', handleUpload);
+  els.priceForm.addEventListener('submit', handlePriceSubmit);
+  els.priceResult.addEventListener('click', handlePriceResultClick);
+  els.cardName.addEventListener('input', () => { lastSetCode = null; });
+  els.clearHistory.addEventListener('click', clearHistory);
+  els.themeButton.addEventListener('click', toggleTheme);
+
+  // Kamera freigeben, wenn die App in den Hintergrund geht
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && stream) stopCamera();
+  });
+}
+
+init();
