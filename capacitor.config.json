@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.lilsinseyy.ygoscanner",
+  "appName": "YGO Scanner",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

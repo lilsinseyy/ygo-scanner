@@ -8,6 +8,10 @@
 
 const $ = (id) => document.getElementById(id);
 
+// Läuft die App als installierte Android-App (Capacitor) statt im Browser?
+const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
+const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
+
 const els = {
   camera: $('camera'),
   cameraWrap: $('cameraWrap'),
@@ -34,6 +38,7 @@ const els = {
   clearHistory: $('clearHistory'),
   themeButton: $('themeButton'),
   securityStatus: $('securityStatus'),
+  appDownload: $('appDownload'),
   // Sammlung
   addFromPrice: $('addFromPrice'),
   addManual: $('addManual'),
@@ -2111,7 +2116,20 @@ async function updateAllPrices() {
 
 /* Export & Import */
 
+// In der Android-App gibt es keine Browser-Downloads → Datei speichern und Teilen-Menü öffnen
+async function shareFileNative(filename, content) {
+  const { Filesystem, Share } = window.Capacitor.Plugins;
+  const file = await Filesystem.writeFile({ path: filename, data: content, directory: 'CACHE', encoding: 'utf8' });
+  await Share.share({ title: filename, files: [file.uri], dialogTitle: 'Datei speichern oder teilen' });
+}
+
 function downloadFile(filename, content, type) {
+  if (IS_NATIVE) {
+    shareFileNative(filename, content).catch((err) => {
+      if (!/cancel/i.test(err?.message ?? '')) setCollectionStatus(`Export fehlgeschlagen: ${err.message}`);
+    });
+    return;
+  }
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
   const link = el('a', null, { href: url, download: filename });
@@ -2468,7 +2486,7 @@ async function checkEnvironment() {
   }
 
   let offline = false;
-  if ('serviceWorker' in navigator && window.isSecureContext) {
+  if ('serviceWorker' in navigator && window.isSecureContext && !IS_NATIVE) { // App bringt alles selbst mit
     try {
       await navigator.serviceWorker.register('sw.js');
       offline = true;
@@ -2490,6 +2508,10 @@ async function init() {
   if (!(await checkEnvironment())) return; // HTML unvollständig – nichts verbinden
 
   initTheme();
+  if (!IS_NATIVE && /Android/i.test(navigator.userAgent)) {
+    els.appDownload.href = APK_URL;
+    els.appDownload.hidden = false;
+  }
   renderHistory();
   renderCollection();
   renderAuthList();

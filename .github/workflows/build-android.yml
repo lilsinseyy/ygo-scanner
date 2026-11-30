@@ -1,0 +1,95 @@
+name: Android-App bauen
+
+# Baut die Android-App (APK) aus der Web-App und veröffentlicht sie unter
+# Releases → "Android-App (aktuell)". Läuft bei jeder Änderung an der App
+# und auf Knopfdruck unter "Actions" → "Android-App bauen" → "Run workflow".
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "style.css"
+      - "app.js"
+      - "manifest.json"
+      - "sw.js"
+      - "icon-*.png"
+      - "package.json"
+      - "capacitor.config.json"
+      - "android-overlay/**"
+      - "android-signing/**"
+      - ".github/workflows/build-android.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-android
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Signatur-Passwort prüfen
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_PASSWORD fehlt (Settings → Secrets and variables → Actions). Ohne festen Schlüssel ließen sich spätere Updates nicht installieren."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Abhängigkeiten installieren
+        run: npm install --no-audit --no-fund
+
+      - name: Web-App zusammenstellen
+        run: |
+          mkdir -p www/data
+          cp index.html style.css app.js manifest.json sw.js icon-*.png www/
+          if [ -f data/card-index.json ]; then cp data/card-index.json www/data/; fi
+
+      - name: Android-Projekt erzeugen und anpassen
+        run: |
+          VERSION_NAME=$(sed -n "s/.*const VERSION = 'v\([^']*\)'.*/\1/p" sw.js)
+          npx cap add android
+          python3 android-overlay/patch_android.py "$((100 + GITHUB_RUN_NUMBER))" "$VERSION_NAME"
+          npx cap sync android
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+
+      - name: APK bauen und signieren
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/android-signing/release.keystore" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=ygo \
+            -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/ygo-scanner.apk"
+
+      - name: Als Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Version $VERSION_NAME – gebaut am $(date -u +'%d.%m.%Y %H:%M') UTC. Herunterladen: ygo-scanner.apk antippen, dann installieren."
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release edit android-latest --title "Android-App (aktuell) – v$VERSION_NAME" --notes "$NOTES"
+          else
+            gh release create android-latest --target main --title "Android-App (aktuell) – v$VERSION_NAME" --notes "$NOTES"
+          fi
+          gh release upload android-latest ygo-scanner.apk --clobber

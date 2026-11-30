@@ -1036,3 +1036,16 @@ dialog::backdrop {
     animation: none !important;
   }
 }
+
+/* ---------- Download-Link zur Android-App ---------- */
+
+.app-download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.app-download[hidden] {
+  display: none;
+}

@@ -11,6 +11,16 @@ Web-App (PWA) für Yu-Gi-Oh!-Karten: scannen, Echtheit prüfen, Preise recherchi
 - **Sammlung**: Anzahl, Zustand, Sprache, 1. Auflage, Gesamtwert, CSV-Export, Backup
 - **Offline nutzbar** und als App installierbar
 
+## Android-App
+
+Die App gibt es auch als Android-App (gleiche Funktionen, später mit nativer Kamera):
+**[ygo-scanner.apk herunterladen](https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk)**
+
+- Gebaut automatisch über GitHub Actions (`.github/workflows/build-android.yml`) mit Capacitor
+- Signiert mit `android-signing/release.keystore`; das Passwort liegt nur als Secret
+  `ANDROID_KEYSTORE_PASSWORD` im Repository – ohne es lassen sich keine Updates bauen
+- Daten der Web-App und der Android-App sind getrennt → per Backup übertragen
+
 ## Hinweise
 
 - Alle Daten bleiben im Browser des Geräts – regelmäßig ein Backup speichern.
