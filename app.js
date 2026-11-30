@@ -13,6 +13,7 @@ const els = {
   cameraWrap: $('cameraWrap'),
   scanFrame: $('scanFrame'),
   torchButton: $('torchButton'),
+  cameraSelect: $('cameraSelect'),
   canvas: $('canvas'),
   startCamera: $('startCamera'),
   scanButton: $('scanButton'),
@@ -78,7 +79,7 @@ const CONFIG = {
   ratioTolerance: 0.05,
   maxImageSize: 1600,          // Uploads werden auf max. 1600 px verkleinert
   maxHistory: 50,
-  storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection' },
+  storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection', camera: 'ygo.camera' },
 };
 
 const LANG_NAMES = { DE: 'Deutsch', EN: 'Englisch', FR: 'Französisch', IT: 'Italienisch', ES: 'Spanisch', PT: 'Portugiesisch' };
@@ -168,6 +169,73 @@ function loadScript(src) {
 
 /* ---------- Kamera ---------- */
 
+/* Kamera-Auswahl: Handys mit mehreren Rückkameras (z. B. Samsung Ultra) geben dem Browser
+   oft zuerst eine Kamera ohne Blitz. Die App sucht dann einmalig die Rückkamera mit Licht
+   und merkt sie sich. Über die Auswahl im Kamerabild lässt sich jede Kamera wählen. */
+
+const CAMERA_SIZE = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+
+function openCamera(deviceId) {
+  const video = deviceId
+    ? { deviceId: { exact: deviceId }, ...CAMERA_SIZE }
+    : { facingMode: { ideal: 'environment' }, ...CAMERA_SIZE };
+  return navigator.mediaDevices.getUserMedia({ video, audio: false });
+}
+
+const streamDeviceId = (s) => s?.getVideoTracks()[0]?.getSettings?.().deviceId ?? null;
+const streamHasTorch = (s) => Boolean(s?.getVideoTracks()[0]?.getCapabilities?.().torch);
+const stopStream = (s) => s?.getTracks().forEach((t) => t.stop());
+
+// Manche Kameras melden den Blitz erst kurz nach dem Start
+async function waitForTorch(s) {
+  for (const ms of [0, 300, 700]) {
+    await sleep(ms);
+    if (streamHasTorch(s)) return true;
+  }
+  return false;
+}
+
+async function backCameras() {
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+  const back = cams.filter((d) => /back|rear|rück|environment|facing back/i.test(d.label));
+  return back.length ? back : cams;
+}
+
+// Probiert die anderen Rückkameras durch und liefert die erste mit Licht (oder null)
+async function findTorchCamera(skipId) {
+  for (const cam of await backCameras()) {
+    if (cam.deviceId === skipId) continue;
+    let candidate = null;
+    try {
+      candidate = await openCamera(cam.deviceId);
+      if (await waitForTorch(candidate)) return candidate;
+    } catch {
+      /* Kamera nicht nutzbar – nächste probieren */
+    }
+    stopStream(candidate);
+  }
+  return null;
+}
+
+async function fillCameraSelect() {
+  const cams = await backCameras().catch(() => []);
+  els.cameraSelect.replaceChildren();
+  cams.forEach((cam, i) => {
+    const option = el('option', `Kamera ${i + 1}`, { value: cam.deviceId });
+    els.cameraSelect.append(option);
+  });
+  els.cameraSelect.value = streamDeviceId(stream) ?? '';
+  els.cameraSelect.hidden = cams.length < 2;
+}
+
+function attachStream(newStream) {
+  stream = newStream;
+  els.camera.srcObject = stream;
+  els.cameraWrap.classList.add('active');
+  els.startCamera.textContent = 'Kamera stoppen';
+  els.scanButton.disabled = busy;
+}
+
 async function toggleCamera() {
   if (stream) {
     stopCamera();
@@ -180,21 +248,28 @@ async function toggleCamera() {
     return;
   }
 
+  els.startCamera.disabled = true;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: 'environment' },
-        // Genau wie in v1.6 (dort war der Blitz verfügbar): andere Auflösungen lassen manche
-        // Handys eine Kamera ohne Blitz wählen. Die volle Auflösung kommt über takePhoto().
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
-      },
-      audio: false,
-    });
-    els.camera.srcObject = stream;
-    els.cameraWrap.classList.add('active');
-    els.startCamera.textContent = 'Kamera stoppen';
-    els.scanButton.disabled = busy;
+    const saved = load(CONFIG.storage.camera, null);
+    let current;
+    try {
+      current = await openCamera(saved);
+    } catch {
+      current = await openCamera(null); // gespeicherte Kamera gibt es nicht mehr
+    }
+
+    // Noch keine Kamera gespeichert und kein Licht → einmalig die passende suchen
+    if (!saved && !(await waitForTorch(current))) {
+      setStatus('Kamera wird eingerichtet…', 'Suche die Rückkamera mit Licht (nur beim ersten Mal).');
+      const originalId = streamDeviceId(current);
+      stopStream(current);
+      const withTorch = await findTorchCamera(originalId);
+      current = withTorch ?? await openCamera(originalId).catch(() => openCamera(null));
+    }
+    save(CONFIG.storage.camera, streamDeviceId(current));
+
+    attachStream(current);
+    await fillCameraSelect();
     setStatus('Kamera aktiv', 'Halte die Karte flach und gut beleuchtet ins Bild.');
   } catch (err) {
     const msg = err.name === 'NotAllowedError'
@@ -203,6 +278,24 @@ async function toggleCamera() {
         ? 'Keine Kamera gefunden.'
         : 'Kamera konnte nicht gestartet werden.';
     setStatus('Kamerafehler', msg);
+  } finally {
+    els.startCamera.disabled = false;
+  }
+}
+
+// Manuelle Auswahl im Kamerabild
+async function switchCamera() {
+  const deviceId = els.cameraSelect.value;
+  if (!deviceId || deviceId === streamDeviceId(stream)) return;
+  stopStream(stream);
+  torchOn = false;
+  try {
+    attachStream(await openCamera(deviceId));
+    save(CONFIG.storage.camera, deviceId);
+    setStatus('Kamera gewechselt', streamHasTorch(stream) ? 'Diese Kamera hat Licht.' : 'Prüfe, ob „Licht an“ erscheint.');
+  } catch {
+    stopCamera();
+    setStatus('Kamerafehler', 'Diese Kamera ließ sich nicht starten. Wähle eine andere.');
   }
 }
 
@@ -211,6 +304,7 @@ function stopCamera() {
   stream = null;
   els.camera.srcObject = null;
   els.cameraWrap.classList.remove('active');
+  els.cameraSelect.hidden = true;
   torchOn = false;
   els.torchButton.hidden = true;
   updateTorchButton();
@@ -2314,6 +2408,7 @@ async function init() {
 
   els.startCamera.addEventListener('click', toggleCamera);
   els.torchButton.addEventListener('click', toggleTorch);
+  els.cameraSelect.addEventListener('change', switchCamera);
   els.camera.addEventListener('loadedmetadata', setupTorch); // Fähigkeiten erst nach Start bekannt
   els.scanButton.addEventListener('click', handleScan);
   els.imageInput.addEventListener('change', handleUpload);
