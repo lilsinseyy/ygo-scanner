@@ -1,0 +1,214 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/backup.js
+   Datensicherung: vollständiges Backup, Erinnerung, automatische
+   Schnappschüsse auf dem Gerät und (in der App) tägliche Sicherung
+   im Ordner "Dokumente/YGO Scanner".
+   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
+   in fester Reihenfolge geladen (siehe index.html).
+   ========================================================= */
+
+const BACKUP = {
+  remindAfterDays: 14,      // ohne Sicherung nach außen → Erinnerung
+  maxSnapshots: 7,          // automatische Stände auf dem Gerät
+  docsFolder: 'YGO Scanner',
+};
+
+const BACKUP_KEYS = {
+  last: 'ygo.lastBackup',         // letzte Sicherung nach außen (Datei/Teilen/Dokumente)
+  snapshots: 'ygo.snapshots',     // [{ date, reason, cards, decks, data }]
+  autoDocs: 'ygo.autoDocs',       // tägliche Sicherung in Dokumente (nur App)
+  lastDocsHash: 'ygo.lastDocsHash',
+};
+
+/* Inhalt eines Backups */
+
+function buildBackup() {
+  return {
+    app: 'ygo-scanner',
+    version: 2,
+    appVersion: APP_VERSION,
+    exported: new Date().toISOString(),
+    collection: getCollection(),
+    collections: getCollections(),
+    decks: getDecks(),
+    history: getHistory(),
+  };
+}
+
+// Kurzer Fingerabdruck des Datenstands (um unveränderte Stände nicht doppelt zu sichern)
+function dataHash(backup) {
+  const text = JSON.stringify([backup.collection, backup.collections, backup.decks]);
+  let h = 0;
+  for (let i = 0; i < text.length; i++) h = (Math.imul(31, h) + text.charCodeAt(i)) | 0;
+  return `${text.length}-${h >>> 0}`;
+}
+
+const hasData = (b) => b.collection.length > 0 || b.decks.length > 0;
+
+function daysSince(iso) {
+  if (!iso) return Infinity;
+  return Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
+}
+
+function markBackedUp() {
+  save(BACKUP_KEYS.last, new Date().toISOString());
+  renderBackupStatus();
+}
+
+/* Jetzt sichern: Datei teilen (App) bzw. herunterladen (Browser) */
+
+function backupNow() {
+  const backup = buildBackup();
+  downloadFile(`ygo-backup-${today()}.json`, JSON.stringify(backup, null, 2), 'application/json');
+  markBackedUp();
+  showToast('Backup erstellt – speichere die Datei z. B. in Google Drive oder schick sie dir per Mail.');
+}
+
+/* Automatische Schnappschüsse auf dem Gerät (Schutz vor versehentlichem Löschen) */
+
+function getSnapshots() {
+  const list = load(BACKUP_KEYS.snapshots, []);
+  return Array.isArray(list) ? list.filter((s) => s && typeof s.date === 'string' && s.data) : [];
+}
+
+function takeSnapshot(reason = 'täglich') {
+  const backup = buildBackup();
+  if (!hasData(backup)) return false;
+  const list = getSnapshots();
+  const hash = dataHash(backup);
+  if (list[0]?.hash === hash) return false; // nichts geändert seit dem letzten Stand
+  list.unshift({
+    date: backup.exported,
+    reason,
+    hash,
+    cards: backup.collection.reduce((sum, e) => sum + e.quantity, 0),
+    decks: backup.decks.length,
+    data: backup,
+  });
+  // Bei vollem Speicher die ältesten Stände opfern
+  for (let keep = BACKUP.maxSnapshots; keep >= 1; keep--) {
+    try {
+      localStorage.setItem(BACKUP_KEYS.snapshots, JSON.stringify(list.slice(0, keep)));
+      return true;
+    } catch {
+      /* zu groß – mit weniger Ständen erneut */
+    }
+  }
+  return false;
+}
+
+function dailySnapshot() {
+  const last = getSnapshots()[0];
+  if (!last || last.date.slice(0, 10) !== new Date().toISOString().slice(0, 10)) takeSnapshot('täglich');
+}
+
+// Einen Stand komplett zurückholen (vorher den aktuellen sichern)
+function restoreSnapshot(index) {
+  const snap = getSnapshots()[index];
+  if (!snap) return;
+  const when = new Date(snap.date).toLocaleString('de-LU', { dateStyle: 'medium', timeStyle: 'short' });
+  if (!window.confirm(`Stand vom ${when} wiederherstellen?\n\nDer jetzige Stand wird vorher als Schnappschuss gesichert.`)) return;
+  takeSnapshot('vor Wiederherstellen');
+  const data = snap.data;
+  saveCollections(Array.isArray(data.collections) ? data.collections : []);
+  saveDecks(Array.isArray(data.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : []);
+  if (Array.isArray(data.history)) save(CONFIG.storage.history, data.history.slice(0, CONFIG.maxHistory));
+  saveCollection((data.collection ?? []).map(sanitizeEntry).filter(Boolean));
+  renderHistory();
+  renderBackupStatus();
+  showToast(`Stand vom ${when} wiederhergestellt.`);
+}
+
+/* Android-App: täglich automatisch in "Dokumente/YGO Scanner" sichern */
+
+async function autoBackupToDocuments() {
+  if (!IS_NATIVE || !load(BACKUP_KEYS.autoDocs, true)) return;
+  const fs = nativePlugin('Filesystem');
+  if (!fs?.writeFile) return;
+  const backup = buildBackup();
+  if (!hasData(backup)) return;
+  const hash = dataHash(backup);
+  if (load(BACKUP_KEYS.lastDocsHash, null) === hash) return; // schon gesichert
+  const text = JSON.stringify(backup, null, 2);
+  try {
+    // Tagesdatei (Verlauf) + "aktuell" (immer der neueste Stand)
+    for (const name of [`ygo-backup-${today()}.json`, 'ygo-backup-aktuell.json']) {
+      await fs.writeFile({
+        path: `${BACKUP.docsFolder}/${name}`, data: text, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true,
+      });
+    }
+    save(BACKUP_KEYS.lastDocsHash, hash);
+    markBackedUp();
+    els.autoDocsStatus.textContent = `Zuletzt automatisch gesichert: ${new Date().toLocaleString('de-LU', { dateStyle: 'medium', timeStyle: 'short' })} (Dokumente/${BACKUP.docsFolder}).`;
+  } catch (err) {
+    els.autoDocsStatus.textContent = `Automatische Sicherung nicht möglich: ${err?.message ?? err}. Nutze „Jetzt sichern“.`;
+  }
+}
+
+/* Anzeige */
+
+function renderBackupStatus() {
+  const backup = buildBackup();
+  const days = daysSince(load(BACKUP_KEYS.last, null));
+  els.backupStatus.textContent = days === Infinity
+    ? 'Noch keine Sicherung außerhalb der App.'
+    : days === 0 ? 'Letzte Sicherung: heute.' : `Letzte Sicherung: vor ${days} Tag${days === 1 ? '' : 'en'}.`;
+  const overdue = hasData(backup) && days >= BACKUP.remindAfterDays;
+  els.backupStatus.classList.toggle('warn', overdue);
+
+  // Erinnerung im Sammlungs-Bereich + Punkt am Menü "Mehr"
+  els.backupReminder.hidden = !overdue;
+  els.backupReminderText.textContent = days === Infinity
+    ? 'Deine Sammlung ist noch nie gesichert worden.'
+    : `Deine letzte Sicherung ist ${days} Tage her.`;
+  if (overdue) markNews('mehr');
+
+  // Schnappschüsse
+  els.snapshotList.replaceChildren();
+  const snaps = getSnapshots();
+  if (!snaps.length) {
+    els.snapshotList.append(el('li', 'Noch keine Schnappschüsse.', { class: 'empty' }));
+    return;
+  }
+  const fmt = new Intl.DateTimeFormat('de-LU', { dateStyle: 'medium', timeStyle: 'short' });
+  snaps.forEach((snap, i) => {
+    const li = el('li', null, { class: 'snapshot' });
+    const info = el('div');
+    info.append(
+      el('strong', fmt.format(new Date(snap.date))),
+      el('small', `${snap.cards} Karten · ${snap.decks} Decks · ${snap.reason}`),
+    );
+    const button = el('button', 'Wiederherstellen', { type: 'button', 'data-snapshot': String(i) });
+    li.append(info, button);
+    els.snapshotList.append(li);
+  });
+}
+
+function initBackup() {
+  els.backupNow.addEventListener('click', backupNow);
+  els.backupReminderButton.addEventListener('click', backupNow);
+  els.backupRestoreFile.addEventListener('change', importBackup);
+  els.snapshotList.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-snapshot]');
+    if (button) restoreSnapshot(Number(button.dataset.snapshot));
+  });
+
+  if (IS_NATIVE) {
+    els.autoDocsRow.hidden = false;
+    els.autoDocs.checked = Boolean(load(BACKUP_KEYS.autoDocs, true));
+    els.autoDocs.addEventListener('change', () => {
+      save(BACKUP_KEYS.autoDocs, els.autoDocs.checked);
+      if (els.autoDocs.checked) autoBackupToDocuments();
+    });
+    // Beim Verlassen der App den neuesten Stand sichern
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) autoBackupToDocuments();
+    });
+  }
+
+  dailySnapshot();
+  autoBackupToDocuments();
+  renderBackupStatus();
+}

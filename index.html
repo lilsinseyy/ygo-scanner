@@ -28,7 +28,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;display=swap">
   <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <!-- Reihenfolge wichtig: jede Datei baut auf den vorherigen auf -->
+  <script src="js/core.js" defer></script>
+  <script src="js/camera.js" defer></script>
+  <script src="js/recognition.js" defer></script>
+  <script src="js/scan.js" defer></script>
+  <script src="js/price.js" defer></script>
+  <script src="js/history.js" defer></script>
+  <script src="js/collection.js" defer></script>
+  <script src="js/auth.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/decks.js" defer></script>
+  <script src="js/backup.js" defer></script>
+  <script src="js/main.js" defer></script>
 </head>
 <body>
   <main class="app">
@@ -140,6 +152,11 @@
     <div class="tab-panel" id="panel-sammlung" role="tabpanel" aria-labelledby="tab-sammlung" hidden>
     <section class="collection" aria-labelledby="collectionTitle">
       <h2 id="collectionTitle" class="visually-hidden">Sammlungen</h2>
+
+      <div id="backupReminder" class="backup-reminder" role="status" hidden>
+        <span id="backupReminderText">Deine Sammlung ist noch nie gesichert worden.</span>
+        <button type="button" id="backupReminderButton">Jetzt sichern</button>
+      </div>
 
       <div class="coll-picker">
         <label for="collectionSelect">Sammlung</label>
@@ -278,6 +295,26 @@
     </div>
 
     <div class="tab-panel" id="panel-mehr" role="tabpanel" aria-labelledby="tab-mehr" hidden>
+    <section class="backup" aria-labelledby="backupTitle">
+      <h2 id="backupTitle">Datensicherung</h2>
+      <p id="backupStatus" class="backup-status">Noch keine Sicherung außerhalb der App.</p>
+      <p class="hint">Deine Daten liegen nur auf diesem Gerät. Sichere sie regelmäßig – z. B. in Google Drive oder per Mail an dich selbst. Das Backup enthält alle Sammlungen, die Wunschliste, Decks und die Historie.</p>
+      <div class="backup-actions">
+        <button type="button" id="backupNow" class="primary">Jetzt sichern</button>
+        <label class="upload" for="backupRestoreFile">Backup laden</label>
+        <input type="file" id="backupRestoreFile" class="visually-hidden" accept="application/json,.json">
+      </div>
+      <label class="series-toggle" id="autoDocsRow" for="autoDocs" hidden>
+        <input type="checkbox" id="autoDocs">
+        <span>Automatisch sichern im Ordner <strong>Dokumente/YGO Scanner</strong> (täglich und beim Schließen der App)</span>
+      </label>
+      <p id="autoDocsStatus" class="hint" aria-live="polite"></p>
+
+      <h3 class="backup-sub">Automatische Schnappschüsse</h3>
+      <p class="hint">Die App merkt sich täglich einen Stand auf dem Gerät – zum Zurückholen, falls du etwas versehentlich löschst oder ein Import schiefgeht. Schützt <strong>nicht</strong> bei Verlust des Handys.</p>
+      <ul id="snapshotList" class="snapshot-list"></ul>
+    </section>
+
     <section class="history" aria-labelledby="historyTitle">
       <h2 id="historyTitle">Scan-Historie</h2>
       <ul id="history"></ul>
@@ -286,7 +323,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.20</p>
+      <p>YGO Scanner – Version 1.21</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

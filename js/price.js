@@ -1,0 +1,306 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/price.js
+   Preisabfrage, Trefferauswahl, fehlertolerante Suche
+   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
+   in fester Reihenfolge geladen (siehe index.html).
+   ========================================================= */
+
+/* ---------- Preisabfrage ---------- */
+
+async function fetchCards(name, lang) {
+  const params = { fname: name };
+  if (API_LANG[lang]) params.language = API_LANG[lang];
+  const json = await apiGet('cardinfo.php', params);
+  return json?.data ?? [];
+}
+
+function pickCard(cards, name) {
+  const lower = name.toLowerCase();
+  return cards.find((c) => c.name.toLowerCase() === lower) ?? cards[0];
+}
+
+function findPrint(card, code) {
+  if (!code || !card.card_sets) return null;
+  return card.card_sets.find((s) => {
+    const parsed = extractSetCode(s.set_code);
+    return parsed && parsed.set === code.set && parsed.num === code.num;
+  }) ?? null;
+}
+
+function formatPrice(value, currency) {
+  const num = Number.parseFloat(value);
+  if (!Number.isFinite(num) || num <= 0) return '–';
+  return new Intl.NumberFormat('de-LU', { style: 'currency', currency }).format(num);
+}
+
+// Sortiert Treffer: passender Set-Code > exakter Name > Name beginnt mit Suche > Rest (A–Z)
+function rankCards(cards, query, code) {
+  const q = query.toLowerCase();
+  const rank = (c) => {
+    const n = c.name.toLowerCase();
+    if (code && findPrint(c, code)) return -1;
+    if (scanHints?.imageCandidates?.[0]?.id === c.id) return 0;
+    if (n === q) return 1;
+    if (n.startsWith(q)) return 2;
+    return 3;
+  };
+  return [...cards].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de'));
+}
+
+function cardMeta(card) {
+  const stats = card.atk != null
+    ? (card.def != null ? `ATK ${card.atk} / DEF ${card.def}` : `ATK ${card.atk}`)
+    : null;
+  return [
+    card.type,
+    card.attribute,
+    card.level != null && `Stufe ${card.level}`,
+    card.linkval != null && `Link ${card.linkval}`,
+    stats,
+  ].filter(Boolean).join(' · ');
+}
+
+function showMessage(text) {
+  els.priceResult.textContent = text;
+  els.addFromPrice.hidden = true;
+  els.addToDeck.hidden = true;
+  lastLookup = null;
+  renderAuthResult();
+}
+
+// Liste zum Antippen, wenn die Suche mehrere Karten findet
+function showMatches() {
+  const { cards, query } = lastResults;
+  els.addFromPrice.hidden = true;
+  els.addToDeck.hidden = true;
+  lastLookup = null;
+
+  const list = el('ul', null, { class: 'match-list' });
+  cards.slice(0, CONFIG.maxMatches).forEach((card, index) => {
+    const button = el('button', null, { type: 'button', class: 'match', 'data-index': String(index) });
+    const text = el('span', null, { class: 'match-text' });
+    text.append(el('strong', card.name));
+    const meta = cardMeta(card);
+    if (meta) text.append(el('small', meta));
+    button.append(text, el('span', formatPrice(card.card_prices?.[0]?.cardmarket_price, 'EUR'), { class: 'match-price' }));
+    const li = el('li');
+    li.append(button);
+    list.append(li);
+  });
+
+  els.priceResult.replaceChildren(
+    el('strong', lastResults.image
+      ? 'Bilderkennung: mögliche Karten'
+      : lastResults.fuzzy ? `Unsicher erkannt: „${query}“` : `${cards.length} Treffer für „${query}“`),
+    el('p', lastResults.fuzzy ? 'Welche ist es? (wahrscheinlichste zuerst)' : 'Tippe die richtige Karte an:', { class: 'hint' }),
+    list,
+  );
+  if (cards.length > CONFIG.maxMatches) {
+    els.priceResult.append(el('p', `Nur die ersten ${CONFIG.maxMatches} werden angezeigt – gib den Namen genauer ein.`, { class: 'hint' }));
+  }
+  markNews('preis');
+}
+
+// Detailansicht einer Karte inkl. Preis und "Zur Sammlung"
+function showCard(card) {
+  const { cards, lang, code } = lastResults;
+  lastCard = card;
+  const prices = card.card_prices?.[0] ?? {};
+  const print = findPrint(card, code);
+  setRefCard(card, print, lang);
+
+  const cmLink = el('a', 'Auf Cardmarket ansehen', {
+    href: `https://www.cardmarket.com/de/YuGiOh/Products/Search?searchString=${encodeURIComponent(card.name)}`,
+    target: '_blank',
+    rel: 'noopener',
+  });
+
+  const details = el('p');
+  setLines(details, [
+    el('strong', card.name),
+    cardMeta(card),
+    `Cardmarket (Ø): ${formatPrice(prices.cardmarket_price, 'EUR')}`,
+    `TCGplayer (Ø): ${formatPrice(prices.tcgplayer_price, 'USD')}`,
+    print && `Ausgabe: ${print.set_name} · ${print.set_rarity} · ${formatPrice(print.set_price, 'USD')}`,
+    scanHints?.edition && `Auflage (Scan): ${EDITIONS[scanHints.edition]}`,
+    'Durchschnittspreis über alle Ausgaben – unabhängig von Sprache und Auflage (1. Auflage ist oft mehr wert).',
+    cmLink,
+  ]);
+  els.priceResult.replaceChildren(details);
+
+  if (cards.length > 1) {
+    els.priceResult.append(el('button', `Andere Karte wählen (${cards.length} Treffer)`, { type: 'button', class: 'back-to-matches' }));
+  }
+
+  const cmPrice = Number.parseFloat(prices.cardmarket_price);
+  lastLookup = {
+    name: card.name,
+    code: code?.full ?? '',
+    rarity: print?.set_rarity ?? '',
+    language: lang,
+    price: Number.isFinite(cmPrice) && cmPrice > 0 ? cmPrice : null,
+    edition: scanHints?.edition ?? 'unlimited',
+    cardId: card.id ?? null,
+  };
+  els.addFromPrice.hidden = false;
+  els.addToDeck.hidden = false;
+  renderAuthResult();
+  markNews('preis');
+  seriesAdd();
+}
+
+function handlePriceResultClick(event) {
+  if (!lastResults) return;
+  const match = event.target.closest('button.match');
+  if (match) {
+    const card = lastResults.cards[Number(match.dataset.index)];
+    if (card) {
+      showCard(card);
+      els.priceResult.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    return;
+  }
+  if (event.target.closest('button.back-to-matches')) showMatches();
+}
+
+/* Fehlertolerante Suche für ungenau erkannte Namen */
+
+function normalizeName(text) {
+  return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ß]/g, '');
+}
+
+// Ähnlichkeit 0–1 über gemeinsame Buchstabenpaare (robust gegen Tippfehler und Müll-Zeichen)
+function similarity(a, b) {
+  const pairs = (text) => {
+    const t = normalizeName(text);
+    const list = [];
+    for (let i = 0; i < t.length - 1; i++) list.push(t.slice(i, i + 2));
+    return list;
+  };
+  const pa = pairs(a);
+  const pb = pairs(b);
+  if (!pa.length || !pb.length) return 0;
+  const counts = new Map();
+  pb.forEach((p) => counts.set(p, (counts.get(p) ?? 0) + 1));
+  let shared = 0;
+  pa.forEach((p) => {
+    const n = counts.get(p);
+    if (n) { shared++; counts.set(p, n - 1); }
+  });
+  return (2 * shared) / (pa.length + pb.length);
+}
+
+async function fuzzySearch(query, lang) {
+  const hints = scanHints ?? {};
+  // Wortteile aus der Suche und aus allen gelesenen Namensvarianten
+  const words = `${query} ${hints.extraText ?? ''}`.match(/[A-Za-zÀ-ÿß]{4,}/g) ?? [];
+  // Lange OCR-Wörter enthalten oft Fehler oder verschmolzene Wörter ("MADAMEAVERRE") –
+  // deshalb mit Anfang und Ende suchen ("madam", "verre"), kurze Wörter ganz
+  const fragments = new Set();
+  [...new Set(words.map((w) => w.toLowerCase()))]
+    .sort((a, b) => b.length - a.length)
+    .forEach((w) => {
+      if (w.length >= 7) {
+        fragments.add(w.slice(0, 5));
+        fragments.add(w.slice(-5));
+      } else {
+        fragments.add(w);
+      }
+    });
+
+  // Alle Wortteile gleichzeitig abfragen (max. 8 – bleibt unter dem API-Limit von 20/s)
+  const found = new Map();
+  const lists = await Promise.all([...fragments].slice(0, 8).map(async (fragment) => {
+    const cards = await fetchCards(fragment, lang).catch(() => []);
+    return cards.length || !API_LANG[lang] ? cards : fetchCards(fragment, 'EN').catch(() => []);
+  }));
+  lists.forEach((cards) => cards.slice(0, 300).forEach((c) => found.set(c.id ?? c.name, c)));
+
+  // Kandidaten aus der Bilderkennung dazunehmen
+  const imageIds = (hints.imageCandidates ?? []).map((c) => c.id);
+  const missing = imageIds.filter((id) => ![...found.values()].some((c) => c.id === id)).slice(0, 3);
+  (await cardsByIds(missing, lang).catch(() => [])).forEach((c) => found.set(c.id, c));
+
+  const compareText = `${query} ${hints.extraText ?? ''}`;
+  const hasPartial = (card) => Boolean(hints.partial) && (card.card_sets ?? [])
+    .some((s) => s.set_code?.endsWith(hints.partial.num));
+
+  return [...found.values()]
+    .map((card) => {
+      const score = Math.max(similarity(query, card.name), similarity(compareText, card.name));
+      // Passt die Nummer aus dem Set-Code (z. B. …122), ist die Karte sehr wahrscheinlich richtig
+      const imageRank = imageIds.indexOf(card.id);
+      const imageBonus = imageRank === -1 ? 0 : 0.6 - imageRank * 0.08; // bester Bildtreffer zählt am meisten
+      return { card, score: score + (hasPartial(card) ? 0.4 : 0) + imageBonus };
+    })
+    .filter((x) => x.score >= 0.3)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, CONFIG.maxMatches)
+    .map((x) => x.card);
+}
+
+async function showArtCandidates(candidates, lang, code) {
+  showMessage('Lade mögliche Karten…');
+  const cards = await cardsByIds(candidates.map((c) => c.id), lang);
+  if (!cards.length) {
+    showMessage('Keine Karte sicher erkannt – gib den Namen manuell ein.');
+    return;
+  }
+  lastResults = { cards, query: 'Bilderkennung', lang, code, fuzzy: true, image: true };
+  showMatches();
+}
+
+async function lookupPrice(name, lang, code = null) {
+  name = name.trim();
+  if (name.length < 2) {
+    showMessage('Bitte mindestens 2 Zeichen eingeben.');
+    return;
+  }
+
+  showMessage('Suche Preis…');
+  lastResults = null;
+
+  try {
+    let cards = await fetchCards(name, lang);
+    if (!cards.length && API_LANG[lang]) cards = await fetchCards(name, 'EN'); // Fallback
+
+    if (!cards.length) {
+      // Fehlertolerant weitersuchen: mit Wortteilen, dann nach Ähnlichkeit sortieren
+      showMessage(`Keine exakte Karte zu „${name}“ – suche ähnliche…`);
+      const similar = await fuzzySearch(name, lang);
+      if (similar.length) {
+        lastResults = { cards: similar, query: name, lang, code, fuzzy: true };
+        showMatches();
+      } else {
+        showMessage(`Keine Karte zu „${name}“ gefunden. Prüfe die Schreibweise oder wähle eine andere Sprache.`);
+      }
+      return;
+    }
+
+    cards = rankCards(cards, name, code);
+    lastResults = { cards, query: name, lang, code };
+
+    // Eindeutig: nur ein Treffer, exakter Name oder passender Set-Code → direkt anzeigen
+    const top = cards[0];
+    const certain = cards.length === 1
+      || top.name.toLowerCase() === name.toLowerCase()
+      || (code && findPrint(top, code));
+
+    if (certain) showCard(top);
+    else showMatches();
+  } catch (err) {
+    console.error(err);
+    showMessage(navigator.onLine
+      ? `Preisabfrage fehlgeschlagen: ${err.message}`
+      : 'Keine Internetverbindung.');
+  }
+}
+
+function handlePriceSubmit(event) {
+  event.preventDefault();
+  seriesArmed = false; // manuelle Suche fügt nie automatisch hinzu
+  if (busy) return;
+  lookupPrice(els.cardName.value, els.language.value, lastSetCode);
+}

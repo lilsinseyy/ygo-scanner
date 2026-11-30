@@ -1,0 +1,749 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/collection.js
+   Sammlungen, Wunschliste, Markierungen, Dialoge, Export/Import
+   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
+   in fester Reihenfolge geladen (siehe index.html).
+   ========================================================= */
+
+/* ---------- Sammlung ---------- */
+
+const euro = new Intl.NumberFormat('de-LU', { style: 'currency', currency: 'EUR' });
+
+function newId() {
+  return window.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function toPrice(value) {
+  const num = typeof value === 'number' ? value : Number.parseFloat(String(value ?? '').replace(',', '.'));
+  return Number.isFinite(num) && num >= 0 ? Math.round(num * 100) / 100 : null;
+}
+
+// Bringt jeden Eintrag (auch aus importierten Backups) in eine sichere, einheitliche Form
+function sanitizeEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const name = String(raw.name ?? '').trim().slice(0, 120);
+  if (!name) return null;
+  const quantity = Math.min(999, Math.max(1, Number.parseInt(raw.quantity, 10) || 1));
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 64) : newId(),
+    name,
+    code: String(raw.code ?? '').trim().toUpperCase().slice(0, 20),
+    rarity: String(raw.rarity ?? '').trim().slice(0, 60),
+    language: LANG_NAMES[raw.language] ? raw.language : 'EN',
+    condition: CONDITIONS[raw.condition] ? raw.condition : 'NM',
+    // ältere Einträge kannten nur "1. Auflage ja/nein"
+    edition: EDITIONS[raw.edition] ? raw.edition : (raw.firstEdition ? 'first' : 'unlimited'),
+    quantity,
+    price: toPrice(raw.price),
+    priceManual: Boolean(raw.priceManual),
+    priceUpdated: typeof raw.priceUpdated === 'string' ? raw.priceUpdated : null,
+    note: String(raw.note ?? '').slice(0, 300),
+    auth: sanitizeAuth(raw.auth),
+    cardId: Number.isInteger(raw.cardId) ? raw.cardId : null, // Datenbank-ID (für Decks)
+    collectionId: typeof raw.collectionId === 'string' && raw.collectionId ? raw.collectionId.slice(0, 64) : MAIN_COLLECTION,
+    mark: MARKS[raw.mark] ? raw.mark : '',
+    added: typeof raw.added === 'string' ? raw.added : new Date().toISOString(),
+  };
+}
+
+/* Mehrere Sammlungen: jede Karte gehört zu genau einer (= wo sie liegt).
+   Die Wunschliste ist eine besondere Sammlung für Karten, die du noch nicht hast. */
+
+const MAIN_COLLECTION = 'main';
+const WISHLIST = 'wishlist';
+const ALL = 'all';
+const MARKS = { trade: 'Zum Tauschen', sell: 'Zu verkaufen' };
+
+function getCollections() {
+  const data = load(CONFIG.storage.collections, null);
+  const list = Array.isArray(data)
+    ? data
+      .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && c.id !== WISHLIST && c.id !== ALL)
+      .map((c) => ({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || 'Sammlung' }))
+    : [];
+  if (!list.some((c) => c.id === MAIN_COLLECTION)) list.unshift({ id: MAIN_COLLECTION, name: 'Meine Sammlung' });
+  return list;
+}
+
+function saveCollections(list) {
+  save(CONFIG.storage.collections, list);
+}
+
+function collectionName(id) {
+  if (id === WISHLIST) return 'Wunschliste';
+  if (id === ALL) return 'Alle Sammlungen';
+  return getCollections().find((c) => c.id === id)?.name ?? 'Meine Sammlung';
+}
+
+let activeCollection = load(CONFIG.storage.activeCollection, MAIN_COLLECTION);
+
+// Wohin neue Karten gehen: die angezeigte Sammlung, sonst die zuletzt gewählte
+function defaultTarget() {
+  if (activeCollection !== ALL) return activeCollection;
+  const last = load(CONFIG.storage.target, MAIN_COLLECTION);
+  return last === WISHLIST || getCollections().some((c) => c.id === last) ? last : MAIN_COLLECTION;
+}
+
+function fillCollectionOptions(select, { includeAll = false, includeWishlist = true, exclude = null, value = null } = {}) {
+  select.replaceChildren();
+  if (includeAll) select.append(el('option', 'Alle Sammlungen', { value: ALL }));
+  getCollections().filter((c) => c.id !== exclude).forEach((c) => select.append(el('option', c.name, { value: c.id })));
+  if (includeWishlist && exclude !== WISHLIST) select.append(el('option', '★ Wunschliste', { value: WISHLIST }));
+  if (value && [...select.options].some((o) => o.value === value)) select.value = value;
+}
+
+function renderCollectionPicker() {
+  if (activeCollection !== ALL && activeCollection !== WISHLIST && !getCollections().some((c) => c.id === activeCollection)) {
+    activeCollection = MAIN_COLLECTION;
+  }
+  fillCollectionOptions(els.collectionSelect, { includeAll: true, value: activeCollection });
+  const fixed = activeCollection === ALL || activeCollection === WISHLIST;
+  els.collRename.disabled = fixed;
+  els.collDelete.disabled = fixed || activeCollection === MAIN_COLLECTION;
+  fillCollectionOptions(els.seriesTarget, { value: load(CONFIG.storage.target, MAIN_COLLECTION) });
+}
+
+// Fügt einen Eintrag hinzu oder erhöht einen gleichen in derselben Sammlung
+function mergeInto(collection, entry) {
+  const existing = collection.find((e) => mergeKey(e) === mergeKey(entry));
+  if (existing) {
+    existing.quantity = Math.min(999, existing.quantity + entry.quantity);
+    if (entry.price != null) {
+      existing.price = entry.price;
+      existing.priceManual = entry.priceManual;
+      existing.priceUpdated = entry.priceUpdated;
+    }
+    if (entry.auth) existing.auth = entry.auth;
+    if (entry.cardId != null) existing.cardId = entry.cardId;
+    return existing;
+  }
+  collection.unshift(entry);
+  return entry;
+}
+
+const sameCard = (a, b) => (a.cardId != null && b.cardId != null
+  ? a.cardId === b.cardId
+  : normalizeName(a.name) === normalizeName(b.name));
+
+// Bekommst du eine Karte, verschwindet sie (in dieser Anzahl) von der Wunschliste
+function removeFromWishlist(collection, card, qty) {
+  let left = qty;
+  let removed = 0;
+  collection
+    .filter((e) => e.collectionId === WISHLIST && sameCard(e, card))
+    .forEach((e) => {
+      const take = Math.min(left, e.quantity);
+      e.quantity -= take;
+      left -= take;
+      removed += take;
+    });
+  return { list: collection.filter((e) => e.quantity > 0), removed };
+}
+
+function getCollection() {
+  const data = load(CONFIG.storage.collection, []);
+  return Array.isArray(data) ? data.map(sanitizeEntry).filter(Boolean) : [];
+}
+
+function saveCollection(collection) {
+  save(CONFIG.storage.collection, collection);
+  renderCollection();
+  if (typeof renderDeckList === 'function' && els.deckList) {
+    if (currentDeckId) renderDeckEditor();
+    else renderDeckList();
+  }
+}
+
+function mergeKey(e) {
+  return [e.collectionId, e.name.toLowerCase(), e.code, e.language, e.condition, e.edition].join('|');
+}
+
+function entryValue(e) {
+  return (e.price ?? 0) * e.quantity;
+}
+
+function setCollectionStatus(text) {
+  els.collectionStatus.textContent = text;
+}
+
+/* Dialog */
+
+function openCardDialog(prefill = {}, id = null) {
+  editingId = id;
+  els.dialogTitle.textContent = id ? 'Karte bearbeiten' : 'Karte hinzufügen';
+  els.fName.value = prefill.name ?? '';
+  els.fCode.value = prefill.code ?? '';
+  els.fRarity.value = prefill.rarity ?? '';
+  els.fLanguage.value = LANG_NAMES[prefill.language] ? prefill.language : els.language.value;
+  els.fCondition.value = CONDITIONS[prefill.condition] ? prefill.condition : 'NM';
+  els.fQuantity.value = prefill.quantity ?? 1;
+  els.fPrice.value = prefill.price != null ? prefill.price.toFixed(2) : '';
+  els.fEdition.value = EDITIONS[prefill.edition] ? prefill.edition : (prefill.firstEdition ? 'first' : 'unlimited');
+  els.fNote.value = prefill.note ?? '';
+  els.formError.textContent = '';
+  dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
+  dialogAuth = prefill.auth ?? null;
+  dialogCardId = prefill.cardId ?? null;
+  fillCollectionOptions(els.fCollection, { value: prefill.collectionId ?? defaultTarget() });
+  els.fMark.value = MARKS[prefill.mark] ? prefill.mark : '';
+
+  if (typeof els.cardDialog.showModal === 'function') {
+    els.cardDialog.showModal();
+  } else {
+    els.cardDialog.setAttribute('open', ''); // sehr alte Browser
+  }
+  els.fName.focus();
+}
+
+function closeCardDialog() {
+  if (typeof els.cardDialog.close === 'function') els.cardDialog.close();
+  else els.cardDialog.removeAttribute('open');
+  editingId = null;
+}
+
+function handleCardSubmit(event) {
+  event.preventDefault();
+
+  const name = els.fName.value.trim();
+  const quantity = Number.parseInt(els.fQuantity.value, 10);
+  const priceRaw = els.fPrice.value.trim();
+  const price = priceRaw === '' ? null : toPrice(priceRaw);
+
+  if (!name) {
+    els.formError.textContent = 'Bitte einen Kartennamen eingeben.';
+    els.fName.focus();
+    return;
+  }
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
+    els.formError.textContent = 'Anzahl muss zwischen 1 und 999 liegen.';
+    els.fQuantity.focus();
+    return;
+  }
+  if (priceRaw !== '' && price == null) {
+    els.formError.textContent = 'Bitte einen gültigen Preis eingeben.';
+    els.fPrice.focus();
+    return;
+  }
+
+  const priceManual = price != null && price !== dialogApiPrice;
+  const data = sanitizeEntry({
+    id: editingId ?? newId(),
+    name,
+    code: els.fCode.value,
+    rarity: els.fRarity.value,
+    language: els.fLanguage.value,
+    condition: els.fCondition.value,
+    edition: els.fEdition.value,
+    quantity,
+    price,
+    priceManual,
+    priceUpdated: price != null && !priceManual ? new Date().toISOString() : null,
+    note: els.fNote.value,
+    auth: dialogAuth,
+    cardId: dialogCardId,
+    collectionId: els.fCollection.value,
+    mark: els.fMark.value,
+  });
+
+  let collection = getCollection();
+
+  if (editingId) {
+    const index = collection.findIndex((e) => e.id === editingId);
+    if (index === -1) {
+      collection.unshift(data);
+    } else {
+      data.added = collection[index].added;
+      collection[index] = data;
+    }
+    setCollectionStatus(`„${data.name}“ aktualisiert.`);
+  } else {
+    // Gleiche Karte (Sammlung, Name, Set, Sprache, Zustand, Auflage) → Anzahl erhöhen
+    const before = collection.find((e) => mergeKey(e) === mergeKey(data));
+    const merged = mergeInto(collection, data);
+    const where = collectionName(data.collectionId);
+    setCollectionStatus(before
+      ? `„${data.name}“ war schon in „${where}“ – jetzt ${merged.quantity}×.`
+      : `„${data.name}“ zu „${where}“ hinzugefügt.`);
+    if (data.collectionId !== WISHLIST) {
+      const result = removeFromWishlist(collection, data, data.quantity);
+      collection = result.list;
+      if (result.removed) showToast(`★ ${result.removed}× ${data.name} von der Wunschliste gestrichen`);
+    }
+    save(CONFIG.storage.target, data.collectionId);
+  }
+
+  saveCollection(collection);
+  closeCardDialog();
+  markNews('sammlung');
+}
+
+/* Liste */
+
+function filteredCollection() {
+  const query = els.collectionSearch.value.trim().toLowerCase();
+  const lang = els.filterLanguage.value;
+  const sort = els.sortCollection.value;
+
+  const mark = els.filterMark.value;
+  const edition = els.filterEdition.value;
+  const list = entriesInView().filter((e) => {
+    if (edition && e.edition !== edition) return false;
+    if (lang && e.language !== lang) return false;
+    if (mark === 'none' ? e.mark : mark && e.mark !== mark) return false;
+    if (!query) return true;
+    return [e.name, e.code, e.rarity, e.note].some((v) => v.toLowerCase().includes(query));
+  });
+
+  const byName = (a, b) => a.name.localeCompare(b.name, 'de');
+  const sorters = {
+    date: (a, b) => b.added.localeCompare(a.added),
+    name: byName,
+    value: (a, b) => entryValue(b) - entryValue(a) || byName(a, b),
+    set: (a, b) => (a.code || '~').localeCompare(b.code || '~') || byName(a, b),
+  };
+  return list.sort(sorters[sort] ?? sorters.date);
+}
+
+// Einträge der gewählten Sammlung ("Alle" = alle außer Wunschliste)
+function entriesInView() {
+  const all = getCollection();
+  return activeCollection === ALL
+    ? all.filter((e) => e.collectionId !== WISHLIST)
+    : all.filter((e) => e.collectionId === activeCollection);
+}
+
+function renderStats() {
+  const collection = entriesInView();
+  els.statValueLabel.textContent = activeCollection === WISHLIST ? 'Kosten' : activeCollection === ALL ? 'Gesamtwert (alle)' : 'Wert';
+  const cards = collection.reduce((sum, e) => sum + e.quantity, 0);
+  const value = collection.reduce((sum, e) => sum + entryValue(e), 0);
+  els.statCards.textContent = cards;
+  els.statUnique.textContent = collection.length;
+  els.statValue.textContent = euro.format(value);
+
+  const hasEntries = collection.length > 0;
+  const hasAny = getCollection().length > 0;
+  els.updatePrices.disabled = !hasAny;
+  els.exportCsv.disabled = !hasAny;
+  els.exportBackup.disabled = !hasAny;
+  els.shareList.disabled = !hasEntries;
+}
+
+function renderCollection() {
+  renderCollectionPicker();
+  renderStats();
+  const list = filteredCollection();
+  els.collectionList.replaceChildren();
+
+  if (!list.length) {
+    const empty = entriesInView().length === 0
+      ? (activeCollection === WISHLIST
+        ? 'Die Wunschliste ist leer. Füge Karten hinzu oder übernimm fehlende Karten aus einem Deck.'
+        : 'Noch keine Karten. Scanne eine Karte oder füge sie manuell hinzu.')
+      : 'Keine Treffer für diesen Filter.';
+    els.collectionList.append(el('li', empty, { class: 'empty' }));
+    return;
+  }
+
+  list.forEach((e) => {
+    const li = el('li', null, { class: 'card-entry' });
+
+    const info = el('div', null, { class: 'card-info' });
+    info.append(el('strong', e.name));
+    const meta = [
+      e.code,
+      e.rarity,
+      LANG_NAMES[e.language],
+      CONDITIONS[e.condition],
+      EDITIONS[e.edition],
+    ].filter(Boolean).join(' · ');
+    if (meta) info.append(el('small', meta));
+    const tags = el('div', null, { class: 'entry-tags' });
+    if (activeCollection === ALL) tags.append(el('span', collectionName(e.collectionId), { class: 'tag' }));
+    if (e.mark) tags.append(el('span', MARKS[e.mark], { class: `tag tag-${e.mark}` }));
+    if (tags.childElementCount) info.append(tags);
+    if (e.auth) {
+      const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
+      info.append(el('small', `Check: ${e.auth.verdict}${score}`, { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
+    }
+    if (e.note) info.append(el('small', e.note, { class: 'note' }));
+
+    const value = el('div', null, { class: 'card-value' });
+    if (e.price != null) {
+      value.append(
+        el('strong', euro.format(entryValue(e))),
+        el('small', `${e.quantity} × ${euro.format(e.price)}${e.priceManual ? ' (manuell)' : ''}`),
+      );
+    } else {
+      value.append(el('strong', '–'), el('small', `${e.quantity} × kein Preis`));
+    }
+
+    const actions = el('div', null, { class: 'card-actions' });
+    actions.append(
+      el('button', '−', { type: 'button', 'data-action': 'dec', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} verringern` }),
+      el('span', String(e.quantity), { class: 'qty', 'aria-label': 'Anzahl' }),
+      el('button', '+', { type: 'button', 'data-action': 'inc', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} erhöhen` }),
+      el('button', 'Bearbeiten', { type: 'button', 'data-action': 'edit', 'data-id': e.id }),
+      el('button', e.collectionId === WISHLIST ? 'Habe ich ✓' : 'Verschieben', { type: 'button', 'data-action': 'move', 'data-id': e.id }),
+      el('button', 'Löschen', { type: 'button', 'data-action': 'delete', 'data-id': e.id, class: 'danger' }),
+    );
+
+    li.append(info, value, actions);
+    els.collectionList.append(li);
+  });
+}
+
+function handleCollectionClick(event) {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const { action, id } = button.dataset;
+  const collection = getCollection();
+  const entry = collection.find((e) => e.id === id);
+  if (!entry) return;
+
+  switch (action) {
+    case 'inc':
+      entry.quantity = Math.min(999, entry.quantity + 1);
+      saveCollection(collection);
+      break;
+    case 'dec':
+      if (entry.quantity > 1) {
+        entry.quantity -= 1;
+        saveCollection(collection);
+      } else if (window.confirm(`„${entry.name}“ aus der Sammlung entfernen?`)) {
+        saveCollection(collection.filter((e) => e.id !== id));
+        setCollectionStatus(`„${entry.name}“ entfernt.`);
+      }
+      break;
+    case 'edit':
+      openCardDialog(entry, entry.id);
+      break;
+    case 'move':
+      openMoveDialog(entry);
+      break;
+    case 'delete':
+      if (window.confirm(`„${entry.name}“ (${entry.quantity}×) aus der Sammlung löschen?`)) {
+        saveCollection(collection.filter((e) => e.id !== id));
+        setCollectionStatus(`„${entry.name}“ gelöscht.`);
+      }
+      break;
+  }
+}
+
+/* Verschieben (auch Teilmengen) */
+
+let movingId = null;
+
+function openMoveDialog(entry) {
+  movingId = entry.id;
+  const fromWishlist = entry.collectionId === WISHLIST;
+  els.moveDialog.querySelector('h2').textContent = fromWishlist ? 'Karte bekommen – wohin?' : 'Verschieben';
+  els.moveCard.textContent = `${entry.name} · ${entry.quantity}× in „${collectionName(entry.collectionId)}“`;
+  fillCollectionOptions(els.moveTarget, { exclude: entry.collectionId, includeWishlist: !fromWishlist, value: defaultTarget() });
+  els.moveQty.max = entry.quantity;
+  els.moveQty.value = entry.quantity;
+  els.moveDialog.showModal();
+}
+
+function handleMove(event) {
+  event.preventDefault();
+  const collection = getCollection();
+  const entry = collection.find((e) => e.id === movingId);
+  const target = els.moveTarget.value;
+  const qty = clamp(Number.parseInt(els.moveQty.value, 10) || 1, 1, entry?.quantity ?? 1);
+  if (!entry || !target) return;
+  entry.quantity -= qty;
+  mergeInto(collection, sanitizeEntry({ ...entry, id: newId(), quantity: qty, collectionId: target, added: new Date().toISOString() }));
+  saveCollection(collection.filter((e) => e.quantity > 0));
+  els.moveDialog.close();
+  showToast(`${qty}× ${entry.name} → ${collectionName(target)}`);
+}
+
+/* Sammlungen anlegen, umbenennen, löschen */
+
+let collDialogMode = 'new';
+
+function openCollDialog(mode) {
+  collDialogMode = mode;
+  els.collDialogTitle.textContent = mode === 'new' ? 'Neue Sammlung' : 'Sammlung umbenennen';
+  els.collName.value = mode === 'new' ? '' : collectionName(activeCollection);
+  els.collError.textContent = '';
+  els.collectionMenuBox.hidden = true;
+  els.collDialog.showModal();
+  els.collName.focus();
+}
+
+function handleCollSubmit(event) {
+  event.preventDefault();
+  const name = els.collName.value.trim().slice(0, 40);
+  const list = getCollections();
+  if (!name) {
+    els.collError.textContent = 'Bitte einen Namen eingeben.';
+    return;
+  }
+  const clash = list.find((c) => c.name.toLowerCase() === name.toLowerCase()
+    && (collDialogMode === 'new' || c.id !== activeCollection)); // beim Umbenennen darf der eigene Name bleiben
+  if (clash || name.toLowerCase() === 'wunschliste') {
+    els.collError.textContent = 'Diesen Namen gibt es schon.';
+    return;
+  }
+  if (collDialogMode === 'new') {
+    const id = newId();
+    list.push({ id, name });
+    activeCollection = id;
+  } else {
+    const current = list.find((c) => c.id === activeCollection);
+    if (current) current.name = name;
+  }
+  saveCollections(list);
+  save(CONFIG.storage.activeCollection, activeCollection);
+  els.collDialog.close();
+  renderCollection();
+}
+
+function deleteActiveCollection() {
+  els.collectionMenuBox.hidden = true;
+  if ([ALL, WISHLIST, MAIN_COLLECTION].includes(activeCollection)) return;
+  const name = collectionName(activeCollection);
+  const count = getCollection().filter((e) => e.collectionId === activeCollection).length;
+  const question = count
+    ? `Sammlung „${name}“ löschen? Ihre ${count} Einträge werden nach „Meine Sammlung“ verschoben.`
+    : `Sammlung „${name}“ löschen?`;
+  if (!window.confirm(question)) return;
+  takeSnapshot('vor Löschen einer Sammlung');
+  const collection = getCollection();
+  const moved = [];
+  collection.forEach((e) => {
+    if (e.collectionId === activeCollection) moved.push({ ...e, collectionId: MAIN_COLLECTION });
+  });
+  const rest = collection.filter((e) => e.collectionId !== activeCollection);
+  moved.forEach((e) => mergeInto(rest, e));
+  saveCollections(getCollections().filter((c) => c.id !== activeCollection));
+  activeCollection = MAIN_COLLECTION;
+  save(CONFIG.storage.activeCollection, activeCollection);
+  saveCollection(rest);
+  setCollectionStatus(`Sammlung „${name}“ gelöscht.`);
+}
+
+/* Liste als Text teilen (z. B. Tausch- oder Wunschliste per WhatsApp) */
+
+async function shareList() {
+  const list = filteredCollection();
+  if (!list.length) return;
+  const mark = els.filterMark.value;
+  const title = activeCollection === WISHLIST
+    ? 'Suche (Wunschliste)'
+    : MARKS[mark] ? `${MARKS[mark]} (${collectionName(activeCollection)})` : collectionName(activeCollection);
+  const lines = [...list].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((e) => {
+    const details = [e.code, LANG_NAMES[e.language], CONDITIONS[e.condition], EDITIONS[e.edition]].filter(Boolean).join(', ');
+    return `${e.quantity}× ${e.name}${details ? ` (${details})` : ''}`;
+  });
+  const text = [`${title}:`, ...lines, '', '– erstellt mit YGO Scanner'].join('\n');
+  try {
+    if (IS_NATIVE && nativePlugin('Share')?.share) {
+      await nativePlugin('Share').share({ title, text, dialogTitle: 'Liste teilen' });
+    } else if (navigator.share) {
+      await navigator.share({ title, text });
+    } else {
+      await navigator.clipboard.writeText(text);
+      showToast('Liste in die Zwischenablage kopiert.');
+    }
+  } catch (err) {
+    if (err?.name !== 'AbortError' && !/cancel/i.test(err?.message ?? '')) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Liste in die Zwischenablage kopiert.');
+      } catch {
+        setCollectionStatus('Teilen nicht möglich.');
+      }
+    }
+  }
+}
+
+/* Preise aktualisieren */
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function updateAllPrices() {
+  const collection = getCollection();
+  const targets = collection.filter((e) => !e.priceManual);
+  if (!targets.length) {
+    setCollectionStatus('Alle Preise sind manuell gesetzt – nichts zu aktualisieren.');
+    return;
+  }
+  if (!navigator.onLine) {
+    setCollectionStatus('Keine Internetverbindung.');
+    return;
+  }
+
+  // Jede Karte nur einmal abfragen, auch wenn sie mehrfach in der Sammlung ist
+  const groups = new Map();
+  targets.forEach((e) => {
+    const key = `${e.name.toLowerCase()}|${e.language}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(e);
+  });
+
+  els.updatePrices.disabled = true;
+  let done = 0;
+  let updated = 0;
+  let failed = 0;
+  const now = new Date().toISOString();
+
+  for (const entries of groups.values()) {
+    done++;
+    setCollectionStatus(`Aktualisiere Preise… ${done}/${groups.size}`);
+    try {
+      const { name, language } = entries[0];
+      let cards = await fetchCards(name, language);
+      if (!cards.length && API_LANG[language]) cards = await fetchCards(name, 'EN');
+      const card = cards.length ? pickCard(cards, name) : null;
+      const price = toPrice(card?.card_prices?.[0]?.cardmarket_price);
+      if (price != null && price > 0) {
+        entries.forEach((e) => { e.price = price; e.priceUpdated = now; });
+        updated += entries.length;
+      } else {
+        failed += entries.length;
+      }
+    } catch {
+      failed += entries.length;
+    }
+    await sleep(120); // API schonen (Limit: 20 Anfragen/Sekunde)
+  }
+
+  saveCollection(collection);
+  els.updatePrices.disabled = false;
+  setCollectionStatus(
+    `${updated} Preis${updated === 1 ? '' : 'e'} aktualisiert` +
+    (failed ? `, ${failed} nicht gefunden` : '') +
+    '. Manuelle Preise wurden nicht verändert.',
+  );
+}
+
+/* Export & Import */
+
+// In der Android-App gibt es keine Browser-Downloads → Datei speichern und Teilen-Menü öffnen
+async function shareFileNative(filename, content) {
+  const { Filesystem, Share } = window.Capacitor.Plugins;
+  const file = await Filesystem.writeFile({ path: filename, data: content, directory: 'CACHE', encoding: 'utf8' });
+  await Share.share({ title: filename, files: [file.uri], dialogTitle: 'Datei speichern oder teilen' });
+}
+
+function downloadFile(filename, content, type) {
+  if (IS_NATIVE) {
+    shareFileNative(filename, content).catch((err) => {
+      if (!/cancel/i.test(err?.message ?? '')) setCollectionStatus(`Export fehlgeschlagen: ${err.message}`);
+    });
+    return;
+  }
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = el('a', null, { href: url, download: filename });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function exportCsv() {
+  const collection = getCollection();
+  if (!collection.length) return;
+
+  const esc = (value) => {
+    let text = String(value ?? '');
+    if (/^[=+\-@]/.test(text)) text = `'${text}`; // schützt vor Formel-Ausführung in Excel
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  const num = (value) => (value == null ? '' : value.toFixed(2).replace('.', ','));
+
+  const header = ['Sammlung', 'Markierung', 'Name', 'Set-Code', 'Seltenheit', 'Sprache', 'Zustand', 'Auflage', 'Anzahl', 'Preis/Stück (€)', 'Gesamt (€)', 'Preis manuell', 'Preis vom', 'Echtheits-Check', 'Notiz', 'Hinzugefügt'];
+  const rows = collection.map((e) => [
+    esc(collectionName(e.collectionId)), esc(MARKS[e.mark] ?? ''),
+    esc(e.name), esc(e.code), esc(e.rarity), esc(LANG_NAMES[e.language]), esc(CONDITIONS[e.condition]),
+    esc(EDITIONS[e.edition]), e.quantity, num(e.price), num(e.price == null ? null : entryValue(e)),
+    e.priceManual ? 'Ja' : 'Nein', e.priceUpdated ? e.priceUpdated.slice(0, 10) : '',
+    esc(e.auth ? `${e.auth.verdict}${e.auth.score != null ? ` (${e.auth.score} %)` : ''}` : ''), esc(e.note), e.added.slice(0, 10),
+  ].join(';'));
+
+  // BOM + Semikolon, damit Excel (deutsch) Umlaute und Spalten richtig erkennt
+  downloadFile(`ygo-sammlung-${today()}.csv`, `﻿${[header.join(';'), ...rows].join('\r\n')}`, 'text/csv;charset=utf-8');
+  setCollectionStatus('CSV exportiert.');
+}
+
+// Vollständiges Backup (Sammlungen, Decks, Historie) – siehe js/backup.js
+function exportBackup() {
+  backupNow();
+}
+
+async function importBackup(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+
+  try {
+    if (file.size > 5 * 1024 * 1024) throw new Error('Datei ist zu groß.');
+    const data = JSON.parse(await file.text());
+    const incoming = Array.isArray(data) ? data : data?.collection;
+    const incomingDecks = Array.isArray(data?.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : [];
+    if (!Array.isArray(incoming) && !incomingDecks.length) throw new Error('Keine gültige Backup-Datei.');
+
+    const entries = (incoming ?? []).map(sanitizeEntry).filter(Boolean);
+    if (!entries.length && !incomingDecks.length) throw new Error('Backup enthält keine Karten und keine Decks.');
+    takeSnapshot('vor Import'); // falls der Import etwas durcheinanderbringt
+
+    // Gleiche ID → überschreiben, neue ID → hinzufügen (mehrfacher Import erzeugt keine Duplikate)
+    const collection = getCollection();
+    const byId = new Map(collection.map((e) => [e.id, e]));
+    let added = 0;
+    let replaced = 0;
+    entries.forEach((e) => {
+      if (byId.has(e.id)) replaced++;
+      else added++;
+      byId.set(e.id, e);
+    });
+
+    // Sammlungs-Namen aus dem Backup übernehmen (bestehende bleiben)
+    if (Array.isArray(data.collections)) {
+      const known = getCollections();
+      data.collections
+        .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && ![WISHLIST, ALL].includes(c.id))
+        .forEach((c) => {
+          if (!known.some((k) => k.id === c.id)) known.push({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || 'Sammlung' });
+        });
+      saveCollections(known);
+    }
+
+    if (Array.isArray(data.history) && !getHistory().length) {
+      const validHistory = data.history
+        .filter((h) => h && typeof h.date === 'string' && !Number.isNaN(Date.parse(h.date)))
+        .slice(0, CONFIG.maxHistory);
+      save(CONFIG.storage.history, validHistory);
+      renderHistory();
+    }
+
+    // Decks: gleiche ID → überschreiben, neue → hinzufügen
+    let decksAdded = 0;
+    if (incomingDecks.length) {
+      const decks = new Map(getDecks().map((d) => [d.id, d]));
+      incomingDecks.forEach((d) => {
+        if (!decks.has(d.id)) decksAdded++;
+        decks.set(d.id, d);
+      });
+      saveDecks([...decks.values()]);
+    }
+
+    saveCollection([...byId.values()]);
+    const message = `Backup geladen: ${added} Karten neu, ${replaced} aktualisiert`
+      + (incomingDecks.length ? `, ${incomingDecks.length} Decks (${decksAdded} neu)` : '') + '.';
+    setCollectionStatus(message);
+    showToast(message);
+  } catch (err) {
+    setCollectionStatus(`Import fehlgeschlagen: ${err instanceof SyntaxError ? 'Datei ist kein gültiges JSON.' : err.message}`);
+  }
+}
