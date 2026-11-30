@@ -39,6 +39,7 @@ const els = {
   themeButton: $('themeButton'),
   securityStatus: $('securityStatus'),
   appDownload: $('appDownload'),
+  resultLinks: $('resultLinks'),
   // Sammlung
   addFromPrice: $('addFromPrice'),
   addManual: $('addManual'),
@@ -1489,6 +1490,7 @@ async function processCanvas(canvas, source) {
 
     if (card.name) await lookupPrice(card.name, els.language.value, card.code);
     else if (art.candidates.length) await showArtCandidates(art.candidates, els.language.value, card.code);
+    els.resultLinks.hidden = !(card.name || art.candidates.length);
   } catch (err) {
     console.error(err);
     setStatus('Fehler bei der Analyse', err.message);
@@ -1588,6 +1590,7 @@ function showMatches() {
   if (cards.length > CONFIG.maxMatches) {
     els.priceResult.append(el('p', `Nur die ersten ${CONFIG.maxMatches} werden angezeigt – gib den Namen genauer ein.`, { class: 'hint' }));
   }
+  markNews('preis');
 }
 
 // Detailansicht einer Karte inkl. Preis und "Zur Sammlung"
@@ -1630,6 +1633,7 @@ function showCard(card) {
   };
   els.addFromPrice.hidden = false;
   renderAuthResult();
+  markNews('preis');
 }
 
 function handlePriceResultClick(event) {
@@ -1997,6 +2001,7 @@ function handleCardSubmit(event) {
 
   saveCollection(collection);
   closeCardDialog();
+  markNews('sammlung');
 }
 
 /* Liste */
@@ -2517,6 +2522,43 @@ function setRefCard(card, print, lang) {
   }
   box.hidden = false;
   renderAuthResult();
+  markNews('echtheit');
+}
+
+/* ---------- Menü (Tabs) ---------- */
+
+const TABS = ['scan', 'preis', 'echtheit', 'sammlung', 'mehr'];
+
+function showTab(name, { push = true } = {}) {
+  if (!TABS.includes(name)) name = 'scan';
+  TABS.forEach((tab) => {
+    const active = tab === name;
+    $(`panel-${tab}`).hidden = !active;
+    $(`tab-${tab}`).setAttribute('aria-selected', String(active));
+  });
+  $(`tab-${name}`).classList.remove('has-news');
+  if (name !== 'scan' && stream && !busy) stopCamera(); // Kamera & Licht aus, spart Akku
+  window.scrollTo(0, 0);
+  // Zurück-Taste (auch in der Android-App) springt zum vorherigen Bereich
+  if (push && location.hash !== `#${name}`) history.pushState(null, '', `#${name}`);
+}
+
+// Punkt am Tab: dort gibt es etwas Neues (z. B. Preis nach einem Scan)
+function markNews(name) {
+  if ($(`panel-${name}`)?.hidden) $(`tab-${name}`)?.classList.add('has-news');
+}
+
+function initTabs() {
+  document.querySelector('.tabbar').addEventListener('click', (event) => {
+    const tab = event.target.closest('[data-tab]');
+    if (tab) showTab(tab.dataset.tab);
+  });
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-goto]');
+    if (link) showTab(link.dataset.goto);
+  });
+  window.addEventListener('popstate', () => showTab(location.hash.slice(1), { push: false }));
+  showTab(location.hash.slice(1), { push: false });
 }
 
 /* ---------- Theme ---------- */
@@ -2580,6 +2622,7 @@ async function init() {
   if (!(await checkEnvironment())) return; // HTML unvollständig – nichts verbinden
 
   initTheme();
+  initTabs();
   if (!IS_NATIVE && /Android/i.test(navigator.userAgent)) {
     els.appDownload.href = APK_URL;
     els.appDownload.hidden = false;

@@ -34,6 +34,7 @@
       <p>Kartensammlung &amp; Echtheitsprüfung</p>
     </header>
 
+    <div class="tab-panel" id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
     <section class="scanner" aria-labelledby="scannerTitle">
       <h2 id="scannerTitle" class="visually-hidden">Scanner</h2>
       <div class="camera-wrap" id="cameraWrap">
@@ -71,8 +72,14 @@
       <div id="scoreCircle" aria-live="polite" aria-label="Echtheits-Score">--</div>
       <h3 id="statusText" aria-live="polite">Bereit zum Scannen</h3>
       <p id="details" aria-live="polite">Wähle eine Karte aus.</p>
+      <div class="result-links" id="resultLinks" hidden>
+        <button type="button" data-goto="preis">Preis &amp; Details →</button>
+        <button type="button" data-goto="echtheit">Echtheit prüfen →</button>
+      </div>
     </section>
+    </div>
 
+    <div class="tab-panel" id="panel-preis" role="tabpanel" aria-labelledby="tab-preis" hidden>
     <section class="price" aria-labelledby="priceTitle">
       <h2 id="priceTitle">Preisrecherche</h2>
       <form id="priceForm">
@@ -96,6 +103,9 @@
       <button type="button" id="addFromPrice" class="add-button" hidden>+ Zur Sammlung hinzufügen</button>
     </section>
 
+    </div>
+
+    <div class="tab-panel" id="panel-echtheit" role="tabpanel" aria-labelledby="tab-echtheit" hidden>
     <section class="auth" aria-labelledby="authTitle">
       <h2 id="authTitle">Echtheits-Check</h2>
       <p class="hint">Nimm die Karte in die Hand und gehe die Punkte durch. Je mehr du prüfst, desto aussagekräftiger das Ergebnis. Tipp: Eine sicher echte Karte zum Vergleich hilft enorm.</p>
@@ -105,6 +115,9 @@
       <button type="button" id="authReset">Checkliste zurücksetzen</button>
     </section>
 
+    </div>
+
+    <div class="tab-panel" id="panel-sammlung" role="tabpanel" aria-labelledby="tab-sammlung" hidden>
     <section class="collection" aria-labelledby="collectionTitle">
       <h2 id="collectionTitle">Meine Sammlung</h2>
 
@@ -152,6 +165,9 @@
       <p id="collectionStatus" aria-live="polite"></p>
     </section>
 
+    </div>
+
+    <div class="tab-panel" id="panel-mehr" role="tabpanel" aria-labelledby="tab-mehr" hidden>
     <section class="history" aria-labelledby="historyTitle">
       <h2 id="historyTitle">Scan-Historie</h2>
       <ul id="history"></ul>
@@ -160,11 +176,35 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.14</p>
+      <p>YGO Scanner – Version 1.15</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
+    </div>
   </main>
+
+  <nav class="tabbar" role="tablist" aria-label="Bereiche">
+    <button type="button" role="tab" id="tab-scan" data-tab="scan" aria-controls="panel-scan" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8.5" y="7" width="7" height="10" rx="1"/></svg>
+      <span>Scannen</span>
+    </button>
+    <button type="button" role="tab" id="tab-preis" data-tab="preis" aria-controls="panel-preis" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+      <span>Preis</span>
+    </button>
+    <button type="button" role="tab" id="tab-echtheit" data-tab="echtheit" aria-controls="panel-echtheit" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
+      <span>Echtheit</span>
+    </button>
+    <button type="button" role="tab" id="tab-sammlung" data-tab="sammlung" aria-controls="panel-sammlung" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="15" rx="1.5"/><path d="M7 3h11.5A1.5 1.5 0 0 1 20 4.5V18"/></svg>
+      <span>Sammlung</span>
+    </button>
+    <button type="button" role="tab" id="tab-mehr" data-tab="mehr" aria-controls="panel-mehr" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+      <span>Mehr</span>
+    </button>
+  </nav>
 
   <dialog id="cardDialog" aria-labelledby="dialogTitle">
     <form id="cardForm" novalidate>
