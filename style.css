@@ -127,6 +127,7 @@ a {
 .price,
 .auth,
 .collection,
+.decks,
 .history {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1070,8 +1071,8 @@ dialog::backdrop {
   bottom: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: 6px 6px max(6px, env(safe-area-inset-bottom));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  padding: 6px 4px max(6px, env(safe-area-inset-bottom));
   background: var(--surface);
   border-top: 1px solid var(--border);
   box-shadow: 0 -4px 16px rgb(0 0 0 / 0.18);
@@ -1088,7 +1089,7 @@ dialog::backdrop {
   border-radius: 12px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
 }
 
@@ -1252,4 +1253,282 @@ dialog::backdrop {
 
 .toast button[hidden] {
   display: none;
+}
+
+/* ---------- Decks ---------- */
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.segmented button {
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  font-size: 0.9rem;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.deck-toolbar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.deck-toolbar .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.deck-toolbar .upload,
+.deck-toolbar button {
+  font-size: 0.9rem;
+  padding: 0 10px;
+}
+
+.deck-list,
+.deck-cards,
+.deck-results,
+.deck-warnings,
+.deck-pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.deck-list .empty,
+.deck-cards .empty,
+.deck-results .empty {
+  padding: 12px 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.deck-item {
+  width: 100%;
+  min-height: 0;
+  padding: 12px;
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  text-align: left;
+  font-weight: 400;
+}
+
+.deck-item small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.ok { color: var(--good); font-weight: 600; }
+.warn { color: var(--warn); font-weight: 600; }
+
+.deck-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.deck-head input,
+.deck-search input,
+#banlistSearch {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.deck-head input {
+  font-weight: 700;
+}
+
+.deck-stats {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.deck-stats small {
+  color: var(--text-muted);
+}
+
+.deck-warnings {
+  margin: 8px 0;
+  gap: 4px;
+}
+
+.deck-warnings li {
+  font-size: 0.85rem;
+  color: var(--warn);
+}
+
+.deck-warnings li::before {
+  content: "⚠ ";
+}
+
+.deck-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.deck-part-title {
+  display: flex;
+  justify-content: space-between;
+  margin: 18px 0 8px;
+  font-size: 1rem;
+}
+
+.deck-part-title span {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-card,
+.deck-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.deck-card-info {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.deck-card-info strong {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.deck-card-info small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.deck-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-card-actions button {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 0.82rem;
+}
+
+.deck-card-actions .qty {
+  min-width: 2.5ch;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ban-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ban-badge.ban-forbidden { background: var(--bad); }
+.ban-badge.ban-limited { background: var(--warn); }
+.ban-badge.ban-semi-limited { background: #3b82c4; }
+
+.deck-missing {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 0.9rem;
+}
+
+.deck-missing ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
+
+.ban-group {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--border);
+  border-radius: 10px;
+}
+
+.ban-group.ban-forbidden { border-left-color: var(--bad); }
+.ban-group.ban-limited { border-left-color: var(--warn); }
+.ban-group.ban-semi-limited { border-left-color: #3b82c4; }
+
+.ban-group summary {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ban-group ul {
+  margin: 6px 0 4px;
+  padding-left: 18px;
+  font-size: 0.88rem;
+  columns: 1;
+}
+
+#banlistInfo {
+  margin-bottom: 10px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.dialog-body {
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+}
+
+.deck-pick-list button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+@media (min-width: 560px) {
+  .deck-card,
+  .deck-result {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
 }

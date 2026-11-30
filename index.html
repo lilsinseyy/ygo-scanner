@@ -113,6 +113,7 @@
       </form>
       <div id="priceResult" aria-live="polite">Kein Preis abgefragt</div>
       <button type="button" id="addFromPrice" class="add-button" hidden>+ Zur Sammlung hinzufügen</button>
+      <button type="button" id="addToDeck" class="add-button" hidden>+ Zu einem Deck hinzufügen</button>
     </section>
 
     </div>
@@ -179,6 +180,67 @@
 
     </div>
 
+    <div class="tab-panel" id="panel-decks" role="tabpanel" aria-labelledby="tab-decks" hidden>
+    <section class="decks" aria-labelledby="decksTitle">
+      <h2 id="decksTitle" class="visually-hidden">Decks</h2>
+      <div class="segmented" role="group" aria-label="Ansicht">
+        <button type="button" id="viewDecks" aria-pressed="true">Meine Decks</button>
+        <button type="button" id="viewBanlist" aria-pressed="false">Bannliste</button>
+      </div>
+
+      <!-- Liste aller Decks -->
+      <div id="deckListView">
+        <div class="deck-toolbar">
+          <button type="button" id="newDeck" class="primary">+ Neues Deck</button>
+          <label class="upload" for="importYdk">.ydk importieren</label>
+          <input type="file" id="importYdk" class="visually-hidden" accept=".ydk,text/plain">
+        </div>
+        <ul id="deckList" class="deck-list"></ul>
+        <p id="deckListStatus" class="hint" aria-live="polite"></p>
+      </div>
+
+      <!-- Ein Deck bearbeiten -->
+      <div id="deckEditor" hidden>
+        <div class="deck-head">
+          <button type="button" id="deckBack">← Decks</button>
+          <label for="deckName" class="visually-hidden">Deckname</label>
+          <input type="text" id="deckName" maxlength="60" autocomplete="off">
+        </div>
+        <div id="deckStats" class="deck-stats"></div>
+        <ul id="deckWarnings" class="deck-warnings"></ul>
+
+        <form id="deckSearchForm" class="deck-search">
+          <label for="deckSearch" class="visually-hidden">Karte suchen</label>
+          <input type="search" id="deckSearch" placeholder="Karte suchen und hinzufügen…" autocomplete="off" required>
+          <button type="submit">Suchen</button>
+        </form>
+        <ul id="deckSearchResults" class="deck-results"></ul>
+
+        <h3 class="deck-part-title">Main-Deck <span id="countMain">0</span></h3>
+        <ul id="deckMain" class="deck-cards" data-part="main"></ul>
+        <h3 class="deck-part-title">Extra-Deck <span id="countExtra">0</span></h3>
+        <ul id="deckExtra" class="deck-cards" data-part="extra"></ul>
+        <h3 class="deck-part-title">Side-Deck <span id="countSide">0</span></h3>
+        <ul id="deckSide" class="deck-cards" data-part="side"></ul>
+
+        <div id="deckMissing" class="deck-missing"></div>
+
+        <div class="deck-toolbar">
+          <button type="button" id="exportYdk">Als .ydk exportieren</button>
+          <button type="button" id="deleteDeck" class="danger">Deck löschen</button>
+        </div>
+      </div>
+
+      <!-- Aktuelle Bannliste -->
+      <div id="banlistView" hidden>
+        <p id="banlistInfo" class="hint">Bannliste wird geladen…</p>
+        <label for="banlistSearch" class="visually-hidden">Bannliste durchsuchen</label>
+        <input type="search" id="banlistSearch" placeholder="In der Bannliste suchen…" autocomplete="off">
+        <div id="banlistGroups"></div>
+      </div>
+    </section>
+    </div>
+
     <div class="tab-panel" id="panel-mehr" role="tabpanel" aria-labelledby="tab-mehr" hidden>
     <section class="history" aria-labelledby="historyTitle">
       <h2 id="historyTitle">Scan-Historie</h2>
@@ -188,7 +250,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.16</p>
+      <p>YGO Scanner – Version 1.17</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -212,6 +274,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="15" rx="1.5"/><path d="M7 3h11.5A1.5 1.5 0 0 1 20 4.5V18"/></svg>
       <span>Sammlung</span>
     </button>
+    <button type="button" role="tab" id="tab-decks" data-tab="decks" aria-controls="panel-decks" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="11" height="15" rx="1.5" transform="rotate(12 12.5 10.5)"/><rect x="4" y="5" width="11" height="15" rx="1.5"/></svg>
+      <span>Decks</span>
+    </button>
     <button type="button" role="tab" id="tab-mehr" data-tab="mehr" aria-controls="panel-mehr" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
       <span>Mehr</span>
@@ -222,6 +288,18 @@
     <span id="toastText"></span>
     <button type="button" id="toastUndo">Rückgängig</button>
   </div>
+
+  <dialog id="deckPickDialog" aria-labelledby="deckPickTitle">
+    <div class="dialog-body">
+      <h2 id="deckPickTitle">Zu welchem Deck?</h2>
+      <p id="deckPickCard" class="hint"></p>
+      <ul id="deckPickList" class="deck-pick-list"></ul>
+      <div class="dialog-actions">
+        <button type="button" id="deckPickNew">+ Neues Deck</button>
+        <button type="button" id="deckPickCancel">Abbrechen</button>
+      </div>
+    </div>
+  </dialog>
 
   <dialog id="cardDialog" aria-labelledby="dialogTitle">
     <form id="cardForm" novalidate>

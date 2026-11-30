@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.16.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.17.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -42,6 +42,40 @@ const els = {
   securityStatus: $('securityStatus'),
   appDownload: $('appDownload'),
   resultLinks: $('resultLinks'),
+  addToDeck: $('addToDeck'),
+  viewDecks: $('viewDecks'),
+  viewBanlist: $('viewBanlist'),
+  deckListView: $('deckListView'),
+  newDeck: $('newDeck'),
+  importYdk: $('importYdk'),
+  deckList: $('deckList'),
+  deckListStatus: $('deckListStatus'),
+  deckEditor: $('deckEditor'),
+  deckBack: $('deckBack'),
+  deckName: $('deckName'),
+  deckStats: $('deckStats'),
+  deckWarnings: $('deckWarnings'),
+  deckSearchForm: $('deckSearchForm'),
+  deckSearch: $('deckSearch'),
+  deckSearchResults: $('deckSearchResults'),
+  deckMain: $('deckMain'),
+  deckExtra: $('deckExtra'),
+  deckSide: $('deckSide'),
+  countMain: $('countMain'),
+  countExtra: $('countExtra'),
+  countSide: $('countSide'),
+  deckMissing: $('deckMissing'),
+  exportYdk: $('exportYdk'),
+  deleteDeck: $('deleteDeck'),
+  banlistView: $('banlistView'),
+  banlistInfo: $('banlistInfo'),
+  banlistSearch: $('banlistSearch'),
+  banlistGroups: $('banlistGroups'),
+  deckPickDialog: $('deckPickDialog'),
+  deckPickCard: $('deckPickCard'),
+  deckPickList: $('deckPickList'),
+  deckPickNew: $('deckPickNew'),
+  deckPickCancel: $('deckPickCancel'),
   updateBanner: $('updateBanner'),
   updateText: $('updateText'),
   updateLink: $('updateLink'),
@@ -128,6 +162,8 @@ let lastPhoto = null;      // Ergebnis der letzten Fotoanalyse
 let refCard = null;        // gewählte Karte als Vergleich für den Echtheits-Check
 let authAnswers = {};      // Antworten der Checkliste { checkId: 'ok' | 'unsure' | 'bad' }
 let dialogAuth = null;     // Check-Ergebnis, das mit dem Dialog gespeichert wird
+let dialogCardId = null;   // Datenbank-ID der Karte im Dialog
+let lastCard = null;       // zuletzt angezeigte Karte (vollständige Daten, für Decks)
 let editingId = null;      // ID des Eintrags, der im Dialog bearbeitet wird
 let dialogApiPrice = null; // vorbefüllter API-Preis, um manuelle Änderungen zu erkennen
 
@@ -1571,6 +1607,7 @@ function cardMeta(card) {
 function showMessage(text) {
   els.priceResult.textContent = text;
   els.addFromPrice.hidden = true;
+  els.addToDeck.hidden = true;
   lastLookup = null;
   renderAuthResult();
 }
@@ -1579,6 +1616,7 @@ function showMessage(text) {
 function showMatches() {
   const { cards, query } = lastResults;
   els.addFromPrice.hidden = true;
+  els.addToDeck.hidden = true;
   lastLookup = null;
 
   const list = el('ul', null, { class: 'match-list' });
@@ -1610,6 +1648,7 @@ function showMatches() {
 // Detailansicht einer Karte inkl. Preis und "Zur Sammlung"
 function showCard(card) {
   const { cards, lang, code } = lastResults;
+  lastCard = card;
   const prices = card.card_prices?.[0] ?? {};
   const print = findPrint(card, code);
   setRefCard(card, print, lang);
@@ -1644,8 +1683,10 @@ function showCard(card) {
     language: lang,
     price: Number.isFinite(cmPrice) && cmPrice > 0 ? cmPrice : null,
     firstEdition: Boolean(scanHints?.firstEdition),
+    cardId: card.id ?? null,
   };
   els.addFromPrice.hidden = false;
+  els.addToDeck.hidden = false;
   renderAuthResult();
   markNews('preis');
   seriesAdd();
@@ -1887,6 +1928,7 @@ function sanitizeEntry(raw) {
     priceUpdated: typeof raw.priceUpdated === 'string' ? raw.priceUpdated : null,
     note: String(raw.note ?? '').slice(0, 300),
     auth: sanitizeAuth(raw.auth),
+    cardId: Number.isInteger(raw.cardId) ? raw.cardId : null, // Datenbank-ID (für Decks)
     added: typeof raw.added === 'string' ? raw.added : new Date().toISOString(),
   };
 }
@@ -1899,6 +1941,10 @@ function getCollection() {
 function saveCollection(collection) {
   save(CONFIG.storage.collection, collection);
   renderCollection();
+  if (typeof renderDeckList === 'function' && els.deckList) {
+    if (currentDeckId) renderDeckEditor();
+    else renderDeckList();
+  }
 }
 
 function mergeKey(e) {
@@ -1930,6 +1976,7 @@ function openCardDialog(prefill = {}, id = null) {
   els.formError.textContent = '';
   dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
   dialogAuth = prefill.auth ?? null;
+  dialogCardId = prefill.cardId ?? null;
 
   if (typeof els.cardDialog.showModal === 'function') {
     els.cardDialog.showModal();
@@ -1984,6 +2031,7 @@ function handleCardSubmit(event) {
     priceUpdated: price != null && !priceManual ? new Date().toISOString() : null,
     note: els.fNote.value,
     auth: dialogAuth,
+    cardId: dialogCardId,
   });
 
   const collection = getCollection();
@@ -2622,6 +2670,7 @@ function addToCollection(prefill) {
     priceManual: false,
     priceUpdated: prefill.price != null ? new Date().toISOString() : null,
     auth: prefill.auth ?? null,
+    cardId: prefill.cardId ?? null,
   });
   const collection = getCollection();
   const existing = collection.find((e) => mergeKey(e) === mergeKey(data));
@@ -2662,9 +2711,555 @@ function seriesAdd() {
   });
 }
 
+/* ---------- Decks & Bannliste ---------- */
+
+const DECK_LIMITS = { main: [40, 60], extra: [0, 15], side: [0, 15] };
+const BAN_LIMIT = { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 };
+const BAN_LABEL = { Forbidden: 'Verboten', Limited: 'Limitiert', 'Semi-Limited': 'Semi-limitiert' };
+const EXTRA_FRAMES = ['fusion', 'synchro', 'xyz', 'link', 'fusion_pendulum', 'synchro_pendulum', 'xyz_pendulum'];
+const PART_NAMES = { main: 'Main', extra: 'Extra', side: 'Side' };
+
+let currentDeckId = null;
+let banlist = null; // { updated, dbDate, cards: { id: { name, status } } }
+
+const isExtraCard = (card) => EXTRA_FRAMES.includes(card.frameType)
+  || /fusion|synchro|xyz|link/i.test(card.type ?? '');
+
+// Nur das Nötigste einer Karte im Deck speichern
+function deckCardFromApi(card) {
+  return {
+    id: card.id,
+    name: card.name,
+    type: card.type ?? '',
+    extra: isExtraCard(card),
+    price: toPrice(card.card_prices?.[0]?.cardmarket_price),
+  };
+}
+
+function sanitizeDeckCard(raw) {
+  if (!raw || !Number.isInteger(raw.id)) return null;
+  return {
+    id: raw.id,
+    name: String(raw.name ?? `Karte ${raw.id}`).slice(0, 120),
+    type: String(raw.type ?? '').slice(0, 60),
+    extra: Boolean(raw.extra),
+    price: toPrice(raw.price),
+    qty: clamp(Number.parseInt(raw.qty, 10) || 1, 1, 3),
+  };
+}
+
+function sanitizeDeck(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const part = (list) => (Array.isArray(list) ? list.map(sanitizeDeckCard).filter(Boolean) : []);
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 64) : newId(),
+    name: String(raw.name ?? 'Deck').trim().slice(0, 60) || 'Deck',
+    main: part(raw.main),
+    extra: part(raw.extra),
+    side: part(raw.side),
+    updated: typeof raw.updated === 'string' ? raw.updated : new Date().toISOString(),
+  };
+}
+
+function getDecks() {
+  const data = load(CONFIG.storage.decks, []);
+  return Array.isArray(data) ? data.map(sanitizeDeck).filter(Boolean) : [];
+}
+
+function saveDecks(decks) {
+  save(CONFIG.storage.decks, decks);
+}
+
+function updateDeck(id, change) {
+  const decks = getDecks();
+  const deck = decks.find((d) => d.id === id);
+  if (!deck) return null;
+  change(deck);
+  deck.updated = new Date().toISOString();
+  saveDecks(decks);
+  return deck;
+}
+
+const partCount = (list) => list.reduce((sum, c) => sum + c.qty, 0);
+
+function banStatus(id) {
+  return banlist?.cards?.[id]?.status ?? null;
+}
+
+/* Bannliste laden (einmal am Tag aktualisieren) */
+
+async function loadBanlist(force = false) {
+  const cached = load(CONFIG.storage.banlist, null);
+  if (cached?.cards) banlist = cached;
+  const fresh = cached?.updated && Date.now() - Date.parse(cached.updated) < 24 * 3600e3;
+  if (fresh && !force) return banlist;
+  try {
+    const lang = els.language.value;
+    let json = API_LANG[lang] ? await apiGet('cardinfo.php', { banlist: 'tcg', language: API_LANG[lang] }) : null;
+    if (!json?.data?.length) json = await apiGet('cardinfo.php', { banlist: 'tcg' });
+    if (!json?.data?.length) return banlist;
+    const version = await apiGet('checkDBVer.php', {}).catch(() => null);
+    const cards = {};
+    json.data.forEach((c) => {
+      const status = c.banlist_info?.ban_tcg;
+      if (BAN_LIMIT[status] !== undefined) cards[c.id] = { name: c.name, status };
+    });
+    banlist = {
+      updated: new Date().toISOString(),
+      dbDate: Array.isArray(version) ? version[0]?.last_update ?? null : null,
+      cards,
+    };
+    save(CONFIG.storage.banlist, banlist);
+  } catch (err) {
+    console.warn('Bannliste nicht geladen', err);
+  }
+  return banlist;
+}
+
+function renderBanlist() {
+  if (!banlist) {
+    els.banlistInfo.textContent = navigator.onLine ? 'Bannliste wird geladen…' : 'Keine Internetverbindung – Bannliste nicht verfügbar.';
+    els.banlistGroups.replaceChildren();
+    return;
+  }
+  const fmt = new Intl.DateTimeFormat('de-LU', { dateStyle: 'medium' });
+  const date = banlist.dbDate ? fmt.format(new Date(banlist.dbDate.replace(' ', 'T'))) : null;
+  els.banlistInfo.textContent = `Offizielle TCG-Liste (gilt für Europa). ${Object.keys(banlist.cards).length} Karten`
+    + (date ? ` · Datenbank-Stand ${date}` : '') + '.';
+
+  const query = els.banlistSearch.value.trim().toLowerCase();
+  els.banlistGroups.replaceChildren();
+  Object.keys(BAN_LIMIT).forEach((status) => {
+    const names = Object.values(banlist.cards)
+      .filter((c) => c.status === status && (!query || c.name.toLowerCase().includes(query)))
+      .map((c) => c.name)
+      .sort((a, b) => a.localeCompare(b, 'de'));
+    const group = el('details', null, { class: `ban-group ban-${status.toLowerCase()}` });
+    if (query || status === 'Forbidden') group.open = true;
+    group.append(el('summary', `${BAN_LABEL[status]} (max. ${BAN_LIMIT[status]}) – ${names.length}`));
+    const list = el('ul');
+    names.forEach((n) => list.append(el('li', n)));
+    if (!names.length) list.append(el('li', 'Keine Treffer.', { class: 'empty' }));
+    group.append(list);
+    els.banlistGroups.append(group);
+  });
+}
+
+/* Prüfung der Deck-Regeln */
+
+function checkDeck(deck) {
+  const warnings = [];
+  const [minMain, maxMain] = DECK_LIMITS.main;
+  const main = partCount(deck.main);
+  const extra = partCount(deck.extra);
+  const side = partCount(deck.side);
+  if (main < minMain) warnings.push(`Main-Deck: ${main} Karten – mindestens ${minMain} nötig.`);
+  if (main > maxMain) warnings.push(`Main-Deck: ${main} Karten – höchstens ${maxMain} erlaubt.`);
+  if (extra > DECK_LIMITS.extra[1]) warnings.push(`Extra-Deck: ${extra} Karten – höchstens 15 erlaubt.`);
+  if (side > DECK_LIMITS.side[1]) warnings.push(`Side-Deck: ${side} Karten – höchstens 15 erlaubt.`);
+
+  const totals = new Map();
+  ['main', 'extra', 'side'].forEach((part) => deck[part].forEach((c) => {
+    const t = totals.get(c.id) ?? { name: c.name, qty: 0 };
+    t.qty += c.qty;
+    totals.set(c.id, t);
+  }));
+  totals.forEach((t, id) => {
+    const status = banStatus(id);
+    const limit = BAN_LIMIT[status] ?? 3;
+    if (t.qty > limit) {
+      warnings.push(status
+        ? `${t.name}: ${t.qty}× – ${BAN_LABEL[status]}, erlaubt ${limit}.`
+        : `${t.name}: ${t.qty}× – höchstens 3 pro Karte.`);
+    }
+  });
+  deck.main.filter((c) => c.extra).forEach((c) => warnings.push(`${c.name} gehört ins Extra-Deck.`));
+  deck.extra.filter((c) => !c.extra).forEach((c) => warnings.push(`${c.name} gehört nicht ins Extra-Deck.`));
+  return { warnings, main, extra, side, legal: warnings.length === 0 };
+}
+
+/* Abgleich mit der Sammlung */
+
+function ownedCount(card, collection) {
+  const name = normalizeName(card.name);
+  return collection
+    .filter((e) => (e.cardId != null ? e.cardId === card.id : normalizeName(e.name) === name))
+    .reduce((sum, e) => sum + e.quantity, 0);
+}
+
+function missingCards(deck) {
+  const collection = getCollection();
+  const needed = new Map();
+  ['main', 'extra', 'side'].forEach((part) => deck[part].forEach((c) => {
+    const n = needed.get(c.id) ?? { ...c, qty: 0 };
+    n.qty += c.qty;
+    needed.set(c.id, n);
+  }));
+  return [...needed.values()]
+    .map((c) => ({ ...c, owned: ownedCount(c, collection), missing: Math.max(0, c.qty - ownedCount(c, collection)) }))
+    .filter((c) => c.missing > 0);
+}
+
+/* Ansichten */
+
+function showDeckView(view) {
+  const banView = view === 'banlist';
+  els.viewDecks.setAttribute('aria-pressed', String(!banView));
+  els.viewBanlist.setAttribute('aria-pressed', String(banView));
+  els.banlistView.hidden = !banView;
+  els.deckListView.hidden = banView || Boolean(currentDeckId);
+  els.deckEditor.hidden = banView || !currentDeckId;
+  if (banView) {
+    renderBanlist();
+    loadBanlist().then(renderBanlist);
+  }
+}
+
+function renderDeckList() {
+  const decks = getDecks().sort((a, b) => b.updated.localeCompare(a.updated));
+  els.deckList.replaceChildren();
+  if (!decks.length) {
+    els.deckList.append(el('li', 'Noch keine Decks. Lege eins an oder importiere eine .ydk-Datei.', { class: 'empty' }));
+    return;
+  }
+  decks.forEach((deck) => {
+    const check = checkDeck(deck);
+    const missing = missingCards(deck).reduce((sum, c) => sum + c.missing, 0);
+    const button = el('button', null, { type: 'button', class: 'deck-item', 'data-deck': deck.id });
+    button.append(
+      el('strong', deck.name),
+      el('small', `Main ${check.main} · Extra ${check.extra} · Side ${check.side}`),
+      el('span', check.legal ? '✓ regelkonform' : `⚠ ${check.warnings.length} Hinweis${check.warnings.length === 1 ? '' : 'e'}`,
+        { class: check.legal ? 'ok' : 'warn' }),
+      el('small', missing ? `${missing} Karte${missing === 1 ? '' : 'n'} fehlen dir noch` : 'Alle Karten in deiner Sammlung'),
+    );
+    const li = el('li');
+    li.append(button);
+    els.deckList.append(li);
+  });
+}
+
+function renderDeckPart(list, part, deck, collection) {
+  const target = { main: els.deckMain, extra: els.deckExtra, side: els.deckSide }[part];
+  target.replaceChildren();
+  if (!list.length) {
+    target.append(el('li', 'Leer', { class: 'empty' }));
+    return;
+  }
+  [...list].sort((a, b) => a.name.localeCompare(b.name, 'de')).forEach((c) => {
+    const li = el('li', null, { class: 'deck-card' });
+    const info = el('div', null, { class: 'deck-card-info' });
+    info.append(el('strong', c.name));
+    const status = banStatus(c.id);
+    const owned = ownedCount(c, collection);
+    const meta = [c.type, `${owned}× in Sammlung`].filter(Boolean).join(' · ');
+    info.append(el('small', meta));
+    if (status) info.append(el('span', BAN_LABEL[status], { class: `ban-badge ban-${status.toLowerCase()}` }));
+
+    const move = part === 'side' ? (c.extra ? 'extra' : 'main') : 'side';
+    const actions = el('div', null, { class: 'deck-card-actions' });
+    actions.append(
+      el('button', '−', { type: 'button', 'data-act': 'dec', 'data-part': part, 'data-id': String(c.id), 'aria-label': `${c.name} entfernen` }),
+      el('span', `${c.qty}×`, { class: 'qty' }),
+      el('button', '+', { type: 'button', 'data-act': 'inc', 'data-part': part, 'data-id': String(c.id), 'aria-label': `${c.name} hinzufügen` }),
+      el('button', `→ ${PART_NAMES[move]}`, { type: 'button', 'data-act': 'move', 'data-part': part, 'data-to': move, 'data-id': String(c.id) }),
+    );
+    li.append(info, actions);
+    target.append(li);
+  });
+}
+
+function renderDeckEditor() {
+  const deck = getDecks().find((d) => d.id === currentDeckId);
+  if (!deck) {
+    currentDeckId = null;
+    showDeckView('decks');
+    renderDeckList();
+    return;
+  }
+  if (document.activeElement !== els.deckName) els.deckName.value = deck.name;
+  const check = checkDeck(deck);
+  els.countMain.textContent = check.main;
+  els.countExtra.textContent = check.extra;
+  els.countSide.textContent = check.side;
+  els.deckStats.replaceChildren(
+    el('span', check.legal ? '✓ Regelkonform (TCG)' : '⚠ Noch nicht regelkonform', { class: check.legal ? 'ok' : 'warn' }),
+    el('small', `Main ${check.main}/40–60 · Extra ${check.extra}/15 · Side ${check.side}/15`),
+  );
+  els.deckWarnings.replaceChildren(...check.warnings.map((w) => el('li', w)));
+
+  const collection = getCollection();
+  renderDeckPart(deck.main, 'main', deck, collection);
+  renderDeckPart(deck.extra, 'extra', deck, collection);
+  renderDeckPart(deck.side, 'side', deck, collection);
+
+  // Fehlende Karten mit geschätzten Kosten
+  const missing = missingCards(deck);
+  els.deckMissing.replaceChildren();
+  if (!missing.length) {
+    els.deckMissing.append(el('p', 'Du besitzt alle Karten für dieses Deck. 🎉', { class: 'ok' }));
+  } else {
+    const cost = missing.reduce((sum, c) => sum + (c.price ?? 0) * c.missing, 0);
+    const unknown = missing.some((c) => c.price == null);
+    const details = el('details');
+    details.append(el('summary', `Dir fehlen ${missing.reduce((s, c) => s + c.missing, 0)} Karten · ca. ${euro.format(cost)}${unknown ? '+' : ''}`));
+    const list = el('ul');
+    missing.sort((a, b) => a.name.localeCompare(b.name, 'de')).forEach((c) => {
+      list.append(el('li', `${c.missing}× ${c.name} – ${c.price != null ? euro.format(c.price * c.missing) : 'Preis unbekannt'} (hast ${c.owned})`));
+    });
+    details.append(list, el('p', 'Cardmarket-Durchschnittspreise beim Hinzufügen; tatsächliche Preise je nach Ausgabe und Zustand.', { class: 'hint' }));
+    els.deckMissing.append(details);
+  }
+}
+
+function openDeck(id) {
+  currentDeckId = id;
+  els.deckSearchResults.replaceChildren();
+  els.deckSearch.value = '';
+  showDeckView('decks');
+  renderDeckEditor();
+  window.scrollTo(0, 0);
+}
+
+function closeDeck() {
+  currentDeckId = null;
+  showDeckView('decks');
+  renderDeckList();
+}
+
+function createDeck(name = 'Neues Deck') {
+  const deck = sanitizeDeck({ id: newId(), name, main: [], extra: [], side: [] });
+  saveDecks([deck, ...getDecks()]);
+  return deck;
+}
+
+// Karte einem Deck hinzufügen; Extra-Deck-Monster landen automatisch im Extra-Deck
+function addCardToDeck(deckId, card, part = null) {
+  const item = card.qty ? card : { ...card, qty: 1 };
+  let message = '';
+  updateDeck(deckId, (deck) => {
+    const target = part ?? (item.extra ? 'extra' : 'main');
+    const existing = deck[target].find((c) => c.id === item.id);
+    const total = ['main', 'extra', 'side'].reduce((s, p) => s + (deck[p].find((c) => c.id === item.id)?.qty ?? 0), 0);
+    const limit = BAN_LIMIT[banStatus(item.id)] ?? 3;
+    if (total >= 3) {
+      message = `${item.name}: schon 3× im Deck.`;
+      return;
+    }
+    if (existing) existing.qty += 1;
+    else deck[target].push({ ...item, qty: 1 });
+    message = `${item.name} → ${PART_NAMES[target]}-Deck`
+      + (total + 1 > limit ? ` (⚠ ${BAN_LABEL[banStatus(item.id)]}: max. ${limit})` : '');
+  });
+  return message;
+}
+
+function changeDeckCard(part, id, action, to) {
+  updateDeck(currentDeckId, (deck) => {
+    const card = deck[part].find((c) => c.id === id);
+    if (!card) return;
+    if (action === 'inc') {
+      const total = ['main', 'extra', 'side'].reduce((s, p) => s + (deck[p].find((c) => c.id === id)?.qty ?? 0), 0);
+      if (total < 3) card.qty += 1;
+      else showToast(`${card.name}: höchstens 3 pro Deck.`);
+    } else if (action === 'dec') {
+      card.qty -= 1;
+      if (card.qty < 1) deck[part] = deck[part].filter((c) => c.id !== id);
+    } else if (action === 'move') {
+      card.qty -= 1;
+      if (card.qty < 1) deck[part] = deck[part].filter((c) => c.id !== id);
+      const dest = deck[to].find((c) => c.id === id);
+      if (dest) dest.qty += 1;
+      else deck[to].push({ ...card, qty: 1 });
+    }
+  });
+  renderDeckEditor();
+}
+
+async function searchDeckCards(event) {
+  event.preventDefault();
+  const query = els.deckSearch.value.trim();
+  if (query.length < 2) return;
+  els.deckSearchResults.replaceChildren(el('li', 'Suche…', { class: 'empty' }));
+  try {
+    const lang = els.language.value;
+    let cards = await fetchCards(query, lang);
+    if (!cards.length && API_LANG[lang]) cards = await fetchCards(query, 'EN');
+    cards = rankCards(cards, query, null).slice(0, 15);
+    els.deckSearchResults.replaceChildren();
+    if (!cards.length) {
+      els.deckSearchResults.append(el('li', `Keine Karte zu „${query}“ gefunden.`, { class: 'empty' }));
+      return;
+    }
+    cards.forEach((card) => {
+      const item = deckCardFromApi(card);
+      const li = el('li', null, { class: 'deck-result' });
+      const info = el('div', null, { class: 'deck-card-info' });
+      info.append(el('strong', card.name), el('small', cardMeta(card)));
+      const status = banStatus(card.id);
+      if (status) info.append(el('span', BAN_LABEL[status], { class: `ban-badge ban-${status.toLowerCase()}` }));
+      const actions = el('div', null, { class: 'deck-card-actions' });
+      const mainPart = item.extra ? 'extra' : 'main';
+      [[mainPart, `+ ${PART_NAMES[mainPart]}`], ['side', '+ Side']].forEach(([part, label]) => {
+        const button = el('button', label, { type: 'button' });
+        button.addEventListener('click', () => {
+          showToast(addCardToDeck(currentDeckId, item, part));
+          renderDeckEditor();
+        });
+        actions.append(button);
+      });
+      li.append(info, actions);
+      els.deckSearchResults.append(li);
+    });
+  } catch (err) {
+    els.deckSearchResults.replaceChildren(el('li', `Suche fehlgeschlagen: ${err.message}`, { class: 'empty' }));
+  }
+}
+
+/* .ydk – das übliche Deck-Format (Kartennummern, eine pro Zeile) */
+
+function exportYdk() {
+  const deck = getDecks().find((d) => d.id === currentDeckId);
+  if (!deck) return;
+  const ids = (list) => list.flatMap((c) => Array(c.qty).fill(c.id));
+  const text = ['#created by YGO Scanner', '#main', ...ids(deck.main), '#extra', ...ids(deck.extra), '!side', ...ids(deck.side), ''].join('\n');
+  const file = `${deck.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'deck'}.ydk`;
+  downloadFile(file, text, 'text/plain');
+}
+
+// Karten-Daten in kleinen Gruppen laden (API-Limit 20 Anfragen/Sekunde)
+async function cardsByIdsThrottled(ids, lang, onProgress) {
+  const result = new Map();
+  for (let i = 0; i < ids.length; i += 8) {
+    const chunk = ids.slice(i, i + 8);
+    const cards = await cardsByIds(chunk, lang);
+    cards.forEach((c) => result.set(c.id, c));
+    onProgress?.(Math.min(ids.length, i + 8), ids.length);
+    if (i + 8 < ids.length) await sleep(600);
+  }
+  return result;
+}
+
+async function importYdk(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 200 * 1024) throw new Error('Datei ist zu groß.');
+    const parts = { main: [], extra: [], side: [] };
+    let part = 'main';
+    (await file.text()).split(/\r?\n/).forEach((raw) => {
+      const line = raw.trim();
+      if (/^#main/i.test(line)) part = 'main';
+      else if (/^#extra/i.test(line)) part = 'extra';
+      else if (/^!side/i.test(line)) part = 'side';
+      else if (/^\d{1,10}$/.test(line)) parts[part].push(Number(line));
+    });
+    const all = [...new Set([...parts.main, ...parts.extra, ...parts.side])];
+    if (!all.length) throw new Error('Keine Karten in der Datei gefunden.');
+
+    const cards = await cardsByIdsThrottled(all, els.language.value, (done, total) => {
+      els.deckListStatus.textContent = `Lade Karten… ${done}/${total}`;
+    });
+    const build = (ids) => {
+      const map = new Map();
+      ids.forEach((id) => {
+        const card = cards.get(id);
+        const item = map.get(id) ?? (card ? deckCardFromApi(card) : { id, name: `Unbekannte Karte ${id}`, type: '', extra: false, price: null });
+        item.qty = (item.qty ?? 0) + 1;
+        map.set(id, item);
+      });
+      return [...map.values()].map(sanitizeDeckCard).filter(Boolean);
+    };
+    const deck = sanitizeDeck({
+      id: newId(),
+      name: file.name.replace(/\.ydk$/i, '').slice(0, 60) || 'Importiertes Deck',
+      main: build(parts.main),
+      extra: build(parts.extra),
+      side: build(parts.side),
+    });
+    saveDecks([deck, ...getDecks()]);
+    const unknown = all.filter((id) => !cards.has(id)).length;
+    els.deckListStatus.textContent = `„${deck.name}“ importiert${unknown ? ` – ${unknown} Karte(n) unbekannt` : ''}.`;
+    renderDeckList();
+  } catch (err) {
+    els.deckListStatus.textContent = `Import fehlgeschlagen: ${err.message}`;
+  }
+}
+
+/* Aus der Preissuche heraus einem Deck hinzufügen */
+
+function openDeckPicker() {
+  if (!lastCard) return;
+  const item = deckCardFromApi(lastCard);
+  els.deckPickCard.textContent = item.name;
+  els.deckPickList.replaceChildren();
+  const decks = getDecks().sort((a, b) => b.updated.localeCompare(a.updated));
+  if (!decks.length) els.deckPickList.append(el('li', 'Noch keine Decks – lege unten eins an.', { class: 'empty' }));
+  decks.forEach((deck) => {
+    const button = el('button', `${deck.name} (Main ${partCount(deck.main)})`, { type: 'button' });
+    button.addEventListener('click', () => {
+      showToast(addCardToDeck(deck.id, item));
+      els.deckPickDialog.close();
+      markNews('decks');
+    });
+    const li = el('li');
+    li.append(button);
+    els.deckPickList.append(li);
+  });
+  els.deckPickNew.onclick = () => {
+    const deck = createDeck();
+    showToast(addCardToDeck(deck.id, item));
+    els.deckPickDialog.close();
+    markNews('decks');
+  };
+  els.deckPickDialog.showModal();
+}
+
+function initDecks() {
+  els.viewDecks.addEventListener('click', () => showDeckView('decks'));
+  els.viewBanlist.addEventListener('click', () => showDeckView('banlist'));
+  els.newDeck.addEventListener('click', () => openDeck(createDeck().id));
+  els.importYdk.addEventListener('change', importYdk);
+  els.deckList.addEventListener('click', (event) => {
+    const item = event.target.closest('[data-deck]');
+    if (item) openDeck(item.dataset.deck);
+  });
+  els.deckBack.addEventListener('click', closeDeck);
+  els.deckName.addEventListener('change', () => {
+    updateDeck(currentDeckId, (deck) => { deck.name = els.deckName.value.trim().slice(0, 60) || 'Deck'; });
+  });
+  els.deckSearchForm.addEventListener('submit', searchDeckCards);
+  [els.deckMain, els.deckExtra, els.deckSide].forEach((list) => list.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-act]');
+    if (button) changeDeckCard(button.dataset.part, Number(button.dataset.id), button.dataset.act, button.dataset.to);
+  }));
+  els.exportYdk.addEventListener('click', exportYdk);
+  els.deleteDeck.addEventListener('click', () => {
+    const deck = getDecks().find((d) => d.id === currentDeckId);
+    if (!deck || !window.confirm(`Deck „${deck.name}“ löschen?`)) return;
+    saveDecks(getDecks().filter((d) => d.id !== deck.id));
+    closeDeck();
+  });
+  els.banlistSearch.addEventListener('input', renderBanlist);
+  els.addToDeck.addEventListener('click', openDeckPicker);
+  els.deckPickCancel.addEventListener('click', () => els.deckPickDialog.close());
+  els.deckPickDialog.addEventListener('click', (event) => {
+    if (event.target === els.deckPickDialog) els.deckPickDialog.close();
+  });
+
+  // Bannliste im Hintergrund laden (für Hinweise in Decks und Suche)
+  loadBanlist().then(() => {
+    if (currentDeckId) renderDeckEditor();
+    else renderDeckList();
+  });
+  renderDeckList();
+  showDeckView('decks');
+}
+
 /* ---------- Menü (Tabs) ---------- */
 
-const TABS = ['scan', 'preis', 'echtheit', 'sammlung', 'mehr'];
+const TABS = ['scan', 'preis', 'echtheit', 'sammlung', 'decks', 'mehr'];
 
 function showTab(name, { push = true } = {}) {
   if (!TABS.includes(name)) name = 'scan';
@@ -2760,6 +3355,7 @@ async function init() {
 
   initTheme();
   initTabs();
+  initDecks();
   checkForUpdate();
   els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));
   updateSeriesInfo();
