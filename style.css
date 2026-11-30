@@ -5,36 +5,53 @@
 
 :root,
 [data-theme="dark"] {
-  --bg: #10131c;
-  --surface: #181c28;
-  --surface-2: #222838;
-  --border: #2e3549;
-  --text: #e8eaf1;
-  --text-muted: #9aa1b5;
-  --accent: #d4a640;          /* Gold wie Kartenrahmen */
-  --accent-text: #10131c;
-  --good: #3fb97a;
-  --warn: #e0a83a;
-  --bad: #e05a5a;
-  --focus: #7aa7ff;
-  --shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+  /* Duellanten-Look: dunkles Leder/Nacht, Gold wie Kartenrahmen */
+  --bg: #0c0a08;
+  --surface: #17120c;
+  --surface-2: #231b12;
+  --border: #4a3a22;
+  --text: #f3ead7;
+  --text-muted: #b6a789;
+  --accent: #e0b24f;
+  --accent-text: #1a1206;
+  --good: #57c48a;
+  --warn: #f0a93b;
+  --bad: #e2574c;
+  --focus: #ffd77a;
+  --shadow: 0 10px 28px rgb(0 0 0 / 0.55);
+  --gold: linear-gradient(135deg, #8a6420 0%, #f3d27a 38%, #c9952f 62%, #fbe7a8 100%);
+  --gold-line: linear-gradient(90deg, transparent, #c9952f 20%, #fbe7a8 50%, #c9952f 80%, transparent);
+  --panel: linear-gradient(180deg, #1d160e 0%, #140f09 100%);
+  --page:
+    radial-gradient(1200px 600px at 50% -10%, rgb(224 178 79 / 0.16), transparent 60%),
+    radial-gradient(800px 500px at 100% 110%, rgb(120 40 160 / 0.14), transparent 60%),
+    #0c0a08;
+  --font-display: "Cinzel", "Trajan Pro", "Times New Roman", Georgia, serif;
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  --bg: #f4f5f8;
-  --surface: #ffffff;
-  --surface-2: #eceef3;
-  --border: #d5d9e2;
-  --text: #171a23;
-  --text-muted: #5d6477;
-  --accent: #a87a12;
-  --accent-text: #ffffff;
-  --good: #1e8a55;
-  --warn: #a86d00;
-  --bad: #c03636;
-  --focus: #2a5bd7;
-  --shadow: 0 4px 14px rgb(20 25 40 / 0.08);
+  /* Hell: Pergament wie das Textfeld einer Karte */
+  --bg: #efe5cf;
+  --surface: #f8f0dc;
+  --surface-2: #e9dcbd;
+  --border: #c7ac74;
+  --text: #2a1d0d;
+  --text-muted: #6d5a3a;
+  --accent: #8f6212;
+  --accent-text: #fff8e6;
+  --good: #1f7a4a;
+  --warn: #9a5f00;
+  --bad: #b23128;
+  --focus: #8f6212;
+  --shadow: 0 6px 18px rgb(80 55 20 / 0.18);
+  --gold: linear-gradient(135deg, #7a5410 0%, #c99a3a 40%, #8f6212 70%, #d8b25a 100%);
+  --gold-line: linear-gradient(90deg, transparent, #a87a22 20%, #d8b25a 50%, #a87a22 80%, transparent);
+  --panel: linear-gradient(180deg, #faf3e2 0%, #f1e5c8 100%);
+  --page:
+    radial-gradient(1000px 500px at 50% -10%, rgb(201 154 58 / 0.25), transparent 60%),
+    #efe5cf;
+  --font-display: "Cinzel", "Trajan Pro", "Times New Roman", Georgia, serif;
   color-scheme: light;
 }
 
@@ -1627,4 +1644,329 @@ dialog::backdrop {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
+}
+
+/* =========================================================
+   Duellanten-Look – Feinschliff über allen Bereichen
+   ========================================================= */
+
+body {
+  background: var(--page);
+  background-attachment: fixed;
+}
+
+/* Kopf: goldener Schriftzug mit Level-Sternen */
+.app-header {
+  padding: 14px 0 6px;
+}
+
+.app-header h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.9rem, 8vw, 2.4rem);
+  letter-spacing: 0.12em;
+  background: var(--gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.45));
+}
+
+.app-header p {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.app-header::after {
+  content: "★ ★ ★ ★ ★ ★ ★ ★";
+  display: block;
+  margin-top: 6px;
+  font-size: 0.7rem;
+  letter-spacing: 0.35em;
+  color: var(--accent);
+  opacity: 0.75;
+}
+
+/* Bereiche als Kartenrahmen: goldene Kante, innere Linie, leichter Glanz */
+.scanner,
+.result,
+.price,
+.auth,
+.collection,
+.decks,
+.history {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background-clip: padding-box;
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+.scanner::before,
+.result::before,
+.price::before,
+.auth::before,
+.collection::before,
+.decks::before,
+.history::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 17px;
+  background: var(--gold);
+  opacity: 0.85;
+}
+
+.scanner::after,
+.result::after,
+.price::after,
+.auth::after,
+.collection::after,
+.decks::after,
+.history::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgb(224 178 79 / 0.18);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.tab-panel {
+  isolation: isolate; /* damit die Goldkante hinter dem Bereich liegt */
+}
+
+/* Überschriften wie Kartennamen, mit Ornament-Linie */
+h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text);
+}
+
+.price h2,
+.auth h2,
+.history h2,
+.result h2 {
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  background: var(--gold-line) bottom / 100% 1px no-repeat;
+}
+
+.deck-part-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.05em;
+}
+
+/* Knöpfe: Gold geprägt bzw. dunkel mit Goldkante */
+button,
+.upload {
+  border-color: var(--border);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 6px rgb(0 0 0 / 0.25);
+}
+
+button:hover:not(:disabled),
+.upload:hover {
+  border-color: var(--accent);
+}
+
+#scanButton,
+#priceButton,
+#saveCard,
+.deck-toolbar .primary,
+.dialog-body .primary,
+.update-banner {
+  background: var(--gold);
+  border-color: #b5862c;
+  color: var(--accent-text);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 12px rgb(224 178 79 / 0.25);
+}
+
+.add-button {
+  background: transparent;
+  box-shadow: none;
+  border: 1px dashed var(--accent);
+  color: var(--accent);
+}
+
+/* Eingabefelder: eingelassen, Gold beim Fokus */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.25);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Kamera: Rahmen wie ein Duel-Disk-Fenster */
+.camera-wrap {
+  border: 1px solid #b5862c;
+  box-shadow: 0 0 0 4px rgb(224 178 79 / 0.08), inset 0 0 40px rgb(0 0 0 / 0.6);
+}
+
+.scan-frame {
+  border-color: #f3d27a;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5), 0 0 18px rgb(243 210 122 / 0.45);
+}
+
+/* Ergebnis-Kreis: Gold-Ring, Farbe je nach Ergebnis */
+#scoreCircle {
+  font-family: var(--font-display);
+  background:
+    radial-gradient(circle, var(--surface) 58%, transparent 59%),
+    conic-gradient(from 210deg, #8a6420, #f3d27a, #c9952f, #fbe7a8, #8a6420);
+  border-color: transparent;
+  box-shadow: 0 0 24px rgb(224 178 79 / 0.18);
+}
+
+#scoreCircle[data-level="good"] { box-shadow: 0 0 26px rgb(87 196 138 / 0.35); }
+#scoreCircle[data-level="warn"] { box-shadow: 0 0 26px rgb(240 169 59 / 0.35); }
+#scoreCircle[data-level="bad"]  { box-shadow: 0 0 26px rgb(226 87 76 / 0.4); }
+
+/* Statistik-Kacheln wie Kartenwerte (ATK/DEF) */
+.stats > div {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--border);
+}
+
+.stats strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.stats > div:last-child {
+  border-color: #b5862c;
+}
+
+.stats > div:last-child strong {
+  background: var(--gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Einträge, Treffer, Decks */
+.card-entry,
+#history li {
+  border-bottom-color: rgb(224 178 79 / 0.15);
+}
+
+button.match,
+.deck-item,
+.deck-card,
+.deck-result,
+.auth-item {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border-color: var(--border);
+}
+
+button.match:hover,
+.deck-item:hover {
+  border-color: var(--accent);
+}
+
+.match-price,
+.deck-part-title span {
+  font-family: var(--font-display);
+}
+
+#priceResult,
+.deck-stats,
+.deck-missing,
+.auth-reference,
+.auth-result {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--border);
+}
+
+.auth-reference {
+  border-color: #b5862c;
+}
+
+/* Segment-Umschalter und Menüleiste */
+.segmented {
+  border: 1px solid var(--border);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--accent-text);
+}
+
+.tabbar {
+  background: linear-gradient(180deg, var(--surface), var(--bg));
+  border-top: 0;
+  box-shadow: 0 -10px 24px rgb(0 0 0 / 0.45);
+}
+
+.tabbar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--gold-line);
+}
+
+.tabbar button {
+  background: transparent;
+  box-shadow: none;
+}
+
+.tabbar button[aria-selected="true"] {
+  background: radial-gradient(60% 80% at 50% 30%, rgb(224 178 79 / 0.22), transparent 70%);
+  color: var(--accent);
+  text-shadow: 0 0 10px rgb(224 178 79 / 0.5);
+}
+
+.tabbar button[aria-selected="true"] svg {
+  filter: drop-shadow(0 0 4px rgb(224 178 79 / 0.6));
+}
+
+/* Hinweise und Dialoge */
+.toast {
+  background: #f3ead7;
+  color: #1a1206;
+  border: 1px solid #b5862c;
+}
+
+dialog {
+  background: var(--panel);
+  border: 1px solid #b5862c;
+}
+
+dialog::backdrop {
+  background: rgb(5 4 2 / 0.72);
+}
+
+.app-footer {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+/* Ein dezenter Glanz über dem Schriftzug – nicht bei reduzierter Bewegung */
+@media (prefers-reduced-motion: no-preference) {
+  .app-header h1 {
+    background-size: 200% 100%;
+    animation: gold-shine 6s ease-in-out infinite;
+  }
+
+  @keyframes gold-shine {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
 }

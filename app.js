@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.19.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.20.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -3633,7 +3633,7 @@ function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   els.themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
   document.querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', theme === 'dark' ? '#10131c' : '#f4f5f8');
+    ?.setAttribute('content', theme === 'dark' ? '#0c0a08' : '#efe5cf');
 }
 
 function initTheme() {
