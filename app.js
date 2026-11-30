@@ -14,6 +14,10 @@ const els = {
   scanFrame: $('scanFrame'),
   torchButton: $('torchButton'),
   cameraSelect: $('cameraSelect'),
+  exposureBox: $('exposureBox'),
+  exposureSlider: $('exposureSlider'),
+  exposureValue: $('exposureValue'),
+  exposureAuto: $('exposureAuto'),
   canvas: $('canvas'),
   startCamera: $('startCamera'),
   scanButton: $('scanButton'),
@@ -79,7 +83,7 @@ const CONFIG = {
   ratioTolerance: 0.05,
   maxImageSize: 1600,          // Uploads werden auf max. 1600 px verkleinert
   maxHistory: 50,
-  storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection', camera: 'ygo.camera' },
+  storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection', camera: 'ygo.camera', exposure: 'ygo.exposure' },
 };
 
 const LANG_NAMES = { DE: 'Deutsch', EN: 'Englisch', FR: 'Französisch', IT: 'Italienisch', ES: 'Spanisch', PT: 'Portugiesisch' };
@@ -306,6 +310,7 @@ function stopCamera() {
   els.camera.srcObject = null;
   els.cameraWrap.classList.remove('active');
   els.cameraSelect.hidden = true;
+  els.exposureBox.hidden = true;
   torchOn = false;
   els.torchButton.hidden = true;
   updateTorchButton();
@@ -324,7 +329,85 @@ function hasTorch() {
 }
 
 // Manche Handys melden den Blitz erst kurz nach dem Kamerastart → mehrmals nachsehen
+/* Belichtung: dunkler stellen gegen Spiegelungen (Chrome auf Android, wenn die Kamera es anbietet) */
+
+let exposureTimer = null;
+
+function exposureCaps() {
+  const caps = videoTrack()?.getCapabilities?.() ?? {};
+  const range = caps.exposureCompensation;
+  return range && Number.isFinite(range.min) && Number.isFinite(range.max) && range.max > range.min ? range : null;
+}
+
+function formatExposure(value) {
+  const v = Math.round(value * 10) / 10;
+  return v === 0 ? '0 (Auto)' : `${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString('de-DE')}`;
+}
+
+async function applyExposure(value) {
+  const track = videoTrack();
+  if (!track) return;
+  try {
+    await track.applyConstraints({ advanced: [{ exposureMode: 'continuous', exposureCompensation: value }] });
+  } catch {
+    try {
+      await track.applyConstraints({ advanced: [{ exposureCompensation: value }] });
+    } catch {
+      setStatus('Belichtung', 'Die Kamera hat die Einstellung gerade abgelehnt.');
+    }
+  }
+}
+
+async function setupExposure() {
+  const range = exposureCaps();
+  els.exposureBox.hidden = !range;
+  if (!range) return;
+  els.exposureSlider.min = range.min;
+  els.exposureSlider.max = range.max;
+  els.exposureSlider.step = range.step || 0.1;
+  // Gespeicherten Wert wiederherstellen (pro Kamera)
+  const saved = load(CONFIG.storage.exposure, {})[streamDeviceId(stream)] ?? 0;
+  const value = clamp(saved, range.min, range.max);
+  els.exposureSlider.value = value;
+  els.exposureValue.textContent = formatExposure(value);
+  if (value !== 0) await applyExposure(value);
+}
+
+function onExposureInput() {
+  let value = Number(els.exposureSlider.value);
+  if (Math.abs(value) < Number(els.exposureSlider.step) / 2) value = 0; // Raster-Rundung: exakt Auto
+  els.exposureValue.textContent = formatExposure(value);
+  clearTimeout(exposureTimer);
+  exposureTimer = setTimeout(() => {
+    applyExposure(value);
+    const all = load(CONFIG.storage.exposure, {});
+    all[streamDeviceId(stream)] = value;
+    save(CONFIG.storage.exposure, all);
+  }, 120); // nicht bei jeder Bewegung neu setzen
+}
+
+function resetExposure() {
+  els.exposureSlider.value = 0;
+  onExposureInput();
+}
+
+const exposureChanged = () => !els.exposureBox.hidden && Math.abs(Number(els.exposureSlider.value)) >= 0.05;
+
+// Mittlere Helligkeit eines Bildausschnitts (für den Vergleich Foto ↔ Video)
+function meanLuma(source, crop) {
+  const c = document.createElement('canvas');
+  c.width = 48;
+  c.height = 48;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 48, 48);
+  const { data } = ctx.getImageData(0, 0, 48, 48);
+  let sum = 0;
+  for (let i = 0; i < data.length; i += 4) sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  return sum / (48 * 48);
+}
+
 function setupTorch() {
+  setupExposure();
   torchOn = false;
   updateTorchButton();
   els.torchButton.hidden = !hasTorch();
@@ -407,8 +490,12 @@ async function captureCard() {
   const photo = await takeFullPhoto();
   if (photo) {
     const mapped = mapToPhoto(norm, vw, vh, photo.width, photo.height);
+    // Manche Handys ignorieren beim Foto die eingestellte Belichtung → dann ist das Foto
+    // deutlich heller als die Vorschau, und das (dunklere) Videobild ist die bessere Wahl
+    const ignoresExposure = mapped && exposureChanged()
+      && meanLuma(photo, mapped) > meanLuma(video, rect) * 1.15 + 5;
     // Nur verwenden, wenn das Foto wirklich mehr Pixel hat und das Format passt
-    if (mapped && mapped.sw > rect.sw * 1.2) {
+    if (mapped && mapped.sw > rect.sw * 1.2 && !ignoresExposure) {
       source = photo;
       crop = mapped;
       mode = 'Foto';
@@ -2420,6 +2507,8 @@ async function init() {
   els.startCamera.addEventListener('click', toggleCamera);
   els.torchButton.addEventListener('click', toggleTorch);
   els.cameraSelect.addEventListener('change', switchCamera);
+  els.exposureSlider.addEventListener('input', onExposureInput);
+  els.exposureAuto.addEventListener('click', resetExposure);
   els.camera.addEventListener('loadedmetadata', setupTorch); // Fähigkeiten erst nach Start bekannt
   els.scanButton.addEventListener('click', handleScan);
   els.imageInput.addEventListener('change', handleUpload);

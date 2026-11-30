@@ -330,6 +330,47 @@ input:disabled + .upload,
   grid-column: 1 / -1;
 }
 
+/* ---------- Belichtung ---------- */
+
+.exposure {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+
+.exposure[hidden] {
+  display: none;
+}
+
+.exposure input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+
+.exposure-value {
+  min-width: 5.5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.exposure-auto {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+}
+
+.exposure-hint {
+  grid-column: 1 / -1;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 /* ---------- Ergebnis ---------- */
 
 .result {
