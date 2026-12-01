@@ -153,6 +153,7 @@ a {
 .duel,
 .game,
 .booster,
+.error-log,
 .history {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1718,6 +1719,7 @@ body {
 .duel,
 .game,
 .booster,
+.error-log,
 .history {
   position: relative;
   background: var(--panel);
@@ -1741,6 +1743,7 @@ body {
 .duel::before,
 .game::before,
 .booster::before,
+.error-log::before,
 .history::before {
   content: "";
   position: absolute;
@@ -1765,6 +1768,7 @@ body {
 .duel::after,
 .game::after,
 .booster::after,
+.error-log::after,
 .history::after {
   content: "";
   position: absolute;
@@ -1789,6 +1793,7 @@ h2 {
 .price h2,
 .auth h2,
 .backup h2,
+.error-log h2,
 .history h2,
 .result h2 {
   padding-bottom: 10px;
@@ -3927,3 +3932,67 @@ dialog::backdrop {
   .gcard.frame-rainbow::before, .frame-rainbow .pocket:not(.empty)::before,
   .gcard.frame-royal .gcard-body::before { animation: none; }
 }
+
+/* =========================================================
+   1.48 – Einheitliche Eingabefelder überall (keine grauen
+   Android-Standardkästen mehr). :where() = Grundstil, den
+   speziellere Regeln weiterhin überschreiben dürfen.
+   ========================================================= */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea) {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  min-height: 46px;
+  max-width: 100%;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+:where(select) {
+  padding-right: 40px;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23e0b24f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 14px;
+}
+:where(textarea) {
+  padding: 10px 14px;
+  min-height: 90px;
+}
+::placeholder {
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+:where(select) option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Tausch: Suchfeld eigene Zeile, Knöpfe darunter – passt auch bei großer Schrift */
+.trade-add {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.trade-add input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+@media (max-width: 380px) {
+  .trade-add button:last-child { grid-column: auto; }
+}
+
+/* Booster/Spiel/Duell/Daten: Felder volle Breite */
+.opening-form input,
+.opening-form select,
+#gameSetup select,
+#handDeck,
+#lpAmount,
+#photoQuality {
+  width: 100%;
+}
+.hand-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.hand-controls select { grid-column: 1 / -1; }
