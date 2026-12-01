@@ -462,7 +462,8 @@ function endGame() {
 function gameCardTile(card, { hidden = false, stat = null, total = null, own = false } = {}) {
   const look = game?.look ?? { frame: 'standard', back: 'standard', field: 'standard' };
   const extra = hidden ? ` back-${look.back}` : own ? ` frame-${look.frame}` : '';
-  const tile = el('div', null, { class: `gcard ${hidden ? 'back' : card.kind} attr-${(card.info.attr || 'none').toLowerCase()}${extra}` });
+  // verdeckte Karten ohne Attribut-Farbe – sonst verrät die Farbe die Karte
+  const tile = el('div', null, { class: hidden ? `gcard back${extra}` : `gcard ${card.kind} attr-${(card.info.attr || 'none').toLowerCase()}${extra}` });
   if (hidden) {
     tile.append(el('span', '?', { class: 'gcard-back' }));
     return tile;

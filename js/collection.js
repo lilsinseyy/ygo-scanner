@@ -167,12 +167,17 @@ function removeFromWishlist(collection, card, qty) {
 
 function getCollection() {
   const data = load(CONFIG.storage.collection, []);
-  return Array.isArray(data) ? data.map(sanitizeEntry).filter(Boolean) : [];
+  if (!Array.isArray(data)) return [];
+  const list = data.map(sanitizeEntry).filter(Boolean);
+  // Einträge ohne feste ID/Datum einmalig festschreiben – sonst bekämen sie bei jedem Lesen neue Werte
+  if (data.some((e) => e && (typeof e.id !== 'string' || !e.id || typeof e.added !== 'string'))) save(CONFIG.storage.collection, list);
+  return list;
 }
 
 function saveCollection(collection) {
   save(CONFIG.storage.collection, collection);
   if (typeof recordCollectionValue === 'function') recordCollectionValue();
+  if (typeof updateWidget === 'function') updateWidget();
   renderCollection();
   if (typeof renderDeckList === 'function' && els.deckList) {
     if (currentDeckId) renderDeckEditor();

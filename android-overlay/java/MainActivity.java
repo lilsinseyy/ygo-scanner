@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         // Eigene Plugins müssen vor super.onCreate registriert werden
         registerPlugin(CardOcrPlugin.class);
         registerPlugin(DriveAuthPlugin.class);
+        registerPlugin(YgoWidgetPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

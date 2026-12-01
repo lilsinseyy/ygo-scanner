@@ -75,18 +75,19 @@ jobs:
           npx cap sync android
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
 
-      - name: APK bauen und signieren
+      - name: APK (zum Installieren) und AAB (für den Play Store) bauen und signieren
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon \
+          ./gradlew assembleRelease bundleRelease --no-daemon \
             -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/android-signing/release.keystore" \
             -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
             -Pandroid.injected.signing.key.alias=ygo \
             -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/ygo-scanner.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/ygo-scanner.aab"
 
       - name: Als Release veröffentlichen
         env:
@@ -98,4 +99,4 @@ jobs:
           else
             gh release create android-latest --target main --title "Android-App (aktuell) – v$VERSION_NAME" --notes "$NOTES"
           fi
-          gh release upload android-latest ygo-scanner.apk --clobber
+          gh release upload android-latest ygo-scanner.apk ygo-scanner.aab --clobber

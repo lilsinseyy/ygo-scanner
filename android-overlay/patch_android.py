@@ -33,6 +33,18 @@ def patch_manifest():
         xml = xml.replace('android:allowBackup="false"', 'android:allowBackup="true"')
     elif "android:allowBackup" not in xml:
         xml = xml.replace("<application", '<application android:allowBackup="true"', 1)
+    # Startbildschirm-Widget anmelden
+    receiver = """        <receiver android:name=".YgoWidgetProvider" android:exported="false" android:label="@string/ygo_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/ygo_widget_info" />
+        </receiver>
+"""
+    if "YgoWidgetProvider" not in xml:
+        if "</application>" not in xml:
+            sys.exit("</application> im Manifest nicht gefunden.")
+        xml = xml.replace("</application>", receiver + "    </application>", 1)
     open(path, "w", encoding="utf-8").write(xml)
 
 

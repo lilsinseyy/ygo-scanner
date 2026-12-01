@@ -53,13 +53,18 @@ function sanitizeDeck(raw) {
     main: part(raw.main),
     extra: part(raw.extra),
     side: part(raw.side),
+    starters: Array.isArray(raw.starters) ? [...new Set(raw.starters.filter(Number.isInteger))].slice(0, 60) : [],
+    going: raw.going === 'second' ? 'second' : 'first',
     updated: typeof raw.updated === 'string' ? raw.updated : new Date().toISOString(),
   };
 }
 
 function getDecks() {
   const data = load(CONFIG.storage.decks, []);
-  return Array.isArray(data) ? data.map(sanitizeDeck).filter(Boolean) : [];
+  if (!Array.isArray(data)) return [];
+  const list = data.map(sanitizeDeck).filter(Boolean);
+  if (data.some((d) => d && (typeof d.id !== 'string' || !d.id || typeof d.updated !== 'string'))) save(CONFIG.storage.decks, list);
+  return list;
 }
 
 function saveDecks(decks) {
@@ -286,6 +291,13 @@ function renderDeckPart(list, part, deck, collection) {
       el('button', '+', { type: 'button', 'data-act': 'inc', 'data-part': part, 'data-id': String(c.id), 'aria-label': `${c.name} hinzufügen` }),
       el('button', `→ ${PART_NAMES[move]}`, { type: 'button', 'data-act': 'move', 'data-part': part, 'data-to': move, 'data-id': String(c.id) }),
     );
+    if (part === 'main') {
+      const on = deck.starters.includes(c.id);
+      actions.prepend(el('button', on ? '★' : '☆', {
+        type: 'button', class: `starter-toggle${on ? ' on' : ''}`, 'data-act': 'starter', 'data-part': part, 'data-id': String(c.id),
+        'aria-pressed': String(on), 'aria-label': `${c.name} als Starter markieren`, title: 'Starter',
+      }));
+    }
     li.append(info, actions);
     target.append(li);
   });
@@ -315,6 +327,8 @@ function renderDeckEditor() {
   renderDeckPart(deck.extra, 'extra', deck, collection);
   renderDeckPart(deck.side, 'side', deck, collection);
 
+  renderDeckOdds(deck);
+
   // Fehlende Karten mit geschätzten Kosten
   const missing = missingCards(deck);
   els.deckMissing.replaceChildren();
@@ -332,6 +346,86 @@ function renderDeckEditor() {
     details.append(list, el('p', 'Cardmarket-Durchschnittspreise beim Hinzufügen; tatsächliche Preise je nach Ausgabe und Zustand.', { class: 'hint' }));
     els.deckMissing.append(details);
   }
+}
+
+/* ---------- Starthand-Rechner ----------
+   Hypergeometrische Verteilung: Wie wahrscheinlich ziehst du bestimmte Karten
+   in deiner Starthand (5 Karten als Erster, 6 als Zweiter)? */
+
+function choose(n, k) {
+  if (k < 0 || k > n) return 0;
+  const m = Math.min(k, n - k); // C(n, k) = C(n, n − k)
+  let r = 1;
+  for (let i = 1; i <= m; i++) r = (r * (n - m + i)) / i;
+  return r;
+}
+
+// P(genau k Treffer) bei N Karten im Deck, K Treffern im Deck, n gezogenen Karten
+const hyper = (N, K, n, k) => (choose(K, k) * choose(N - K, n - k)) / choose(N, n);
+
+// P(mindestens k Treffer)
+function atLeast(N, K, n, k) {
+  let p = 0;
+  for (let i = k; i <= Math.min(K, n); i++) p += hyper(N, K, n, i);
+  return Math.min(1, Math.max(0, p));
+}
+
+const pct = (p) => `${(p * 100).toFixed(p > 0.995 && p < 1 ? 1 : 0)} %`;
+
+function oddsBar(label, p, cls = '') {
+  const row = el('div', null, { class: `odds-row ${cls}` });
+  const bar = el('div', null, { class: 'odds-bar' });
+  const fill = el('span');
+  fill.style.transform = `scaleX(${p.toFixed(4)})`;
+  bar.append(fill);
+  row.append(el('span', label, { class: 'odds-label' }), bar, el('strong', pct(p)));
+  return row;
+}
+
+function renderDeckOdds(deck) {
+  const box = els.deckOdds;
+  if (!box) return;
+  const N = partCount(deck.main);
+  const n = deck.going === 'second' ? 6 : 5;
+  box.replaceChildren();
+  if (N < n) {
+    box.append(el('p', 'Füge mindestens 6 Karten ins Main-Deck ein, dann rechnet die App deine Starthand aus.', { class: 'hint' }));
+    return;
+  }
+  const seg = el('div', null, { class: 'segmented odds-switch', role: 'group', 'aria-label': 'Reihenfolge' });
+  [['first', 'Ich beginne (5)'], ['second', 'Als Zweiter (6)']].forEach(([id, label]) => {
+    seg.append(el('button', label, { type: 'button', 'data-going': id, 'aria-pressed': String(deck.going === id) }));
+  });
+  box.append(seg);
+
+  const starters = deck.main.filter((c) => deck.starters.includes(c.id));
+  const K = partCount(starters);
+  if (K) {
+    const brick = hyper(N, K, n, 0);
+    const group = el('div', null, { class: 'odds-group' });
+    group.append(
+      el('h4', `Starter: ${pl(K, 'Karte', 'Karten')} von ${N}`),
+      oddsBar('mind. 1 Starter', 1 - brick, 'good'),
+      oddsBar('mind. 2 Starter', atLeast(N, K, n, 2)),
+      oddsBar('kein Starter', brick, 'bad'),
+    );
+    const tip = 1 - brick >= 0.85 ? 'Sehr konstant. 💪'
+      : 1 - brick >= 0.7 ? 'Solide – mehr Starter machen das Deck noch konstanter.'
+        : 'Recht oft ohne Starter – mehr Starter oder Suchkarten helfen.';
+    group.append(el('p', tip, { class: 'hint' }));
+    box.append(group);
+  } else {
+    box.append(el('p', 'Tipp: Markiere im Main-Deck deine Starter mit ☆ – dann siehst du, wie oft du mit einem Starter beginnst.', { class: 'hint' }));
+  }
+
+  const single = el('div', null, { class: 'odds-group' });
+  single.append(el('h4', 'Einzelne Karten (mind. 1 auf der Hand)'));
+  [...deck.main]
+    .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name, 'de'))
+    .slice(0, 12)
+    .forEach((c) => single.append(oddsBar(`${c.qty}× ${c.name}`, atLeast(N, c.qty, n, 1))));
+  if (deck.main.length > 12) single.append(el('p', `Für die übrigen ${deck.main.length - 12} Karten gilt je nach Anzahl: 1 Kopie ${pct(atLeast(N, 1, n, 1))}, 2 Kopien ${pct(atLeast(N, 2, n, 1))}, 3 Kopien ${pct(atLeast(N, 3, n, 1))}.`, { class: 'hint' }));
+  box.append(single);
 }
 
 function openDeck(id) {
@@ -387,6 +481,8 @@ function changeDeckCard(part, id, action, to) {
     } else if (action === 'dec') {
       card.qty -= 1;
       if (card.qty < 1) deck[part] = deck[part].filter((c) => c.id !== id);
+    } else if (action === 'starter') {
+      deck.starters = deck.starters.includes(id) ? deck.starters.filter((x) => x !== id) : [...deck.starters, id];
     } else if (action === 'move') {
       card.qty -= 1;
       if (card.qty < 1) deck[part] = deck[part].filter((c) => c.id !== id);
@@ -564,6 +660,12 @@ function initDecks() {
     const button = event.target.closest('button[data-act]');
     if (button) changeDeckCard(button.dataset.part, Number(button.dataset.id), button.dataset.act, button.dataset.to);
   }));
+  els.deckOdds.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-going]');
+    if (!button) return;
+    updateDeck(currentDeckId, (deck) => { deck.going = button.dataset.going; });
+    renderDeckEditor();
+  });
   els.exportYdk.addEventListener('click', exportYdk);
   els.missingToWishlist.addEventListener('click', addMissingToWishlist);
   els.deleteDeck.addEventListener('click', () => {

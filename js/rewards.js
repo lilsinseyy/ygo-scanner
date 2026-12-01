@@ -312,6 +312,7 @@ function progressMissions(ctx, profile) {
     }
   });
   save(MISSIONS_KEY, state);
+  if (typeof updateWidget === 'function') updateWidget();
   profile.missionsDone += done.filter((m) => m.kind !== 'Bonus').length;
   profile.weekliesDone += done.filter((m) => m.kind === 'Wochenmission').length;
   return done;

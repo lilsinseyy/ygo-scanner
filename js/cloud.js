@@ -101,39 +101,71 @@ async function findDriveFile(token) {
   return (await res.json()).files?.[0] ?? null;
 }
 
-async function uploadToDrive(interactive = false) {
-  const token = await driveToken(interactive);
-  const backup = await withPhotos(buildBackup());
-  const body = JSON.stringify(backup);
-  const state = driveState();
-  let fileId = state.fileId;
-
+// Datei in Drive schreiben (vorhandene aktualisieren oder neu anlegen)
+async function writeDriveFile(token, fileId) {
+  const body = JSON.stringify(await withPhotos(buildBackup()));
   if (fileId) {
-    const res = await driveFetch(token, `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, {
+    const res = await driveFetch(token, `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media&fields=id,modifiedTime`, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body,
     });
-    if (res.status === 404) fileId = null; // Datei wurde in Drive gelöscht → neu anlegen
-    else if (!res.ok) throw new Error(`Hochladen fehlgeschlagen (${res.status}).`);
+    if (res.ok) {
+      const info = await res.json().catch(() => ({}));
+      return { fileId, modifiedTime: info.modifiedTime ?? null };
+    }
+    if (res.status !== 404) throw new Error(`Hochladen fehlgeschlagen (${res.status}).`);
+    // Datei wurde in Drive gelöscht → neu anlegen
   }
-  if (!fileId) {
-    const boundary = `ygo${Date.now()}`;
-    const meta = JSON.stringify({ name: CLOUD.driveName, mimeType: 'application/json', description: 'Sicherung der YGO-Scanner-App (Sammlung, Decks, Fotos, Spielstand)' });
-    const multipart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
-    const res = await driveFetch(token, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
-      method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multipart,
+  const boundary = `ygo${Date.now()}`;
+  const meta = JSON.stringify({ name: CLOUD.driveName, mimeType: 'application/json', description: 'Sicherung der YGO-Scanner-App (Sammlung, Decks, Fotos, Spielstand)' });
+  const multipart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
+  const res = await driveFetch(token, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime', {
+    method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multipart,
+  });
+  if (!res.ok) throw new Error(`Anlegen in Drive fehlgeschlagen (${res.status}).`);
+  const info = await res.json();
+  return { fileId: info.id, modifiedTime: info.modifiedTime ?? null };
+}
+
+/* Abgleich: Änderungen aus Drive holen, zusammenführen, Ergebnis wieder hochladen.
+   Funktioniert mit mehreren Handys, die mit demselben Google-Konto verbunden sind. */
+let driveSyncRunning = null;
+
+function syncWithDrive(interactive = false) {
+  if (driveSyncRunning) return driveSyncRunning;
+  driveSyncRunning = (async () => {
+    const token = await driveToken(interactive);
+    const state = driveState();
+    const file = await findDriveFile(token);
+    let report = null;
+    let needUpload = !file;
+    if (file && (file.modifiedTime !== state.remoteModified || !state.remoteModified)) {
+      const res = await driveFetch(token, `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
+      if (!res.ok) throw new Error(`Herunterladen fehlgeschlagen (${res.status}).`);
+      const remote = await res.json();
+      report = applyRemoteBackup(remote);
+      needUpload = localSyncHash() !== remoteHash(remote);
+    } else if (file) {
+      needUpload = localSyncHash() !== state.hash;
+    }
+    let fileId = file?.id ?? state.fileId ?? null;
+    let modified = file?.modifiedTime ?? null;
+    if (needUpload) ({ fileId, modifiedTime: modified } = await writeDriveFile(token, fileId));
+    saveSyncBase();
+    saveDriveState({
+      connected: true, fileId, remoteModified: modified, last: new Date().toISOString(),
+      hash: localSyncHash(), error: null, report: report ? syncSummary(report) : state.report ?? null,
     });
-    if (!res.ok) throw new Error(`Anlegen in Drive fehlgeschlagen (${res.status}).`);
-    fileId = (await res.json()).id;
-  }
-  saveDriveState({ connected: true, fileId, last: new Date().toISOString(), hash: dataHash(buildBackup()), error: null });
-  markBackedUp();
+    markBackedUp();
+    return report ?? { added: 0, changed: 0, removed: 0, conflicts: 0, changes: [] };
+  })().finally(() => { driveSyncRunning = null; });
+  return driveSyncRunning;
 }
 
 async function connectDrive() {
   els.driveConnect.disabled = true;
   try {
-    await uploadToDrive(true);
-    showToast('☁️ Mit Google Drive verbunden – Sicherung hochgeladen.');
+    const report = await syncWithDrive(true);
+    showToast(`☁️ Mit Google Drive verbunden. ${syncSummary(report)}`);
   } catch (err) {
     saveDriveState({ error: err.message });
     showToast(err.message);
@@ -146,8 +178,8 @@ async function connectDrive() {
 async function backupToDriveNow() {
   els.driveBackup.disabled = true;
   try {
-    await uploadToDrive(true);
-    showToast('☁️ In Google Drive gesichert.');
+    const report = await syncWithDrive(true);
+    showToast(`☁️ Abgeglichen. ${syncSummary(report)}`);
   } catch (err) {
     saveDriveState({ error: err.message });
     showToast(err.message);
@@ -182,15 +214,13 @@ function disconnectDrive() {
   renderCloudStatus();
 }
 
-// Täglich bzw. nach Änderungen automatisch hochladen (ohne Dialog)
+// Beim Öffnen und Schließen der App automatisch abgleichen (ohne Dialog)
 async function autoDriveBackup() {
   const state = driveState();
   if (!IS_NATIVE || !state.connected || !navigator.onLine) return;
-  const hash = dataHash(buildBackup());
-  const fresh = state.last && Date.now() - Date.parse(state.last) < 20 * 3_600_000;
-  if (state.hash === hash && fresh) return;
   try {
-    await uploadToDrive(false);
+    const report = await syncWithDrive(false);
+    if (report.changes?.length) showToast(`☁️ ${syncSummary(report)}`);
   } catch (err) {
     saveDriveState({ error: err.message });
   }
@@ -210,8 +240,8 @@ function renderCloudStatus() {
   els.driveBackup.hidden = !state.connected;
   els.driveDisconnect.hidden = !state.connected;
   els.driveStatus.textContent = state.connected
-    ? `Verbunden. Letzte Sicherung in Drive: ${state.last ? formatWhen(state.last) : 'noch keine'} – danach automatisch täglich und nach Änderungen.`
-    : 'Nicht verbunden. Nach dem Verbinden liegt täglich eine Datei „YGO Scanner Backup.json“ in deinem Google Drive.';
+    ? `Verbunden. Letzter Abgleich: ${state.last ? formatWhen(state.last) : 'noch keiner'} – danach automatisch beim Öffnen und Schließen der App.${state.report ? ` ${state.report}` : ''} Auf einem zweiten Handy mit demselben Google-Konto verbinden – dann bleiben beide gleich.`
+    : 'Nicht verbunden. Nach dem Verbinden liegt deine Sammlung als „YGO Scanner Backup.json“ in deinem Google Drive – und mehrere Handys mit demselben Google-Konto bleiben auf dem gleichen Stand.';
   els.driveError.textContent = state.error ?? '';
   els.driveError.hidden = !state.error;
 }

@@ -177,6 +177,20 @@ EXPECT = {
         r"Tour zu: True gemerkt: True",
         r"Erster Start Tour: True",
     ],
+    "test_kann.py": [
+        r"Erster: \['mind\. 1 Starter74 %', 'mind\. 2 Starter31 %', 'kein Starter26 %'\]",
+        r"Einzeln: \['3× Starter 134 %'\]",
+        r"Zweiter: \['mind\. 1 Starter81 %'\] \['3× Starter 139 %'\]",
+        r"Mit 4\. Starter: mind\. 1 Starter90 % gespeichert: \[1, 2, 3, 4\]",
+        r"Widget: \['11,00\\xa0€', '3 Karten', True, True\]",
+        r"A hochgeladen: 2",
+        r"B nach Abgleich: \[\['a1', 2\], \['a2', 1\], \['b1', 1\]\] \| Vom anderen Gerät: 3 neu\. \| Foto: True",
+        r"A nach Abgleich: \[\['a1', 2\], \['a2', 1\], \['b1', 1\]\]",
+        r"B nach Löschen/Ändern: \[\['a1', 5\], \['b1', 1\]\] \| Vom anderen Gerät: 1 geändert, 1 gelöscht\.",
+        r"Konflikt: .*auf beiden Geräten bearbeitet\. \| A: \[\['a1', 5\], \['b1', 3\]\] \| B: \[\['a1', 5\], \['b1', 3\]\]",
+        r"Ohne Änderung hochgeladen: False",
+        r"Status: Verbunden\. Letzter Abgleich",
+    ],
 }
 
 

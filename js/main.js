@@ -127,6 +127,7 @@ async function init() {
   initShare();
   initMoreViews();
   initTour();
+  initWidget();
   setTimeout(() => cleanupPhotos().catch(() => {}), 15000); // erst nach einem möglichen Wiederherstellen aufräumen
   checkForUpdate();
   els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));

@@ -1,0 +1,69 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/widget.js
+   Daten für das Android-Startbildschirm-Widget
+   (Sammlungswert, Karten, 7-Tage-Entwicklung, Tagesmissionen)
+   ========================================================= */
+
+function widgetData() {
+  const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
+  const value = Math.round(owned.reduce((sum, e) => sum + entryValue(e), 0) * 100) / 100;
+  const cards = owned.reduce((sum, e) => sum + e.quantity, 0);
+
+  // Entwicklung: Wert vor (mindestens) 7 Tagen
+  let change = '';
+  let trend = 'flat';
+  const history = load(VALUE_HISTORY_KEY, []);
+  if (Array.isArray(history) && history.length) {
+    const since = dayKey(new Date(Date.now() - 7 * 86400000));
+    const before = [...history].reverse().find((p) => Array.isArray(p) && p[0] <= since) ?? history[0];
+    const diff = Math.round((value - (Number(before?.[1]) || 0)) * 100) / 100;
+    if (before && Math.abs(diff) >= 0.01) {
+      trend = diff > 0 ? 'up' : 'down';
+      change = `${diff > 0 ? '▲ +' : '▼ −'}${euro.format(Math.abs(diff))} seit ${before[0] <= since ? '7 Tagen' : 'Beginn'}`;
+    } else {
+      change = 'unverändert seit 7 Tagen';
+    }
+  }
+
+  // Tagesmissionen
+  let mission = '';
+  if (typeof missionState === 'function') {
+    const { state, daily } = missionState();
+    const done = daily.filter((m) => state.dailyClaimed.includes(m.id)).length;
+    const next = daily.find((m) => !state.dailyClaimed.includes(m.id));
+    mission = next
+      ? `🎯 ${done}/${daily.length} · ${next.text}`
+      : `🎯 Alle ${daily.length} Tagesmissionen erfüllt ✓`;
+  }
+
+  return {
+    value: cards ? euro.format(value) : '',
+    cards: pl(cards, 'Karte', 'Karten'),
+    change,
+    trend,
+    mission,
+    day: localDay(),
+  };
+}
+
+let widgetTimer = null;
+
+// Nach Änderungen gebündelt melden (nur in der Android-App)
+function updateWidget(delay = 1200) {
+  if (!IS_NATIVE) return;
+  clearTimeout(widgetTimer);
+  widgetTimer = setTimeout(() => {
+    try {
+      nativePlugin('YgoWidget')?.update(widgetData())?.catch?.(() => {});
+    } catch (error) {
+      logError('Widget', error);
+    }
+  }, delay);
+}
+
+function initWidget() {
+  updateWidget(3000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) updateWidget(0); });
+}

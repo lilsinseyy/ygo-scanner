@@ -56,6 +56,8 @@
   <script src="js/share.js" defer></script>
   <script src="js/health.js" defer></script>
   <script src="js/tour.js" defer></script>
+  <script src="js/widget.js" defer></script>
+  <script src="js/sync.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -444,6 +446,11 @@
 
         <div id="deckMissing" class="deck-missing"></div>
 
+        <details class="deck-odds-box" open>
+          <summary>🎲 Starthand-Chancen</summary>
+          <div id="deckOdds" class="deck-odds" aria-live="polite"></div>
+        </details>
+
         <div class="deck-toolbar">
           <button type="button" id="missingToWishlist">Fehlende auf Wunschliste</button>
           <button type="button" id="exportYdk">Als .ydk exportieren</button>
@@ -672,7 +679,7 @@
       <p id="driveError" class="drive-error" hidden></p>
       <div class="backup-actions">
         <button type="button" id="driveConnect" class="primary">Mit Google Drive verbinden</button>
-        <button type="button" id="driveBackup" class="primary" hidden>Jetzt in Drive sichern</button>
+        <button type="button" id="driveBackup" class="primary" hidden>Jetzt abgleichen</button>
         <button type="button" id="driveRestore">Aus Drive laden</button>
       </div>
       <button type="button" id="driveDisconnect" class="link-button" hidden>Verbindung trennen</button>
@@ -701,7 +708,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p>YGO Scanner – Version 1.45</p>
+      <p>YGO Scanner – Version 1.46</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
