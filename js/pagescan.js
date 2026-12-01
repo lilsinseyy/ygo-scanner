@@ -234,6 +234,7 @@ function addPageCards() {
       edition: r.edition, quantity: 1, price: r.price, condition: 'NM', collectionId: target, archetype: r.archetype,
     }));
     PhotoDB.set(entry.id, r.photo);
+    if (typeof recordPull === 'function') recordPull({ ...entry, quantity: 1, price: r.price, rarity: r.rarity }, 1);
     if (target !== WISHLIST) collection = removeFromWishlist(collection, r, 1).list;
   });
   recordPrices(picked.filter((r) => r.price).map((r) => ({ card: r, price: r.price })));

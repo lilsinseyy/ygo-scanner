@@ -152,6 +152,7 @@ a {
 .pagescan,
 .duel,
 .game,
+.booster,
 .history {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1716,6 +1717,7 @@ body {
 .pagescan,
 .duel,
 .game,
+.booster,
 .history {
   position: relative;
   background: var(--panel);
@@ -1738,6 +1740,7 @@ body {
 .pagescan::before,
 .duel::before,
 .game::before,
+.booster::before,
 .history::before {
   content: "";
   position: absolute;
@@ -1761,6 +1764,7 @@ body {
 .pagescan::after,
 .duel::after,
 .game::after,
+.booster::after,
 .history::after {
   content: "";
   position: absolute;
@@ -2610,8 +2614,8 @@ dialog::backdrop {
 
 .coll-views { grid-template-columns: repeat(4, 1fr); }
 .coll-views button { font-size: 0.82rem; padding: 0 4px; }
-.more-switch { grid-template-columns: repeat(4, 1fr); }
-.more-switch button { font-size: 0.85rem; padding: 0 4px; }
+.more-switch { grid-template-columns: repeat(5, 1fr); }
+.more-switch button { font-size: 0.78rem; padding: 0 2px; }
 .value-view h3, .duel h3, .trade h3 { font-family: var(--font-display); font-size: 0.95rem; letter-spacing: 0.05em; margin: 16px 0 8px; }
 .value-summary { display: grid; gap: 2px; margin-bottom: 8px; }
 .value-now strong { display: block; font-family: var(--font-display); font-size: 1.7rem; color: var(--accent); }
@@ -3521,3 +3525,35 @@ dialog::backdrop {
 #budgetInput { width: 100%; }
 .sales-list li { grid-template-columns: 1fr auto auto; }
 .sales-list button { min-height: 32px; min-width: 32px; padding: 0; font-size: 0.8rem; }
+
+/* Versiegelte Produkte und gegradete Karten */
+.add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.add-row .add-button { font-size: 0.85rem; }
+.kind-switch { margin-bottom: 10px; }
+.card-only[hidden], .sealed-only[hidden], .grade-row input[hidden] { display: none !important; }
+#cardForm .grade-row { grid-template-columns: 1.2fr 0.8fr 1.4fr; }
+.tag-sealed { color: #7fd4ff !important; }
+.tag-graded { color: #f3d27a !important; font-weight: 600; text-decoration: none; }
+
+/* ---------- Booster ---------- */
+.booster h3 { font-family: var(--font-display); font-size: 0.95rem; letter-spacing: 0.05em; margin: 16px 0 8px; }
+.opening-form { display: grid; gap: 6px; }
+.opening-form[hidden] { display: none; }
+.opening-form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opening-form input { width: 100%; }
+.opening { position: relative; display: grid; gap: 6px; padding: 10px; margin-bottom: 8px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.opening.live { border-color: var(--good); }
+.opening-head { display: grid; gap: 2px; padding-right: 30px; }
+.opening-head small, .opening small { color: var(--text-muted); font-size: 0.76rem; }
+.opening-nums { display: flex; flex-wrap: wrap; gap: 6px 14px; font-weight: 600; font-size: 0.9rem; }
+.opening-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+.opening-delete { position: absolute; top: 6px; right: 6px; min-height: 30px; min-width: 30px; padding: 0; font-size: 0.8rem; }
+.rarity-list { list-style: none; margin: 0; padding: 0; font-size: 0.78rem; color: var(--text-muted); display: grid; gap: 2px; }
+.opening-total { font-weight: 600; font-size: 0.88rem; }
+.release-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.release-list li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); }
+.release-list li.cal-head { display: block; border: 0; padding: 8px 0 0; font-weight: 700; color: var(--accent); font-size: 0.82rem; }
+.release-list li.empty { display: block; border: 0; color: var(--text-muted); }
+.release-list strong { display: block; font-size: 0.86rem; }
+.release-list small { color: var(--text-muted); font-size: 0.74rem; }
+.release-list li.upcoming > small { color: var(--good); font-weight: 600; }

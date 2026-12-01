@@ -118,6 +118,7 @@ async function init() {
   initCloud();
   initPhotoQuality();
   initMarket();
+  initBoosters();
   initMoreViews();
   setTimeout(() => cleanupPhotos().catch(() => {}), 15000); // erst nach einem möglichen Wiederherstellen aufräumen
   checkForUpdate();
@@ -185,6 +186,12 @@ async function init() {
   els.importBackup.addEventListener('change', importBackup);
   els.cardForm.addEventListener('submit', handleCardSubmit);
   els.cancelDialog.addEventListener('click', closeCardDialog);
+  els.fKind.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-kind]');
+    if (button) setDialogKind(button.dataset.kind);
+  });
+  els.fGradeCompany.addEventListener('change', updateGradeFields);
+  els.addSealed.addEventListener('click', () => openCardDialog({ kind: 'sealed' }));
   els.cardDialog.addEventListener('close', () => { editingId = null; });
   // Tippen auf den abgedunkelten Hintergrund schließt den Dialog
   els.cardDialog.addEventListener('click', (event) => {

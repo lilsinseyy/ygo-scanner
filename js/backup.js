@@ -36,6 +36,7 @@ function buildBackup() {
     history: getHistory(),
     game: typeof getProfile === 'function' ? getProfile() : null, // Rang, Punkte, Siege je Karte
     sales: typeof getSales === 'function' ? getSales() : [],
+    openings: typeof getOpenings === 'function' ? getOpenings() : [],
   };
 }
 

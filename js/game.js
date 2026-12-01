@@ -204,7 +204,7 @@ async function startGame() {
   const step = (text) => { els.gameSetupInfo.textContent = text; };
   try {
     const source = els.gameCollection.value;
-    let entries = getCollection().filter((e) => e.collectionId !== WISHLIST && (source === ALL || e.collectionId === source));
+    let entries = getCollection().filter((e) => e.collectionId !== WISHLIST && e.kind !== 'sealed' && (source === ALL || e.collectionId === source));
     if (!entries.length) throw new Error('In dieser Sammlung sind noch keine Karten.');
     if (!navigator.onLine && entries.some((e) => !load(GAME_CARDS_KEY, {})[e.cardId])) {
       step('Offline – es werden nur Karten verwendet, deren Werte schon geladen sind.');

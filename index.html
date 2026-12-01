@@ -51,6 +51,7 @@
   <script src="js/rewards.js" defer></script>
   <script src="js/cloud.js" defer></script>
   <script src="js/market.js" defer></script>
+  <script src="js/boosters.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -277,7 +278,10 @@
         <div><strong id="statValue">0,00 €</strong><small id="statValueLabel">Gesamtwert</small></div>
       </div>
 
-      <button type="button" id="addManual" class="add-button">+ Karte manuell hinzufügen</button>
+      <div class="add-row">
+        <button type="button" id="addManual" class="add-button">+ Karte manuell hinzufügen</button>
+        <button type="button" id="addSealed" class="add-button">+ Versiegeltes Produkt</button>
+      </div>
 
       <div class="segmented coll-views" role="group" aria-label="Ansicht">
         <button type="button" id="viewList" aria-pressed="true">Liste</button>
@@ -449,6 +453,7 @@
       <button type="button" id="viewTrade" aria-pressed="true">Tausch</button>
       <button type="button" id="viewDuel" aria-pressed="false">Duell</button>
       <button type="button" id="viewGame" aria-pressed="false">Spiel</button>
+      <button type="button" id="viewBooster" aria-pressed="false">Booster</button>
       <button type="button" id="viewData" aria-pressed="false">Daten</button>
     </div>
 
@@ -527,6 +532,32 @@
       </div>
       <ol id="handCards" class="hand-cards"></ol>
       <small id="handInfo" class="hint"></small>
+    </section>
+
+    <section class="booster" id="boosterSection" aria-labelledby="boosterTitle" hidden>
+      <h2 id="boosterTitle">Booster öffnen</h2>
+      <div id="openingLive"></div>
+      <form id="openingForm" class="opening-form">
+        <p class="hint">Starte eine Öffnung, dann scanne die gezogenen Karten. Die App rechnet aus, ob sich die Packungen gelohnt haben.</p>
+        <label for="openingSet">Set</label>
+        <input type="text" id="openingSet" list="openingSets" placeholder="z. B. Legend of Blue Eyes White Dragon" autocomplete="off" required>
+        <datalist id="openingSets"></datalist>
+        <div class="row">
+          <div>
+            <label for="openingPacks">Anzahl Booster</label>
+            <input type="number" id="openingPacks" min="1" max="999" value="1" inputmode="numeric">
+          </div>
+          <div>
+            <label for="openingCost">Bezahlt gesamt (€)</label>
+            <input type="number" id="openingCost" min="0" step="0.01" inputmode="decimal" placeholder="z. B. 4,50">
+          </div>
+        </div>
+        <button type="submit" class="add-button">📦 Öffnung starten</button>
+      </form>
+      <h3 id="openingHistoryTitle" hidden>Bisherige Öffnungen</h3>
+      <div id="openingHistory"></div>
+      <h3>📅 Erscheinungstermine</h3>
+      <ul id="releaseList" class="release-list"></ul>
     </section>
 
     <section class="game" id="gameSection" aria-labelledby="gameTitle" hidden>
@@ -635,7 +666,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
-      <p>YGO Scanner – Version 1.42</p>
+      <p>YGO Scanner – Version 1.43</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -743,10 +774,27 @@
     <form id="cardForm" novalidate>
       <h2 id="dialogTitle">Karte hinzufügen</h2>
 
-      <label for="fName">Kartenname *</label>
+      <div class="segmented kind-switch" id="fKind" role="group" aria-label="Art">
+        <button type="button" data-kind="card" aria-pressed="true">Einzelkarte</button>
+        <button type="button" data-kind="sealed" aria-pressed="false">Versiegeltes Produkt</button>
+      </div>
+
+      <label for="fName" id="fNameLabel">Kartenname *</label>
       <input type="text" id="fName" required autocomplete="off">
 
-      <div class="row">
+      <div class="sealed-only" hidden>
+        <label for="fProduct">Produkt</label>
+        <select id="fProduct">
+          <option value="booster">Booster</option>
+          <option value="display">Display / Booster-Box</option>
+          <option value="structure">Structure Deck</option>
+          <option value="tin">Tin / Mega-Tin</option>
+          <option value="collection">Collection Box / Sonderedition</option>
+          <option value="other">Sonstiges</option>
+        </select>
+      </div>
+
+      <div class="row card-only">
         <div>
           <label for="fCode">Set-Code</label>
           <input type="text" id="fCode" placeholder="LOB-DE001" autocomplete="off" autocapitalize="characters">
@@ -781,7 +829,7 @@
             <option value="PT">Portugiesisch</option>
           </select>
         </div>
-        <div>
+        <div class="card-only">
           <label for="fCondition">Zustand</label>
           <select id="fCondition">
             <option value="MT">Mint</option>
@@ -811,12 +859,29 @@
         <input type="number" id="fTarget" min="0" step="0.01" inputmode="decimal" placeholder="leer = kein Alarm">
       </div>
 
-      <label for="fEdition">Auflage</label>
-      <select id="fEdition">
-        <option value="unlimited">Unlimited</option>
-        <option value="first">1. Auflage (1st Edition)</option>
-        <option value="limited">Limited Edition</option>
-      </select>
+      <div class="card-only">
+        <label for="fEdition">Auflage</label>
+        <select id="fEdition">
+          <option value="unlimited">Unlimited</option>
+          <option value="first">1. Auflage (1st Edition)</option>
+          <option value="limited">Limited Edition</option>
+        </select>
+
+        <label for="fGradeCompany">🏅 Gegradet</label>
+        <div class="row grade-row">
+          <select id="fGradeCompany" aria-label="Grading-Firma">
+            <option value="">Nein</option>
+            <option value="PSA">PSA</option>
+            <option value="BGS">BGS (Beckett)</option>
+            <option value="CGC">CGC</option>
+            <option value="SGC">SGC</option>
+            <option value="TAG">TAG</option>
+            <option value="ACE">ACE</option>
+          </select>
+          <input type="text" id="fGrade" inputmode="decimal" maxlength="4" placeholder="Note, z. B. 10" aria-label="Note">
+          <input type="text" id="fCert" inputmode="numeric" maxlength="20" placeholder="Zertifikat-Nr." aria-label="Zertifikatsnummer">
+        </div>
+      </div>
 
       <div class="row">
         <div>

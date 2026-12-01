@@ -134,7 +134,7 @@ function initDuel() {
 
 /* Bereich „Mehr“: Tausch | Duell | Daten */
 function showMoreView(view) {
-  [['trade', els.viewTrade, els.tradeSection], ['duel', els.viewDuel, els.duelSection], ['game', els.viewGame, els.gameSection], ['data', els.viewData, els.dataSection]]
+  [['trade', els.viewTrade, els.tradeSection], ['duel', els.viewDuel, els.duelSection], ['game', els.viewGame, els.gameSection], ['booster', els.viewBooster, els.boosterSection], ['data', els.viewData, els.dataSection]]
     .forEach(([name, button, section]) => {
       button.setAttribute('aria-pressed', String(name === view));
       section.hidden = name !== view;
@@ -142,6 +142,7 @@ function showMoreView(view) {
   if (view === 'trade') renderTrade();
   if (view === 'duel') renderHandDecks();
   if (view === 'game' && !game) showGameSetup();
+  if (view === 'booster') showBoosters();
   if (view === 'data' && typeof renderPhotoQuality === 'function') renderPhotoQuality();
 }
 
@@ -149,6 +150,7 @@ function initMoreViews() {
   els.viewTrade.addEventListener('click', () => showMoreView('trade'));
   els.viewDuel.addEventListener('click', () => showMoreView('duel'));
   els.viewGame.addEventListener('click', () => showMoreView('game'));
+  els.viewBooster.addEventListener('click', () => showMoreView('booster'));
   els.viewData.addEventListener('click', () => showMoreView('data'));
   // Erinnerung „Jetzt sichern“ führt direkt zu den Daten
   els.backupReminderButton.addEventListener('click', () => showMoreView('data'));

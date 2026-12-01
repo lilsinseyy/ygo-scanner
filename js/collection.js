@@ -50,6 +50,11 @@ function sanitizeEntry(raw) {
     purchase: toPrice(raw.purchase), // Einkaufspreis pro Stück
     purchased: typeof raw.purchased === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw.purchased) ? raw.purchased.slice(0, 10) : null,
     location: String(raw.location ?? '').trim().slice(0, 60), // Lagerort, z. B. „Ordner 2, S. 4“
+    kind: raw.kind === 'sealed' ? 'sealed' : 'card', // Einzelkarte oder versiegeltes Produkt
+    product: PRODUCTS[raw.product] ? raw.product : (raw.kind === 'sealed' ? 'other' : ''),
+    gradeCompany: GRADERS.includes(raw.gradeCompany) ? raw.gradeCompany : '',
+    grade: GRADERS.includes(raw.gradeCompany) && /^\d{1,2}(\.5)?$/.test(String(raw.grade ?? '').replace(',', '.')) ? String(raw.grade).replace(',', '.') : '',
+    cert: GRADERS.includes(raw.gradeCompany) ? String(raw.cert ?? '').replace(/[^\dA-Za-z-]/g, '').slice(0, 20) : '',
     added: typeof raw.added === 'string' ? raw.added : new Date().toISOString(),
   };
 }
@@ -61,6 +66,8 @@ const MAIN_COLLECTION = 'main';
 const WISHLIST = 'wishlist';
 const ALL = 'all';
 const MARKS = { trade: 'Zum Tauschen', sell: 'Zu verkaufen' };
+const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC', 'TAG', 'ACE'];
+const PRODUCTS = { booster: 'Booster', display: 'Display', structure: 'Structure Deck', tin: 'Tin', collection: 'Collection Box', other: 'Versiegelt' };
 
 function getCollections() {
   const data = load(CONFIG.storage.collections, null);
@@ -174,7 +181,7 @@ function saveCollection(collection) {
 }
 
 function mergeKey(e) {
-  return [e.collectionId, e.name.toLowerCase(), e.code, e.language, e.condition, e.edition].join('|');
+  return [e.collectionId, e.name.toLowerCase(), e.code, e.language, e.condition, e.edition, e.kind, e.product, e.gradeCompany, e.grade, e.cert || (e.gradeCompany ? e.id : '')].join('|');
 }
 
 function entryValue(e) {
@@ -186,6 +193,23 @@ function setCollectionStatus(text) {
 }
 
 /* Dialog */
+
+let dialogKind = 'card';
+
+function setDialogKind(kind) {
+  dialogKind = kind;
+  els.fKind.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+  els.cardDialog.querySelectorAll('.card-only').forEach((n) => { n.hidden = kind !== 'card'; });
+  els.cardDialog.querySelectorAll('.sealed-only').forEach((n) => { n.hidden = kind !== 'sealed'; });
+  els.fNameLabel.textContent = kind === 'sealed' ? 'Produktname *' : 'Kartenname *';
+  els.fName.placeholder = kind === 'sealed' ? 'z. B. Legend of Blue Eyes Booster' : '';
+}
+
+function updateGradeFields() {
+  const graded = Boolean(els.fGradeCompany.value);
+  els.fGrade.hidden = !graded;
+  els.fCert.hidden = !graded;
+}
 
 function openCardDialog(prefill = {}, id = null) {
   editingId = id;
@@ -201,6 +225,12 @@ function openCardDialog(prefill = {}, id = null) {
   els.fNote.value = prefill.note ?? '';
   els.fTarget.value = prefill.target != null ? prefill.target.toFixed(2) : '';
   els.fPurchase.value = prefill.purchase != null ? prefill.purchase.toFixed(2) : '';
+  setDialogKind(prefill.kind === 'sealed' ? 'sealed' : 'card');
+  els.fProduct.value = PRODUCTS[prefill.product] ? prefill.product : 'booster';
+  els.fGradeCompany.value = GRADERS.includes(prefill.gradeCompany) ? prefill.gradeCompany : '';
+  els.fGrade.value = prefill.grade ?? '';
+  els.fCert.value = prefill.cert ?? '';
+  updateGradeFields();
   els.fPurchased.value = prefill.purchased ?? '';
   els.fLocation.value = prefill.location ?? '';
   fillLocationSuggestions();
@@ -275,6 +305,11 @@ function handleCardSubmit(event) {
     purchase: els.fPurchase.value.trim() === '' ? null : els.fPurchase.value,
     purchased: els.fPurchase.value.trim() === '' ? null : (els.fPurchased.value || new Date().toISOString().slice(0, 10)),
     location: els.fLocation.value,
+    kind: dialogKind,
+    product: dialogKind === 'sealed' ? els.fProduct.value : '',
+    gradeCompany: dialogKind === 'card' ? els.fGradeCompany.value : '',
+    grade: els.fGrade.value,
+    cert: els.fCert.value,
   });
 
   let collection = getCollection();
@@ -295,6 +330,7 @@ function handleCardSubmit(event) {
     const before = collection.find((e) => mergeKey(e) === mergeKey(data));
     const merged = mergeInto(collection, data);
     if (dialogExtra.photo) PhotoDB.set(merged.id, dialogExtra.photo);
+    if (typeof recordPull === 'function') recordPull(data, data.quantity);
     const where = collectionName(data.collectionId);
     setCollectionStatus(before
       ? `„${data.name}“ war schon in „${where}“ – jetzt ${merged.quantity}×.`
@@ -400,6 +436,16 @@ function renderCollection() {
     if (activeCollection === ALL) tags.append(el('span', collectionName(e.collectionId), { class: 'tag' }));
     if (e.mark) tags.append(el('span', MARKS[e.mark], { class: `tag tag-${e.mark}` }));
     if (e.id === ace) tags.append(el('span', '👑 Ass', { class: 'tag tag-ace' }));
+    if (e.kind === 'sealed') tags.append(el('span', `📦 ${PRODUCTS[e.product] ?? 'Versiegelt'}`, { class: 'tag tag-sealed' }));
+    if (e.gradeCompany) {
+      const label = `🏅 ${e.gradeCompany}${e.grade ? ` ${e.grade}` : ''}`;
+      if (e.gradeCompany === 'PSA' && e.cert) {
+        const link = el('a', `${label} · #${e.cert}`, { class: 'tag tag-graded', href: `https://www.psacard.com/cert/${encodeURIComponent(e.cert)}`, target: '_blank', rel: 'noopener' });
+        tags.append(link);
+      } else {
+        tags.append(el('span', `${label}${e.cert ? ` · #${e.cert}` : ''}`, { class: 'tag tag-graded' }));
+      }
+    }
     const cardWins = gameProfile?.cardWins[e.id];
     if (cardWins) tags.append(el('span', `⚔ ${cardWins} Sieg${cardWins === 1 ? '' : 'e'}`, { class: 'tag tag-wins' }));
     if (tags.childElementCount) info.append(tags);
@@ -626,7 +672,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function updateAllPrices() {
   const collection = getCollection();
-  const targets = collection.filter((e) => !e.priceManual);
+  // Gegradete Karten und versiegelte Produkte haben eigene Preise – nicht mit dem Kartenpreis überschreiben
+  const targets = collection.filter((e) => !e.priceManual && !e.gradeCompany && e.kind !== 'sealed');
   if (!targets.length) {
     setCollectionStatus('Alle Preise sind manuell gesetzt – nichts zu aktualisieren.');
     return;
@@ -787,6 +834,12 @@ function importBackupData(data) {
       const known = new Map(getSales().map((s) => [s.id, s]));
       data.sales.forEach((s) => { if (s && typeof s.id === 'string' && !known.has(s.id)) known.set(s.id, s); });
       save(SALES_KEY, [...known.values()]);
+    }
+
+    if (Array.isArray(data?.openings) && typeof getOpenings === 'function') {
+      const known = new Map(getOpenings().map((o) => [o.id, o]));
+      data.openings.forEach((o) => { if (o && typeof o.id === 'string' && !known.has(o.id)) known.set(o.id, o); });
+      save(OPENINGS_KEY, [...known.values()]);
     }
 
     // Kartenfotos aus dem Backup zurückholen
