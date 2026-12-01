@@ -86,7 +86,7 @@ function awardGame(stats, outcome, difficulty) {
   const beforeBadges = new Set(gameBadges(profile).filter((b) => b[2]).map((b) => b[1]));
 
   let xp = stats.roundsWon * 10 + stats.closeWins * 5 + stats.counterSaves * 20;
-  const parts = [`${stats.roundsWon} Runden gewonnen`];
+  const parts = [`${pl(stats.roundsWon, 'Runde', 'Runden')} gewonnen`];
   profile.games++;
   if (outcome === 'win') {
     profile.wins++;
@@ -152,7 +152,7 @@ function rankBlock(profile = getProfile()) {
   bar.append(fill);
   box.append(head, bar, el('small', p.text));
   if (profile.games) {
-    box.append(el('small', `${profile.games} Spiele · ${profile.wins} Siege · ${profile.losses} Niederlagen${profile.streak > 1 ? ` · Serie ${profile.streak}` : ''}`));
+    box.append(el('small', `${pl(profile.games, 'Spiel', 'Spiele')} · ${pl(profile.wins, 'Sieg', 'Siege')} · ${pl(profile.losses, 'Niederlage', 'Niederlagen')}${profile.streak > 1 ? ` · Serie ${profile.streak}` : ''}`));
   }
   return box;
 }
@@ -238,7 +238,7 @@ const DAILY_BONUS = 150;
 const CHALLENGES = [
   { id: 'win', text: 'Gewinne ein Spiel', test: (s, o) => o === 'win' },
   { id: 'lv3', text: 'Gewinne 3 Runden über die Stufe', test: (s) => s.byStat.lv >= 3 },
-  { id: 'price3', text: 'Gewinne 3 Runden über den Marktwert', test: (s) => s.byStat.price >= 3 },
+  { id: 'price3', text: 'Gewinne 3 Runden über den Preis', test: (s) => s.byStat.price >= 3 },
   { id: 'def3', text: 'Gewinne 3 Runden über die DEF', test: (s) => s.byStat.def >= 3 },
   { id: 'spells3', text: 'Setze in einem Spiel 3 Zauber ein', test: (s) => s.spellsUsed >= 3 },
   { id: 'perfectFit', text: 'Gewinne eine Runde mit einem Volltreffer-Zauber (gleicher Archetyp)', test: (s) => s.fullHitWin },

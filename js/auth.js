@@ -19,7 +19,7 @@ const AUTH_CHECKS = [
   {
     id: 'holo', weight: 3, critical: true, title: 'Hologramm',
     question: 'Ist unten rechts ein echtes Hologramm?',
-    help: 'Offizielle Karten haben unten rechts auf der Vorderseite ein kleines quadratisches Hologramm. Beim Kippen verändert es sich sichtbar. Fehlt es, ist es nur aufgedruckt oder ein glänzender Aufkleber, ist das ein starkes Warnzeichen.',
+    help: 'Offizielle Karten haben unten rechts auf der Vorderseite ein kleines quadratisches Hologramm. Beim Kippen verändert es sich sichtbar. Fehlt es oder ist es nur aufgedruckt bzw. ein glänzender Aufkleber, ist das ein starkes Warnzeichen.',
   },
   {
     id: 'text', weight: 2, title: 'Text & Werte',
@@ -49,7 +49,7 @@ const AUTH_CHECKS = [
   {
     id: 'feel', weight: 1, title: 'Haptik',
     question: 'Fühlt sich die Karte normal an?',
-    help: 'Im Vergleich zu einer echten Karte sind Fälschungen oft zu dünn, zu biegsam, zu glatt oder plastikartig oder glänzen auffällig stark.',
+    help: 'Im Vergleich zu einer echten Karte sind Fälschungen oft zu dünn, zu biegsam, zu glatt oder plastikartig – oder sie glänzen auffällig stark.',
   },
   {
     id: 'size', weight: 1, title: 'Größe',

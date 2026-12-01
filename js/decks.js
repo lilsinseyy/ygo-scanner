@@ -149,7 +149,7 @@ function checkDeck(deck) {
   const main = partCount(deck.main);
   const extra = partCount(deck.extra);
   const side = partCount(deck.side);
-  if (main < minMain) warnings.push(`Main-Deck: ${main} Karten – mindestens ${minMain} nötig.`);
+  if (main < minMain) warnings.push(`Main-Deck: ${pl(main, 'Karte', 'Karten')} – mindestens ${minMain} nötig.`);
   if (main > maxMain) warnings.push(`Main-Deck: ${main} Karten – höchstens ${maxMain} erlaubt.`);
   if (extra > DECK_LIMITS.extra[1]) warnings.push(`Extra-Deck: ${extra} Karten – höchstens 15 erlaubt.`);
   if (side > DECK_LIMITS.side[1]) warnings.push(`Side-Deck: ${side} Karten – höchstens 15 erlaubt.`);

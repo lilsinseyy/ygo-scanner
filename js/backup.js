@@ -190,7 +190,7 @@ function renderBackupStatus() {
     const info = el('div');
     info.append(
       el('strong', fmt.format(new Date(snap.date))),
-      el('small', `${snap.cards} Karten · ${snap.decks} Decks · ${snap.reason}`),
+      el('small', `${pl(snap.cards, 'Karte', 'Karten')} · ${pl(snap.decks, 'Deck', 'Decks')} · ${snap.reason}`),
     );
     const button = el('button', 'Wiederherstellen', { type: 'button', 'data-snapshot': String(i) });
     li.append(info, button);

@@ -157,7 +157,7 @@ function renderValueView() {
 
   els.valueChart.replaceChildren();
   if (history.length >= 2) els.valueChart.append(lineChart(history.slice(-90)));
-  else els.valueChart.append(el('p', 'Der Verlauf entsteht ab jetzt: jeden Tag, an dem du die App nutzt oder Preise aktualisierst, kommt ein Punkt dazu.', { class: 'hint' }));
+  else els.valueChart.append(el('p', 'Der Verlauf entsteht ab jetzt: Jeden Tag, an dem du die App nutzt oder Preise aktualisierst, kommt ein Punkt dazu.', { class: 'hint' }));
 
   const list = movers(7);
   const fill = (target, items, empty) => {

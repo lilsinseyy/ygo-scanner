@@ -3,7 +3,7 @@
 /* =========================================================
    YGO Scanner – js/game.js
    Kartenduell im Quartett-Stil mit deinen eigenen Karten.
-   Monster vergleichen ATK, DEF, Stufe oder Marktwert.
+   Monster vergleichen ATK, DEF, Stufe oder Preis.
    Zauber = Verstärker (Wirkung nach Zauberart, Bonus je nachdem,
    wie gut der Zauber zum Monster passt). Fallen = Schutz bei Niederlage.
    ========================================================= */
@@ -14,7 +14,7 @@ const STATS = {
   atk: { label: 'ATK', short: 'ATK' },
   def: { label: 'DEF', short: 'DEF' },
   lv: { label: 'Stufe', short: 'Stufe' },
-  price: { label: 'Wert', short: 'Wert' },
+  price: { label: 'Preis', short: 'Preis' },
 };
 
 const RACE_DE = {
@@ -518,7 +518,7 @@ function zoneList(side, interactive) {
 function renderGame() {
   if (!game) return;
   const total = (side) => cardsLeft(side) + game[side].zone.length;
-  els.gameScore.textContent = `Runde ${Math.min(game.round, GAME.maxRounds)}/${GAME.maxRounds} · Du ${total('me')} Karten · Computer ${total('cpu')} Karten`;
+  els.gameScore.textContent = `Runde ${Math.min(game.round, GAME.maxRounds)}/${GAME.maxRounds} · Du ${pl(total('me'), 'Karte', 'Karten')} · Computer ${pl(total('cpu'), 'Karte', 'Karten')}`;
   els.gameMine.replaceChildren();
   els.gameTheirs.replaceChildren();
   els.gameActions.replaceChildren();
@@ -528,7 +528,7 @@ function renderGame() {
     const { mine, his } = game.final;
     const outcome = { win: '🏆 Du gewinnst!', loss: 'Der Computer gewinnt.', draw: 'Unentschieden!' }[game.outcome];
     els.gameInfo.append(el('strong', outcome, { class: 'game-outcome' }),
-      el('small', `Endstand: ${mine} zu ${his} Karten · gewonnene Runden ${game.me.won}:${game.cpu.won}`));
+      el('small', `Endstand: ${mine} zu ${pl(his, 'Karte', 'Karten')} · gewonnene Runden ${game.me.won}:${game.cpu.won}`));
     const r = game.reward;
     if (r) {
       els.gameInfo.append(el('strong', `+${r.xp} Punkte`, { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
@@ -624,7 +624,7 @@ function showGameSetup() {
   const count = (kind) => known.filter((e) => info[e.cardId].kind === kind).reduce((s, e) => s + Math.min(e.quantity, 3), 0);
   els.gameSetupInfo.textContent = known.length
     ? `Bekannt aus deiner Sammlung: ${count('monster')} Monster, ${count('spell')} Zauber, ${count('trap')} Fallen.`
-    : `${owned.length} Karten in deinen Sammlungen – die Werte werden beim Start geladen.`;
+    : `${pl(owned.length, 'Karte', 'Karten')} in deinen Sammlungen – die Werte werden beim Start geladen.`;
 }
 
 function initGame() {

@@ -526,11 +526,11 @@
         <details class="game-rules">
           <summary>Regeln</summary>
           <ul>
-            <li><strong>Monster</strong> vergleichen ATK, DEF, Stufe oder Marktwert. Wer die letzte Runde gewonnen hat, wählt.</li>
+            <li><strong>Monster</strong> vergleichen ATK, DEF, Stufe oder Preis (Cardmarket-Durchschnitt deiner Karte). Wer die letzte Runde gewonnen hat, wählt.</li>
             <li><strong>Zauber</strong> landen in deiner Zone (max. 2) und verstärken dein Monster: Normal +500, Schnell +500 (auch nach dem Aufdecken), Ausrüstung +1000 auf ATK/DEF, Feld +300 für 3 Runden, Permanent +200 bis Spielende, Ritual verdoppelt die Stufe.</li>
             <li><strong>Passung:</strong> gleicher Archetyp = doppelter Bonus, passender Typ oder passendes Attribut = voller Bonus, allgemeiner Zauber = halber Bonus, anderer Typ = wirkungslos.</li>
             <li><strong>Fallen</strong> lösen automatisch aus, wenn du verlierst: Normal → Unentschieden, Permanent → Unentschieden (2×), Konter → Sieg.</li>
-            <li>Gewonnen hat, wer nach 15 Runden mehr Karten hat – oder wem die Monster ausgehen, der verliert.</li>
+            <li>Gewonnen hat, wer nach 15 Runden mehr Karten hat. Wem vorher die Monster ausgehen, der verliert.</li>
           </ul>
         </details>
         <div id="gameProfile"></div>
@@ -570,7 +570,7 @@
     <section class="backup" aria-labelledby="backupTitle">
       <h2 id="backupTitle">Datensicherung</h2>
       <p id="backupStatus" class="backup-status">Noch keine Sicherung außerhalb der App.</p>
-      <p class="hint">Deine Daten liegen nur auf diesem Gerät. Sichere sie regelmäßig – z. B. in Google Drive oder per Mail an dich selbst. Das Backup enthält alle Sammlungen, die Wunschliste, Decks und die Historie.</p>
+      <p class="hint">Deine Daten liegen nur auf diesem Gerät. Sichere sie regelmäßig – z. B. in Google Drive oder per Mail an dich selbst. Das Backup enthält alle Sammlungen, die Wunschliste, Decks, deine Kartenfotos, deinen Spielstand und die Historie.</p>
       <div class="backup-actions">
         <button type="button" id="backupNow" class="primary">Jetzt sichern</button>
         <label class="upload" for="backupRestoreFile">Backup laden</label>
@@ -595,8 +595,8 @@
     </div>
 
     <footer class="app-footer">
-      <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.31</p>
+      <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
+      <p>YGO Scanner – Version 1.32</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

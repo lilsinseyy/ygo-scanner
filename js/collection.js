@@ -537,7 +537,7 @@ function deleteActiveCollection() {
   const name = collectionName(activeCollection);
   const count = getCollection().filter((e) => e.collectionId === activeCollection).length;
   const question = count
-    ? `Sammlung „${name}“ löschen? Ihre ${count} Einträge werden nach „Meine Sammlung“ verschoben.`
+    ? `Sammlung „${name}“ löschen? ${count === 1 ? 'Ihr Eintrag wird' : `Ihre ${count} Einträge werden`} nach „Meine Sammlung“ verschoben.`
     : `Sammlung „${name}“ löschen?`;
   if (!window.confirm(question)) return;
   takeSnapshot('vor Löschen einer Sammlung');
@@ -781,8 +781,8 @@ async function importBackup(event) {
     }
 
     saveCollection([...byId.values()]);
-    const message = `Backup geladen: ${added} Karten neu, ${replaced} aktualisiert`
-      + (incomingDecks.length ? `, ${incomingDecks.length} Decks (${decksAdded} neu)` : '') + '.';
+    const message = `Backup geladen: ${pl(added, 'Karte', 'Karten')} neu, ${replaced} aktualisiert`
+      + (incomingDecks.length ? `, ${pl(incomingDecks.length, 'Deck', 'Decks')} (${decksAdded} neu)` : '') + '.';
     setCollectionStatus(message);
     showToast(message);
   } catch (err) {

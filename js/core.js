@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.31.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.32.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -348,6 +348,9 @@ function save(key, value) {
   }
 }
 
+// Zahl mit passender Einzahl/Mehrzahl: pl(1, 'Karte', 'Karten') → „1 Karte“
+const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
 function el(tag, text, attrs = {}) {
   const node = document.createElement(tag);
   if (text != null) node.textContent = text;
@@ -382,7 +385,7 @@ function loadScript(src) {
     script.crossOrigin = 'anonymous';
     script.referrerPolicy = 'no-referrer';
     script.onload = resolve;
-    script.onerror = () => reject(new Error(`Script konnte nicht geladen werden: ${src}`));
+    script.onerror = () => reject(new Error(`Skript konnte nicht geladen werden: ${src}`));
     document.head.append(script);
   });
 }

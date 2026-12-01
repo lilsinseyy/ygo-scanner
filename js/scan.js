@@ -56,7 +56,7 @@ async function processCanvas(canvas, source) {
     if (!result.isCropped) {
       tip = 'Tipp: Schneide das Foto vorher so zu, dass nur die Karte zu sehen ist – oder nutze die Kamera mit dem Rahmen.';
     } else if (!sure) {
-      tip = 'Tipp: Karte formatfüllend in den Rahmen, Licht aus, leicht kippen bis nichts spiegelt. Wichtig sind vor allem die Kartennummer unten links und der Set-Code rechts unter dem Bild.';
+      tip = 'Tipp: Karte formatfüllend in den Rahmen, Licht aus, leicht kippen, bis nichts spiegelt. Wichtig sind vor allem die Kartennummer unten links und der Set-Code rechts unter dem Bild.';
     }
 
     showResult(result, [
