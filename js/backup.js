@@ -61,12 +61,12 @@ function markBackedUp() {
 /* Jetzt sichern: Datei teilen (App) bzw. herunterladen (Browser) */
 
 // Datei-Backups enthalten auch deine Kartenfotos (Schnappschüsse im Browser-Speicher nicht – zu groß)
-async function withPhotos(backup) {
+async function withPhotos(backup, maxSide = BACKUP_PHOTO_SIDE) {
   const ids = new Set(backup.collection.map((e) => e.id));
   const photos = {};
-  Object.entries(await PhotoDB.all()).forEach(([id, url]) => {
-    if (ids.has(id) && isPhoto(url)) photos[id] = url;
-  });
+  for (const [id, url] of Object.entries(await PhotoDB.all())) {
+    if (ids.has(id) && isPhoto(url)) photos[id] = await shrinkPhoto(url, maxSide);
+  }
   return { ...backup, photos };
 }
 

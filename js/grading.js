@@ -552,7 +552,7 @@ async function gradingFromFile(event) {
   event.target.value = '';
   if (!file || !file.type.startsWith('image/')) return;
   const img = await loadImage(file);
-  const scale = Math.min(1, 2400 / Math.max(img.width, img.height));
+  const scale = Math.min(1, 3840 / Math.max(img.width, img.height));
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * scale);
   c.height = Math.round(img.height * scale);

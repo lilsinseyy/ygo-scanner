@@ -13,7 +13,8 @@
    oft zuerst eine Kamera ohne Blitz. Die App sucht dann einmalig die Rückkamera mit Licht
    und merkt sie sich. Über die Auswahl im Kamerabild lässt sich jede Kamera wählen. */
 
-const CAMERA_SIZE = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+// Bis 4K: schärfere Fotos und mehr Details für Erkennung und Grading
+const CAMERA_SIZE = { width: { ideal: 3840 }, height: { ideal: 2160 } };
 
 function openCamera(deviceId) {
   const video = deviceId
@@ -376,6 +377,12 @@ async function captureCard() {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, canvas.width, canvas.height);
+  // Kartenfoto für Sammlung/Ordner direkt aus der vollen Auflösung (bis 4K je nach Einstellung)
+  try {
+    lastCapturePhoto = encodePhoto(source, crop);
+  } catch {
+    lastCapturePhoto = null;
+  }
   photo?.close?.();
 
   lastCaptureInfo = `${mode} ${canvas.width}×${canvas.height}`;
@@ -480,9 +487,11 @@ function rememberLastScan(canvas, name) {
     thumb.width = Math.round(canvas.width * scale);
     thumb.height = Math.round(canvas.height * scale);
     thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height);
-    lastScanPhoto = thumb.toDataURL('image/jpeg', 0.8);
+    const preview = thumb.toDataURL('image/jpeg', 0.8);
+    lastScanPhoto = lastCapturePhoto ?? encodePhoto(canvas);
+    lastCapturePhoto = null;
     lastScanFull = canvas.toDataURL('image/jpeg', 0.92);
-    save(LAST_SCAN_KEY, { image: lastScanPhoto, name: name || '' });
+    save(LAST_SCAN_KEY, { image: preview, name: name || '' });
   } catch {
     /* nur Komfort – wenn es nicht klappt, bleibt der Platzhalter ohne Bild */
   }

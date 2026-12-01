@@ -142,6 +142,7 @@ function showMoreView(view) {
   if (view === 'trade') renderTrade();
   if (view === 'duel') renderHandDecks();
   if (view === 'game' && !game) showGameSetup();
+  if (view === 'data' && typeof renderPhotoQuality === 'function') renderPhotoQuality();
 }
 
 function initMoreViews() {

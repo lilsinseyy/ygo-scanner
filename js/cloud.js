@@ -26,7 +26,7 @@ async function writeInternalBackup(force = false) {
   if (!IS_NATIVE || !fs?.writeFile) return;
   const plain = buildBackup();
   if (!hasData(plain)) return;
-  let backup = await withPhotos(plain);
+  let backup = await withPhotos(plain, INTERNAL_PHOTO_SIDE);
   let text = JSON.stringify(backup);
   if (text.length > CLOUD.maxInternalBytes) {
     backup = { ...plain, photos: {} }; // zu groß → ohne Fotos, damit die Sammlung sicher dabei ist

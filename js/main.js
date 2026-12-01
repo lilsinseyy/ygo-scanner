@@ -116,6 +116,7 @@ async function init() {
   initGame();
   initRewards();
   initCloud();
+  initPhotoQuality();
   initMoreViews();
   setTimeout(() => cleanupPhotos().catch(() => {}), 15000); // erst nach einem möglichen Wiederherstellen aufräumen
   checkForUpdate();

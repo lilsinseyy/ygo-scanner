@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.39.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.40.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -137,6 +137,8 @@ const els = {
   filterLanguage: $('filterLanguage'),
   sortCollection: $('sortCollection'),
   collectionList: $('collectionList'),
+  photoQuality: $('photoQuality'),
+  photoQualityInfo: $('photoQualityInfo'),
   cloudSection: $('cloudSection'),
   driveStatus: $('driveStatus'),
   driveError: $('driveError'),
@@ -336,6 +338,7 @@ let dialogAuth = null;     // Check-Ergebnis, das mit dem Dialog gespeichert wir
 let dialogCardId = null;   // Datenbank-ID der Karte im Dialog
 let dialogExtra = {};      // Foto, Archetyp, Grading – werden mit dem Dialog gespeichert
 let lastScanPhoto = null;  // Vorschaubild des letzten Scans (für den Sammelordner)
+let lastCapturePhoto = null; // Kartenfoto in voller Auflösung vom letzten Kamera-Scan
 let pendingGrading = null; // Grading-Ergebnis, das beim nächsten Hinzufügen mitgespeichert wird
 let lastScanFull = null;   // letzter Scan in voller Auflösung (für den Grading-Check, nur im Speicher)
 let lastCard = null;       // zuletzt angezeigte Karte (vollständige Daten, für Decks)

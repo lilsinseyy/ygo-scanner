@@ -96,6 +96,16 @@ EXPECT = {
         r"Offline-Start: True",
         r"Probleme: 0",
     ],
+    "test_photos.py": [
+        r"Kamera: \[3840, 2160\]",
+        r"Qualität standard: \[540, 720\] gültig: True",
+        r"Qualität high: \[1200, 1600\] gültig: True",
+        r"Qualität max: \[2880, 3840\] gültig: True",
+        r"Ordnerfoto: \[2880, 3840\]",
+        r"Backup-Foto: \[1200, 1600\] Android-Sicherung: \[450, 600\]",
+        r"Einstellung: max \| Gilt für neue Fotos",
+        r"Gespeichert: standard",
+    ],
     "test_page_scan.py": [
         r"Fertig: 8 erkannt, 1 leer\.",
         r"Sammlung: 8 Fotos: 8",

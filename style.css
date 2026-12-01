@@ -3308,3 +3308,4 @@ dialog::backdrop {
   .trade-add { grid-template-columns: minmax(0, 1fr) auto; }
   .trade-add button:last-child { grid-column: 1 / -1; }
 }
+#photoQuality { width: 100%; }

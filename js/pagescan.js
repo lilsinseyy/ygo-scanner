@@ -57,7 +57,7 @@ async function startPageScan(event) {
   event.target.value = '';
   if (!file || !file.type.startsWith('image/')) return;
   const img = await loadImage(file);
-  const scale = Math.min(1, 3000 / Math.max(img.width, img.height));
+  const scale = Math.min(1, (photoQuality().id === 'max' ? 4800 : 3200) / Math.max(img.width, img.height));
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * scale);
   c.height = Math.round(img.height * scale);
@@ -79,15 +79,15 @@ async function startPageScan(event) {
 
 /* Zerlegen und erkennen */
 
-function cellCanvas(page, col, row) {
+function cellCanvas(page, col, row, cellW = PAGE.cellW, cellH = PAGE.cellH) {
   const c = document.createElement('canvas');
-  c.width = PAGE.cellW;
-  c.height = PAGE.cellH;
-  c.getContext('2d').drawImage(page, col * PAGE.cellW, row * PAGE.cellH, PAGE.cellW, PAGE.cellH, 0, 0, PAGE.cellW, PAGE.cellH);
+  c.width = cellW;
+  c.height = cellH;
+  c.getContext('2d').drawImage(page, col * cellW, row * cellH, cellW, cellH, 0, 0, cellW, cellH);
   // Innerhalb der Hülle die Karte genauer finden (Hülle/Zwischenraum abschneiden)
   const inner = detectQuad(c);
   if (inner) {
-    const tight = warpQuad(c, inner, PAGE.cellW, PAGE.cellH, 0);
+    const tight = warpQuad(c, inner, cellW, cellH, 0);
     return { canvas: tight, tight: true };
   }
   return { canvas: c, tight: false };
@@ -126,19 +126,19 @@ async function recognizePage() {
   pageScan.running = true;
   els.psRecognize.disabled = true;
   els.psSetup.hidden = true;
-  const page = warpQuad(pageScan.img, pageScan.quad, PAGE.cellW * PAGE.cols, PAGE.cellH * PAGE.rows, 0);
+  // Feldgröße nach Fotoqualität und vorhandener Auflösung (eine Karte ≈ ein Drittel der Seite)
+  const available = Math.max(pageScan.img.width, pageScan.img.height) / PAGE.rows;
+  const cellH = Math.round(clamp(Math.min(available, photoQuality().side), PAGE.cellH, 1600));
+  const cellW = Math.round(cellH * PAGE.cellW / PAGE.cellH);
+  const page = warpQuad(pageScan.img, pageScan.quad, cellW * PAGE.cols, cellH * PAGE.rows, 0);
   pageScan.results = [];
   els.psResults.replaceChildren();
 
   for (let row = 0; row < PAGE.rows; row++) {
     for (let col = 0; col < PAGE.cols; col++) {
       const n = row * PAGE.cols + col + 1;
-      const { canvas } = cellCanvas(page, col, row);
-      const thumb = document.createElement('canvas');
-      thumb.width = 300;
-      thumb.height = Math.round(300 * PAGE.cellH / PAGE.cellW);
-      thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height);
-      const result = { n, photo: thumb.toDataURL('image/jpeg', 0.8), name: '', code: null, source: '', selected: false, empty: false };
+      const { canvas } = cellCanvas(page, col, row, cellW, cellH);
+      const result = { n, photo: encodePhoto(canvas), name: '', code: null, source: '', selected: false, empty: false };
       pageScan.results.push(result);
 
       if (isEmptyCell(canvas)) {
