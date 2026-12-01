@@ -115,8 +115,9 @@ async function init() {
   initPageScan();
   initGame();
   initRewards();
+  initCloud();
   initMoreViews();
-  cleanupPhotos().catch(() => {});
+  setTimeout(() => cleanupPhotos().catch(() => {}), 15000); // erst nach einem möglichen Wiederherstellen aufräumen
   checkForUpdate();
   els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));
   updateSeriesInfo();

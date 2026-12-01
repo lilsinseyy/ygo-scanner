@@ -717,7 +717,15 @@ async function importBackup(event) {
 
   try {
     if (file.size > 80 * 1024 * 1024) throw new Error('Datei ist zu groß.');
-    const data = JSON.parse(await file.text());
+    importBackupData(JSON.parse(await file.text()));
+  } catch (err) {
+    setCollectionStatus(`Import fehlgeschlagen: ${err instanceof SyntaxError ? 'Datei ist kein gültiges JSON.' : err.message}`);
+  }
+}
+
+// Backup-Inhalt übernehmen (aus Datei, Android-Sicherung oder Google Drive); wirft bei ungültigen Daten
+function importBackupData(data) {
+  {
     const incoming = Array.isArray(data) ? data : data?.collection;
     const incomingDecks = Array.isArray(data?.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : [];
     if (!Array.isArray(incoming) && !incomingDecks.length) throw new Error('Keine gültige Backup-Datei.');
@@ -785,7 +793,6 @@ async function importBackup(event) {
       + (incomingDecks.length ? `, ${pl(incomingDecks.length, 'Deck', 'Decks')} (${decksAdded} neu)` : '') + '.';
     setCollectionStatus(message);
     showToast(message);
-  } catch (err) {
-    setCollectionStatus(`Import fehlgeschlagen: ${err instanceof SyntaxError ? 'Datei ist kein gültiges JSON.' : err.message}`);
+    return message;
   }
 }

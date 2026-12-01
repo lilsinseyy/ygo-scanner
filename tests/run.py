@@ -76,6 +76,16 @@ EXPECT = {
         r"Ass im Ordner: 1 Rahmen im Ordner: 1",
         r"Spiel-Abzeichen: .*🃏 Ass gekürt",
     ],
+    "test_cloud.py": [
+        r"Android-Sicherung: 2 Fotos: 1",
+        r"Bereich sichtbar: True \| Android-Sicherung: Stand vom",
+        r"Drive angelegt: True \| Status: Verbunden \| Knöpfe: True False",
+        r"Drive-Inhalt: 2 Karten, 1 Foto",
+        r"Aktualisiert per PATCH: True 4",
+        r"Aus Drive geladen: \[\['Dunkler Magier', 4\], \['Kuriboh', 1\]\]",
+        r"Hinweis: Google-Drive ist für diese App noch nicht eingerichtet",
+        r"Nach Neuinstallation: \[\['Dunkler Magier', [34]\], \['Kuriboh', 1\]\] Foto: True",
+    ],
     "test_page_scan.py": [
         r"Fertig: 8 erkannt, 1 leer\.",
         r"Sammlung: 8 Fotos: 8",

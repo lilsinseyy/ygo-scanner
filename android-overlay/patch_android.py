@@ -28,6 +28,11 @@ def patch_manifest():
     for perm in perms:
         if perm not in xml:
             xml = xml.replace("</manifest>", f"    {perm}\n</manifest>")
+    # Android-Sicherung ins Google-Konto ausdrücklich erlauben (sichert den App-Speicher samt Backup-Datei)
+    if 'android:allowBackup="false"' in xml:
+        xml = xml.replace('android:allowBackup="false"', 'android:allowBackup="true"')
+    elif "android:allowBackup" not in xml:
+        xml = xml.replace("<application", '<application android:allowBackup="true"', 1)
     open(path, "w", encoding="utf-8").write(xml)
 
 
@@ -54,6 +59,7 @@ def patch_version(code, name):
 
 
 MLKIT = "implementation 'com.google.mlkit:text-recognition:16.0.1'"
+AUTH = "implementation 'com.google.android.gms:play-services-auth:21.3.0'"
 
 
 def patch_native_code():
@@ -67,10 +73,11 @@ def patch_native_code():
 
     path = os.path.join(ROOT, "android", "app", "build.gradle")
     gradle = open(path, encoding="utf-8").read()
-    if MLKIT not in gradle:
-        gradle, n = re.subn(r"(\ndependencies\s*\{)", r"\1\n    " + MLKIT, gradle, count=1)
-        if not n:
-            sys.exit("dependencies-Block in app/build.gradle nicht gefunden.")
+    for dep in (MLKIT, AUTH):
+        if dep not in gradle:
+            gradle, n = re.subn(r"(\ndependencies\s*\{)", r"\1\n    " + dep, gradle, count=1)
+            if not n:
+                sys.exit("dependencies-Block in app/build.gradle nicht gefunden.")
     open(path, "w", encoding="utf-8").write(gradle)
 
 

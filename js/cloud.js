@@ -1,0 +1,239 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/cloud.js
+   Sicherung über Google (nur Android-App):
+   A) Android-Sicherung: täglich eine Backup-Datei im internen App-Speicher.
+      Android lädt diesen Speicher automatisch ins Google-Konto hoch und
+      stellt ihn bei Neuinstallation/neuem Handy wieder her.
+   B) Google Drive: sichtbare Datei „YGO Scanner Backup.json“ in deinem Drive.
+      Die App darf nur ihre eigene Datei sehen (Berechtigung drive.file).
+   ========================================================= */
+
+const CLOUD = {
+  internalFile: 'backup/ygo-backup.json',
+  maxInternalBytes: 20 * 1024 * 1024, // Android sichert höchstens 25 MB pro App
+  driveName: 'YGO Scanner Backup.json',
+  keys: { internal: 'ygo.internalBackup', drive: 'ygo.drive', restoreAsked: 'ygo.restoreAsked' },
+};
+
+const formatWhen = (iso) => new Date(iso).toLocaleString('de-LU', { dateStyle: 'medium', timeStyle: 'short' });
+
+/* ---------- A) Android-Sicherung ---------- */
+
+async function writeInternalBackup(force = false) {
+  const fs = nativePlugin('Filesystem');
+  if (!IS_NATIVE || !fs?.writeFile) return;
+  const plain = buildBackup();
+  if (!hasData(plain)) return;
+  let backup = await withPhotos(plain);
+  let text = JSON.stringify(backup);
+  if (text.length > CLOUD.maxInternalBytes) {
+    backup = { ...plain, photos: {} }; // zu groß → ohne Fotos, damit die Sammlung sicher dabei ist
+    text = JSON.stringify(backup);
+  }
+  const hash = `${dataHash(plain)}:${Object.keys(backup.photos ?? {}).length}`;
+  const state = load(CLOUD.keys.internal, {});
+  if (!force && state?.hash === hash) return;
+  await fs.writeFile({ path: CLOUD.internalFile, data: text, directory: 'DATA', encoding: 'utf8', recursive: true });
+  save(CLOUD.keys.internal, { hash, date: new Date().toISOString(), photos: Object.keys(backup.photos ?? {}).length });
+  renderCloudStatus();
+}
+
+// Nach Neuinstallation: Sammlung leer, aber Android hat die Backup-Datei zurückgebracht → anbieten
+async function offerInternalRestore() {
+  const fs = nativePlugin('Filesystem');
+  if (!IS_NATIVE || !fs?.readFile || getCollection().length || load(CLOUD.keys.restoreAsked, false)) return;
+  try {
+    const file = await fs.readFile({ path: CLOUD.internalFile, directory: 'DATA', encoding: 'utf8' });
+    const data = JSON.parse(file.data);
+    const cards = (data.collection ?? []).reduce((s, e) => s + (Number(e.quantity) || 1), 0);
+    if (!cards) return;
+    save(CLOUD.keys.restoreAsked, true);
+    if (window.confirm(`Sicherung vom ${formatWhen(data.exported)} gefunden (${pl(cards, 'Karte', 'Karten')}). Wiederherstellen?`)) {
+      importBackupData(data);
+    }
+  } catch {
+    /* keine Sicherung vorhanden */
+  }
+}
+
+/* ---------- B) Google Drive ---------- */
+
+function driveState() {
+  const s = load(CLOUD.keys.drive, null);
+  return s && typeof s === 'object' ? s : { connected: false };
+}
+const saveDriveState = (patch) => save(CLOUD.keys.drive, { ...driveState(), ...patch });
+
+const SETUP_HINT = 'Google-Drive ist für diese App noch nicht eingerichtet (Google-Cloud-Projekt fehlt oder ist unvollständig).';
+
+async function driveToken(interactive) {
+  const plugin = nativePlugin('DriveAuth');
+  if (!plugin?.authorize) throw new Error('Google Drive geht nur in der Android-App.');
+  try {
+    const res = await plugin.authorize({ interactive });
+    return res.accessToken;
+  } catch (err) {
+    const code = err?.code ?? '';
+    if (code === 'SETUP') throw new Error(SETUP_HINT);
+    if (code === 'CANCELLED') throw new Error('Anmeldung abgebrochen.');
+    if (code === 'NEEDS_CONSENT') throw Object.assign(new Error('Bitte einmal neu mit Google Drive verbinden.'), { consent: true });
+    throw new Error(err?.message || 'Google-Anmeldung fehlgeschlagen.');
+  }
+}
+
+async function driveFetch(token, url, options = {}) {
+  const res = await fetch(url, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.headers ?? {}) } });
+  if (res.status === 401 || res.status === 403) {
+    const text = await res.text().catch(() => '');
+    throw Object.assign(new Error(/accessNotConfigured|has not been used|disabled/i.test(text)
+      ? 'Die Google-Drive-API ist im Cloud-Projekt noch nicht aktiviert.'
+      : `Google Drive verweigert den Zugriff (${res.status}).`), { status: res.status });
+  }
+  return res;
+}
+
+async function findDriveFile(token) {
+  const q = encodeURIComponent(`name='${CLOUD.driveName}' and trashed=false`);
+  const res = await driveFetch(token, `https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,modifiedTime,size)&pageSize=1`);
+  if (!res.ok) throw new Error(`Suche in Drive fehlgeschlagen (${res.status}).`);
+  return (await res.json()).files?.[0] ?? null;
+}
+
+async function uploadToDrive(interactive = false) {
+  const token = await driveToken(interactive);
+  const backup = await withPhotos(buildBackup());
+  const body = JSON.stringify(backup);
+  const state = driveState();
+  let fileId = state.fileId;
+
+  if (fileId) {
+    const res = await driveFetch(token, `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body,
+    });
+    if (res.status === 404) fileId = null; // Datei wurde in Drive gelöscht → neu anlegen
+    else if (!res.ok) throw new Error(`Hochladen fehlgeschlagen (${res.status}).`);
+  }
+  if (!fileId) {
+    const boundary = `ygo${Date.now()}`;
+    const meta = JSON.stringify({ name: CLOUD.driveName, mimeType: 'application/json', description: 'Sicherung der YGO-Scanner-App (Sammlung, Decks, Fotos, Spielstand)' });
+    const multipart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
+    const res = await driveFetch(token, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+      method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multipart,
+    });
+    if (!res.ok) throw new Error(`Anlegen in Drive fehlgeschlagen (${res.status}).`);
+    fileId = (await res.json()).id;
+  }
+  saveDriveState({ connected: true, fileId, last: new Date().toISOString(), hash: dataHash(buildBackup()), error: null });
+  markBackedUp();
+}
+
+async function connectDrive() {
+  els.driveConnect.disabled = true;
+  try {
+    await uploadToDrive(true);
+    showToast('☁️ Mit Google Drive verbunden – Sicherung hochgeladen.');
+  } catch (err) {
+    saveDriveState({ error: err.message });
+    showToast(err.message);
+  } finally {
+    els.driveConnect.disabled = false;
+    renderCloudStatus();
+  }
+}
+
+async function backupToDriveNow() {
+  els.driveBackup.disabled = true;
+  try {
+    await uploadToDrive(true);
+    showToast('☁️ In Google Drive gesichert.');
+  } catch (err) {
+    saveDriveState({ error: err.message });
+    showToast(err.message);
+  } finally {
+    els.driveBackup.disabled = false;
+    renderCloudStatus();
+  }
+}
+
+async function restoreFromDrive() {
+  els.driveRestore.disabled = true;
+  try {
+    const token = await driveToken(true);
+    const file = await findDriveFile(token);
+    if (!file) throw new Error('In deinem Google Drive liegt noch keine Sicherung dieser App.');
+    if (!window.confirm(`Sicherung aus Google Drive vom ${formatWhen(file.modifiedTime)} laden? Karten werden ergänzt bzw. aktualisiert – vorher wird ein Schnappschuss angelegt.`)) return;
+    const res = await driveFetch(token, `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
+    if (!res.ok) throw new Error(`Herunterladen fehlgeschlagen (${res.status}).`);
+    importBackupData(await res.json());
+    saveDriveState({ connected: true, fileId: file.id });
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    els.driveRestore.disabled = false;
+    renderCloudStatus();
+  }
+}
+
+function disconnectDrive() {
+  if (!window.confirm('Verbindung zu Google Drive trennen? Die Sicherung in deinem Drive bleibt erhalten.')) return;
+  save(CLOUD.keys.drive, { connected: false });
+  renderCloudStatus();
+}
+
+// Täglich bzw. nach Änderungen automatisch hochladen (ohne Dialog)
+async function autoDriveBackup() {
+  const state = driveState();
+  if (!IS_NATIVE || !state.connected || !navigator.onLine) return;
+  const hash = dataHash(buildBackup());
+  const fresh = state.last && Date.now() - Date.parse(state.last) < 20 * 3_600_000;
+  if (state.hash === hash && fresh) return;
+  try {
+    await uploadToDrive(false);
+  } catch (err) {
+    saveDriveState({ error: err.message });
+  }
+  renderCloudStatus();
+}
+
+function renderCloudStatus() {
+  if (!els.cloudSection) return;
+  els.cloudSection.hidden = !IS_NATIVE;
+  if (!IS_NATIVE) return;
+  const internal = load(CLOUD.keys.internal, null);
+  els.internalStatus.textContent = internal?.date
+    ? `Android-Sicherung: Stand vom ${formatWhen(internal.date)}${internal.photos ? ` (mit ${pl(internal.photos, 'Foto', 'Fotos')})` : ''}. Android lädt ihn automatisch in dein Google-Konto hoch, sobald die Google-Sicherung auf dem Handy an ist.`
+    : 'Android-Sicherung: wird beim nächsten Speichern angelegt.';
+  const state = driveState();
+  els.driveConnect.hidden = state.connected;
+  els.driveBackup.hidden = !state.connected;
+  els.driveDisconnect.hidden = !state.connected;
+  els.driveStatus.textContent = state.connected
+    ? `Verbunden. Letzte Sicherung in Drive: ${state.last ? formatWhen(state.last) : 'noch keine'} – danach automatisch täglich und nach Änderungen.`
+    : 'Nicht verbunden. Nach dem Verbinden liegt täglich eine Datei „YGO Scanner Backup.json“ in deinem Google Drive.';
+  els.driveError.textContent = state.error ?? '';
+  els.driveError.hidden = !state.error;
+}
+
+function initCloud() {
+  if (!IS_NATIVE) {
+    renderCloudStatus();
+    return;
+  }
+  els.driveConnect.addEventListener('click', connectDrive);
+  els.driveBackup.addEventListener('click', backupToDriveNow);
+  els.driveRestore.addEventListener('click', restoreFromDrive);
+  els.driveDisconnect.addEventListener('click', disconnectDrive);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      writeInternalBackup().catch(() => {});
+      autoDriveBackup();
+    }
+  });
+  renderCloudStatus();
+  offerInternalRestore().finally(() => {
+    writeInternalBackup().catch(() => {});
+    setTimeout(autoDriveBackup, 6000);
+  });
+}

@@ -70,7 +70,10 @@ const isPhoto = (v) => typeof v === 'string' && v.startsWith('data:image/') && v
 
 // Fotos von Einträgen entfernen, die es nicht mehr gibt
 async function cleanupPhotos() {
-  const ids = new Set(getCollection().map((e) => e.id));
+  const collection = getCollection();
+  // Leere Sammlung (z. B. direkt nach Neuinstallation, vor dem Wiederherstellen): nichts löschen
+  if (!collection.length) return;
+  const ids = new Set(collection.map((e) => e.id));
   const keys = await PhotoDB.keys();
   await Promise.all(keys.filter((k) => !ids.has(k)).map((k) => PhotoDB.remove(k)));
 }

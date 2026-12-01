@@ -146,6 +146,7 @@ a {
 .collection,
 .decks,
 .backup,
+.cloud,
 .grading,
 .trade,
 .pagescan,
@@ -1709,6 +1710,7 @@ body {
 .collection,
 .decks,
 .backup,
+.cloud,
 .grading,
 .trade,
 .pagescan,
@@ -1730,6 +1732,7 @@ body {
 .collection::before,
 .decks::before,
 .backup::before,
+.cloud::before,
 .grading::before,
 .trade::before,
 .pagescan::before,
@@ -1752,6 +1755,7 @@ body {
 .collection::after,
 .decks::after,
 .backup::after,
+.cloud::after,
 .grading::after,
 .trade::after,
 .pagescan::after,
@@ -2899,3 +2903,10 @@ dialog::backdrop {
 #gameBoard[class*="field-"]:not(.field-standard) .game-slot > small,
 #gameBoard[class*="field-"]:not(.field-standard) .game-zone > small { color: #f3ead7; text-shadow: 0 1px 2px #000; }
 @media (prefers-reduced-motion: reduce) { .rank-up { animation: none; } }
+
+/* ---------- Sicherung bei Google ---------- */
+.drive-error { color: var(--bad); font-size: 0.85rem; }
+.drive-error[hidden] { display: none; }
+.link-button { background: none; border: 0; min-height: 36px; padding: 0; color: var(--text-muted); text-decoration: underline; font-size: 0.85rem; }
+.cloud .backup-actions { display: grid; gap: 8px; margin: 8px 0; }
+.cloud button[hidden] { display: none; }
