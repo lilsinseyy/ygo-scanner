@@ -52,6 +52,14 @@ EXPECT = {
         r"LP: 3500 5600",
         r"Hand: 6 6 auf der Hand · 2 im Deck",
     ],
+    "test_game.py": [
+        r"Passung: \['2 Volltreffer \(Blue-Eyes\)', '0 passt nicht \(nur Blue-Eyes\)', '1 passt \(Drache\)', '0 passt nicht \(nur Drache\)', '1 passt \(Krieger\)', '0 passt nicht \(nur Krieger\)', '0.5 allgemein \(halber Bonus\)', '1 passt \(Unterweltler\)', '0 passt nicht \(nur Unterweltler\)'\]",
+        r"Bonus Ausrüstung auf Drache ATK: \[1000, False\]",
+        r"Board sichtbar: True",
+        r"ID nachgetragen: 3",
+        r"Ergebnis: (🏆 Du gewinnst!|Der Computer gewinnt\.|Unentschieden!) \| Endstand",
+        r"zurück im Setup: True",
+    ],
     "test_page_scan.py": [
         r"Fertig: 8 erkannt, 1 leer\.",
         r"Sammlung: 8 Fotos: 8",

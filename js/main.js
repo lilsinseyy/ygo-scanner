@@ -113,6 +113,7 @@ async function init() {
   initTrade();
   initDuel();
   initPageScan();
+  initGame();
   initMoreViews();
   cleanupPhotos().catch(() => {});
   checkForUpdate();

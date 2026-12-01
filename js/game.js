@@ -1,0 +1,575 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/game.js
+   Kartenduell im Quartett-Stil mit deinen eigenen Karten.
+   Monster vergleichen ATK, DEF, Stufe oder Marktwert.
+   Zauber = Verstärker (Wirkung nach Zauberart, Bonus je nachdem,
+   wie gut der Zauber zum Monster passt). Fallen = Schutz bei Niederlage.
+   ========================================================= */
+
+const GAME_CARDS_KEY = 'ygo.gameCards';
+const GAME = { maxDeck: 20, maxRounds: 15, zoneSize: 2, minMonsters: 6 };
+const STATS = {
+  atk: { label: 'ATK', short: 'ATK' },
+  def: { label: 'DEF', short: 'DEF' },
+  lv: { label: 'Stufe', short: 'Stufe' },
+  price: { label: 'Wert', short: 'Wert' },
+};
+
+const RACE_DE = {
+  'Beast-Warrior': 'Ungeheuer-Krieger', 'Winged Beast': 'Geflügeltes Ungeheuer', 'Divine-Beast': 'Göttliches Ungeheuer',
+  'Sea Serpent': 'Seeschlange', Warrior: 'Krieger', Spellcaster: 'Hexer', Dragon: 'Drache', Zombie: 'Zombie',
+  Fiend: 'Unterweltler', Fairy: 'Fee', Beast: 'Ungeheuer', Machine: 'Maschine', Aqua: 'Aqua', Pyro: 'Pyro',
+  Rock: 'Fels', Plant: 'Pflanze', Insect: 'Insekt', Thunder: 'Donner', Fish: 'Fisch', Reptile: 'Reptil',
+  Psychic: 'Psi', Wyrm: 'Wyrm', Cyberse: 'Cyberse', Dinosaur: 'Dinosaurier', Illusion: 'Illusion',
+};
+const ATTR_DE = { LIGHT: 'LICHT', DARK: 'FINSTERNIS', EARTH: 'ERDE', WATER: 'WASSER', FIRE: 'FEUER', WIND: 'WIND', DIVINE: 'GÖTTLICH' };
+// Längere Namen zuerst, damit „Winged Beast“ nicht auch als „Beast“ zählt
+const RACE_KEYS = Object.keys(RACE_DE).sort((a, b) => b.length - a.length);
+
+// Zauberarten: Bonus je Wert (ATK/DEF in Punkten, Stufe in Sternen, Wert in Prozent)
+const SPELL_TYPES = {
+  Normal: { label: 'Normal', atk: 500, def: 500, lv: 1, price: 20, text: '+500 einmalig' },
+  'Quick-Play': { label: 'Schnell', atk: 500, def: 500, lv: 1, price: 20, quick: true, text: '+500, auch nach dem Aufdecken' },
+  Equip: { label: 'Ausrüstung', atk: 1000, def: 1000, lv: 0, price: 0, text: '+1000 auf ATK oder DEF' },
+  Field: { label: 'Feld', atk: 300, def: 300, lv: 1, price: 10, rounds: 3, text: '+300 für 3 Runden' },
+  Continuous: { label: 'Permanent', atk: 200, def: 200, lv: 0, price: 5, rounds: Infinity, text: '+200 bis zum Spielende' },
+  Ritual: { label: 'Ritual', atk: 500, def: 500, lv: 0, price: 20, doubleLevel: true, text: 'verdoppelt die Stufe (sonst +500)' },
+};
+const TRAP_TYPES = {
+  Normal: { label: 'Normal', uses: 1, effect: 'draw', text: 'Niederlage → Unentschieden' },
+  Continuous: { label: 'Permanent', uses: 2, effect: 'draw', text: 'Niederlage → Unentschieden (2×)' },
+  Counter: { label: 'Konter', uses: 1, effect: 'win', text: 'Niederlage → Sieg' },
+};
+
+let game = null;
+
+/* ---------- Kartendaten ---------- */
+
+function cardKind(info) {
+  if (info.frameType === 'spell' || /Spell Card/.test(info.type)) return 'spell';
+  if (info.frameType === 'trap' || /Trap Card/.test(info.type)) return 'trap';
+  if (/Monster/.test(info.type ?? '')) return 'monster';
+  return 'other';
+}
+
+// Welche Typen/Attribute nennt ein Zaubertext?
+function spellTargets(desc, archetype) {
+  let text = ` ${desc ?? ''} `;
+  const races = [];
+  RACE_KEYS.forEach((race) => {
+    const re = new RegExp(`\\b${race.replace('-', '[- ]')}(?:-Type)?s?\\b`, 'i');
+    if (re.test(text)) {
+      races.push(race);
+      text = text.replace(new RegExp(re.source, 'gi'), ' ');
+    }
+  });
+  const attrs = Object.keys(ATTR_DE).filter((a) => new RegExp(`\\b${a}\\b`).test(desc ?? ''));
+  const archetypes = [...(desc ?? '').matchAll(/"([^"]{2,40})"/g)].map((m) => m[1]);
+  if (archetype) archetypes.push(archetype);
+  return { races, attrs, archetypes: [...new Set(archetypes)] };
+}
+
+function compactInfo(card) {
+  const kind = cardKind(card);
+  const info = {
+    kind,
+    race: card.race ?? '',
+    attr: card.attribute ?? '',
+    arch: card.archetype ?? '',
+    atk: Number.isFinite(card.atk) ? card.atk : 0,
+    def: Number.isFinite(card.def) ? card.def : 0,
+    lv: Number.isFinite(card.level) ? card.level : (Number.isFinite(card.linkval) ? card.linkval : 0),
+    price: toPrice(card.card_prices?.[0]?.cardmarket_price) ?? 0,
+    frame: card.frameType ?? '',
+  };
+  if (kind === 'spell') info.targets = spellTargets(card.desc, card.archetype);
+  return info;
+}
+
+// Fehlende Datenbank-IDs über den Namen nachschlagen (ältere, manuell erfasste Karten)
+async function resolveCardIds(entries, onStep) {
+  const missing = entries.filter((e) => e.cardId == null).slice(0, 40);
+  if (!missing.length) return;
+  const collection = getCollection();
+  let i = 0;
+  for (const e of missing) {
+    onStep(`Karten werden zugeordnet… ${++i}/${missing.length}`);
+    try {
+      let cards = await fetchCards(e.name, e.language);
+      if (!cards.length && API_LANG[e.language]) cards = await fetchCards(e.name, 'EN');
+      const card = cards.length ? pickCard(cards, e.name) : null;
+      if (card?.id) {
+        e.cardId = card.id;
+        const stored = collection.find((x) => x.id === e.id);
+        if (stored) stored.cardId = card.id;
+      }
+    } catch { /* ohne ID nicht spielbar */ }
+    await sleep(100);
+  }
+  save(CONFIG.storage.collection, collection);
+}
+
+async function loadGameInfo(ids, onStep) {
+  const cache = load(GAME_CARDS_KEY, {});
+  const missing = ids.filter((id) => !cache[id]);
+  for (let i = 0; i < missing.length; i += 50) {
+    onStep(`Kartenwerte werden geladen… ${Math.min(i + 50, missing.length)}/${missing.length}`);
+    const res = await apiGet('cardinfo.php', { id: missing.slice(i, i + 50).join(',') });
+    (res?.data ?? []).forEach((card) => { cache[card.id] = compactInfo(card); });
+  }
+  if (missing.length) save(GAME_CARDS_KEY, cache);
+  return cache;
+}
+
+/* ---------- Regeln ---------- */
+
+const raceLabel = (race) => RACE_DE[race] ?? race;
+const attrLabel = (attr) => ATTR_DE[attr] ?? attr;
+
+// Wie gut passt ein Zauber zu einem Monster? → { mult, label }
+function spellFit(spell, monster) {
+  const t = spell.info.targets ?? { races: [], attrs: [], archetypes: [] };
+  if (monster.info.arch && t.archetypes.some((a) => a.toLowerCase() === monster.info.arch.toLowerCase())) {
+    return { mult: 2, label: `Volltreffer (${monster.info.arch})` };
+  }
+  if (t.races.length || t.attrs.length) {
+    if (t.races.includes(monster.info.race)) return { mult: 1, label: `passt (${raceLabel(monster.info.race)})` };
+    if (t.attrs.includes(monster.info.attr)) return { mult: 1, label: `passt (${attrLabel(monster.info.attr)})` };
+    const wanted = [...t.races.map(raceLabel), ...t.attrs.map(attrLabel)].slice(0, 2).join('/');
+    return { mult: 0, label: `passt nicht (nur ${wanted})` };
+  }
+  // Zauber gehört zu einem Archetyp, das Monster aber nicht
+  if (spell.info.arch) return { mult: 0, label: `passt nicht (nur ${spell.info.arch})` };
+  return { mult: 0.5, label: 'allgemein (halber Bonus)' };
+}
+
+const spellType = (spell) => SPELL_TYPES[spell.info.race] ?? SPELL_TYPES.Normal;
+const trapType = (trap) => TRAP_TYPES[trap.info.race] ?? TRAP_TYPES.Normal;
+
+// Bonus eines Zaubers für Monster + Wert (ohne Passung: null)
+function spellBonus(spell, monster, stat) {
+  const type = spellType(spell);
+  const fit = spellFit(spell, monster);
+  if (!fit.mult) return { value: 0, fit, usable: false };
+  if (type.doubleLevel && stat === 'lv') return { value: monster.info.lv * fit.mult, fit, usable: monster.info.lv > 0 };
+  const base = type[stat] ?? 0;
+  if (!base) return { value: 0, fit, usable: false };
+  const value = stat === 'price'
+    ? Math.round(monster.info.price * (base / 100) * fit.mult * 100) / 100
+    : base * fit.mult;
+  return { value, fit, usable: value > 0 };
+}
+
+function baseValue(monster, stat) {
+  return monster.info[stat] ?? 0;
+}
+
+function totalValue(side, stat) {
+  const p = game[side];
+  let value = baseValue(p.card, stat);
+  const parts = [];
+  // dauerhafte Effekte (Feld, Permanent)
+  p.active.forEach((a) => {
+    const b = spellBonus(a.spell, p.card, stat);
+    if (b.usable) {
+      value += b.value;
+      parts.push(`${a.spell.name} +${fmtStat(stat, b.value)}`);
+    }
+  });
+  p.used.forEach((spell) => {
+    const b = spellBonus(spell, p.card, stat);
+    if (b.usable) {
+      value += b.value;
+      parts.push(`${spell.name} +${fmtStat(stat, b.value)}`);
+    }
+  });
+  return { value, parts };
+}
+
+function fmtStat(stat, value) {
+  if (stat === 'price') return euro.format(value);
+  return String(Math.round(value * 10) / 10);
+}
+
+/* ---------- Spielaufbau ---------- */
+
+function newPlayer(deck) {
+  return { pile: deck, zone: [], active: [], card: null, used: [], won: 0 };
+}
+
+async function startGame() {
+  els.gameStart.disabled = true;
+  const step = (text) => { els.gameSetupInfo.textContent = text; };
+  try {
+    const source = els.gameCollection.value;
+    let entries = getCollection().filter((e) => e.collectionId !== WISHLIST && (source === ALL || e.collectionId === source));
+    if (!entries.length) throw new Error('In dieser Sammlung sind noch keine Karten.');
+    if (!navigator.onLine && entries.some((e) => !load(GAME_CARDS_KEY, {})[e.cardId])) {
+      step('Offline – es werden nur Karten verwendet, deren Werte schon geladen sind.');
+    } else {
+      await resolveCardIds(entries, step);
+      entries = entries.filter((e) => e.cardId != null);
+      await loadGameInfo([...new Set(entries.map((e) => e.cardId))], step);
+    }
+    const info = load(GAME_CARDS_KEY, {});
+    const photos = {};
+    await Promise.all(entries.map(async (e) => { photos[e.id] = await PhotoDB.get(e.id).catch(() => null); }));
+
+    const pool = [];
+    entries.forEach((e) => {
+      const data = info[e.cardId];
+      if (!data || data.kind === 'other') return;
+      for (let i = 0; i < Math.min(e.quantity, 3); i++) {
+        pool.push({
+          uid: `${e.id}-${i}`, name: e.name, entryId: e.id, photo: isPhoto(photos[e.id]) ? photos[e.id] : null,
+          info: { ...data, price: e.price ?? data.price ?? 0 }, kind: data.kind,
+        });
+      }
+    });
+    const monsters = pool.filter((c) => c.kind === 'monster').length;
+    if (monsters < GAME.minMonsters) {
+      throw new Error(`Für ein Spiel brauchst du mindestens ${GAME.minMonsters} Monster in der Sammlung (gefunden: ${monsters}).`);
+    }
+
+    const shuffled = shuffle(pool);
+    const size = Math.min(GAME.maxDeck, Math.floor(shuffled.length / 2));
+    const me = [];
+    const cpu = [];
+    shuffled.slice(0, size * 2).forEach((c, i) => (i % 2 ? cpu : me).push(c));
+    game = {
+      me: newPlayer(me), cpu: newPlayer(cpu), round: 0, chooser: 'me', stat: null,
+      phase: 'idle', log: [], over: false, avg: {},
+    };
+    // Durchschnittswerte für den Computer (welcher Wert ist bei seiner Karte stark?)
+    Object.keys(STATS).forEach((s) => {
+      const vals = pool.filter((c) => c.kind === 'monster').map((c) => c.info[s] ?? 0);
+      game.avg[s] = Math.max(1, vals.reduce((a, b) => a + b, 0) / vals.length);
+    });
+    els.gameSetup.hidden = true;
+    els.gameBoard.hidden = false;
+    nextRound();
+  } catch (err) {
+    step(err.message);
+  } finally {
+    els.gameStart.disabled = false;
+  }
+}
+
+/* ---------- Ablauf einer Runde ---------- */
+
+// Oberste Karte ziehen; Zauber/Fallen wandern in die Zone, bis ein Monster kommt
+function drawMonster(side) {
+  const p = game[side];
+  while (p.pile.length) {
+    const card = p.pile.shift();
+    if (card.kind === 'monster') return card;
+    p.zone.push(card);
+    if (p.zone.length > GAME.zoneSize) {
+      const dropped = p.zone.shift();
+      if (side === 'me') game.log.push(`Zone voll – „${dropped.name}“ abgelegt.`);
+    }
+  }
+  return null;
+}
+
+function cardsLeft(side) {
+  const p = game[side];
+  return p.pile.length + (p.card ? 1 : 0);
+}
+
+function nextRound() {
+  if (game.over) return;
+  if (game.round >= GAME.maxRounds) {
+    endGame();
+    return;
+  }
+  game.round++;
+  ['me', 'cpu'].forEach((side) => {
+    const p = game[side];
+    p.used = [];
+    p.active = p.active.filter((a) => a.rounds > 0);
+  });
+  game.me.card = drawMonster('me');
+  game.cpu.card = drawMonster('cpu');
+  if (!game.me.card || !game.cpu.card) {
+    endGame();
+    return;
+  }
+  game.stat = null;
+  game.result = null;
+  game.phase = 'choose';
+  if (game.chooser === 'cpu') {
+    game.stat = cpuChooseStat();
+    cpuPreSpells();
+    game.phase = 'prepare';
+  }
+  renderGame();
+}
+
+function cpuChooseStat() {
+  const card = game.cpu.card;
+  return Object.keys(STATS).sort((a, b) => card.info[b] / game.avg[b] - card.info[a] / game.avg[a])[0];
+}
+
+// Computer setzt Zauber vor dem Aufdecken ein (einfache Taktik)
+function cpuPreSpells() {
+  const p = game.cpu;
+  const strength = p.card.info[game.stat] / game.avg[game.stat];
+  p.zone.filter((c) => c.kind === 'spell' && !spellType(c).quick).forEach((spell) => {
+    const b = spellBonus(spell, p.card, game.stat);
+    if (!b.usable) return;
+    const type = spellType(spell);
+    // Feld/Permanent lohnen sich immer, Einmal-Zauber eher bei schwachen Karten
+    if (type.rounds || strength < 1.1 || b.fit.mult >= 2) activateSpell('cpu', spell);
+  });
+}
+
+function activateSpell(side, spell) {
+  const p = game[side];
+  p.zone = p.zone.filter((c) => c !== spell);
+  const type = spellType(spell);
+  if (type.rounds) p.active.push({ spell, rounds: type.rounds });
+  else p.used.push(spell);
+  game.log.push(`${side === 'me' ? 'Du setzt' : 'Computer setzt'} „${spell.name}“ ein (${type.label}).`);
+}
+
+function chooseStat(stat) {
+  if (game.phase !== 'choose') return;
+  game.stat = stat;
+  game.phase = 'prepare';
+  renderGame();
+}
+
+function reveal() {
+  if (game.phase !== 'prepare') return;
+  if (game.chooser === 'me') cpuPreSpells();
+  game.phase = 'revealed';
+  const hasQuick = game.me.zone.some((c) => c.kind === 'spell' && spellType(c).quick && spellBonus(c, game.me.card, game.stat).usable);
+  if (!hasQuick) resolveRound();
+  else renderGame();
+}
+
+// Nach dem Aufdecken: Computer kontert mit Schnellzauber, wenn er sonst verliert
+function cpuQuickSpells() {
+  const p = game.cpu;
+  p.zone.filter((c) => c.kind === 'spell' && spellType(c).quick).forEach((spell) => {
+    const mine = totalValue('me', game.stat).value;
+    const his = totalValue('cpu', game.stat).value;
+    const b = spellBonus(spell, p.card, game.stat);
+    if (b.usable && his <= mine && his + b.value > mine) activateSpell('cpu', spell);
+  });
+}
+
+function resolveRound() {
+  cpuQuickSpells();
+  const mine = totalValue('me', game.stat);
+  const his = totalValue('cpu', game.stat);
+  let winner = mine.value > his.value ? 'me' : his.value > mine.value ? 'cpu' : 'draw';
+  let trapNote = '';
+
+  // Falle des Verlierers löst aus
+  if (winner !== 'draw') {
+    const loser = winner === 'me' ? 'cpu' : 'me';
+    const trap = game[loser].zone.find((c) => c.kind === 'trap');
+    if (trap) {
+      const type = trapType(trap);
+      trap.uses = (trap.uses ?? type.uses) - 1;
+      if (trap.uses <= 0) game[loser].zone = game[loser].zone.filter((c) => c !== trap);
+      trapNote = `${loser === 'me' ? 'Deine' : 'Gegnerische'} Falle „${trap.name}“ (${type.label}) löst aus!`;
+      winner = type.effect === 'win' ? loser : 'draw';
+    }
+  }
+
+  const a = game.me.card;
+  const b = game.cpu.card;
+  if (winner === 'draw') {
+    game.me.pile.push(a);
+    game.cpu.pile.push(b);
+  } else {
+    game[winner].pile.push(a, b);
+    game[winner].won++;
+    game.chooser = winner;
+  }
+  game.me.card = null;
+  game.cpu.card = null;
+  ['me', 'cpu'].forEach((side) => game[side].active.forEach((x) => { x.rounds -= 1; }));
+  game.result = { winner, mine, his, trapNote, a, b };
+  game.phase = 'result';
+  renderGame();
+}
+
+function endGame() {
+  game.over = true;
+  game.phase = 'over';
+  renderGame();
+}
+
+/* ---------- Anzeige ---------- */
+
+function gameCardTile(card, { hidden = false, stat = null, total = null } = {}) {
+  const tile = el('div', null, { class: `gcard ${hidden ? 'back' : card.kind} attr-${(card.info.attr || 'none').toLowerCase()}` });
+  if (hidden) {
+    tile.append(el('span', '?', { class: 'gcard-back' }));
+    return tile;
+  }
+  if (card.photo) tile.append(el('img', null, { src: card.photo, alt: '' }));
+  const body = el('div', null, { class: 'gcard-body' });
+  body.append(el('strong', card.name));
+  if (card.kind === 'monster') {
+    body.append(el('small', [`★${card.info.lv}`, raceLabel(card.info.race), attrLabel(card.info.attr)].filter(Boolean).join(' · ')));
+    const stats = el('div', null, { class: 'gcard-stats' });
+    Object.entries(STATS).forEach(([key, s]) => {
+      const v = key === 'price' ? euro.format(card.info.price) : String(card.info[key]);
+      stats.append(el('span', `${s.short} ${v}`, { class: key === stat ? 'chosen' : '' }));
+    });
+    body.append(stats);
+  }
+  tile.append(body);
+  if (total != null) tile.append(el('div', fmtStat(stat, total), { class: 'gcard-total' }));
+  return tile;
+}
+
+function zoneList(side, interactive) {
+  const p = game[side];
+  const ul = el('ul', null, { class: 'gzone' });
+  if (!p.zone.length && !p.active.length) ul.append(el('li', 'leer', { class: 'empty' }));
+  p.active.forEach((a) => {
+    ul.append(el('li', `✦ ${a.spell.name} – aktiv${Number.isFinite(a.rounds) ? ` (${a.rounds} Rd.)` : ''}`, { class: 'active' }));
+  });
+  p.zone.forEach((c) => {
+    if (side === 'cpu') {
+      ul.append(el('li', c.kind === 'trap' ? '▣ verdeckte Karte' : '▣ verdeckte Karte', { class: 'hidden-card' }));
+      return;
+    }
+    const li = el('li', null, { class: c.kind });
+    const text = el('div');
+    if (c.kind === 'trap') {
+      const t = trapType(c);
+      text.append(el('strong', `⚠ ${c.name}`), el('small', `Falle · ${t.label}: ${t.text}${c.uses != null ? ` (noch ${c.uses}×)` : ''}`));
+      li.append(text);
+    } else {
+      const t = spellType(c);
+      text.append(el('strong', `✦ ${c.name}`), el('small', `Zauber · ${t.label}: ${t.text}`));
+      li.append(text);
+      if (game.me.card) {
+        const stat = game.stat;
+        const fit = spellFit(c, game.me.card);
+        const b = stat ? spellBonus(c, game.me.card, stat) : null;
+        const canNow = interactive && b?.usable && (game.phase === 'prepare' || (game.phase === 'revealed' && t.quick));
+        text.append(el('small', `${fit.mult ? '✓' : '✗'} ${fit.label}${b?.usable ? ` · +${fmtStat(stat, b.value)} ${STATS[stat].short}` : ''}`, { class: fit.mult ? 'fit-ok' : 'fit-no' }));
+        if (canNow) li.append(el('button', 'Einsetzen', { type: 'button', 'data-spell': c.uid }));
+      }
+    }
+    ul.append(li);
+  });
+  return ul;
+}
+
+function renderGame() {
+  if (!game) return;
+  const total = (side) => cardsLeft(side) + game[side].zone.length;
+  els.gameScore.textContent = `Runde ${Math.min(game.round, GAME.maxRounds)}/${GAME.maxRounds} · Du ${total('me')} Karten · Computer ${total('cpu')} Karten`;
+  els.gameMine.replaceChildren();
+  els.gameTheirs.replaceChildren();
+  els.gameActions.replaceChildren();
+  els.gameInfo.replaceChildren();
+
+  if (game.phase === 'over') {
+    const mine = cardsLeft('me') + game.me.zone.length;
+    const his = cardsLeft('cpu') + game.cpu.zone.length;
+    const outcome = mine > his ? '🏆 Du gewinnst!' : his > mine ? 'Der Computer gewinnt.' : 'Unentschieden!';
+    els.gameInfo.append(el('strong', outcome, { class: 'game-outcome' }),
+      el('small', `Endstand: ${mine} zu ${his} Karten · gewonnene Runden ${game.me.won}:${game.cpu.won}`));
+    els.gameActions.append(el('button', 'Nochmal spielen', { type: 'button', 'data-game': 'restart', class: 'primary' }));
+    els.gameZoneMine.replaceChildren();
+    els.gameZoneTheirs.replaceChildren();
+    return;
+  }
+
+  const result = game.phase === 'result' ? game.result : null;
+  const mineCard = result ? result.a : game.me.card;
+  const hisCard = result ? result.b : game.cpu.card;
+  const showHis = game.phase === 'revealed' || game.phase === 'result';
+  const myTotal = game.stat && showHis ? (result ? result.mine.value : totalValue('me', game.stat).value) : null;
+  const hisTotal = game.stat && showHis ? (result ? result.his.value : totalValue('cpu', game.stat).value) : null;
+  els.gameMine.append(el('small', 'Deine Karte'), gameCardTile(mineCard, { stat: game.stat, total: myTotal }));
+  els.gameTheirs.append(el('small', 'Computer'), gameCardTile(hisCard, { hidden: !showHis, stat: game.stat, total: hisTotal }));
+  els.gameZoneMine.replaceChildren(el('small', 'Deine Zauber & Fallen'), zoneList('me', !result));
+  els.gameZoneTheirs.replaceChildren(el('small', 'Zone Computer'), zoneList('cpu', false));
+
+  if (game.phase === 'choose') {
+    els.gameInfo.append(el('strong', 'Du bist dran – wähle einen Wert:'));
+    Object.entries(STATS).forEach(([key, s]) => {
+      const v = key === 'price' ? euro.format(game.me.card.info.price) : game.me.card.info[key];
+      els.gameActions.append(el('button', `${s.label} ${v}`, { type: 'button', 'data-stat': key }));
+    });
+  } else if (game.phase === 'prepare') {
+    els.gameInfo.append(el('strong', game.chooser === 'cpu' ? `Computer wählt ${STATS[game.stat].label}.` : `Du vergleichst ${STATS[game.stat].label}.`),
+      el('small', 'Willst du vorher einen Zauber einsetzen? Dann tippe bei ihm auf „Einsetzen“.'));
+    const mine = totalValue('me', game.stat);
+    if (mine.parts.length) els.gameInfo.append(el('small', `Dein Wert: ${fmtStat(game.stat, mine.value)} (${mine.parts.join(', ')})`));
+    els.gameActions.append(el('button', 'Aufdecken', { type: 'button', 'data-game': 'reveal', class: 'primary' }));
+  } else if (game.phase === 'revealed') {
+    els.gameInfo.append(el('strong', 'Aufgedeckt! Du kannst noch einen Schnellzauber einsetzen.'));
+    els.gameActions.append(el('button', 'Auswerten', { type: 'button', 'data-game': 'resolve', class: 'primary' }));
+  } else if (result) {
+    const text = result.winner === 'me' ? 'Runde gewonnen! Beide Karten gehören dir.'
+      : result.winner === 'cpu' ? 'Runde verloren – der Computer nimmt beide Karten.' : 'Unentschieden – jeder behält seine Karte.';
+    els.gameInfo.append(el('strong', text, { class: `round-${result.winner}` }));
+    if (result.trapNote) els.gameInfo.append(el('small', result.trapNote, { class: 'trap-note' }));
+    const detail = (label, t) => `${label}: ${fmtStat(game.stat, t.value)}${t.parts.length ? ` (${t.parts.join(', ')})` : ''}`;
+    els.gameInfo.append(el('small', `${STATS[game.stat].label} – ${detail('Du', result.mine)} · ${detail('Computer', result.his)}`));
+    els.gameActions.append(el('button', 'Nächste Runde', { type: 'button', 'data-game': 'next', class: 'primary' }));
+  }
+  const log = game.log.slice(-3);
+  if (log.length) els.gameInfo.append(el('small', log.join(' '), { class: 'game-log' }));
+}
+
+function handleGameClick(event) {
+  const statButton = event.target.closest('[data-stat]');
+  if (statButton) {
+    chooseStat(statButton.dataset.stat);
+    return;
+  }
+  const spellButton = event.target.closest('[data-spell]');
+  if (spellButton) {
+    const spell = game.me.zone.find((c) => c.uid === spellButton.dataset.spell);
+    if (spell) {
+      activateSpell('me', spell);
+      renderGame();
+    }
+    return;
+  }
+  const action = event.target.closest('[data-game]')?.dataset.game;
+  if (action === 'reveal') reveal();
+  if (action === 'resolve') resolveRound();
+  if (action === 'next') {
+    game.log = [];
+    nextRound();
+  }
+  if (action === 'restart') showGameSetup();
+}
+
+function showGameSetup() {
+  game = null;
+  els.gameBoard.hidden = true;
+  els.gameSetup.hidden = false;
+  fillCollectionOptions(els.gameCollection, { includeAll: true, includeWishlist: false, value: els.gameCollection.value || ALL });
+  const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
+  const info = load(GAME_CARDS_KEY, {});
+  const known = owned.filter((e) => info[e.cardId]);
+  const count = (kind) => known.filter((e) => info[e.cardId].kind === kind).reduce((s, e) => s + Math.min(e.quantity, 3), 0);
+  els.gameSetupInfo.textContent = known.length
+    ? `Bekannt aus deiner Sammlung: ${count('monster')} Monster, ${count('spell')} Zauber, ${count('trap')} Fallen.`
+    : `${owned.length} Karten in deinen Sammlungen – die Werte werden beim Start geladen.`;
+}
+
+function initGame() {
+  els.gameStart.addEventListener('click', startGame);
+  els.gameBoard.addEventListener('click', handleGameClick);
+  els.gameQuit.addEventListener('click', () => {
+    if (!game || game.over || window.confirm('Spiel abbrechen?')) showGameSetup();
+  });
+}

@@ -134,18 +134,20 @@ function initDuel() {
 
 /* Bereich „Mehr“: Tausch | Duell | Daten */
 function showMoreView(view) {
-  [['trade', els.viewTrade, els.tradeSection], ['duel', els.viewDuel, els.duelSection], ['data', els.viewData, els.dataSection]]
+  [['trade', els.viewTrade, els.tradeSection], ['duel', els.viewDuel, els.duelSection], ['game', els.viewGame, els.gameSection], ['data', els.viewData, els.dataSection]]
     .forEach(([name, button, section]) => {
       button.setAttribute('aria-pressed', String(name === view));
       section.hidden = name !== view;
     });
   if (view === 'trade') renderTrade();
   if (view === 'duel') renderHandDecks();
+  if (view === 'game' && !game) showGameSetup();
 }
 
 function initMoreViews() {
   els.viewTrade.addEventListener('click', () => showMoreView('trade'));
   els.viewDuel.addEventListener('click', () => showMoreView('duel'));
+  els.viewGame.addEventListener('click', () => showMoreView('game'));
   els.viewData.addEventListener('click', () => showMoreView('data'));
   // Erinnerung „Jetzt sichern“ führt direkt zu den Daten
   els.backupReminderButton.addEventListener('click', () => showMoreView('data'));

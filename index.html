@@ -47,6 +47,7 @@
   <script src="js/trade.js" defer></script>
   <script src="js/duel.js" defer></script>
   <script src="js/pagescan.js" defer></script>
+  <script src="js/game.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -436,6 +437,7 @@
     <div class="segmented more-switch" role="group" aria-label="Bereich">
       <button type="button" id="viewTrade" aria-pressed="true">Tausch</button>
       <button type="button" id="viewDuel" aria-pressed="false">Duell</button>
+      <button type="button" id="viewGame" aria-pressed="false">Spiel</button>
       <button type="button" id="viewData" aria-pressed="false">Daten</button>
     </div>
 
@@ -516,6 +518,39 @@
       <small id="handInfo" class="hint"></small>
     </section>
 
+    <section class="game" id="gameSection" aria-labelledby="gameTitle" hidden>
+      <h2 id="gameTitle">Kartenduell</h2>
+      <div id="gameSetup">
+        <p class="hint">Quartett mit deinen eigenen Karten gegen den Computer. Wer den höheren Wert hat, gewinnt die Runde und bekommt beide Karten.</p>
+        <details class="game-rules">
+          <summary>Regeln</summary>
+          <ul>
+            <li><strong>Monster</strong> vergleichen ATK, DEF, Stufe oder Marktwert. Wer die letzte Runde gewonnen hat, wählt.</li>
+            <li><strong>Zauber</strong> landen in deiner Zone (max. 2) und verstärken dein Monster: Normal +500, Schnell +500 (auch nach dem Aufdecken), Ausrüstung +1000 auf ATK/DEF, Feld +300 für 3 Runden, Permanent +200 bis Spielende, Ritual verdoppelt die Stufe.</li>
+            <li><strong>Passung:</strong> gleicher Archetyp = doppelter Bonus, passender Typ oder passendes Attribut = voller Bonus, allgemeiner Zauber = halber Bonus, anderer Typ = wirkungslos.</li>
+            <li><strong>Fallen</strong> lösen automatisch aus, wenn du verlierst: Normal → Unentschieden, Permanent → Unentschieden (2×), Konter → Sieg.</li>
+            <li>Gewonnen hat, wer nach 15 Runden mehr Karten hat – oder wem die Monster ausgehen, der verliert.</li>
+          </ul>
+        </details>
+        <label for="gameCollection">Karten aus</label>
+        <select id="gameCollection"></select>
+        <p id="gameSetupInfo" class="hint" aria-live="polite"></p>
+        <button type="button" id="gameStart" class="add-button">Spiel starten</button>
+      </div>
+      <div id="gameBoard" hidden>
+        <p id="gameScore" class="game-score"></p>
+        <div class="game-table">
+          <div id="gameMine" class="game-slot"></div>
+          <div id="gameTheirs" class="game-slot"></div>
+        </div>
+        <div id="gameInfo" class="game-info" aria-live="polite"></div>
+        <div id="gameActions" class="game-actions"></div>
+        <div id="gameZoneMine" class="game-zone"></div>
+        <div id="gameZoneTheirs" class="game-zone"></div>
+        <button type="button" id="gameQuit">Spiel beenden</button>
+      </div>
+    </section>
+
     <div id="dataSection" hidden>
     <section class="backup" aria-labelledby="backupTitle">
       <h2 id="backupTitle">Datensicherung</h2>
@@ -546,7 +581,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.28</p>
+      <p>YGO Scanner – Version 1.29</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
