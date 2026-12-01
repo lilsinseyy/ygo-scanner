@@ -40,6 +40,11 @@ const DIFFICULTY = [
 
 const ACE_MIN_WINS = 3;
 
+// Testmodus: alles ansehen und auswählen, ohne den echten Fortschritt zu verändern
+const UNLOCK_ALL_KEY = 'ygo.unlockAll';
+const unlockAllOn = () => load(UNLOCK_ALL_KEY, false) === true;
+const available = (item, profile) => unlockAllOn() || item.ok(profile);
+
 /* ---------- Profil ---------- */
 
 function getProfile() {
@@ -155,7 +160,7 @@ const UNLOCK_GROUPS = [
 
 function cosmetics(profile = getProfile()) {
   const raw = load(PROFILE_KEY, {}) ?? {};
-  const pick = (list, id) => (list.find((x) => x.id === id && x.ok(profile)) ?? list[0]).id;
+  const pick = (list, id) => (list.find((x) => x.id === id && available(x, profile)) ?? list[0]).id;
   return { frame: pick(FRAMES, raw.frame), back: pick(BACKS, raw.back), field: pick(FIELDS, raw.field), title: pick(TITLES, raw.title) };
 }
 
@@ -175,7 +180,7 @@ function setCosmetic(kind, id) {
 function fillCosmeticSelect(select, list, current, profile) {
   select.replaceChildren();
   list.forEach((item) => {
-    const unlocked = item.ok(profile);
+    const unlocked = available(item, profile);
     const option = el('option', unlocked ? (item.label ?? item.name) : `🔒 ${item.label ?? item.name} – ${item.need}`, { value: item.id });
     option.disabled = !unlocked;
     select.append(option);
@@ -447,6 +452,11 @@ function renderUnlockOverview(profile) {
   const have = UNLOCK_GROUPS.reduce((s, g) => s + g.list.filter((i) => i.ok(profile)).length, 0);
   els.gameUnlocksSummary.textContent = `🏆 Alle Belohnungen (${have}/${total})`;
   els.gameUnlocksBody.replaceChildren();
+  const toggle = el('label', null, { class: 'series-toggle unlock-test' });
+  const box = el('input', null, { type: 'checkbox', id: 'unlockAllToggle' });
+  box.checked = unlockAllOn();
+  toggle.append(box, el('span', '🧪 Testmodus: alles freischalten – zum Ansehen und Ausprobieren. Dein echter Fortschritt bleibt, Partien im Testmodus geben keine Punkte.'));
+  els.gameUnlocksBody.append(toggle, previewGallery());
   UNLOCK_GROUPS.forEach((g) => {
     els.gameUnlocksBody.append(el('h4', g.label === 'Rückseite' ? 'Rückseiten' : g.label === 'Spielfeld' ? 'Spielfelder' : g.label));
     const ul = el('ul', null, { class: 'unlock-list' });
@@ -467,6 +477,33 @@ function renderUnlockOverview(profile) {
   els.gameUnlocksBody.append(el('h4', 'Ränge'), ranks);
 }
 
+// Vorschau aller Rahmen, Rückseiten und Spielfelder (bewegt)
+function previewGallery() {
+  const wrap = el('div', null, { class: 'preview-gallery' });
+  const section = (title, items, make) => {
+    wrap.append(el('h4', title));
+    const grid = el('div', null, { class: 'preview-grid' });
+    items.forEach((item) => {
+      const fig = el('figure');
+      fig.append(make(item), el('figcaption', item.label));
+      grid.append(fig);
+    });
+    wrap.append(grid);
+  };
+  section('Kartenrahmen', FRAMES, (f) => {
+    const card = el('div', null, { class: `gcard monster attr-dark frame-${f.id}` });
+    card.append(el('div', null, { class: 'gcard-body' }));
+    return card;
+  });
+  section('Rückseiten', BACKS, (b) => {
+    const card = el('div', null, { class: `gcard back back-${b.id}` });
+    card.append(el('span', '?', { class: 'gcard-back' }));
+    return card;
+  });
+  section('Spielfelder', FIELDS, (f) => el('div', null, { class: `field-swatch field-${f.id}` }));
+  return wrap;
+}
+
 function renderGameProfile() {
   if (!els.gameProfile) return;
   const profile = getProfile();
@@ -480,7 +517,7 @@ function renderGameProfile() {
   const rank = rankIndex(profile.xp);
   els.gameDifficulty.replaceChildren();
   DIFFICULTY.forEach((d, i) => {
-    const open = rank >= d.minRank;
+    const open = unlockAllOn() || rank >= d.minRank;
     const option = el('option', open ? `${d.label} (Punkte ×${String(d.xpMult).replace('.', ',')})` : `🔒 ${d.label} – ab ${RANKS[d.minRank].name}`, { value: String(i) });
     option.disabled = !open;
     els.gameDifficulty.append(option);
@@ -492,7 +529,7 @@ function renderGameProfile() {
 function maxDifficulty(profile, wanted) {
   const rank = rankIndex(profile.xp);
   let d = Math.min(wanted, DIFFICULTY.length - 1);
-  while (d > 0 && DIFFICULTY[d].minRank > rank) d--;
+  while (!unlockAllOn() && d > 0 && DIFFICULTY[d].minRank > rank) d--;
   return d;
 }
 
@@ -505,6 +542,13 @@ function selectedDifficulty() {
 
 function initRewards() {
   renderGameProfile();
+  els.gameUnlocksBody.addEventListener('change', (event) => {
+    if (event.target.id !== 'unlockAllToggle') return;
+    save(UNLOCK_ALL_KEY, event.target.checked);
+    renderGameProfile();
+    if (typeof refreshBinder === 'function') refreshBinder();
+    showToast(event.target.checked ? '🧪 Testmodus an: alle Belohnungen auswählbar.' : 'Testmodus aus: wieder dein echter Stand.');
+  });
   [['title', els.gameTitle], ['frame', els.gameFrame], ['back', els.gameBack], ['field', els.gameField]].forEach(([kind, select]) => {
     select.addEventListener('change', () => setCosmetic(kind, select.value));
   });

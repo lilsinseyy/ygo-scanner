@@ -127,4 +127,22 @@ with sync_playwright() as p:
       const ids=(list)=>list.filter(x=>x.id!=='standard').map(x=>x.id);
       return [...ids(FRAMES).map(f=>['frame-'+f,moving('frame-'+f)]),...ids(BACKS).map(b=>['back-'+b,moving('back back-'+b)])].filter(x=>!x[1]).map(x=>x[0])})()""")
     print("Ohne Bewegung:", anim)
+    pg.click("#tab-mehr"); pg.click("#viewGame"); pg.wait_for_timeout(200)
+    xp_before = pg.evaluate("getProfile().xp")
+    pg.evaluate("gameUnlocks.open = true")
+    pg.click(".unlock-test"); pg.wait_for_timeout(200)
+    print("Testmodus:", pg.evaluate("[gameFrame,gameBack,gameField,gameTitleSelect,gameDifficulty].every(s=>[...s.options].every(o=>!o.disabled))"), "Vorschau:", pg.locator(".preview-grid .gcard").count(), pg.locator(".field-swatch").count())
+    pg.select_option("#gameFrame", "rainbow"); pg.select_option("#gameDifficulty", "5"); pg.click("#gameStart"); pg.wait_for_timeout(800)
+    for step in range(300):
+        if pg.locator("[data-game='restart']").count(): break
+        stat = pg.locator("#gameActions [data-stat]")
+        if stat.count(): stat.first.click(); continue
+        for action in ["reveal", "resolve", "next"]:
+            btn = pg.locator(f"#gameActions [data-game='{action}']")
+            if btn.count(): btn.click(); break
+    print("Testpartie:", pg.evaluate("getProfile().xp") == xp_before, "|", "zählt nicht" in pg.inner_text("#gameInfo"))
+    pg.click("[data-game='restart']"); pg.wait_for_timeout(200)
+    pg.evaluate("gameUnlocks.open = true")
+    pg.click(".unlock-test"); pg.wait_for_timeout(200)
+    print("Testmodus aus:", pg.input_value("#gameFrame"), pg.evaluate("[...gameFrame.options].find(o=>o.value==='rainbow').disabled"))
     print("errors:", errs)

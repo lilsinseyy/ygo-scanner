@@ -452,7 +452,7 @@ function endGame() {
   const his = cardsLeft('cpu') + game.cpu.zone.length;
   game.outcome = mine > his ? 'win' : his > mine ? 'loss' : 'draw';
   game.final = { mine, his };
-  game.reward = awardGame(game.stats, game.outcome, game.difficulty);
+  game.reward = unlockAllOn() ? null : awardGame(game.stats, game.outcome, game.difficulty);
   renderCollection(); // Siege und Ass in Sammlung/Ordner aktualisieren
   renderGame();
 }
@@ -523,7 +523,7 @@ function zoneList(side, interactive) {
 function renderGame() {
   if (!game) return;
   const total = (side) => cardsLeft(side) + game[side].zone.length;
-  const me = titleName() ? `Du („${titleName()}“)` : 'Du';
+  const me = (titleName() ? `Du („${titleName()}“)` : 'Du') + (unlockAllOn() ? ' 🧪' : '');
   els.gameScore.textContent = `Runde ${Math.min(game.round, GAME.maxRounds)}/${GAME.maxRounds} · ${me} ${pl(total('me'), 'Karte', 'Karten')} · Computer ${pl(total('cpu'), 'Karte', 'Karten')}`;
   els.gameMine.replaceChildren();
   els.gameTheirs.replaceChildren();
@@ -536,6 +536,7 @@ function renderGame() {
     els.gameInfo.append(el('strong', outcome, { class: 'game-outcome' }),
       el('small', `Endstand: ${mine} zu ${pl(his, 'Karte', 'Karten')} · gewonnene Runden ${game.me.won}:${game.cpu.won}`));
     const r = game.reward;
+    if (!r) els.gameInfo.append(el('small', '🧪 Testmodus – diese Partie zählt nicht für Rang, Missionen und Titel.'));
     if (r) {
       els.gameInfo.append(el('strong', `+${r.xp} Punkte`, { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
       if (r.rankUp) els.gameInfo.append(el('strong', `Neuer Rang: ${r.rankUp.icon} ${r.rankUp.name}!`, { class: 'rank-up' }));

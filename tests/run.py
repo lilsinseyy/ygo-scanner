@@ -76,6 +76,9 @@ EXPECT = {
         r"Ass im Ordner: 1 Rahmen im Ordner: 1",
         r"Spiel-Abzeichen: .*🃏 Ass gekürt",
         r"Ohne Bewegung: \[\]",
+        r"Testmodus: True Vorschau: 19 6",
+        r"Testpartie: True \| True",
+        r"Testmodus aus: standard True",
     ],
     "test_cloud.py": [
         r"Android-Sicherung: 2 Fotos: 1",
