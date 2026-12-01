@@ -90,6 +90,12 @@ EXPECT = {
         r"Hinweis: Google-Drive ist für diese App noch nicht eingerichtet",
         r"Nach Neuinstallation: \[\['Dunkler Magier', [34]\], \['Kuriboh', 1\]\] Foto: True",
     ],
+    "test_smoke.py": [
+        r"Rundgang: App dunkel 360",
+        r"Rundgang: Web hell 390",
+        r"Offline-Start: True",
+        r"Probleme: 0",
+    ],
     "test_page_scan.py": [
         r"Fertig: 8 erkannt, 1 leer\.",
         r"Sammlung: 8 Fotos: 8",
