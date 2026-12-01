@@ -3572,11 +3572,6 @@ dialog::backdrop {
 #importClose { width: 100%; }
 
 /* ---------- Große Sammlungen: Liste seitenweise ---------- */
-.card-entry {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 132px;
-}
-
 .load-more {
   list-style: none;
   padding: 14px 0 4px;
