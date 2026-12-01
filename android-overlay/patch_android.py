@@ -38,7 +38,7 @@ def patch_manifest():
 
 def patch_icons():
     res = os.path.join(ANDROID, "res")
-    # Adaptive Icons (Capacitor-Logo) entfernen, damit unsere PNGs genutzt werden
+    # Capacitor-Logo entfernen; unser eigenes anpassbares Vektor-Symbol kommt aus android-overlay/res
     shutil.rmtree(os.path.join(res, "mipmap-anydpi-v26"), ignore_errors=True)
     overlay = os.path.join(ROOT, "android-overlay", "res")
     for folder in os.listdir(overlay):

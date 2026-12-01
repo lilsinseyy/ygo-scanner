@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Einfarbige Variante für „Designte Symbole“ (Android 13+) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M38,25 h32 a4,4 0 0 1 4,4 v50 a4,4 0 0 1 -4,4 h-32 a4,4 0 0 1 -4,-4 v-50 a4,4 0 0 1 4,-4 z" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.6" />
+    <path android:pathData="M40.5,32 h27 v21 h-27 z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.4" />
+    <path android:pathData="M42.5,62 L46,67 L49.5,62 M46,67 L46,72 M58,63.2 A4.2,4.6 0 1 0 58.2,70.4 L58.2,67.4 L55.4,67.4 M65.5,62 A4.2,5 0 1 0 65.5,72 A4.2,5 0 1 0 65.5,62 z" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.3" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

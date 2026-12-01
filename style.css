@@ -3309,3 +3309,199 @@ dialog::backdrop {
   .trade-add button:last-child { grid-column: 1 / -1; }
 }
 #photoQuality { width: 100%; }
+
+/* =========================================================
+   Flüssigere Effekte: Bewegung nur noch über Verschieben, Drehen,
+   Ein-/Ausblenden und Filter – das übernimmt der Grafikchip,
+   ohne die Karte bei jedem Bild neu zu zeichnen (120 Hz).
+   ========================================================= */
+
+/* Lichtband, das über die Karte gleitet (Glanz, Gold, Drachenschuppe, Drachen-Rückseite) */
+.gcard.frame-holo::after, .frame-holo .pocket:not(.empty)::after,
+.gcard.frame-gold::after, .frame-gold .pocket:not(.empty)::after,
+.gcard.frame-scales::after, .frame-scales .pocket:not(.empty)::after,
+.gcard.back-dragon::after {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  pointer-events: none;
+  z-index: 3;
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.gcard.frame-holo::after, .frame-holo .pocket:not(.empty)::after {
+  background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.4) 46.5%, rgb(120 220 255 / 0.35) 49%, rgb(255 120 220 / 0.35) 51.5%, rgb(255 240 120 / 0.3) 54%, transparent 58%);
+  animation: band 3.2s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+.gcard.frame-gold::after, .frame-gold .pocket:not(.empty)::after {
+  background: linear-gradient(110deg, transparent 44%, rgb(255 230 150 / 0.55) 48.5%, rgb(255 255 255 / 0.85) 50%, rgb(255 230 150 / 0.55) 51.5%, transparent 56%);
+  animation: band-pause 4.5s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+.gcard.frame-scales::after, .frame-scales .pocket:not(.empty)::after {
+  background: linear-gradient(115deg, transparent 44%, rgb(170 255 205 / 0.55) 48.5%, rgb(255 255 255 / 0.7) 50%, rgb(170 255 205 / 0.55) 51.5%, transparent 56%);
+  animation: band-pause 3.6s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+.gcard.back-dragon::after {
+  background: linear-gradient(120deg, transparent 44%, rgb(255 140 90 / 0.45) 50%, transparent 56%);
+  animation: band-pause 5s ease-in-out infinite;
+}
+@keyframes band { from { transform: translate3d(-42%, -10%, 0); } to { transform: translate3d(42%, 10%, 0); } }
+@keyframes band-pause {
+  0% { transform: translate3d(-42%, -10%, 0); }
+  60%, 100% { transform: translate3d(42%, 10%, 0); }
+}
+
+/* Gold: Ornamente glühen (Deckkraft statt Neuberechnung des Schattens) */
+.gcard.frame-gold::before, .frame-gold .pocket:not(.empty)::before {
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 4px rgb(255 225 140 / 0.8));
+  animation: glow-pulse 3s ease-in-out infinite;
+  will-change: opacity;
+}
+@keyframes glow-pulse { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+
+/* Eisblau: Schneeflocken fallen an beiden Rändern (Verschieben statt Muster-Neuzeichnen) */
+.gcard.frame-ice::after, .frame-ice .pocket:not(.empty)::after {
+  inset: -120px 0 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='120' viewBox='0 0 44 120'%3E%3Cg stroke='white' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cg transform='translate(10 12) scale(0.55)' opacity='1'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(30 40) scale(0.38)' opacity='0.85'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(14 70) scale(0.45)' opacity='0.95'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(34 98) scale(0.3)' opacity='0.75'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") left top / 30% 120px repeat-y, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='120' viewBox='0 0 44 120'%3E%3Cg stroke='white' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cg transform='translate(32 22) scale(0.42)' opacity='0.9'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(12 52) scale(0.32)' opacity='0.8'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(30 84) scale(0.55)' opacity='1'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(10 110) scale(0.3)' opacity='0.7'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") right top / 30% 120px repeat-y;
+  -webkit-mask: none;
+  mask: none;
+  filter: drop-shadow(0 0 2px rgb(160 230 255 / 0.95));
+  animation: fall 6s linear infinite;
+  will-change: transform;
+}
+@keyframes fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 120px, 0); } }
+
+/* Schatten: Rauch steigt auf (Verschieben), Rand leuchtet ruhig */
+.gcard.frame-shadow, .frame-shadow .pocket:not(.empty) {
+  animation: none;
+  box-shadow: 0 0 0 1px #b79cf0, 0 0 18px rgb(110 50 180 / 0.95), inset 0 0 16px rgb(20 0 40 / 0.6);
+}
+.gcard.frame-shadow::before, .frame-shadow .pocket:not(.empty)::before {
+  inset: 0 0 -160px 0;
+  -webkit-mask: none;
+  mask: none;
+  animation: rise 7s linear infinite;
+  will-change: transform;
+}
+@keyframes rise { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -160px, 0); } }
+
+/* Millennium: Auge „atmet“ und glüht, Rand ruhig */
+.gcard.frame-millennium, .frame-millennium .pocket:not(.empty) {
+  animation: none;
+  box-shadow: inset 0 0 0 3px rgb(224 178 79 / 0.45), 0 0 16px rgb(243 210 122 / 0.6);
+}
+.gcard.frame-millennium::before, .frame-millennium .pocket:not(.empty)::before {
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 6px #f3d27a) drop-shadow(0 0 12px rgb(224 178 79 / 0.7));
+  animation: breathe 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.7; transform: translateX(-50%) scale(0.96); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.04); }
+}
+
+/* Arkan: Runen pulsieren, Zauberkreis dreht sich */
+.gcard.frame-arcane, .frame-arcane .pocket:not(.empty) {
+  animation: none;
+  box-shadow: 0 0 0 1px #c58cff, 0 0 16px rgb(170 110 255 / 0.75);
+}
+.gcard.frame-arcane::before, .frame-arcane .pocket:not(.empty)::before {
+  animation: glow-pulse 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+.gcard.frame-arcane::after, .frame-arcane .pocket:not(.empty)::after { will-change: transform; }
+
+/* Regenbogen: Farbring, dessen Farben ringsum laufen (Farbton-Drehung) */
+.gcard.frame-rainbow, .frame-rainbow .pocket:not(.empty) {
+  animation: none;
+  border: 0;
+  box-shadow: 0 0 16px rgb(150 120 255 / 0.55);
+}
+.gcard.frame-rainbow::after, .frame-rainbow .pocket:not(.empty)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 4px;
+  background: conic-gradient(from 0deg, #ff3b5c, #ff9f1a, #ffe14d, #3ee87a, #2ec7ff, #7a5cff, #ff4fd8, #ff3b5c);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: hue 3s linear infinite;
+  will-change: filter;
+}
+@keyframes hue { to { filter: hue-rotate(360deg); } }
+
+/* Rückseiten: Millenniums-Auge und Kartenstapel ohne Neuzeichnen */
+.gcard.back-eye { animation: none; box-shadow: 0 0 14px rgb(243 210 122 / 0.5); }
+.gcard.back-eye .gcard-back { animation: glow-pulse 2.4s ease-in-out infinite; }
+.gcard.back-stack { animation: none; }
+.gcard.back-stack::after {
+  content: "";
+  position: absolute;
+  inset: -14px 0 0 0;
+  pointer-events: none;
+  z-index: 1;
+  background: repeating-linear-gradient(0deg, transparent 0 6px, rgb(251 231 168 / 0.55) 6px 7px);
+  animation: shuffle 1.4s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes shuffle { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 7px, 0); } }
+
+/* übrige bewegte Ebenen als eigene Grafikebene */
+.gcard.frame-ice::before, .frame-ice .pocket:not(.empty)::before,
+.gcard.frame-royal::after, .gcard.frame-royal::before,
+.frame-royal .pocket:not(.empty)::after, .frame-royal .pocket:not(.empty)::before,
+.gcard.back-stars::after, .gcard.back-flame::after, .gcard.back-ocean::after,
+.gcard.back-sun::before, .gcard.back-void::after,
+.gcard.frame-shadow::after, .frame-shadow .pocket:not(.empty)::after { will-change: transform, opacity; }
+
+/* =========================================================
+   Kräftigere Farben – und auf Displays mit großem Farbraum
+   (Display-P3, z. B. Samsung Galaxy) noch leuchtender
+   ========================================================= */
+.gcard.attr-dark { background: linear-gradient(160deg, #5a2a8f, #1a0b2e); }
+.gcard.attr-light { background: linear-gradient(160deg, #e6be4a, #6b5212); }
+.gcard.attr-fire { background: linear-gradient(160deg, #d8401f, #520f04); }
+.gcard.attr-water { background: linear-gradient(160deg, #1f6fe0, #08204f); }
+.gcard.attr-earth { background: linear-gradient(160deg, #8a6a38, #2e2112); }
+.gcard.attr-wind { background: linear-gradient(160deg, #2fb35a, #0c3d1a); }
+.gcard.spell { background: linear-gradient(160deg, #12a58e, #053c33); }
+.gcard.trap { background: linear-gradient(160deg, #b3247f, #43092f); }
+
+@media (color-gamut: p3) {
+  :root, [data-theme="dark"] {
+    --gold: linear-gradient(135deg, color(display-p3 0.56 0.38 0.06) 0%, color(display-p3 1 0.86 0.42) 38%, color(display-p3 0.86 0.58 0.1) 62%, color(display-p3 1 0.93 0.6) 100%);
+  }
+  .gcard.attr-dark { background: linear-gradient(160deg, color(display-p3 0.4 0.15 0.66), color(display-p3 0.1 0.03 0.2)); }
+  .gcard.attr-light { background: linear-gradient(160deg, color(display-p3 0.98 0.78 0.2), color(display-p3 0.44 0.32 0.04)); }
+  .gcard.attr-fire { background: linear-gradient(160deg, color(display-p3 0.95 0.22 0.08), color(display-p3 0.35 0.04 0.01)); }
+  .gcard.attr-water { background: linear-gradient(160deg, color(display-p3 0.08 0.45 1), color(display-p3 0.02 0.12 0.35)); }
+  .gcard.attr-wind { background: linear-gradient(160deg, color(display-p3 0.15 0.78 0.32), color(display-p3 0.03 0.26 0.1)); }
+  .gcard.spell { background: linear-gradient(160deg, color(display-p3 0.04 0.72 0.6), color(display-p3 0.01 0.24 0.2)); }
+  .gcard.trap { background: linear-gradient(160deg, color(display-p3 0.82 0.1 0.55), color(display-p3 0.27 0.02 0.18)); }
+  .gcard.frame-gold, .frame-gold .pocket:not(.empty) { box-shadow: 0 0 0 3px color(display-p3 0.98 0.74 0.2), 0 0 0 4px color(display-p3 0.5 0.33 0.05), 0 0 16px color(display-p3 1 0.84 0.35 / 0.65); }
+  .gcard.frame-ice, .frame-ice .pocket:not(.empty) { border-color: color(display-p3 0.65 0.95 1); box-shadow: 0 0 0 1px color(display-p3 0.1 0.45 0.65), 0 0 16px color(display-p3 0.5 0.9 1 / 0.7); }
+  .gcard.frame-scales, .frame-scales .pocket:not(.empty) { border-color: color(display-p3 0.1 0.55 0.25); }
+  .gcard.frame-arcane, .frame-arcane .pocket:not(.empty) { box-shadow: 0 0 0 1px color(display-p3 0.78 0.5 1), 0 0 18px color(display-p3 0.7 0.35 1 / 0.8); }
+  .gcard.frame-shadow, .frame-shadow .pocket:not(.empty) { box-shadow: 0 0 0 1px color(display-p3 0.75 0.6 1), 0 0 20px color(display-p3 0.45 0.15 0.8 / 0.95), inset 0 0 16px rgb(20 0 40 / 0.6); }
+  .gcard.frame-rainbow::after, .frame-rainbow .pocket:not(.empty)::after {
+    background: conic-gradient(from 0deg, color(display-p3 1 0.15 0.3), color(display-p3 1 0.6 0), color(display-p3 1 0.92 0.2), color(display-p3 0.15 0.95 0.4), color(display-p3 0.1 0.78 1), color(display-p3 0.45 0.3 1), color(display-p3 1 0.25 0.85), color(display-p3 1 0.15 0.3));
+  }
+}
+.gcard.back-eye .gcard-back { animation: none; }
+.gcard.back-eye::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(circle, rgb(255 225 140 / 0.55) 0 14%, rgb(224 178 79 / 0.25) 24%, transparent 46%);
+  animation: glow-pulse 2.4s ease-in-out infinite;
+  will-change: opacity;
+}

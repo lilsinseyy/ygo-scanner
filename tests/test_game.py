@@ -127,6 +127,13 @@ with sync_playwright() as p:
       const ids=(list)=>list.filter(x=>x.id!=='standard').map(x=>x.id);
       return [...ids(FRAMES).map(f=>['frame-'+f,moving('frame-'+f)]),...ids(BACKS).map(b=>['back-'+b,moving('back back-'+b)])].filter(x=>!x[1]).map(x=>x[0])})()""")
     print("Ohne Bewegung:", anim)
+    repaint = pg.evaluate("""(()=>{const ok=new Set(['transform','opacity','filter','offset','easing','composite','computedOffset']);const bad=[];
+      const ids=(list)=>list.filter(x=>x.id!=='standard').map(x=>x.id);
+      [...ids(FRAMES).map(f=>'frame-'+f),...ids(BACKS).map(b=>'back back-'+b)].forEach(cls=>{
+        const d=document.createElement('div');d.className='gcard monster '+cls;document.body.append(d);
+        d.getAnimations({subtree:true}).forEach(a=>a.effect.getKeyframes().forEach(k=>Object.keys(k).forEach(prop=>{if(!ok.has(prop))bad.push(cls+':'+prop)})));
+        d.remove();});return [...new Set(bad)]})()""")
+    print("Mit Neuzeichnen:", repaint)
     pg.click("#tab-mehr"); pg.click("#viewGame"); pg.wait_for_timeout(200)
     xp_before = pg.evaluate("getProfile().xp")
     pg.evaluate("gameUnlocks.open = true")

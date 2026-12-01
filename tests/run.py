@@ -76,6 +76,7 @@ EXPECT = {
         r"Ass im Ordner: 1 Rahmen im Ordner: 1",
         r"Spiel-Abzeichen: .*🃏 Ass gekürt",
         r"Ohne Bewegung: \[\]",
+        r"Mit Neuzeichnen: \[\]",
         r"Testmodus: True Vorschau: 19 6",
         r"Testpartie: True \| True",
         r"Testmodus aus: standard True",

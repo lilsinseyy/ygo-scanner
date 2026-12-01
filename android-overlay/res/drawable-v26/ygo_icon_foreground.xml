@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App-Symbol als Vektorgrafik: gestochen scharf in jeder Größe, passt sich der Symbolform des Handys an -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Lichtschein hinter der Karte -->
+    <path android:pathData="M54,54 m-30,0 a30,30 0 1,0 60,0 a30,30 0 1,0 -60,0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="54" android:centerY="54" android:gradientRadius="30"
+                android:startColor="#55E0B24F" android:endColor="#00E0B24F" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M38,25 h32 a4,4 0 0 1 4,4 v50 a4,4 0 0 1 -4,4 h-32 a4,4 0 0 1 -4,-4 v-50 a4,4 0 0 1 4,-4 z" android:fillColor="#FF1F2335" android:strokeWidth="2.6">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="34" android:startY="25" android:endX="74" android:endY="83">
+                <item android:offset="0" android:color="#FFFBE7A8" />
+                <item android:offset="0.45" android:color="#FFE0B24F" />
+                <item android:offset="1" android:color="#FF9A6E1E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M40.5,32 h27 v21 h-27 z" android:fillColor="#FF2A3150" android:strokeColor="#FFE0B24F" android:strokeWidth="1.4" />
+    <path android:pathData="M45,35 L51,35 M45,35 L45,40" android:strokeColor="#99FBE7A8" android:strokeWidth="1" android:strokeLineCap="round" />
+    <path android:pathData="M42.5,62 L46,67 L49.5,62 M46,67 L46,72 M58,63.2 A4.2,4.6 0 1 0 58.2,70.4 L58.2,67.4 L55.4,67.4 M65.5,62 A4.2,5 0 1 0 65.5,72 A4.2,5 0 1 0 65.5,62 z" android:strokeWidth="2.3" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="42" android:startY="62" android:endX="70" android:endY="72">
+                <item android:offset="0" android:color="#FFFBE7A8" />
+                <item android:offset="1" android:color="#FFE0B24F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>
