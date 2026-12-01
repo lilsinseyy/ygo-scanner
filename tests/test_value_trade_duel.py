@@ -66,7 +66,7 @@ with sync_playwright() as p:
     pg.click("#viewDuel"); pg.click('[data-lp="-1000"][data-player="0"]'); pg.fill("#lpAmount","2400"); pg.click('[data-lp="custom"][data-sign="-1"][data-player="1"]'); pg.click('[data-lp="half"][data-player="0"]')
     print("LP:", pg.text_content("#lp1"), pg.text_content("#lp2"), "|", pg.text_content("#duelLog"))
     pg.click("#duelDie"); print("Würfel:", pg.text_content("#duelRandom")); pg.click("#duelCoin"); print("Münze:", pg.text_content("#duelRandom"))
-    pg.evaluate("localStorage.setItem('ygo.decks', JSON.stringify([{id:'d1',name:'Test',main:[{id:1,name:'Dunkler Magier',qty:3},{id:3,name:'Topf der Gier',qty:2},{id:2,name:'Drache',qty:3}],extra:[],side:[]}]))")
+    pg.evaluate("save('ygo.decks', [{id:'d1',name:'Test',main:[{id:1,name:'Dunkler Magier',qty:3},{id:3,name:'Topf der Gier',qty:2},{id:2,name:'Drache',qty:3}],extra:[],side:[]}])")
     pg.click("#viewTrade"); pg.click("#viewDuel"); pg.select_option("#handDeck","d1"); pg.click("#handNew"); pg.click("#handMore")
     print("Hand:", pg.locator("#handCards li").count(), pg.text_content("#handInfo"))
     pg.screenshot(path=OUT + "/duel.png", full_page=True)

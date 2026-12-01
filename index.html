@@ -54,10 +54,19 @@
   <script src="js/boosters.js" defer></script>
   <script src="js/qr.js" defer></script>
   <script src="js/share.js" defer></script>
+  <script src="js/health.js" defer></script>
+  <script src="js/tour.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
   <main class="app">
+    <div id="saveWarning" class="save-warning" role="alert" hidden>
+      <p><strong>⚠️ Speichern fehlgeschlagen.</strong> Der Gerätespeicher ist vermutlich voll. Deine letzten Änderungen sind nur bis zum Schließen der App sicher – bitte jetzt eine Sicherung machen und Platz schaffen.</p>
+      <div class="backup-actions">
+        <button type="button" id="saveWarningBackup" class="primary">Jetzt sichern</button>
+        <button type="button" id="saveWarningClose">Später</button>
+      </div>
+    </div>
     <header class="app-header">
       <h1>YGO SCANNER</h1>
       <p>Kartensammlung &amp; Echtheitsprüfung</p>
@@ -648,6 +657,9 @@
       <select id="photoQuality"></select>
       <p id="photoQualityInfo" class="hint"></p>
 
+      <h3 class="backup-sub">💾 Speicher</h3>
+      <p id="storageInfo" class="hint" aria-live="polite"></p>
+
       <h3 class="backup-sub">Automatische Schnappschüsse</h3>
       <p class="hint">Die App merkt sich täglich einen Stand auf dem Gerät – zum Zurückholen, falls du etwas versehentlich löschst oder ein Import schiefgeht. Schützt <strong>nicht</strong> bei Verlust des Handys.</p>
       <ul id="snapshotList" class="snapshot-list"></ul>
@@ -669,6 +681,16 @@
       <p class="hint">Funktioniert ohne Anmeldung: Ist auf dem Handy die Google-Sicherung an (Einstellungen → Konten und Sicherung → Google-Sicherung), kommt deine Sammlung nach einer Neuinstallation oder auf einem neuen Handy automatisch zurück.</p>
     </section>
 
+    <section class="error-log" aria-labelledby="errorLogTitle">
+      <h2 id="errorLogTitle">Fehlerprotokoll</h2>
+      <p id="errorLogInfo" class="hint" aria-live="polite"></p>
+      <ul id="errorLogList" class="error-list"></ul>
+      <div class="backup-actions">
+        <button type="button" id="errorLogCopy">Kopieren</button>
+        <button type="button" id="errorLogClear">Leeren</button>
+      </div>
+    </section>
+
     <section class="history" aria-labelledby="historyTitle">
       <h2 id="historyTitle">Scan-Historie</h2>
       <ul id="history"></ul>
@@ -678,12 +700,23 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
-      <p>YGO Scanner – Version 1.44</p>
+      <button type="button" id="tourButton">Einführung ansehen</button>
+      <p>YGO Scanner – Version 1.45</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
     </div>
   </main>
+
+  <dialog id="tourDialog" class="tour" aria-labelledby="tourTitle">
+    <div id="tourSlide" class="tour-slide" aria-live="polite"></div>
+    <div id="tourDots" class="tour-dots" aria-hidden="true"></div>
+    <div class="tour-actions">
+      <button type="button" id="tourSkip">Überspringen</button>
+      <button type="button" id="tourBack" hidden>Zurück</button>
+      <button type="button" id="tourNext" class="primary" autofocus>Weiter</button>
+    </div>
+  </dialog>
 
   <nav class="tabbar" role="tablist" aria-label="Bereiche">
     <button type="button" role="tab" id="tab-scan" data-tab="scan" aria-controls="panel-scan" aria-selected="true">

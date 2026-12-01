@@ -100,7 +100,7 @@ with sync_playwright() as p:
     print("Missionen:", pg.locator("#gameDaily .mission-list li").count(), "| Titel-Auswahl:", pg.locator("#gameTitleSelect option:not([disabled])").count() >= 2)
     print("Rahmen frei:", pg.evaluate("[...gameFrame.options].filter(o=>!o.disabled).map(o=>o.value)"), "Rückseiten frei:", pg.evaluate("[...gameBack.options].filter(o=>!o.disabled).map(o=>o.value)"))
     BIG = "{roundsWon:50,roundsLost:0,closeWins:5,counterSaves:0,cheapWins:5,cardWins:{},byRace:{},byStat:{atk:50,def:50,lv:50,price:50},spellsUsed:50,fullHitWins:5,trapsTriggered:5,bestRoundStreak:6}"
-    first = pg.evaluate("(()=>{localStorage.removeItem('ygo.missions');const p=getProfile();const d=progressMissions({stats:%s,outcome:'win',difficulty:2,dailyDone:0},p);saveProfile(p);return d.map(m=>m.kind)})()" % BIG)
+    first = pg.evaluate("(()=>{forget('ygo.missions');const p=getProfile();const d=progressMissions({stats:%s,outcome:'win',difficulty:2,dailyDone:0},p);saveProfile(p);return d.map(m=>m.kind)})()" % BIG)
     print("Missionen erfüllt:", first.count("Tagesmission"), "Tag,", first.count("Bonus"), "Bonus,", first.count("Wochenmission") >= 1, "Woche")
     again = pg.evaluate("(()=>{const p=getProfile();return progressMissions({stats:%s,outcome:'win',difficulty:2,dailyDone:0},p).filter(m=>m.kind!=='Wochenmission').length})()" % BIG)
     print("Doppelt erfüllt:", again)

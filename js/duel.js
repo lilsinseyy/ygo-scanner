@@ -143,7 +143,11 @@ function showMoreView(view) {
   if (view === 'duel') renderHandDecks();
   if (view === 'game' && !game) showGameSetup();
   if (view === 'booster') showBoosters();
-  if (view === 'data' && typeof renderPhotoQuality === 'function') renderPhotoQuality();
+  if (view === 'data') {
+    if (typeof renderPhotoQuality === 'function') renderPhotoQuality();
+    if (typeof renderStorageInfo === 'function') renderStorageInfo();
+    if (typeof renderErrorLog === 'function') renderErrorLog();
+  }
 }
 
 function initMoreViews() {

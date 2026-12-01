@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.44.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.45.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -51,6 +51,21 @@ const els = {
   addToDeck: $('addToDeck'),
   backupStatus: $('backupStatus'),
   backupNow: $('backupNow'),
+  saveWarning: $('saveWarning'),
+  saveWarningBackup: $('saveWarningBackup'),
+  saveWarningClose: $('saveWarningClose'),
+  storageInfo: $('storageInfo'),
+  errorLogInfo: $('errorLogInfo'),
+  errorLogList: $('errorLogList'),
+  errorLogCopy: $('errorLogCopy'),
+  errorLogClear: $('errorLogClear'),
+  tourButton: $('tourButton'),
+  tourDialog: $('tourDialog'),
+  tourSlide: $('tourSlide'),
+  tourDots: $('tourDots'),
+  tourSkip: $('tourSkip'),
+  tourBack: $('tourBack'),
+  tourNext: $('tourNext'),
   backupRestoreFile: $('backupRestoreFile'),
   autoDocsRow: $('autoDocsRow'),
   autoDocs: $('autoDocs'),
@@ -401,22 +416,237 @@ let dialogApiPrice = null; // vorbefüllter API-Preis, um manuelle Änderungen z
 
 /* ---------- Hilfsfunktionen ---------- */
 
+/* ---------- Datenspeicher ----------
+   Alle Daten liegen in IndexedDB (großer Speicher, mehrere hundert MB möglich).
+   Lesen bleibt synchron: Beim Start wird alles einmal in den Arbeitsspeicher
+   geladen, Schreiben geht sofort in den Speicher und gesammelt in die Datenbank.
+   Ältere Daten aus localStorage werden beim Start einmalig übernommen.
+   Ohne IndexedDB arbeitet die App wie früher mit localStorage weiter. */
+
+const ERROR_LOG_KEY = 'ygo.errorLog';
+// bleiben bewusst in localStorage (klein, müssen auch vor dem Start funktionieren)
+const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test']);
+
+const Store = (() => {
+  const DB_NAME = 'ygo-data';
+  const OS = 'kv';
+  const cache = new Map();   // Schlüssel → JSON-Text
+  const pending = new Map(); // noch nicht geschrieben: Schlüssel → JSON-Text oder null (= löschen)
+  let db = null;
+  let mode = 'local';        // 'idb', sobald die Datenbank bereit ist
+  let flushing = null;
+  let warned = false;
+  const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('ygo-store') : null;
+
+  const req = (r) => new Promise((resolve, reject) => {
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+
+  function open() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('kein IndexedDB')); return; }
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(OS);
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+      r.onblocked = () => reject(new Error('Datenbank blockiert'));
+    });
+  }
+
+  function writeAll(entries) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(OS, 'readwrite');
+      const os = tx.objectStore(OS);
+      entries.forEach(([key, json]) => (json == null ? os.delete(key) : os.put(json, key)));
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new Error('Schreiben abgebrochen'));
+    });
+  }
+
+  async function start() {
+    try {
+      db = await open();
+      const tx = db.transaction(OS, 'readonly');
+      const [keys, values] = await Promise.all([req(tx.objectStore(OS).getAllKeys()), req(tx.objectStore(OS).getAll())]);
+      keys.forEach((key, i) => cache.set(key, values[i]));
+      // localStorage → Datenbank (erstes Update oder Daten, die von außen hineingelegt wurden)
+      const moved = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith('ygo.') && !LOCAL_ONLY_KEYS.has(key)) moved.push([key, localStorage.getItem(key)]);
+      }
+      if (moved.length) {
+        await writeAll(moved);
+        moved.forEach(([key, json]) => { cache.set(key, json); localStorage.removeItem(key); });
+      }
+      db.onversionchange = () => db.close();
+      mode = 'idb';
+    } catch (error) {
+      cache.clear();
+      db = null;
+      mode = 'local';
+      logError('Datenbank nicht verfügbar – nutze localStorage', error);
+    }
+    channel?.addEventListener('message', ({ data }) => {
+      if (mode !== 'idb' || !data?.key) return;
+      if (data.json == null) cache.delete(data.key); else cache.set(data.key, data.json);
+      window.dispatchEvent(new CustomEvent('ygo-store', { detail: { key: data.key } }));
+    });
+    if (navigator.storage?.persist && !IS_NATIVE) navigator.storage.persisted?.().then((p) => p || navigator.storage.persist()).catch(() => {});
+  }
+
+  function flush() {
+    if (flushing || !pending.size || !db) return flushing ?? Promise.resolve();
+    const batch = [...pending];
+    pending.clear();
+    flushing = writeAll(batch)
+      .then(() => { warned = false; })
+      .catch((error) => {
+        // nicht verloren: beim nächsten Speichern erneut versuchen (neuere Werte gehen vor)
+        batch.forEach(([key, json]) => { if (!pending.has(key)) pending.set(key, json); });
+        saveFailed(error);
+      })
+      .finally(() => {
+        flushing = null;
+        if (pending.size) setTimeout(flush, 2000);
+      });
+    return flushing;
+  }
+
+  function saveFailed(error) {
+    logError('Speichern fehlgeschlagen', error);
+    if (warned) return;
+    warned = true;
+    window.dispatchEvent(new CustomEvent('ygo-save-failed'));
+  }
+
+  const ready = start();
+
+  return {
+    ready,
+    get mode() { return mode; },
+    get(key) {
+      if (mode === 'idb' && !LOCAL_ONLY_KEYS.has(key)) return cache.get(key) ?? null;
+      return localStorage.getItem(key);
+    },
+    set(key, json, { quiet = false } = {}) {
+      if (mode === 'idb' && !LOCAL_ONLY_KEYS.has(key)) {
+        cache.set(key, json);
+        pending.set(key, json);
+        Promise.resolve().then(flush);
+        channel?.postMessage({ key, json });
+        return true;
+      }
+      try {
+        localStorage.setItem(key, json);
+        return true;
+      } catch (error) {
+        if (!quiet) saveFailed(error);
+        return false;
+      }
+    },
+    remove(key) {
+      if (mode === 'idb' && !LOCAL_ONLY_KEYS.has(key)) {
+        cache.delete(key);
+        pending.set(key, null);
+        Promise.resolve().then(flush);
+        channel?.postMessage({ key, json: null });
+      } else {
+        localStorage.removeItem(key);
+      }
+    },
+    flush,
+    // Größe der gespeicherten Daten (ohne Fotos) in Zeichen ≈ Bytes
+    size() {
+      let total = 0;
+      if (mode === 'idb') cache.forEach((json, key) => { total += key.length + (json?.length ?? 0); });
+      else for (let i = 0; i < localStorage.length; i++) total += (localStorage.getItem(localStorage.key(i)) ?? '').length;
+      return total;
+    },
+    // Alles löschen (nur für Tests/Neuinstallation)
+    async clear() {
+      cache.clear();
+      pending.clear();
+      if (db) {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(OS, 'readwrite');
+          tx.objectStore(OS).clear();
+          tx.oncomplete = resolve;
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+      Object.keys(localStorage).filter((k) => k.startsWith('ygo.')).forEach((k) => localStorage.removeItem(k));
+    },
+  };
+})();
+
 function load(key, fallback) {
   try {
-    const value = localStorage.getItem(key);
+    const value = Store.get(key);
     return value ? JSON.parse(value) : fallback;
   } catch {
     return fallback;
   }
 }
 
-function save(key, value) {
+// Gibt false zurück, wenn sofort klar ist, dass nicht gespeichert werden konnte
+function save(key, value, options) {
+  let json;
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    json = JSON.stringify(value);
+  } catch (error) {
+    logError(`Daten für ${key} nicht speicherbar`, error);
+    return false;
+  }
+  return Store.set(key, json, options);
+}
+
+function forget(key) {
+  Store.remove(key);
+}
+
+/* ---------- Fehlerprotokoll ----------
+   Merkt sich die letzten Fehler, damit man sie unter Mehr → Daten kopieren
+   und weitergeben kann. Liegt klein in localStorage. */
+
+const ERROR_LOG_MAX = 40;
+
+function getErrorLog() {
+  try {
+    const list = JSON.parse(localStorage.getItem(ERROR_LOG_KEY) ?? '[]');
+    return Array.isArray(list) ? list : [];
   } catch {
-    /* Speicher voll oder gesperrt – App läuft trotzdem weiter */
+    return [];
   }
 }
+
+function logError(where, error) {
+  try {
+    const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error ?? '');
+    const stack = error instanceof Error && error.stack ? String(error.stack).split('\n').slice(1, 4).map((l) => l.trim()).join(' | ') : '';
+    const list = getErrorLog();
+    const last = list[0];
+    const entry = { t: new Date().toISOString(), where: String(where).slice(0, 160), msg: text.slice(0, 300), stack: stack.slice(0, 400), v: typeof APP_VERSION === 'string' ? APP_VERSION : '' };
+    // dieselbe Meldung kurz hintereinander nur zählen
+    if (last && last.where === entry.where && last.msg === entry.msg) {
+      last.n = (last.n ?? 1) + 1;
+      last.t = entry.t;
+    } else {
+      list.unshift(entry);
+    }
+    localStorage.setItem(ERROR_LOG_KEY, JSON.stringify(list.slice(0, ERROR_LOG_MAX)));
+    window.dispatchEvent(new CustomEvent('ygo-error-logged'));
+  } catch {
+    /* Protokoll ist Zusatz – darf nie selbst stören */
+  }
+}
+
+window.addEventListener('error', (event) => {
+  if (event.error || event.message) logError(`${(event.filename ?? '').split('/').pop()}:${event.lineno ?? '?'}`, event.error ?? event.message);
+});
+window.addEventListener('unhandledrejection', (event) => logError('Promise', event.reason));
 
 // Zahl mit passender Einzahl/Mehrzahl: pl(1, 'Karte', 'Karten') → „1 Karte“
 const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;

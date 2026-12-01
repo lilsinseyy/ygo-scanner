@@ -49,11 +49,11 @@ with sync_playwright() as p:
         if not pg.is_disabled("#priceButton"): break
         time.sleep(0.2)
     pg.wait_for_timeout(300); print("Serie:", pg.text_content("#toastText"))
-    data=pg.evaluate("JSON.parse(localStorage.getItem('ygo.collection')).map(e=>[e.name,e.collectionId===\"main\"?'main':(e.collectionId==='wishlist'?'wish':'ordner'),e.quantity,e.cardId])"); print("Daten:", data)
+    data=pg.evaluate("load('ygo.collection',[]).map(e=>[e.name,e.collectionId===\"main\"?'main':(e.collectionId==='wishlist'?'wish':'ordner'),e.quantity,e.cardId])"); print("Daten:", data)
     # Alle Sammlungen + Markierung + Verschieben
     pg.click("#tab-sammlung"); pg.select_option("#collectionSelect","all"); print("Alle:", pg.text_content("#statCards"), "Karten | Wert", pg.text_content("#statValue"), "| Tags", pg.evaluate("[...document.querySelectorAll('.tag')].map(t=>t.textContent)"))
     pg.locator(".card-entry").filter(has_text="Magier").locator("button[data-action=move]").click(); pg.select_option("#moveTarget", label="Ordner 1"); pg.fill("#moveQty","1"); pg.click("#moveForm button[type=submit]"); pg.wait_for_timeout(100)
-    print("nach Verschieben:", pg.evaluate("JSON.parse(localStorage.getItem('ygo.collection')).filter(e=>e.name==='Dunkler Magier').map(e=>[e.collectionId==='main'?'main':'ordner',e.quantity])"))
+    print("nach Verschieben:", pg.evaluate("load('ygo.collection',[]).filter(e=>e.name==='Dunkler Magier').map(e=>[e.collectionId==='main'?'main':'ordner',e.quantity])"))
     pg.locator(".card-entry").filter(has_text="Magier").first.locator("button[data-action=edit]").click(); pg.select_option("#fMark","trade"); pg.click("#saveCard"); pg.wait_for_timeout(100)
     pg.select_option("#filterMark","trade"); print("Filter Tausch:", pg.locator(".card-entry").count(), pg.evaluate("[...document.querySelectorAll('.tag-trade')].length"))
     pg.click("#shareList"); pg.wait_for_timeout(200); print("Geteilt:", pg.evaluate("window.__shared && window.__shared.text"))
@@ -65,13 +65,13 @@ with sync_playwright() as p:
     print("Deck fehlend:", pg.inner_text("#deckMissing").split("\n")[0])
     pg.click("#missingToWishlist"); pg.wait_for_timeout(100); print("→ Wunschliste:", pg.text_content("#toastText"))
     pg.click("#missingToWishlist"); pg.wait_for_timeout(100); print("nochmal:", pg.text_content("#toastText"))
-    print("Wunschliste jetzt:", pg.evaluate("JSON.parse(localStorage.getItem('ygo.collection')).filter(e=>e.collectionId==='wishlist').map(e=>[e.name,e.quantity])"))
+    print("Wunschliste jetzt:", pg.evaluate("load('ygo.collection',[]).filter(e=>e.collectionId==='wishlist').map(e=>[e.name,e.quantity])"))
     # CSV
     pg.click("#tab-sammlung")
     pg.evaluate("window.__csv=null; window.Capacitor.Plugins.Filesystem={writeFile: async(o)=>{window.__csv=o.data; return {uri:'x'}}}")
     pg.click("#exportCsv"); pg.wait_for_timeout(200); print("CSV:", pg.evaluate("window.__csv && window.__csv.split('\\r\\n').slice(0,2)"))
     # Sammlung löschen
     pg.select_option("#collectionSelect", label="Ordner 1"); pg.click("#collectionMenu"); pg.click("#collDelete"); pg.wait_for_timeout(100)
-    print("nach Löschen:", pg.input_value("#collectionSelect"), pg.evaluate("[...collectionSelect.options].map(o=>o.text)"), pg.evaluate("JSON.parse(localStorage.getItem('ygo.collection')).filter(e=>e.collectionId!=='wishlist').map(e=>[e.name,e.collectionId,e.quantity])"))
+    print("nach Löschen:", pg.input_value("#collectionSelect"), pg.evaluate("[...collectionSelect.options].map(o=>o.text)"), pg.evaluate("load('ygo.collection',[]).filter(e=>e.collectionId!=='wishlist').map(e=>[e.name,e.collectionId,e.quantity])"))
     pg.screenshot(path=OUT + "/coll.png")
     print("errors:", errs); b.close()

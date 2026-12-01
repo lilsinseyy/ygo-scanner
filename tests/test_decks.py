@@ -30,7 +30,7 @@ with sync_playwright() as p:
     pg.route("https://db.ygoprodeck.com/**", api); pg.route("**/data/card-index.json", lambda r: r.fulfill(status=404, body=''))
     pg.goto(BASE + "/index.html"); pg.wait_for_timeout(600)
     # Sammlung: 1x Gaia mit cardId
-    pg.evaluate("localStorage.setItem('ygo.collection', JSON.stringify([{id:'a',name:'Gaia, Ritter des Dunklen Windes',quantity:1,language:'DE',condition:'NM',cardId:16589042,added:new Date().toISOString()}]))")
+    pg.evaluate("save('ygo.collection', [{id:'a',name:'Gaia, Ritter des Dunklen Windes',quantity:1,language:'DE',condition:'NM',cardId:16589042,added:new Date().toISOString()}])")
     pg.click("#tab-decks"); print("Liste:", pg.inner_text("#deckList")[:80])
     pg.click("#newDeck"); pg.fill("#deckName","Krieger"); pg.press("#deckName","Tab")
     def search(q):

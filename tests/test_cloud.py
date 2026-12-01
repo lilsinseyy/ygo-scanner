@@ -90,7 +90,7 @@ with sync_playwright() as p:
     print("Hinweis:", pg.text_content("#driveError"))
 
     # Neuinstallation: App-Daten weg, Android-Sicherung zurückgespielt → Angebot zum Wiederherstellen
-    pg.evaluate("localStorage.clear(); sessionStorage.setItem('__driveMode','ok')")
+    pg.evaluate("Store.clear().then(()=>{localStorage.clear(); sessionStorage.setItem('__driveMode','ok')})")
     pg.reload(); pg.wait_for_timeout(1500)
     print("Nach Neuinstallation:", pg.evaluate("getCollection().map(e=>[e.name,e.quantity]).sort()"), "Foto:", pg.evaluate("PhotoDB.get('a').then(Boolean)"))
     print("errors:", errs)

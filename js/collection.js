@@ -400,6 +400,13 @@ function renderStats() {
   els.shareList.disabled = !hasEntries;
 }
 
+/* Große Sammlungen: nur eine Seite zeichnen, der Rest kommt beim Herunterscrollen dazu */
+const COLLECTION_PAGE = 60;
+let collectionShown = COLLECTION_PAGE;
+let collectionViewKey = '';
+let collectionPage = null;
+let collectionObserver = null;
+
 function renderCollection() {
   const gameProfile = typeof getProfile === 'function' ? getProfile() : null;
   const ace = gameProfile ? aceEntryId(gameProfile) : null;
@@ -408,6 +415,14 @@ function renderCollection() {
   if (typeof refreshBinder === 'function') refreshBinder();
   const list = filteredCollection();
   els.collectionList.replaceChildren();
+  collectionObserver?.disconnect();
+  // Neuer Filter/Ordner → wieder oben mit der ersten Seite beginnen
+  const viewKey = [activeCollection, els.collectionSearch.value, els.filterLanguage.value, els.sortCollection.value, els.filterMark.value, els.filterEdition.value].join('|');
+  if (viewKey !== collectionViewKey) {
+    collectionViewKey = viewKey;
+    collectionShown = COLLECTION_PAGE;
+  }
+  collectionPage = { list, ace, gameProfile };
 
   if (!list.length) {
     const empty = entriesInView().length === 0
@@ -419,82 +434,116 @@ function renderCollection() {
     return;
   }
 
-  list.forEach((e) => {
-    const li = el('li', null, { class: 'card-entry' });
+  appendCollectionItems(0, collectionShown);
+}
 
-    const info = el('div', null, { class: 'card-info' });
-    info.append(el('strong', e.name));
-    const meta = [
-      e.code,
-      e.rarity,
-      LANG_NAMES[e.language],
-      CONDITIONS[e.condition],
-      EDITIONS[e.edition],
-    ].filter(Boolean).join(' · ');
-    if (meta) info.append(el('small', meta));
-    const tags = el('div', null, { class: 'entry-tags' });
-    if (activeCollection === ALL) tags.append(el('span', collectionName(e.collectionId), { class: 'tag' }));
-    if (e.mark) tags.append(el('span', MARKS[e.mark], { class: `tag tag-${e.mark}` }));
-    if (e.id === ace) tags.append(el('span', '👑 Ass', { class: 'tag tag-ace' }));
-    if (e.kind === 'sealed') tags.append(el('span', `📦 ${PRODUCTS[e.product] ?? 'Versiegelt'}`, { class: 'tag tag-sealed' }));
-    if (e.gradeCompany) {
-      const label = `🏅 ${e.gradeCompany}${e.grade ? ` ${e.grade}` : ''}`;
-      if (e.gradeCompany === 'PSA' && e.cert) {
-        const link = el('a', `${label} · #${e.cert}`, { class: 'tag tag-graded', href: `https://www.psacard.com/cert/${encodeURIComponent(e.cert)}`, target: '_blank', rel: 'noopener' });
-        tags.append(link);
-      } else {
-        tags.append(el('span', `${label}${e.cert ? ` · #${e.cert}` : ''}`, { class: 'tag tag-graded' }));
-      }
-    }
-    const cardWins = gameProfile?.cardWins[e.id];
-    if (cardWins) tags.append(el('span', `⚔ ${cardWins} Sieg${cardWins === 1 ? '' : 'e'}`, { class: 'tag tag-wins' }));
-    if (tags.childElementCount) info.append(tags);
-    if (e.auth) {
-      const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
-      info.append(el('small', `Check: ${e.auth.verdict}${score}`, { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
-    }
-    if (e.grading) {
-      const g = e.grading;
-      const lvl = g.ceiling >= 9 ? 'good' : g.ceiling >= 7 ? 'warn' : 'bad';
-      info.append(el('small', `Grading: max. PSA ${g.ceiling}${g.lr ? ` · ${g.lr}/${100 - g.lr}` : ''}`, { class: `auth-badge auth-${lvl}` }));
-    }
-    if (e.location) info.append(el('small', `📍 ${e.location}`, { class: 'location' }));
-    if (e.purchase != null && e.collectionId !== WISHLIST) {
-      const diff = e.price != null ? (e.price - e.purchase) * e.quantity : null;
-      info.append(el('small', `Gekauft für ${euro.format(e.purchase)}${diff != null ? ` · ${diff >= 0 ? '+' : '−'}${euro.format(Math.abs(diff))}` : ''}`,
-        { class: diff == null ? 'purchase' : diff >= 0 ? 'purchase up' : 'purchase down' }));
-    }
-    if (e.note) info.append(el('small', e.note, { class: 'note' }));
+function appendCollectionItems(from, to) {
+  const { list, ace, gameProfile } = collectionPage;
+  els.collectionList.querySelector('.load-more')?.remove();
+  const frag = document.createDocumentFragment();
+  list.slice(from, to).forEach((e) => frag.append(collectionItem(e, ace, gameProfile)));
+  els.collectionList.append(frag);
+  const rest = list.length - to;
+  if (rest <= 0) return;
+  const more = el('li', null, { class: 'load-more' });
+  more.append(el('button', `Weitere ${Math.min(COLLECTION_PAGE, rest)} anzeigen (${rest} übrig)`, { type: 'button', 'data-action': 'more' }));
+  els.collectionList.append(more);
+  if ('IntersectionObserver' in window) {
+    collectionObserver?.disconnect();
+    collectionObserver = new IntersectionObserver((items) => {
+      if (items.some((i) => i.isIntersecting)) showMoreCollection();
+    }, { rootMargin: '600px 0px' });
+    collectionObserver.observe(more);
+  }
+}
 
-    const value = el('div', null, { class: 'card-value' });
-    if (e.price != null) {
-      value.append(
-        el('strong', euro.format(entryValue(e))),
-        el('small', `${e.quantity} × ${euro.format(e.price)}${e.priceManual ? ' (manuell)' : ''}`),
-      );
+function showMoreCollection() {
+  if (!collectionPage) return;
+  collectionObserver?.disconnect();
+  const from = collectionShown;
+  collectionShown += COLLECTION_PAGE;
+  appendCollectionItems(from, collectionShown);
+}
+
+function collectionItem(e, ace, gameProfile) {
+  const li = el('li', null, { class: 'card-entry' });
+
+  const info = el('div', null, { class: 'card-info' });
+  info.append(el('strong', e.name));
+  const meta = [
+    e.code,
+    e.rarity,
+    LANG_NAMES[e.language],
+    CONDITIONS[e.condition],
+    EDITIONS[e.edition],
+  ].filter(Boolean).join(' · ');
+  if (meta) info.append(el('small', meta));
+  const tags = el('div', null, { class: 'entry-tags' });
+  if (activeCollection === ALL) tags.append(el('span', collectionName(e.collectionId), { class: 'tag' }));
+  if (e.mark) tags.append(el('span', MARKS[e.mark], { class: `tag tag-${e.mark}` }));
+  if (e.id === ace) tags.append(el('span', '👑 Ass', { class: 'tag tag-ace' }));
+  if (e.kind === 'sealed') tags.append(el('span', `📦 ${PRODUCTS[e.product] ?? 'Versiegelt'}`, { class: 'tag tag-sealed' }));
+  if (e.gradeCompany) {
+    const label = `🏅 ${e.gradeCompany}${e.grade ? ` ${e.grade}` : ''}`;
+    if (e.gradeCompany === 'PSA' && e.cert) {
+      const link = el('a', `${label} · #${e.cert}`, { class: 'tag tag-graded', href: `https://www.psacard.com/cert/${encodeURIComponent(e.cert)}`, target: '_blank', rel: 'noopener' });
+      tags.append(link);
     } else {
-      value.append(el('strong', '–'), el('small', `${e.quantity} × kein Preis`));
+      tags.append(el('span', `${label}${e.cert ? ` · #${e.cert}` : ''}`, { class: 'tag tag-graded' }));
     }
+  }
+  const cardWins = gameProfile?.cardWins[e.id];
+  if (cardWins) tags.append(el('span', `⚔ ${cardWins} Sieg${cardWins === 1 ? '' : 'e'}`, { class: 'tag tag-wins' }));
+  if (tags.childElementCount) info.append(tags);
+  if (e.auth) {
+    const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
+    info.append(el('small', `Check: ${e.auth.verdict}${score}`, { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
+  }
+  if (e.grading) {
+    const g = e.grading;
+    const lvl = g.ceiling >= 9 ? 'good' : g.ceiling >= 7 ? 'warn' : 'bad';
+    info.append(el('small', `Grading: max. PSA ${g.ceiling}${g.lr ? ` · ${g.lr}/${100 - g.lr}` : ''}`, { class: `auth-badge auth-${lvl}` }));
+  }
+  if (e.location) info.append(el('small', `📍 ${e.location}`, { class: 'location' }));
+  if (e.purchase != null && e.collectionId !== WISHLIST) {
+    const diff = e.price != null ? (e.price - e.purchase) * e.quantity : null;
+    info.append(el('small', `Gekauft für ${euro.format(e.purchase)}${diff != null ? ` · ${diff >= 0 ? '+' : '−'}${euro.format(Math.abs(diff))}` : ''}`,
+      { class: diff == null ? 'purchase' : diff >= 0 ? 'purchase up' : 'purchase down' }));
+  }
+  if (e.note) info.append(el('small', e.note, { class: 'note' }));
 
-    const actions = el('div', null, { class: 'card-actions' });
-    actions.append(
-      el('button', '−', { type: 'button', 'data-action': 'dec', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} verringern` }),
-      el('span', String(e.quantity), { class: 'qty', 'aria-label': 'Anzahl' }),
-      el('button', '+', { type: 'button', 'data-action': 'inc', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} erhöhen` }),
-      el('button', 'Bearbeiten', { type: 'button', 'data-action': 'edit', 'data-id': e.id }),
-      el('button', e.collectionId === WISHLIST ? 'Habe ich ✓' : 'Verschieben', { type: 'button', 'data-action': 'move', 'data-id': e.id }),
-      el('button', 'Löschen', { type: 'button', 'data-action': 'delete', 'data-id': e.id, class: 'danger' }),
+  const value = el('div', null, { class: 'card-value' });
+  if (e.price != null) {
+    value.append(
+      el('strong', euro.format(entryValue(e))),
+      el('small', `${e.quantity} × ${euro.format(e.price)}${e.priceManual ? ' (manuell)' : ''}`),
     );
+  } else {
+    value.append(el('strong', '–'), el('small', `${e.quantity} × kein Preis`));
+  }
 
-    li.append(info, value, actions);
-    els.collectionList.append(li);
-  });
+  const actions = el('div', null, { class: 'card-actions' });
+  actions.append(
+    el('button', '−', { type: 'button', 'data-action': 'dec', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} verringern` }),
+    el('span', String(e.quantity), { class: 'qty', 'aria-label': 'Anzahl' }),
+    el('button', '+', { type: 'button', 'data-action': 'inc', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} erhöhen` }),
+    el('button', 'Bearbeiten', { type: 'button', 'data-action': 'edit', 'data-id': e.id }),
+    el('button', e.collectionId === WISHLIST ? 'Habe ich ✓' : 'Verschieben', { type: 'button', 'data-action': 'move', 'data-id': e.id }),
+    el('button', 'Löschen', { type: 'button', 'data-action': 'delete', 'data-id': e.id, class: 'danger' }),
+  );
+
+  li.append(info, value, actions);
+  return li;
 }
 
 function handleCollectionClick(event) {
   const button = event.target.closest('button[data-action]');
   if (!button) return;
   const { action, id } = button.dataset;
+  if (action === 'more') {
+    showMoreCollection();
+    return;
+  }
   const collection = getCollection();
   const entry = collection.find((e) => e.id === id);
   if (!entry) return;

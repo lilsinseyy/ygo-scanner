@@ -100,14 +100,9 @@ function takeSnapshot(reason = 'täglich') {
     decks: backup.decks.length,
     data: backup,
   });
-  // Bei vollem Speicher die ältesten Stände opfern
+  // Bei vollem Speicher (nur im einfachen Speicher erkennbar) die ältesten Stände opfern
   for (let keep = BACKUP.maxSnapshots; keep >= 1; keep--) {
-    try {
-      localStorage.setItem(BACKUP_KEYS.snapshots, JSON.stringify(list.slice(0, keep)));
-      return true;
-    } catch {
-      /* zu groß – mit weniger Ständen erneut */
-    }
+    if (save(BACKUP_KEYS.snapshots, list.slice(0, keep), { quiet: keep > 1 })) return true;
   }
   return false;
 }

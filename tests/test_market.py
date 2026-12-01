@@ -60,6 +60,6 @@ with sync_playwright() as p:
     print("Verkaufsliste:", json.dumps(pg.evaluate("window.__shared.at(-1).text.split('\\n').slice(0,2)"), ensure_ascii=False))
     # Backup enthält Verkäufe und stellt sie wieder her
     sales_in_backup = pg.evaluate("buildBackup().sales.length")
-    pg.evaluate("(()=>{const b=buildBackup();localStorage.removeItem('ygo.sales');importBackupData(b)})()")
+    pg.evaluate("(()=>{const b=buildBackup();forget('ygo.sales');importBackupData(b)})()")
     print("Backup Verkäufe:", sales_in_backup, pg.evaluate("getSales().length"))
     print("errors:", errs)

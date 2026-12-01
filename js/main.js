@@ -74,11 +74,13 @@ async function checkEnvironment() {
   if (!window.isSecureContext) problems.push('kein HTTPS (Kamera gesperrt)');
   if (!navigator.mediaDevices?.getUserMedia) problems.push('keine Kamera-API');
 
-  try {
-    localStorage.setItem('ygo.test', '1');
-    localStorage.removeItem('ygo.test');
-  } catch {
-    problems.push('Historie kann nicht gespeichert werden');
+  if (Store.mode !== 'idb') {
+    try {
+      localStorage.setItem('ygo.test', '1');
+      localStorage.removeItem('ygo.test');
+    } catch {
+      problems.push('Daten können nicht gespeichert werden');
+    }
   }
 
   let offline = false;
@@ -101,7 +103,10 @@ async function checkEnvironment() {
 /* ---------- Start ---------- */
 
 async function init() {
+  await Store.ready; // gespeicherte Daten erst in den Arbeitsspeicher holen
+  activeCollection = load(CONFIG.storage.activeCollection, MAIN_COLLECTION);
   if (!(await checkEnvironment())) return; // HTML unvollständig – nichts verbinden
+  initHealth();
 
   initTheme();
   initTabs();
@@ -121,6 +126,7 @@ async function init() {
   initBoosters();
   initShare();
   initMoreViews();
+  initTour();
   setTimeout(() => cleanupPhotos().catch(() => {}), 15000); // erst nach einem möglichen Wiederherstellen aufräumen
   checkForUpdate();
   els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));
@@ -200,9 +206,9 @@ async function init() {
   });
 
   // Änderungen aus einem anderen Tab übernehmen
-  window.addEventListener('storage', (event) => {
-    if (event.key === CONFIG.storage.collection) renderCollection();
-    if (event.key === CONFIG.storage.history) renderHistory();
+  window.addEventListener('ygo-store', ({ detail }) => {
+    if (detail.key === CONFIG.storage.collection) renderCollection();
+    if (detail.key === CONFIG.storage.history) renderHistory();
   });
 
   els.startCamera.addEventListener('click', toggleCamera);
