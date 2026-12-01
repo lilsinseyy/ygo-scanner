@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.43.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.44.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -137,6 +137,23 @@ const els = {
   filterLanguage: $('filterLanguage'),
   sortCollection: $('sortCollection'),
   collectionList: $('collectionList'),
+  qrScanDecks: $('qrScanDecks'),
+  deckQr: $('deckQr'),
+  qrWish: $('qrWish'),
+  qrTrade: $('qrTrade'),
+  qrScanTrade: $('qrScanTrade'),
+  qrDialog: $('qrDialog'),
+  qrTitle: $('qrTitle'),
+  qrBox: $('qrBox'),
+  qrHint: $('qrHint'),
+  qrShareLink: $('qrShareLink'),
+  qrClose: $('qrClose'),
+  importDialog: $('importDialog'),
+  importTitle: $('importTitle'),
+  importInfo: $('importInfo'),
+  importList: $('importList'),
+  importActions: $('importActions'),
+  importClose: $('importClose'),
   viewBooster: $('viewBooster'),
   boosterSection: $('boosterSection'),
   openingLive: $('openingLive'),

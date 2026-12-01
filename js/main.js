@@ -119,6 +119,7 @@ async function init() {
   initPhotoQuality();
   initMarket();
   initBoosters();
+  initShare();
   initMoreViews();
   setTimeout(() => cleanupPhotos().catch(() => {}), 15000); // erst nach einem möglichen Wiederherstellen aufräumen
   checkForUpdate();

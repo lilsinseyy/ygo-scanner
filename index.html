@@ -52,6 +52,8 @@
   <script src="js/cloud.js" defer></script>
   <script src="js/market.js" defer></script>
   <script src="js/boosters.js" defer></script>
+  <script src="js/qr.js" defer></script>
+  <script src="js/share.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -400,6 +402,8 @@
           <button type="button" id="newDeck" class="primary">+ Neues Deck</button>
           <label class="upload" for="importYdk">.ydk importieren</label>
           <input type="file" id="importYdk" class="visually-hidden" accept=".ydk,text/plain">
+          <label class="upload" for="qrScanDecks">📷 QR einlesen</label>
+          <input type="file" id="qrScanDecks" class="visually-hidden" accept="image/*" capture="environment">
         </div>
         <ul id="deckList" class="deck-list"></ul>
         <p id="deckListStatus" class="hint" aria-live="polite"></p>
@@ -434,6 +438,7 @@
         <div class="deck-toolbar">
           <button type="button" id="missingToWishlist">Fehlende auf Wunschliste</button>
           <button type="button" id="exportYdk">Als .ydk exportieren</button>
+          <button type="button" id="deckQr">📱 Als QR-Code teilen</button>
           <button type="button" id="deleteDeck" class="danger">Deck löschen</button>
         </div>
       </div>
@@ -487,6 +492,13 @@
       <div class="trade-actions">
         <button type="button" id="tradeDone" class="primary">Tausch abschließen</button>
         <button type="button" id="tradeClear">Leeren</button>
+      </div>
+      <h3>📱 Listen austauschen</h3>
+      <div class="qr-actions">
+        <button type="button" id="qrWish">Meine Wunschliste als QR</button>
+        <button type="button" id="qrTrade">Meine Tauschkarten als QR</button>
+        <label class="upload" for="qrScanTrade">📷 QR des Partners einlesen</label>
+        <input type="file" id="qrScanTrade" class="visually-hidden" accept="image/*" capture="environment">
       </div>
       <p class="hint">Tipp: Karten deines Partners scannen, dann hier „Letzter Scan“ tippen. Preise sind Cardmarket-Durchschnitte – Auflage und Zustand können viel ausmachen.</p>
     </section>
@@ -666,7 +678,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
-      <p>YGO Scanner – Version 1.43</p>
+      <p>YGO Scanner – Version 1.44</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -756,6 +768,29 @@
         <button type="submit" class="primary">Verkauf speichern</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="qrDialog" aria-labelledby="qrTitle">
+    <div class="dialog-body">
+      <h2 id="qrTitle">QR-Code</h2>
+      <div id="qrBox" class="qr-box"></div>
+      <p id="qrHint" class="hint"></p>
+      <p class="hint">Ohne App: mit der Handykamera scannen – die Liste öffnet sich im Browser.</p>
+      <div class="dialog-actions">
+        <button type="button" id="qrShareLink">Als Link teilen</button>
+        <button type="button" id="qrClose" class="primary">Fertig</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="importDialog" aria-labelledby="importTitle">
+    <div class="dialog-body">
+      <h2 id="importTitle">Geteilte Liste</h2>
+      <p id="importInfo" class="hint"></p>
+      <ul id="importList" class="import-list"></ul>
+      <div id="importActions" class="import-actions"></div>
+      <button type="button" id="importClose">Schließen</button>
+    </div>
   </dialog>
 
   <dialog id="deckPickDialog" aria-labelledby="deckPickTitle">

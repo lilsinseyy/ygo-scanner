@@ -27,7 +27,7 @@ jobs:
 
       - name: Playwright installieren
         run: |
-          pip install playwright==1.63.0
+          pip install playwright==1.63.0 opencv-python-headless numpy
           python -m playwright install --with-deps chromium
 
       - name: Tests ausführen

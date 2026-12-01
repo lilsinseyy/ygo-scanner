@@ -3557,3 +3557,16 @@ dialog::backdrop {
 .release-list strong { display: block; font-size: 0.86rem; }
 .release-list small { color: var(--text-muted); font-size: 0.74rem; }
 .release-list li.upcoming > small { color: var(--good); font-weight: 600; }
+
+/* ---------- Teilen per QR ---------- */
+.qr-box { display: grid; place-items: center; margin: 8px 0; }
+.qr-box canvas { width: min(78vw, 320px); height: auto; image-rendering: pixelated; border-radius: 8px; background: #fff; }
+.qr-actions { display: grid; gap: 8px; }
+.import-list { list-style: none; padding: 0; margin: 8px 0; max-height: 45vh; overflow-y: auto; display: grid; gap: 4px; }
+.import-list li { padding: 6px 8px; border-radius: 8px; background: var(--surface-2); }
+.import-list li.hit { border-left: 3px solid var(--good); }
+.import-list strong { display: block; font-size: 0.88rem; }
+.import-list small { color: var(--text-muted); font-size: 0.74rem; }
+.import-list li.hit small { color: var(--good); }
+.import-actions { display: grid; gap: 8px; margin-bottom: 8px; }
+#importClose { width: 100%; }

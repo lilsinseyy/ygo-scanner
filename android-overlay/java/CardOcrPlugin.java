@@ -11,6 +11,10 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.mlkit.vision.barcode.BarcodeScanner;
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
+import com.google.mlkit.vision.barcode.BarcodeScanning;
+import com.google.mlkit.vision.barcode.common.Barcode;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.Text;
 import com.google.mlkit.vision.text.TextRecognition;
@@ -79,5 +83,40 @@ public class CardOcrPlugin extends Plugin {
                 call.resolve(out);
             })
             .addOnFailureListener(e -> call.reject("Texterkennung fehlgeschlagen: " + e.getMessage()));
+    }
+
+    /** QR-Codes in einem Foto lesen. Aufruf: CardOcr.scanQr({ image }) → { codes: ["…"] } */
+    @PluginMethod
+    public void scanQr(PluginCall call) {
+        String data = call.getString("image");
+        if (data == null || data.isEmpty()) {
+            call.reject("Kein Bild übergeben");
+            return;
+        }
+        final Bitmap bitmap;
+        try {
+            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+            bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        } catch (IllegalArgumentException e) {
+            call.reject("Bild konnte nicht gelesen werden");
+            return;
+        }
+        if (bitmap == null) {
+            call.reject("Bild konnte nicht gelesen werden");
+            return;
+        }
+        BarcodeScanner scanner = BarcodeScanning.getClient(
+            new BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build());
+        scanner.process(InputImage.fromBitmap(bitmap, 0))
+            .addOnSuccessListener(codes -> {
+                JSArray list = new JSArray();
+                for (Barcode code : codes) {
+                    if (code.getRawValue() != null) list.put(code.getRawValue());
+                }
+                JSObject out = new JSObject();
+                out.put("codes", list);
+                call.resolve(out);
+            })
+            .addOnFailureListener(e -> call.reject("QR-Code nicht lesbar: " + e.getMessage()));
     }
 }

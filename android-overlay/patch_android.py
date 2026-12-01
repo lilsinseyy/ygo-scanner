@@ -60,6 +60,7 @@ def patch_version(code, name):
 
 MLKIT = "implementation 'com.google.mlkit:text-recognition:16.0.1'"
 AUTH = "implementation 'com.google.android.gms:play-services-auth:21.3.0'"
+BARCODE = "implementation 'com.google.mlkit:barcode-scanning:17.3.0'"
 
 
 def patch_native_code():
@@ -73,7 +74,7 @@ def patch_native_code():
 
     path = os.path.join(ROOT, "android", "app", "build.gradle")
     gradle = open(path, encoding="utf-8").read()
-    for dep in (MLKIT, AUTH):
+    for dep in (MLKIT, AUTH, BARCODE):
         if dep not in gradle:
             gradle, n = re.subn(r"(\ndependencies\s*\{)", r"\1\n    " + dep, gradle, count=1)
             if not n:

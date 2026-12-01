@@ -468,9 +468,18 @@ async function importYdk(event) {
   if (!file) return;
   try {
     if (file.size > 200 * 1024) throw new Error('Datei ist zu groß.');
+    await importYdkText(await file.text(), file.name.replace(/\.ydk$/i, ''));
+  } catch (err) {
+    els.deckListStatus.textContent = `Import fehlgeschlagen: ${err.message}`;
+  }
+}
+
+// .ydk-Text als neues Deck anlegen (Datei-Import und QR-Code)
+async function importYdkText(text, name) {
+  {
     const parts = { main: [], extra: [], side: [] };
     let part = 'main';
-    (await file.text()).split(/\r?\n/).forEach((raw) => {
+    text.split(/\r?\n/).forEach((raw) => {
       const line = raw.trim();
       if (/^#main/i.test(line)) part = 'main';
       else if (/^#extra/i.test(line)) part = 'extra';
@@ -495,7 +504,7 @@ async function importYdk(event) {
     };
     const deck = sanitizeDeck({
       id: newId(),
-      name: file.name.replace(/\.ydk$/i, '').slice(0, 60) || 'Importiertes Deck',
+      name: String(name ?? '').slice(0, 60) || 'Importiertes Deck',
       main: build(parts.main),
       extra: build(parts.extra),
       side: build(parts.side),
@@ -504,8 +513,7 @@ async function importYdk(event) {
     const unknown = all.filter((id) => !cards.has(id)).length;
     els.deckListStatus.textContent = `„${deck.name}“ importiert${unknown ? ` – ${unknown} Karte(n) unbekannt` : ''}.`;
     renderDeckList();
-  } catch (err) {
-    els.deckListStatus.textContent = `Import fehlgeschlagen: ${err.message}`;
+    return deck;
   }
 }
 

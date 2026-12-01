@@ -1,0 +1,280 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/share.js
+   Teilen per QR-Code – ganz ohne Server:
+   Deck, Wunschliste oder Tauschkarten werden komprimiert in einen
+   Link gepackt (…/ygo-scanner/#s=…) und als QR-Code angezeigt.
+   Mit der App einlesen (Foto vom Code) – oder mit der Handykamera,
+   dann öffnet sich die Liste in der Web-Version.
+   ========================================================= */
+
+const SHARE_URL = 'https://lilsinseyy.github.io/ygo-scanner/';
+const SHARE_MAX_BYTES = 1800; // darüber werden QR-Codes zu dicht zum Abfotografieren
+
+/* ---------- Verpacken ---------- */
+
+const toB64Url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const fromB64Url = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+async function deflate(text) {
+  const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function inflate(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Response(stream).text();
+}
+
+async function packPayload(obj) {
+  return `${SHARE_URL}#s=${toB64Url(await deflate(JSON.stringify(obj)))}`;
+}
+
+async function unpackPayload(text) {
+  const match = /#s=([A-Za-z0-9_-]+)/.exec(String(text ?? ''));
+  if (!match) throw new Error('Das ist kein QR-Code der YGO-Scanner-App.');
+  let data;
+  try {
+    data = JSON.parse(await inflate(fromB64Url(match[1])));
+  } catch {
+    throw new Error('Der Code ist beschädigt oder unvollständig.');
+  }
+  if (!data || data.v !== 1 || !['d', 'w', 't'].includes(data.t)) throw new Error('Unbekanntes Format – bitte die App aktualisieren.');
+  return sanitizePayload(data);
+}
+
+// Alles, was von außen kommt, streng prüfen
+function sanitizePayload(data) {
+  const str = (v, n) => String(v ?? '').slice(0, n);
+  const int = (v, max) => clamp(Number.parseInt(v, 10) || 0, 0, max);
+  if (data.t === 'd') {
+    const ids = (list) => (Array.isArray(list) ? list : []).slice(0, 200).map((n) => int(n, 999_999_999)).filter(Boolean);
+    return { t: 'd', n: str(data.n, 60) || 'Geteiltes Deck', m: ids(data.m), e: ids(data.e), s: ids(data.s) };
+  }
+  const cards = (Array.isArray(data.c) ? data.c : []).slice(0, 300).map((c) => ({
+    id: int(c?.[0], 999_999_999) || null, name: str(c?.[1], 120), qty: Math.max(1, int(c?.[2], 99)), code: str(c?.[3], 20).toUpperCase(),
+  })).filter((c) => c.id || c.name);
+  return { t: data.t, n: str(data.n, 60), from: str(data.f, 40), c: cards };
+}
+
+/* ---------- QR anzeigen ---------- */
+
+let currentShareLink = '';
+
+async function showQr(obj, title, hint) {
+  let link = await packPayload(obj);
+  // zu groß? Namen weglassen, wo die Kartennummer reicht
+  if (link.length > SHARE_MAX_BYTES && obj.c) {
+    obj = { ...obj, c: obj.c.map((c) => (c[0] ? [c[0], '', c[2], c[3]] : c)) };
+    link = await packPayload(obj);
+  }
+  if (link.length > SHARE_MAX_BYTES) {
+    showToast('Die Liste ist zu lang für einen QR-Code – teile sie stattdessen als Link.');
+  }
+  currentShareLink = link;
+  els.qrTitle.textContent = title;
+  els.qrHint.textContent = hint;
+  els.qrBox.replaceChildren();
+  try {
+    const qr = QR.encode([...new TextEncoder().encode(link)], link.length > 1200 ? 'L' : 'M');
+    const canvas = QR.toCanvas(qr, Math.max(3, Math.floor(720 / (qr.size + 8))), 4);
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', `QR-Code: ${title}`);
+    els.qrBox.append(canvas);
+  } catch (err) {
+    els.qrBox.append(el('p', err.message, { class: 'hint' }));
+  }
+  els.qrDialog.showModal();
+}
+
+function shareDeckQr() {
+  const deck = getDecks().find((d) => d.id === currentDeckId);
+  if (!deck) return;
+  const ids = (list) => list.flatMap((c) => Array(c.qty).fill(c.id));
+  showQr({ v: 1, t: 'd', n: deck.name, m: ids(deck.main), e: ids(deck.extra), s: ids(deck.side) },
+    `Deck „${deck.name}“`, 'Dein Gegenüber scannt den Code mit der YGO-Scanner-App (Decks → QR einlesen) und bekommt das Deck als Kopie.');
+}
+
+function shareListQr(kind) {
+  const all = getCollection();
+  const list = kind === 'w'
+    ? all.filter((e) => e.collectionId === WISHLIST)
+    : all.filter((e) => e.collectionId !== WISHLIST && e.mark === 'trade');
+  if (!list.length) {
+    showToast(kind === 'w' ? 'Deine Wunschliste ist leer.' : 'Keine Karten mit der Markierung „Zum Tauschen“.');
+    return;
+  }
+  const cards = list.map((e) => [e.cardId ?? 0, e.name, e.quantity, e.code]);
+  const title = kind === 'w' ? 'Meine Wunschliste' : 'Meine Tauschkarten';
+  showQr({ v: 1, t: kind, n: title, c: cards }, title, kind === 'w'
+    ? 'Dein Tauschpartner sieht sofort, welche deiner gesuchten Karten er hat.'
+    : 'Dein Tauschpartner sieht sofort, welche deiner Tauschkarten auf seiner Wunschliste stehen.');
+}
+
+/* ---------- QR einlesen ---------- */
+
+async function readQrFromFile(file) {
+  const img = await loadImage(file);
+  const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const plugin = nativePlugin('CardOcr');
+  if (plugin?.scanQr) {
+    const res = await plugin.scanQr({ image: c.toDataURL('image/jpeg', 0.92).split(',')[1] });
+    return Array.isArray(res?.codes) ? res.codes : [];
+  }
+  if ('BarcodeDetector' in window) {
+    const found = await new window.BarcodeDetector({ formats: ['qr_code'] }).detect(c);
+    return found.map((f) => f.rawValue);
+  }
+  throw new Error('QR-Codes lesen geht hier nicht – öffne den Code mit der Handykamera.');
+}
+
+async function handleQrFile(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const codes = await readQrFromFile(file);
+    const ours = codes.find((c) => /#s=/.test(c));
+    if (!ours) throw new Error(codes.length ? 'Das ist kein QR-Code der YGO-Scanner-App.' : 'Kein QR-Code gefunden – näher rangehen und scharf stellen.');
+    openImport(await unpackPayload(ours));
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+/* ---------- Geteilte Liste ansehen und übernehmen ---------- */
+
+let importData = null;
+
+function ownedMatch(card, collection) {
+  return collection.filter((e) => e.collectionId !== WISHLIST && (card.id ? e.cardId === card.id : normalizeName(e.name) === normalizeName(card.name)))
+    .reduce((s, e) => s + e.quantity, 0);
+}
+function wishedMatch(card, collection) {
+  return collection.some((e) => e.collectionId === WISHLIST && (card.id ? e.cardId === card.id : normalizeName(e.name) === normalizeName(card.name)));
+}
+
+async function fillMissingNames(cards) {
+  const missing = cards.filter((c) => !c.name && c.id).map((c) => c.id);
+  if (!missing.length) return;
+  const res = await apiGet('cardinfo.php', { id: [...new Set(missing)].join(',') }).catch(() => null);
+  const names = new Map((res?.data ?? []).map((c) => [c.id, c.name]));
+  cards.forEach((c) => { if (!c.name) c.name = names.get(c.id) ?? `Karte ${c.id}`; });
+}
+
+async function openImport(data) {
+  importData = data;
+  els.importActions.replaceChildren();
+  els.importList.replaceChildren();
+  if (data.t === 'd') {
+    const count = data.m.length + data.e.length + data.s.length;
+    els.importTitle.textContent = `Deck „${data.n}“`;
+    els.importInfo.textContent = `${pl(data.m.length, 'Karte', 'Karten')} im Main-Deck, ${data.e.length} im Extra-Deck, ${data.s.length} im Side-Deck (${count} insgesamt).`;
+    els.importActions.append(el('button', 'Als Deck speichern', { type: 'button', class: 'primary', 'data-import': 'deck' }));
+  } else {
+    await fillMissingNames(data.c);
+    const collection = getCollection();
+    const isWish = data.t === 'w';
+    els.importTitle.textContent = isWish ? 'Geteilte Wunschliste' : 'Geteilte Tauschkarten';
+    let hits = 0;
+    data.c.forEach((c) => {
+      const have = isWish ? ownedMatch(c, collection) : 0;
+      const want = !isWish && wishedMatch(c, collection);
+      if (have || want) hits++;
+      const li = el('li', null, { class: have || want ? 'hit' : '' });
+      const text = el('div');
+      text.append(el('strong', `${c.qty}× ${c.name}`), el('small', [c.code, have ? `✓ du hast ${have}×` : '', want ? '★ steht auf deiner Wunschliste' : ''].filter(Boolean).join(' · ')));
+      li.append(text);
+      els.importList.append(li);
+    });
+    els.importInfo.textContent = isWish
+      ? `${pl(data.c.length, 'Karte wird', 'Karten werden')} gesucht – ${hits ? `davon hast du ${hits === 1 ? 'eine' : hits}.` : 'davon hast du keine.'}`
+      : `${pl(data.c.length, 'Karte wird', 'Karten werden')} angeboten – ${hits ? `${hits} davon ${hits === 1 ? 'steht' : 'stehen'} auf deiner Wunschliste.` : 'keine davon steht auf deiner Wunschliste.'}`;
+    if (hits) {
+      els.importActions.append(el('button', isWish ? 'Passende Karten → Tausch („Ich gebe“)' : 'Gesuchte Karten → Tausch („Ich bekomme“)', { type: 'button', class: 'primary', 'data-import': 'trade' }));
+    }
+    if (!isWish) els.importActions.append(el('button', 'Alle auf meine Wunschliste', { type: 'button', 'data-import': 'wish' }));
+  }
+  els.importDialog.showModal();
+}
+
+async function handleImportAction(event) {
+  const action = event.target.closest('[data-import]')?.dataset.import;
+  if (!action || !importData) return;
+  const data = importData;
+  if (action === 'deck') {
+    const ydk = ['#main', ...data.m, '#extra', ...data.e, '!side', ...data.s].join('\n');
+    els.importDialog.close();
+    showMoreViewOrTab('decks');
+    try {
+      const deck = await importYdkText(ydk, data.n);
+      showToast(`Deck „${deck.name}“ gespeichert.`);
+    } catch (err) {
+      showToast(`Deck konnte nicht gespeichert werden: ${err.message}`);
+    }
+    return;
+  }
+  const collection = getCollection();
+  if (action === 'trade') {
+    if (data.t === 'w') {
+      data.c.forEach((c) => {
+        const mine = collection.find((e) => e.collectionId !== WISHLIST && (c.id ? e.cardId === c.id : normalizeName(e.name) === normalizeName(c.name)));
+        if (!mine) return;
+        addTradeItem('give', { entryId: mine.id, name: mine.name, cardId: mine.cardId, code: mine.code, rarity: mine.rarity, language: mine.language, price: mine.price, edition: mine.edition, maxQty: mine.quantity });
+      });
+    } else {
+      data.c.filter((c) => wishedMatch(c, collection)).forEach((c) => addTradeItem('get', { name: c.name, cardId: c.id, code: c.code, price: null }));
+    }
+    els.importDialog.close();
+    showMoreViewOrTab('trade');
+    showToast('Zum Tausch-Rechner hinzugefügt.');
+  }
+  if (action === 'wish') {
+    let list = collection;
+    data.c.forEach((c) => {
+      if (wishedMatch(c, list)) return;
+      mergeInto(list, sanitizeEntry({ id: newId(), name: c.name, cardId: c.id, code: c.code, quantity: c.qty, collectionId: WISHLIST, note: 'aus geteilter Liste' }));
+    });
+    saveCollection(list);
+    els.importDialog.close();
+    showToast('Auf deine Wunschliste gesetzt.');
+  }
+}
+
+function showMoreViewOrTab(view) {
+  if (view === 'decks') {
+    document.getElementById('tab-decks')?.click();
+    return;
+  }
+  document.getElementById('tab-mehr')?.click();
+  showMoreView(view);
+}
+
+// Geteilter Link im Browser geöffnet (Handykamera) → Liste direkt anzeigen
+async function checkSharedLink() {
+  if (!/#s=/.test(location.hash)) return;
+  try {
+    const data = await unpackPayload(location.hash);
+    history.replaceState(null, '', location.pathname + location.search);
+    openImport(data);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+function initShare() {
+  els.qrShareLink.addEventListener('click', () => shareText(els.qrTitle.textContent, currentShareLink));
+  els.qrClose.addEventListener('click', () => els.qrDialog.close());
+  els.importClose.addEventListener('click', () => els.importDialog.close());
+  els.importActions.addEventListener('click', handleImportAction);
+  els.deckQr.addEventListener('click', shareDeckQr);
+  els.qrWish.addEventListener('click', () => shareListQr('w'));
+  els.qrTrade.addEventListener('click', () => shareListQr('t'));
+  [els.qrScanTrade, els.qrScanDecks].forEach((input) => input.addEventListener('change', handleQrFile));
+  window.addEventListener('hashchange', checkSharedLink);
+  checkSharedLink();
+}
