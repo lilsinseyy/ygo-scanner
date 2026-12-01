@@ -1,0 +1,111 @@
+"""Startet einen lokalen Server und führt alle Browser-Tests aus.
+
+Aufruf (aus dem Projektordner):  python3 tests/run.py
+Voraussetzung: pip install playwright && python3 -m playwright install chromium
+Jeder Test gibt Zeilen aus; hier wird geprüft, dass die erwarteten Ergebnisse
+vorkommen und keine JavaScript-Fehler aufgetreten sind.
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = int(os.environ.get("TEST_PORT", "8765"))
+
+# Erwartete Ausgaben je Test (reguläre Ausdrücke)
+EXPECT = {
+    "test_collection.py": [
+        r"Neue Sammlung aktiv: Ordner 1",
+        r"→ Wunschliste: ★ 1 Karte auf die Wunschliste gesetzt",
+        r"nochmal: Alles schon auf der Wunschliste\.",
+    ],
+    "test_decks.py": [
+        r"Fehlend: Dir fehlen 4 Karten",
+        r"YDK: #created by YGO Scanner",
+        r"Import: „Krieger Kopie“ importiert",
+    ],
+    "test_grading_binder.py": [
+        r"Grading: Vorderseite: Links/Rechts 6[67]/3[34] · Oben/Unten 60/40",
+        r"Ecken: 4",
+        r"Sets: LOB \| Legend of Blue Eyes White Dragon \| 2/5",
+        r"Archetypen: Blue-Eyes \| 2/9",
+        r"Wunsch: \['LOB-EN005', 'LOB-EN004', 'LOB-EN003'\]",
+        r"Backup photos: \['a'\]",
+        r"Foto nach Löschen: None",
+    ],
+    "test_centering.py": [
+        r"rot 0 skew 0:.*\n\s+Vorderseite: Links/Rechts 6[67]/3[34] · Oben/Unten 5[01]/[45]9|rot 0 skew 0:.*\n\s+Vorderseite: Links/Rechts 6[67]/3[34] · Oben/Unten 50/50",
+        r"rot 4 skew 0:.*\n\s+Vorderseite: Links/Rechts 6[67]/3[34] · Oben/Unten 5[01]/(49|50)",
+        r"rot -3 skew 0.03:.*\n\s+Vorderseite: Links/Rechts 6[67]/3[34] · Oben/Unten 5[01]/(49|50)",
+        r"Ecken-Modus: corners True",
+        r"Unklar: corners",
+    ],
+    "test_value_trade_duel.py": [
+        r"Toast Alarm: 🔔 Topf der Gier jetzt 0,80\s€",
+        r"Gewinner: Dunkler Magier",
+        r"Verlierer: Blauäugiger w\. Drache",
+        r"Text EN: Effect text EN",
+        r"nach Tausch: \[\['Dunkler Magier', 'main', 1\], \['Topf der Gier', 'main', 1\]",
+        r"LP: 3500 5600",
+        r"Hand: 6 6 auf der Hand · 2 im Deck",
+    ],
+    "test_page_scan.py": [
+        r"Fertig: 8 erkannt, 1 leer\.",
+        r"Sammlung: 8 Fotos: 8",
+    ],
+}
+
+
+def wait_for_server():
+    for _ in range(50):
+        try:
+            urllib.request.urlopen(f"http://localhost:{PORT}/index.html", timeout=1)
+            return
+        except OSError:
+            time.sleep(0.2)
+    raise RuntimeError("Testserver startet nicht")
+
+
+def main():
+    only = sys.argv[1:]
+    server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=ROOT,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    failed = []
+    try:
+        wait_for_server()
+        env = {**os.environ, "BASE_URL": f"http://localhost:{PORT}"}
+        for name, patterns in EXPECT.items():
+            if only and name not in only:
+                continue
+            started = time.time()
+            proc = subprocess.run([sys.executable, os.path.join(ROOT, "tests", name)], cwd=ROOT, env=env,
+                                  capture_output=True, text=True, timeout=600)
+            out = proc.stdout
+            problems = []
+            if proc.returncode != 0:
+                problems.append(f"Abbruch (Code {proc.returncode}):\n{proc.stderr[-2000:]}")
+            if "errors: []" not in out:
+                problems.append("JavaScript-Fehler oder Test nicht bis zum Ende gelaufen")
+            problems += [f"fehlt: {p}" for p in patterns if not re.search(p, out)]
+            took = time.time() - started
+            if problems:
+                failed.append(name)
+                print(f"✗ {name} ({took:.0f} s)")
+                for p in problems:
+                    print(f"    {p}")
+                print("    --- Ausgabe ---\n    " + out[-3000:].replace("\n", "\n    "))
+            else:
+                print(f"✓ {name} ({took:.0f} s)")
+    finally:
+        server.terminate()
+    if failed:
+        print(f"\n{len(failed)} Test(s) fehlgeschlagen: {', '.join(failed)}")
+        sys.exit(1)
+    print("\nAlle Tests bestanden.")
+
+
+if __name__ == "__main__":
+    main()

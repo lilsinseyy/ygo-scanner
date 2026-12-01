@@ -19,6 +19,7 @@ on:
       - "android-overlay/**"
       - "android-signing/**"
       - ".github/workflows/build-android.yml"
+      - ".github/workflows/tests.yml"
 
 permissions:
   contents: write
@@ -28,7 +29,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    uses: ./.github/workflows/tests.yml
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

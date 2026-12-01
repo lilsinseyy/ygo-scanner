@@ -1,0 +1,34 @@
+name: Tests
+
+# Browser-Tests der App (Sammlung, Decks, Grading, Ordner, Wert, Tausch, Duell, Ordnerseite).
+# Laufen automatisch vor jedem Android-Build – schlägt ein Test fehl, wird keine neue App veröffentlicht.
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tests/**"
+      - ".github/workflows/tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Playwright installieren
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+
+      - name: Tests ausführen
+        run: python tests/run.py
