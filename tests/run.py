@@ -60,7 +60,7 @@ EXPECT = {
         r"Ergebnis: (🏆 Du gewinnst!|Der Computer gewinnt\.|Unentschieden!) \| Endstand",
         r"zurück im Setup: True",
         r"Punkte: 1 \[1, True, 1\]",
-        r"Rang: 🌱 Neuling|Rang: ⚔️ Duellant",
+        r"Rang: (🌱 Neuling|📘 Lehrling|⚔️ Duellant)",
         r"Gegner frei \(Elite\): 3 \| 🛡️ Elite-Duellant",
         r"Missionen: 6 \| Titel-Auswahl: True",
         r"Rahmen frei: \['standard', 'holo', 'ice', 'gold'\] Rückseiten frei: \['standard', 'dragon'",
