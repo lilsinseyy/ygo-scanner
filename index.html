@@ -46,6 +46,7 @@
   <script src="js/values.js" defer></script>
   <script src="js/trade.js" defer></script>
   <script src="js/duel.js" defer></script>
+  <script src="js/pagescan.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -112,6 +113,9 @@
         <span>Erfasst: <strong id="seriesCount">0</strong></span>
       </div>
 
+      <label class="upload page-scan-button" for="pageScanInput">📄 Ordnerseite scannen (9 Karten auf einmal)</label>
+      <input type="file" id="pageScanInput" class="visually-hidden" accept="image/*" capture="environment">
+
       <div class="exposure" id="exposureBox" hidden>
         <label for="exposureSlider">Belichtung</label>
         <input type="range" id="exposureSlider" min="-2" max="2" step="0.1" value="0">
@@ -120,6 +124,27 @@
         <p class="exposure-hint">Spiegelt die Karte? Regler nach links – das Bild wird dunkler. Ganz links („extra“) stellt die App die Belichtungszeit selbst ein, falls die Kamera das erlaubt.</p>
       </div>
 
+    </section>
+
+    <section class="pagescan" id="pageScanSection" aria-labelledby="pageScanTitle" hidden>
+      <h2 id="pageScanTitle">Ordnerseite</h2>
+      <p id="psStatus" class="hint" aria-live="polite"></p>
+      <div id="psSetup">
+        <div id="psStage" class="grading-stage corner-mode">
+          <img id="psImg" alt="Foto der Ordnerseite">
+          <svg class="gquad" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon id="psQuad" points=""/><path id="psGrid" class="ps-grid" d=""/></svg>
+          <span class="gcorner" data-pcorner="0"></span><span class="gcorner" data-pcorner="1"></span>
+          <span class="gcorner" data-pcorner="2"></span><span class="gcorner" data-pcorner="3"></span>
+        </div>
+        <button type="button" id="psRecognize" class="add-button">Karten erkennen</button>
+      </div>
+      <ol id="psResults" class="ps-results"></ol>
+      <div id="psFooter" class="ps-footer" hidden>
+        <label for="psTarget">Hinzufügen zu</label>
+        <select id="psTarget"></select>
+        <button type="button" id="psAdd" class="primary">Karten hinzufügen</button>
+      </div>
+      <button type="button" id="psClose">Schließen</button>
     </section>
 
     <section class="result" aria-labelledby="resultTitle">
@@ -521,7 +546,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.27</p>
+      <p>YGO Scanner – Version 1.28</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

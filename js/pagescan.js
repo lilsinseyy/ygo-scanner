@@ -1,0 +1,259 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/pagescan.js
+   Ordnerseite scannen: ein Foto einer 9er-Seite → Ecken festlegen →
+   geradeziehen → in 3×3 Felder teilen → jede Karte einzeln erkennen.
+   ========================================================= */
+
+const PAGE = { cols: 3, rows: 3, cellW: 590, cellH: 860 };
+
+const pageScan = { img: null, src: null, quad: null, results: [], running: false };
+
+/* Ecken festlegen */
+
+function renderPageStage() {
+  const { quad } = pageScan;
+  if (!quad) return;
+  els.psQuad.setAttribute('points', quad.map(([x, y]) => `${(x * 100).toFixed(2)},${(y * 100).toFixed(2)}`).join(' '));
+  els.psStage.querySelectorAll('[data-pcorner]').forEach((handle) => {
+    const [x, y] = quad[Number(handle.dataset.pcorner)];
+    handle.style.left = `${(x * 100).toFixed(2)}%`;
+    handle.style.top = `${(y * 100).toFixed(2)}%`;
+  });
+  // Hilfslinien für die 3×3-Felder (bilinear zwischen den Ecken)
+  const [tl, tr, br, bl] = quad;
+  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const lines = [];
+  [1 / 3, 2 / 3].forEach((t) => {
+    lines.push([lerp(tl, tr, t), lerp(bl, br, t)]);
+    lines.push([lerp(tl, bl, t), lerp(tr, br, t)]);
+  });
+  els.psGrid.setAttribute('d', lines.map(([a, b]) => `M${a[0] * 100},${a[1] * 100} L${b[0] * 100},${b[1] * 100}`).join(' '));
+}
+
+function initPageDragging() {
+  let dragging = null;
+  els.psStage.addEventListener('pointerdown', (event) => {
+    const handle = event.target.closest('[data-pcorner]');
+    if (!handle) return;
+    dragging = Number(handle.dataset.pcorner);
+    handle.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  els.psStage.addEventListener('pointermove', (event) => {
+    if (dragging == null) return;
+    const rect = els.psStage.getBoundingClientRect();
+    pageScan.quad[dragging] = [clamp((event.clientX - rect.left) / rect.width, 0, 1), clamp((event.clientY - rect.top) / rect.height, 0, 1)];
+    renderPageStage();
+  });
+  const stop = () => { dragging = null; };
+  els.psStage.addEventListener('pointerup', stop);
+  els.psStage.addEventListener('pointercancel', stop);
+}
+
+async function startPageScan(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file || !file.type.startsWith('image/')) return;
+  const img = await loadImage(file);
+  const scale = Math.min(1, 3000 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  pageScan.src = c.toDataURL('image/jpeg', 0.92);
+  pageScan.img = c;
+  pageScan.results = [];
+  // Rand der Kartenfläche suchen – klappt nicht immer, dann grob vorbelegen
+  pageScan.quad = detectQuad(c) ?? [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]];
+  els.psImg.src = pageScan.src;
+  els.pageScanSection.hidden = false;
+  els.psSetup.hidden = false;
+  els.psResults.replaceChildren();
+  els.psFooter.hidden = true;
+  els.psStatus.textContent = 'Ziehe die vier Punkte auf die äußeren Ecken der 9 Karten, dann „Karten erkennen“.';
+  renderPageStage();
+  els.pageScanSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* Zerlegen und erkennen */
+
+function cellCanvas(page, col, row) {
+  const c = document.createElement('canvas');
+  c.width = PAGE.cellW;
+  c.height = PAGE.cellH;
+  c.getContext('2d').drawImage(page, col * PAGE.cellW, row * PAGE.cellH, PAGE.cellW, PAGE.cellH, 0, 0, PAGE.cellW, PAGE.cellH);
+  // Innerhalb der Hülle die Karte genauer finden (Hülle/Zwischenraum abschneiden)
+  const inner = detectQuad(c);
+  if (inner) {
+    const tight = warpQuad(c, inner, PAGE.cellW, PAGE.cellH, 0);
+    return { canvas: tight, tight: true };
+  }
+  return { canvas: c, tight: false };
+}
+
+function isEmptyCell(canvas) {
+  const G = grayOf(canvas, 120);
+  let sum = 0;
+  let sq = 0;
+  for (const v of G.g) { sum += v; sq += v * v; }
+  const mean = sum / G.g.length;
+  return Math.sqrt(sq / G.g.length - mean * mean) < 16;
+}
+
+async function lookupCell(result, name) {
+  const lang = els.language.value;
+  let cards = await fetchCards(name, lang).catch(() => []);
+  if (!cards.length && API_LANG[lang]) cards = await fetchCards(name, 'EN').catch(() => []);
+  const card = cards.length ? pickCard(cards, name) : null;
+  if (!card) {
+    result.cardId = null;
+    result.price = null;
+    return false;
+  }
+  const print = findPrint(card, result.code);
+  const price = toPrice(card.card_prices?.[0]?.cardmarket_price);
+  Object.assign(result, {
+    name: card.name, cardId: card.id ?? null, price: price > 0 ? price : null,
+    rarity: print?.set_rarity ?? '', archetype: card.archetype ?? '', language: lang,
+  });
+  return true;
+}
+
+async function recognizePage() {
+  if (pageScan.running || !pageScan.img) return;
+  pageScan.running = true;
+  els.psRecognize.disabled = true;
+  els.psSetup.hidden = true;
+  const page = warpQuad(pageScan.img, pageScan.quad, PAGE.cellW * PAGE.cols, PAGE.cellH * PAGE.rows, 0);
+  pageScan.results = [];
+  els.psResults.replaceChildren();
+
+  for (let row = 0; row < PAGE.rows; row++) {
+    for (let col = 0; col < PAGE.cols; col++) {
+      const n = row * PAGE.cols + col + 1;
+      const { canvas } = cellCanvas(page, col, row);
+      const thumb = document.createElement('canvas');
+      thumb.width = 300;
+      thumb.height = Math.round(300 * PAGE.cellH / PAGE.cellW);
+      thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height);
+      const result = { n, photo: thumb.toDataURL('image/jpeg', 0.8), name: '', code: null, source: '', selected: false, empty: false };
+      pageScan.results.push(result);
+
+      if (isEmptyCell(canvas)) {
+        result.empty = true;
+        renderPageResults();
+        continue;
+      }
+      els.psStatus.textContent = `Karte ${n} von 9 wird erkannt…`;
+      renderPageResults();
+      try {
+        let art = { status: 'skipped', candidates: [] };
+        try { art = await recognizeArtwork(canvas); } catch { /* ohne Bild-Datenbank weiter */ }
+        const card = await identifyCard(canvas, true, art, (step) => { els.psStatus.textContent = `Karte ${n} von 9: ${step}`; });
+        result.code = card.code ?? null;
+        result.edition = card.edition ?? 'unlimited';
+        result.source = card.nameSource;
+        if (card.name) {
+          const found = await lookupCell(result, card.name);
+          result.selected = found && ['Set-Code', 'Kartennummer', 'Bilderkennung'].includes(card.nameSource);
+          if (!found) result.name = card.name;
+        }
+      } catch (err) {
+        console.warn(err);
+      }
+      renderPageResults();
+    }
+  }
+  const found = pageScan.results.filter((r) => r.cardId != null).length;
+  const empty = pageScan.results.filter((r) => r.empty).length;
+  els.psStatus.textContent = `Fertig: ${found} erkannt${empty ? `, ${empty} leer` : ''}${9 - found - empty ? `, ${9 - found - empty} unsicher – Namen prüfen` : ''}.`;
+  fillCollectionOptions(els.psTarget, { value: defaultTarget() });
+  els.psFooter.hidden = false;
+  els.psRecognize.disabled = false;
+  pageScan.running = false;
+  renderPageResults();
+}
+
+function renderPageResults() {
+  els.psResults.replaceChildren();
+  pageScan.results.forEach((r, index) => {
+    const li = el('li', null, { class: r.empty ? 'empty-cell' : r.cardId != null ? (r.selected ? 'sure' : 'unsure') : 'unknown' });
+    const img = el('img', null, { src: r.photo, alt: `Feld ${r.n}` });
+    const body = el('div');
+    if (r.empty) {
+      body.append(el('strong', `Feld ${r.n}: leer`));
+    } else {
+      const input = el('input', null, { type: 'text', value: r.name, placeholder: 'Name eingeben', 'data-ps-name': String(index), 'aria-label': `Name Karte ${r.n}` });
+      body.append(input, el('small', [
+        r.code?.full, r.rarity, r.price != null ? euro.format(r.price) : (r.cardId != null ? 'kein Preis' : ''),
+        r.source && `über ${r.source}`,
+      ].filter(Boolean).join(' · ') || (pageScan.running ? 'wird erkannt…' : 'nicht erkannt')));
+    }
+    const check = el('input', null, { type: 'checkbox', 'data-ps-pick': String(index), 'aria-label': `Karte ${r.n} übernehmen` });
+    check.checked = r.selected;
+    check.disabled = r.empty || r.cardId == null;
+    li.append(img, body, check);
+    els.psResults.append(li);
+  });
+  const count = pageScan.results.filter((r) => r.selected).length;
+  els.psAdd.textContent = `${count} Karte${count === 1 ? '' : 'n'} hinzufügen`;
+  els.psAdd.disabled = !count || pageScan.running;
+}
+
+async function handlePageResultChange(event) {
+  const pick = event.target.closest('[data-ps-pick]');
+  if (pick) {
+    pageScan.results[Number(pick.dataset.psPick)].selected = pick.checked;
+    renderPageResults();
+    return;
+  }
+  const input = event.target.closest('[data-ps-name]');
+  if (input) {
+    const result = pageScan.results[Number(input.dataset.psName)];
+    const name = input.value.trim();
+    if (name.length < 2) return;
+    result.name = name;
+    result.source = 'von dir eingegeben';
+    input.disabled = true;
+    result.selected = await lookupCell(result, name);
+    if (!result.selected) showToast(`„${name}“ nicht gefunden.`);
+    renderPageResults();
+  }
+}
+
+function addPageCards() {
+  const picked = pageScan.results.filter((r) => r.selected && r.cardId != null);
+  if (!picked.length) return;
+  const target = els.psTarget.value;
+  let collection = getCollection();
+  picked.forEach((r) => {
+    const entry = mergeInto(collection, sanitizeEntry({
+      id: newId(), name: r.name, cardId: r.cardId, code: r.code?.full ?? '', rarity: r.rarity, language: r.language,
+      edition: r.edition, quantity: 1, price: r.price, condition: 'NM', collectionId: target, archetype: r.archetype,
+    }));
+    PhotoDB.set(entry.id, r.photo);
+    if (target !== WISHLIST) collection = removeFromWishlist(collection, r, 1).list;
+  });
+  recordPrices(picked.filter((r) => r.price).map((r) => ({ card: r, price: r.price })));
+  saveCollection(collection);
+  showToast(`${picked.length} Karte${picked.length === 1 ? '' : 'n'} zu „${collectionName(target)}“ hinzugefügt – mit Foto im Ordner.`);
+  markNews('sammlung');
+  closePageScan();
+}
+
+function closePageScan() {
+  els.pageScanSection.hidden = true;
+  pageScan.results = [];
+  pageScan.img = null;
+}
+
+function initPageScan() {
+  els.pageScanInput.addEventListener('change', (event) => startPageScan(event).catch((err) => showToast(err.message)));
+  els.psRecognize.addEventListener('click', () => recognizePage());
+  els.psResults.addEventListener('change', handlePageResultChange);
+  els.psAdd.addEventListener('click', addPageCards);
+  els.psClose.addEventListener('click', closePageScan);
+  initPageDragging();
+}

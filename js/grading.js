@@ -178,8 +178,13 @@ function solveHomography(from, to) {
 }
 
 function warpCard(img, quad) {
-  const sw = img.naturalWidth;
-  const sh = img.naturalHeight;
+  return warpQuad(img, quad, WARP.W, WARP.H, WARP.M);
+}
+
+// Viereck (normierte Ecken: oben links, oben rechts, unten rechts, unten links) → Rechteck W×H mit Rand M
+function warpQuad(img, quad, W, H, M = 0) {
+  const sw = img.naturalWidth || img.width;
+  const sh = img.naturalHeight || img.height;
   const src = document.createElement('canvas');
   src.width = sw;
   src.height = sh;
@@ -187,7 +192,6 @@ function warpCard(img, quad) {
   sctx.drawImage(img, 0, 0);
   const sdata = sctx.getImageData(0, 0, sw, sh).data;
 
-  const { W, H, M } = WARP;
   const CW = W + 2 * M;
   const CH = H + 2 * M;
   const hm = solveHomography([[0, 0], [W, 0], [W, H], [0, H]], quad.map(([x, y]) => [x * sw, y * sh]));
