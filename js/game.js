@@ -251,8 +251,9 @@ async function startGame() {
       me: newPlayer(me), cpu: newPlayer(cpu), round: 0, chooser: 'me', stat: null,
       phase: 'idle', log: [], over: false, avg: {}, difficulty, reward: null,
       stats: {
-        roundsWon: 0, roundsLost: 0, closeWins: 0, counterSaves: 0, cheapWin: false, cardWins: {},
-        byStat: { atk: 0, def: 0, lv: 0, price: 0 }, spellsUsed: 0, fullHitWin: false, roundStreak: 0, bestRoundStreak: 0,
+        roundsWon: 0, roundsLost: 0, closeWins: 0, counterSaves: 0, cheapWins: 0, cardWins: {}, byRace: {},
+        byStat: { atk: 0, def: 0, lv: 0, price: 0 }, spellsUsed: 0, fullHitWins: 0, trapsTriggered: 0,
+        roundStreak: 0, bestRoundStreak: 0,
       },
       look: cosmetics(),
     };
@@ -263,6 +264,7 @@ async function startGame() {
     });
     els.gameSetup.hidden = true;
     els.gameBoard.hidden = false;
+    els.gameBoard.className = `field-${game.look.field}`;
     nextRound();
   } catch (err) {
     step(err.message);
@@ -400,6 +402,7 @@ function resolveRound() {
       trapNote = `${loser === 'me' ? 'Deine' : 'Gegnerische'} Falle „${trap.name}“ (${type.label}) löst aus!`;
       winner = type.effect === 'win' ? loser : 'draw';
       if (loser === 'me' && type.effect === 'win') savedBy = trap;
+      if (loser === 'me') game.stats.trapsTriggered++;
     }
   }
 
@@ -409,14 +412,16 @@ function resolveRound() {
     st.roundsWon++;
     const key = game.me.card.entryId;
     st.cardWins[key] = (st.cardWins[key] ?? 0) + 1;
-    if (game.me.card.info.price > 0 && game.me.card.info.price < 1) st.cheapWin = true;
+    if (game.me.card.info.price > 0 && game.me.card.info.price < 1) st.cheapWins++;
+    const myRace = game.me.card.info.race;
+    if (myRace) st.byRace[myRace] = (st.byRace[myRace] ?? 0) + 1;
     if (!savedBy && his.value > 0 && (mine.value - his.value) / Math.max(mine.value, 1) < 0.1) st.closeWins++;
     if (savedBy) st.counterSaves++;
     st.byStat[game.stat]++;
     st.roundStreak++;
     st.bestRoundStreak = Math.max(st.bestRoundStreak, st.roundStreak);
     const mySpells = [...game.me.used, ...game.me.active.map((x) => x.spell)];
-    if (mySpells.some((s) => spellFit(s, game.me.card).mult >= 2)) st.fullHitWin = true;
+    if (mySpells.some((s) => spellFit(s, game.me.card).mult >= 2)) st.fullHitWins++;
   } else if (winner === 'cpu') {
     st.roundsLost++;
     st.roundStreak = 0;
@@ -455,7 +460,7 @@ function endGame() {
 /* ---------- Anzeige ---------- */
 
 function gameCardTile(card, { hidden = false, stat = null, total = null, own = false } = {}) {
-  const look = game?.look ?? { frame: 'standard', back: 'standard' };
+  const look = game?.look ?? { frame: 'standard', back: 'standard', field: 'standard' };
   const extra = hidden ? ` back-${look.back}` : own ? ` frame-${look.frame}` : '';
   const tile = el('div', null, { class: `gcard ${hidden ? 'back' : card.kind} attr-${(card.info.attr || 'none').toLowerCase()}${extra}` });
   if (hidden) {
@@ -518,7 +523,8 @@ function zoneList(side, interactive) {
 function renderGame() {
   if (!game) return;
   const total = (side) => cardsLeft(side) + game[side].zone.length;
-  els.gameScore.textContent = `Runde ${Math.min(game.round, GAME.maxRounds)}/${GAME.maxRounds} · Du ${pl(total('me'), 'Karte', 'Karten')} · Computer ${pl(total('cpu'), 'Karte', 'Karten')}`;
+  const me = titleName() ? `Du („${titleName()}“)` : 'Du';
+  els.gameScore.textContent = `Runde ${Math.min(game.round, GAME.maxRounds)}/${GAME.maxRounds} · ${me} ${pl(total('me'), 'Karte', 'Karten')} · Computer ${pl(total('cpu'), 'Karte', 'Karten')}`;
   els.gameMine.replaceChildren();
   els.gameTheirs.replaceChildren();
   els.gameActions.replaceChildren();
@@ -534,7 +540,8 @@ function renderGame() {
       els.gameInfo.append(el('strong', `+${r.xp} Punkte`, { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
       if (r.rankUp) els.gameInfo.append(el('strong', `Neuer Rang: ${r.rankUp.icon} ${r.rankUp.name}!`, { class: 'rank-up' }));
       if (r.unlocked) els.gameInfo.append(el('small', `Freigeschaltet: Gegner „${r.unlocked.label}“`));
-      if (r.daily) els.gameInfo.append(el('small', `🎯 Herausforderung geschafft: ${r.daily.text}`, { class: 'new-badge' }));
+      r.missions.forEach((m) => els.gameInfo.append(el('small', `🎯 ${m.kind} erfüllt: ${m.text} (+${m.xp})`, { class: 'new-badge' })));
+      r.newUnlocks.forEach((u) => els.gameInfo.append(el('small', `🔓 Freigeschaltet – ${u}`, { class: 'new-badge' })));
       r.newBadges.forEach(([icon, label]) => els.gameInfo.append(el('small', `Neues Abzeichen: ${icon} ${label}`, { class: 'new-badge' })));
       if (r.mvp) {
         const entry = getCollection().find((e) => e.id === r.mvp[0]);
