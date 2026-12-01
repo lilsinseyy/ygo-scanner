@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.41.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.42.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -137,6 +137,25 @@ const els = {
   filterLanguage: $('filterLanguage'),
   sortCollection: $('sortCollection'),
   collectionList: $('collectionList'),
+  fPurchase: $('fPurchase'),
+  fPurchased: $('fPurchased'),
+  fLocation: $('fLocation'),
+  locationList: $('locationList'),
+  moveSell: $('moveSell'),
+  sellDialog: $('sellDialog'),
+  sellForm: $('sellForm'),
+  sellCard: $('sellCard'),
+  sellQty: $('sellQty'),
+  sellPrice: $('sellPrice'),
+  sellDate: $('sellDate'),
+  sellError: $('sellError'),
+  sellCancel: $('sellCancel'),
+  balanceBox: $('balanceBox'),
+  budgetInput: $('budgetInput'),
+  salesTitle: $('salesTitle'),
+  salesList: $('salesList'),
+  cmWantlist: $('cmWantlist'),
+  cmSell: $('cmSell'),
   photoQuality: $('photoQuality'),
   photoQualityInfo: $('photoQualityInfo'),
   cloudSection: $('cloudSection'),

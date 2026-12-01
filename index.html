@@ -50,6 +50,7 @@
   <script src="js/game.js" defer></script>
   <script src="js/rewards.js" defer></script>
   <script src="js/cloud.js" defer></script>
+  <script src="js/market.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -345,6 +346,12 @@
         <ul id="winners" class="mover-list"></ul>
         <h3>Verlierer (7 Tage)</h3>
         <ul id="losers" class="mover-list"></ul>
+        <h3>💶 Bilanz</h3>
+        <div id="balanceBox" class="balance-box"></div>
+        <label for="budgetInput" class="budget-label">Monatsbudget (€)</label>
+        <input type="number" id="budgetInput" min="0" step="1" inputmode="decimal" placeholder="optional, z. B. 50">
+        <h3 id="salesTitle" hidden>Letzte Verkäufe</h3>
+        <ul id="salesList" class="mover-list sales-list"></ul>
         <h3>🔔 Preisalarme</h3>
         <ul id="alarmList" class="mover-list"></ul>
         <button type="button" id="alarmCheck">Jetzt prüfen</button>
@@ -364,6 +371,8 @@
         <button type="button" id="shareList">Liste teilen</button>
         <button type="button" id="updatePrices">Preise aktualisieren</button>
         <button type="button" id="exportCsv">CSV exportieren</button>
+        <button type="button" id="cmWantlist">Wunschliste → Cardmarket</button>
+        <button type="button" id="cmSell">Verkaufsliste teilen</button>
         <button type="button" id="exportBackup">Backup speichern</button>
         <label class="upload" for="importBackup">Backup laden</label>
         <input type="file" id="importBackup" class="visually-hidden" accept="application/json,.json">
@@ -626,7 +635,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
-      <p>YGO Scanner – Version 1.41</p>
+      <p>YGO Scanner – Version 1.42</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -689,6 +698,31 @@
       <div class="dialog-actions">
         <button type="button" id="moveCancel">Abbrechen</button>
         <button type="submit" class="primary">Verschieben</button>
+      </div>
+      <button type="button" id="moveSell" class="sell-button">💶 Verkauft …</button>
+    </form>
+  </dialog>
+
+  <dialog id="sellDialog" aria-labelledby="sellTitle">
+    <form id="sellForm" class="dialog-body" novalidate>
+      <h2 id="sellTitle">Verkauft</h2>
+      <p id="sellCard" class="hint"></p>
+      <div class="row">
+        <div>
+          <label for="sellQty">Anzahl</label>
+          <input type="number" id="sellQty" min="1" value="1" inputmode="numeric">
+        </div>
+        <div>
+          <label for="sellPrice">Preis/Stück (€)</label>
+          <input type="number" id="sellPrice" min="0" step="0.01" inputmode="decimal">
+        </div>
+      </div>
+      <label for="sellDate">Datum</label>
+      <input type="date" id="sellDate">
+      <p id="sellError" class="form-error" aria-live="assertive"></p>
+      <div class="dialog-actions">
+        <button type="button" id="sellCancel">Abbrechen</button>
+        <button type="submit" class="primary">Verkauf speichern</button>
       </div>
     </form>
   </dialog>
@@ -798,6 +832,21 @@
           </select>
         </div>
       </div>
+
+      <div class="row">
+        <div>
+          <label for="fPurchase">Einkaufspreis/Stück (€)</label>
+          <input type="number" id="fPurchase" min="0" step="0.01" inputmode="decimal" placeholder="optional">
+        </div>
+        <div>
+          <label for="fPurchased">Gekauft am</label>
+          <input type="date" id="fPurchased">
+        </div>
+      </div>
+
+      <label for="fLocation">📍 Lagerort</label>
+      <input type="text" id="fLocation" maxlength="60" list="locationList" placeholder="z. B. Ordner 2, Seite 4 · Box Rot" autocomplete="off">
+      <datalist id="locationList"></datalist>
 
       <label for="fNote">Notiz</label>
       <textarea id="fNote" rows="2" maxlength="300"></textarea>

@@ -47,6 +47,9 @@ function sanitizeEntry(raw) {
     archetype: typeof raw.archetype === 'string' ? raw.archetype.slice(0, 60) : '',
     grading: sanitizeGrading(raw.grading),
     target: toPrice(raw.target), // Preisalarm (nur Wunschliste)
+    purchase: toPrice(raw.purchase), // Einkaufspreis pro Stück
+    purchased: typeof raw.purchased === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw.purchased) ? raw.purchased.slice(0, 10) : null,
+    location: String(raw.location ?? '').trim().slice(0, 60), // Lagerort, z. B. „Ordner 2, S. 4“
     added: typeof raw.added === 'string' ? raw.added : new Date().toISOString(),
   };
 }
@@ -122,6 +125,14 @@ function mergeInto(collection, entry) {
     if (entry.cardId != null) existing.cardId = entry.cardId;
     if (entry.archetype) existing.archetype = entry.archetype;
     if (entry.grading) existing.grading = entry.grading;
+    if (entry.purchase != null) {
+      const oldQty = existing.quantity - entry.quantity;
+      existing.purchase = existing.purchase != null
+        ? Math.round(((existing.purchase * oldQty + entry.purchase * entry.quantity) / existing.quantity) * 100) / 100
+        : entry.purchase;
+      existing.purchased = entry.purchased ?? existing.purchased;
+    }
+    if (entry.location && !existing.location) existing.location = entry.location;
     return existing;
   }
   collection.unshift(entry);
@@ -189,6 +200,10 @@ function openCardDialog(prefill = {}, id = null) {
   els.fEdition.value = EDITIONS[prefill.edition] ? prefill.edition : (prefill.firstEdition ? 'first' : 'unlimited');
   els.fNote.value = prefill.note ?? '';
   els.fTarget.value = prefill.target != null ? prefill.target.toFixed(2) : '';
+  els.fPurchase.value = prefill.purchase != null ? prefill.purchase.toFixed(2) : '';
+  els.fPurchased.value = prefill.purchased ?? '';
+  els.fLocation.value = prefill.location ?? '';
+  fillLocationSuggestions();
   els.formError.textContent = '';
   dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
   dialogAuth = prefill.auth ?? null;
@@ -257,6 +272,9 @@ function handleCardSubmit(event) {
     collectionId: els.fCollection.value,
     mark: els.fMark.value,
     target: els.fCollection.value === WISHLIST ? els.fTarget.value : null,
+    purchase: els.fPurchase.value.trim() === '' ? null : els.fPurchase.value,
+    purchased: els.fPurchase.value.trim() === '' ? null : (els.fPurchased.value || new Date().toISOString().slice(0, 10)),
+    location: els.fLocation.value,
   });
 
   let collection = getCollection();
@@ -308,7 +326,7 @@ function filteredCollection() {
     if (lang && e.language !== lang) return false;
     if (mark === 'none' ? e.mark : mark && e.mark !== mark) return false;
     if (!query) return true;
-    return [e.name, e.code, e.rarity, e.note].some((v) => v.toLowerCase().includes(query));
+    return [e.name, e.code, e.rarity, e.note, e.location].some((v) => v.toLowerCase().includes(query));
   });
 
   const byName = (a, b) => a.name.localeCompare(b.name, 'de');
@@ -394,6 +412,12 @@ function renderCollection() {
       const lvl = g.ceiling >= 9 ? 'good' : g.ceiling >= 7 ? 'warn' : 'bad';
       info.append(el('small', `Grading: max. PSA ${g.ceiling}${g.lr ? ` · ${g.lr}/${100 - g.lr}` : ''}`, { class: `auth-badge auth-${lvl}` }));
     }
+    if (e.location) info.append(el('small', `📍 ${e.location}`, { class: 'location' }));
+    if (e.purchase != null && e.collectionId !== WISHLIST) {
+      const diff = e.price != null ? (e.price - e.purchase) * e.quantity : null;
+      info.append(el('small', `Gekauft für ${euro.format(e.purchase)}${diff != null ? ` · ${diff >= 0 ? '+' : '−'}${euro.format(Math.abs(diff))}` : ''}`,
+        { class: diff == null ? 'purchase' : diff >= 0 ? 'purchase up' : 'purchase down' }));
+    }
     if (e.note) info.append(el('small', e.note, { class: 'note' }));
 
     const value = el('div', null, { class: 'card-value' });
@@ -472,6 +496,7 @@ function openMoveDialog(entry) {
   fillCollectionOptions(els.moveTarget, { exclude: entry.collectionId, includeWishlist: !fromWishlist, value: defaultTarget() });
   els.moveQty.max = entry.quantity;
   els.moveQty.value = entry.quantity;
+  els.moveSell.hidden = fromWishlist;
   els.moveDialog.showModal();
 }
 
@@ -569,6 +594,11 @@ async function shareList() {
     return `${e.quantity}× ${e.name}${details ? ` (${details})` : ''}`;
   });
   const text = [`${title}:`, ...lines, '', '– erstellt mit YGO Scanner'].join('\n');
+  await shareText(title, text);
+}
+
+// Text teilen (Android-Teilen-Menü / Browser) oder notfalls in die Zwischenablage
+async function shareText(title, text) {
   try {
     if (IS_NATIVE && nativePlugin('Share')?.share) {
       await nativePlugin('Share').share({ title, text, dialogTitle: 'Liste teilen' });
@@ -691,13 +721,14 @@ function exportCsv() {
   };
   const num = (value) => (value == null ? '' : value.toFixed(2).replace('.', ','));
 
-  const header = ['Sammlung', 'Markierung', 'Name', 'Set-Code', 'Seltenheit', 'Sprache', 'Zustand', 'Auflage', 'Anzahl', 'Preis/Stück (€)', 'Gesamt (€)', 'Preis manuell', 'Preis vom', 'Echtheits-Check', 'Notiz', 'Hinzugefügt'];
+  const header = ['Sammlung', 'Markierung', 'Name', 'Set-Code', 'Seltenheit', 'Sprache', 'Zustand', 'Auflage', 'Anzahl', 'Preis/Stück (€)', 'Gesamt (€)', 'Preis manuell', 'Preis vom', 'Echtheits-Check', 'Notiz', 'Hinzugefügt', 'Einkaufspreis/Stück (€)', 'Gekauft am', 'Lagerort'];
   const rows = collection.map((e) => [
     esc(collectionName(e.collectionId)), esc(MARKS[e.mark] ?? ''),
     esc(e.name), esc(e.code), esc(e.rarity), esc(LANG_NAMES[e.language]), esc(CONDITIONS[e.condition]),
     esc(EDITIONS[e.edition]), e.quantity, num(e.price), num(e.price == null ? null : entryValue(e)),
     e.priceManual ? 'Ja' : 'Nein', e.priceUpdated ? e.priceUpdated.slice(0, 10) : '',
     esc(e.auth ? `${e.auth.verdict}${e.auth.score != null ? ` (${e.auth.score} %)` : ''}` : ''), esc(e.note), e.added.slice(0, 10),
+    num(e.purchase), e.purchased ?? '', esc(e.location),
   ].join(';'));
 
   // BOM + Semikolon, damit Excel (deutsch) Umlaute und Spalten richtig erkennt
@@ -749,6 +780,13 @@ function importBackupData(data) {
     if (data?.game && typeof data.game === 'object' && typeof getProfile === 'function') {
       const incomingXp = Number.isInteger(data.game.xp) ? data.game.xp : 0;
       if (incomingXp > getProfile().xp) save(PROFILE_KEY, data.game);
+    }
+
+    // Verkäufe übernehmen (gleiche ID nur einmal)
+    if (Array.isArray(data?.sales) && typeof getSales === 'function') {
+      const known = new Map(getSales().map((s) => [s.id, s]));
+      data.sales.forEach((s) => { if (s && typeof s.id === 'string' && !known.has(s.id)) known.set(s.id, s); });
+      save(SALES_KEY, [...known.values()]);
     }
 
     // Kartenfotos aus dem Backup zurückholen

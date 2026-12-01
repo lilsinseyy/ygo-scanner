@@ -35,12 +35,13 @@ function buildBackup() {
     decks: getDecks(),
     history: getHistory(),
     game: typeof getProfile === 'function' ? getProfile() : null, // Rang, Punkte, Siege je Karte
+    sales: typeof getSales === 'function' ? getSales() : [],
   };
 }
 
 // Kurzer Fingerabdruck des Datenstands (um unveränderte Stände nicht doppelt zu sichern)
 function dataHash(backup) {
-  const text = JSON.stringify([backup.collection, backup.collections, backup.decks]);
+  const text = JSON.stringify([backup.collection, backup.collections, backup.decks, backup.sales ?? []]);
   let h = 0;
   for (let i = 0; i < text.length; i++) h = (Math.imul(31, h) + text.charCodeAt(i)) | 0;
   return `${text.length}-${h >>> 0}`;

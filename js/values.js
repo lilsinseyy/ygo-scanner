@@ -177,6 +177,7 @@ function renderValueView() {
   fill(els.winners, list.filter((m) => m.diff > 0).slice(0, 5), 'Noch keine Gewinner – tippe ab und zu „Preise aktualisieren“.');
   fill(els.losers, list.filter((m) => m.diff < 0).reverse().slice(0, 5), 'Keine Verlierer.');
   renderAlarmList();
+  if (typeof renderBalance === 'function') renderBalance();
 }
 
 /* Preisalarm für die Wunschliste */

@@ -3505,3 +3505,19 @@ dialog::backdrop {
   animation: glow-pulse 2.4s ease-in-out infinite;
   will-change: opacity;
 }
+
+/* ---------- Handeln: Einkauf, Verkauf, Lagerort ---------- */
+.card-info .location { color: var(--text-muted); }
+.card-info .purchase { color: var(--text-muted); }
+.card-info .purchase.up { color: var(--good); }
+.card-info .purchase.down { color: var(--bad); }
+.sell-button { width: 100%; margin-top: 10px; }
+.sell-button[hidden] { display: none; }
+.balance-list { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
+.balance-list li { display: flex; justify-content: space-between; gap: 10px; font-size: 0.88rem; }
+.balance-list li span { color: var(--text-muted); }
+.balance-box .progress.over span { background: var(--bad); }
+.budget-label { display: block; margin-top: 8px; }
+#budgetInput { width: 100%; }
+.sales-list li { grid-template-columns: 1fr auto auto; }
+.sales-list button { min-height: 32px; min-width: 32px; padding: 0; font-size: 0.8rem; }
