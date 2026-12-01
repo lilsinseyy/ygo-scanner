@@ -164,6 +164,8 @@ EXPECT = {
         r"Nach Scrollen: 150 Knopf weg: True",
         r"Suche: 50\b",
         r"Suche leer → wieder Seite 1: 60",
+        r"Umblättern: \[\[1, True\], 0, False, 'Seite 2 / 17'\]",
+        r"Zurückblättern: Seite 1 / 17",
         r"Anderer Tab: 5",
         r"Warnung sichtbar: True Im Speicher: \{'a': 1\}",
         r"Protokoll: Speichern fehlgeschlagen \| QuotaExceededError",

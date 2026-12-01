@@ -40,6 +40,17 @@ with sync_playwright() as p:
     pg.fill("#collectionSearch", ""); pg.wait_for_timeout(200)
     print("Suche leer → wieder Seite 1:", count())
 
+    # Ordner: Umblättern mit Animation
+    pg.click("#viewBinder"); pg.wait_for_timeout(300)
+    flip = pg.evaluate("""(async()=>{turnBinderPage(1);await new Promise(r=>setTimeout(r,150));
+      const mid=[document.querySelectorAll('.binder-leaf').length, binderFlipping];
+      await new Promise(r=>setTimeout(r,800));
+      return [mid, document.querySelectorAll('.binder-leaf').length, binderFlipping, els.binderPageLabel.textContent]})()""")
+    print("Umblättern:", flip)
+    pg.evaluate("turnBinderPage(-1)"); pg.wait_for_timeout(900)
+    print("Zurückblättern:", pg.text_content("#binderPageLabel"))
+    pg.click("#viewList"); pg.wait_for_timeout(200)
+
     # 3) Abgleich zwischen zwei offenen Tabs
     pg2 = ctx.new_page(); pg2.on("pageerror", lambda e: errs.append(str(e)))
     pg2.route("https://**", lambda r: r.fulfill(status=404, body=""))

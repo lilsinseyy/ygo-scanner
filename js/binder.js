@@ -127,6 +127,59 @@ async function renderBinder() {
   if (!list.length) grid.append(el('p', 'Noch keine Karten in dieser Ansicht.', { class: 'hint binder-empty' }));
 }
 
+/* Umblättern: Die alte Seite dreht sich wie ein Blatt im Ordner weg,
+   darunter liegt schon die neue. Nur Drehen/Ausblenden → flüssig. */
+let binderFlipping = false;
+
+async function turnBinderPage(dir) {
+  const pages = Math.max(1, Math.ceil(filteredCollection().length / BINDER_PAGE));
+  const target = binderPage + dir;
+  if (binderFlipping || target < 0 || target >= pages) return;
+  const grid = els.binderGrid;
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (calm || typeof grid.animate !== 'function' || grid.hidden || !grid.offsetWidth) {
+    binderPage = target;
+    renderBinder();
+    return;
+  }
+  binderFlipping = true;
+  const forward = dir > 0;
+
+  // Blatt = Kopie der jetzigen Seite (vorne) + Rückseite der Hülle (hinten)
+  const leaf = el('div', null, { class: 'binder-leaf', 'aria-hidden': 'true' });
+  const front = grid.cloneNode(true);
+  front.removeAttribute('id');
+  front.classList.add('leaf-front');
+  front.append(el('div', null, { class: 'leaf-shade' }));
+  leaf.append(front, el('div', null, { class: 'leaf-back' }));
+  Object.assign(leaf.style, {
+    top: `${grid.offsetTop}px`, left: `${grid.offsetLeft}px`, width: `${grid.offsetWidth}px`, height: `${grid.offsetHeight}px`,
+    transformOrigin: forward ? 'left center' : 'right center',
+  });
+  grid.parentElement.append(leaf);
+
+  binderPage = target;
+  await renderBinder();
+
+  const timing = { duration: 700, easing: 'cubic-bezier(.4,.05,.25,1)', fill: 'forwards' };
+  const turn = leaf.animate([
+    { transform: 'perspective(1600px) rotateY(0deg)' },
+    { transform: `perspective(1600px) rotateY(${forward ? -100 : 100}deg) translateZ(1px)`, offset: 0.55 },
+    { transform: `perspective(1600px) rotateY(${forward ? -180 : 180}deg)` },
+  ], timing);
+  leaf.querySelector('.leaf-shade').animate([{ opacity: 0 }, { opacity: 0.5, offset: 0.5 }, { opacity: 0 }], timing);
+  grid.animate([{ filter: 'brightness(0.55)' }, { filter: 'brightness(1)' }], { duration: 700, easing: 'ease-out' });
+  // am Ende sanft ausblenden statt hart verschwinden
+  leaf.querySelector('.leaf-back').animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], timing);
+  try {
+    await turn.finished;
+  } catch {
+    /* abgebrochen – egal */
+  }
+  leaf.remove();
+  binderFlipping = false;
+}
+
 // Antippen einer Hülle: eigenes Foto aufnehmen/auswählen oder ersetzen
 let photoTarget = null;
 function handleBinderClick(event) {
@@ -376,8 +429,22 @@ function initBinder() {
   els.viewBinder.addEventListener('click', () => showCollectionView('binder'));
   els.viewProgress.addEventListener('click', () => showCollectionView('progress'));
   els.viewValue.addEventListener('click', () => showCollectionView('value'));
-  els.binderPrev.addEventListener('click', () => { binderPage--; renderBinder(); });
-  els.binderNext.addEventListener('click', () => { binderPage++; renderBinder(); });
+  els.binderPrev.addEventListener('click', () => turnBinderPage(-1));
+  els.binderNext.addEventListener('click', () => turnBinderPage(1));
+  // Wischen blättert wie in einem echten Ordner
+  let touch = null;
+  els.binderGrid.addEventListener('touchstart', (event) => {
+    const t = event.touches[0];
+    touch = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  els.binderGrid.addEventListener('touchend', (event) => {
+    if (!touch) return;
+    const t = event.changedTouches[0];
+    const dx = t.clientX - touch.x;
+    const dy = t.clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turnBinderPage(dx < 0 ? 1 : -1);
+  }, { passive: true });
   els.binderGrid.addEventListener('click', handleBinderClick);
   els.binderPhoto.addEventListener('change', handleBinderPhoto);
   els.progressView.addEventListener('click', handleProgressClick);
