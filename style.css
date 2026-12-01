@@ -2544,3 +2544,44 @@ dialog::backdrop {
 .missing-list small { color: var(--text-muted); font-size: 0.72rem; }
 .missing-list .price { font-size: 0.8rem; color: var(--accent); }
 .missing-list button { min-height: 34px; padding: 4px 10px; font-size: 0.78rem; }
+
+/* Grading: Ecken-Modus, Lupe, Feinjustierung */
+.gline.active::after { box-shadow: 0 0 0 1px #000, 0 0 8px currentColor; }
+.gline.v.active::after { width: 3px; left: 12.5px; }
+.gline.h.active::after { height: 3px; top: 12.5px; }
+.gquad, .gcorner { display: none; }
+.grading-stage.corner-mode .gline { display: none; }
+.grading-stage.corner-mode .gquad { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gquad polygon { fill: rgb(243 210 122 / 0.08); stroke: #f3d27a; stroke-width: 0.4; vector-effect: non-scaling-stroke; }
+.grading-stage.corner-mode .gcorner {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border-radius: 50%;
+  border: 2px solid #f3d27a;
+  background: rgb(243 210 122 / 0.2);
+  box-shadow: 0 0 0 1px #000;
+  touch-action: none;
+}
+.gcorner::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #f3d27a; }
+.loupe {
+  position: absolute;
+  z-index: 3;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 2px solid #f3d27a;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.7);
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.loupe[hidden] { display: none; }
+.grading-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.grading-tools[hidden], .grading-nudge[hidden] { display: none; }
+.grading-nudge { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.grading-nudge button { min-width: 44px; font-size: 1.2rem; }
+.grading-nudge span { font-size: 0.8rem; color: var(--text-muted); }
+.warn-text { color: var(--warn) !important; }

@@ -190,8 +190,20 @@
         <span class="gline h outer" data-line="oT"></span><span class="gline h outer" data-line="oB"></span>
         <span class="gline v inner" data-line="iL"></span><span class="gline v inner" data-line="iR"></span>
         <span class="gline h inner" data-line="iT"></span><span class="gline h inner" data-line="iB"></span>
+        <svg class="gquad" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon id="gradingQuad" points=""/></svg>
+        <span class="gcorner" data-corner="0"></span><span class="gcorner" data-corner="1"></span>
+        <span class="gcorner" data-corner="2"></span><span class="gcorner" data-corner="3"></span>
+        <canvas id="gradingLoupe" class="loupe" width="150" height="150" hidden></canvas>
       </div>
-      <p id="gradingHelp" class="hint" hidden>Gold = Kartenkante, Türkis = Bildrahmen. Linien automatisch gesetzt – ziehe sie mit dem Finger nach, falls nötig.</p>
+      <div id="gradingTools" class="grading-tools" hidden>
+        <button type="button" id="gradingWarp">Ecken korrigieren</button>
+        <div id="gradingNudge" class="grading-nudge" hidden>
+          <button type="button" data-nudge="-1" aria-label="Linie 1 Pixel zurück">‹</button>
+          <span id="gradingNudgeLabel"></span>
+          <button type="button" data-nudge="1" aria-label="Linie 1 Pixel weiter">›</button>
+        </div>
+      </div>
+      <p id="gradingHelp" class="hint" hidden></p>
       <div id="gradingResult" class="grading-result" aria-live="polite"></div>
       <h3>Ecken unter der Lupe</h3>
       <div id="cornerZoom" class="corner-zoom"></div>
@@ -407,7 +419,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.25</p>
+      <p>YGO Scanner – Version 1.26</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
