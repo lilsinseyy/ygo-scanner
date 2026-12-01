@@ -75,6 +75,7 @@ EXPECT = {
         r"Tags: 1 \['⚔ 5 Siege', '⚔ 1 Sieg'\]",
         r"Ass im Ordner: 1 Rahmen im Ordner: 1",
         r"Spiel-Abzeichen: .*🃏 Ass gekürt",
+        r"Ohne Bewegung: \[\]",
     ],
     "test_cloud.py": [
         r"Android-Sicherung: 2 Fotos: 1",

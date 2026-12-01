@@ -2833,7 +2833,7 @@ dialog::backdrop {
   box-shadow: inset 0 0 0 3px rgb(224 178 79 / 0.35), 0 0 14px rgb(224 178 79 / 0.45);
 }
 .gcard.frame-millennium::before, .frame-millennium .pocket:not(.empty)::before {
-  content: "𓂀";
+  content: "👁";
   position: absolute;
   top: 4px;
   left: 50%;
@@ -2910,3 +2910,178 @@ dialog::backdrop {
 .link-button { background: none; border: 0; min-height: 36px; padding: 0; color: var(--text-muted); text-decoration: underline; font-size: 0.85rem; }
 .cloud .backup-actions { display: grid; gap: 8px; margin: 8px 0; }
 .cloud button[hidden] { display: none; }
+
+/* =========================================================
+   Bewegte Effekte für Rahmen und Rückseiten
+   (nur Deckkraft/Verschiebung/Drehung – schont den Akku;
+   bei „Bewegungen reduzieren“ ganz aus)
+   ========================================================= */
+
+/* gemeinsame Überlagerung */
+.gcard.frame-ice::after, .frame-ice .pocket:not(.empty)::after,
+.gcard.frame-ice::before, .frame-ice .pocket:not(.empty)::before,
+.gcard.frame-gold::after, .frame-gold .pocket:not(.empty)::after,
+.gcard.frame-scales::after, .frame-scales .pocket:not(.empty)::after,
+.gcard.frame-royal::after, .frame-royal .pocket:not(.empty)::after,
+.gcard.frame-royal::before, .frame-royal .pocket:not(.empty)::before,
+.gcard.back-stars::after, .gcard.back-flame::after, .gcard.back-ocean::after,
+.gcard.back-sun::before, .gcard.back-void::after, .gcard.back-dragon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Eisblau: einzelne Eiskristalle blitzen auf */
+.gcard.frame-ice::after, .frame-ice .pocket:not(.empty)::after {
+  background:
+    radial-gradient(circle at 8% 12%, #fff 0 1.5px, transparent 3px),
+    radial-gradient(circle at 92% 30%, #e6f9ff 0 1.5px, transparent 3px),
+    radial-gradient(circle at 15% 78%, #fff 0 1px, transparent 2.5px),
+    radial-gradient(circle at 85% 90%, #bdefff 0 1.5px, transparent 3px);
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+.gcard.frame-ice::before, .frame-ice .pocket:not(.empty)::before {
+  background:
+    radial-gradient(circle at 50% 4%, #fff 0 1.5px, transparent 3px),
+    radial-gradient(circle at 4% 50%, #e6f9ff 0 1px, transparent 2.5px),
+    radial-gradient(circle at 96% 62%, #fff 0 1.5px, transparent 3px),
+    radial-gradient(circle at 60% 96%, #bdefff 0 1px, transparent 2.5px);
+  animation: twinkle 2.6s ease-in-out 1.3s infinite;
+}
+
+/* Gold: Lichtstreif wandert über die Karte */
+.gcard.frame-gold::after, .frame-gold .pocket:not(.empty)::after {
+  background: linear-gradient(110deg, transparent 35%, rgb(255 236 170 / 0.55) 48%, rgb(255 255 255 / 0.8) 50%, rgb(255 236 170 / 0.55) 52%, transparent 65%);
+  background-size: 300% 100%;
+  mix-blend-mode: screen;
+  animation: sweep 4.5s ease-in-out infinite;
+}
+
+/* Schatten: dunkler Nebel pulsiert */
+.gcard.frame-shadow, .frame-shadow .pocket:not(.empty) { animation: shadow-pulse 3.2s ease-in-out infinite; }
+
+/* Millennium: das Auge glüht in Wellen */
+.gcard.frame-millennium::before, .frame-millennium .pocket:not(.empty)::before { animation: eye-glow 2.4s ease-in-out infinite; }
+.gcard.frame-millennium, .frame-millennium .pocket:not(.empty) { animation: millennium-glow 2.4s ease-in-out infinite; }
+
+/* Drachenschuppe: grüner Schimmer läuft über die Schuppen */
+.gcard.frame-scales::after, .frame-scales .pocket:not(.empty)::after {
+  background:
+    linear-gradient(160deg, transparent 30%, rgb(120 255 170 / 0.35) 45%, rgb(200 255 220 / 0.5) 50%, rgb(120 255 170 / 0.35) 55%, transparent 70%),
+    radial-gradient(circle at 50% 120%, rgb(47 143 91 / 0.25) 0 30%, transparent 31%) 0 0 / 14px 10px;
+  background-size: 300% 300%, 14px 10px;
+  mix-blend-mode: screen;
+  animation: sweep-diag 3.8s linear infinite;
+}
+
+/* Arkan: lila Runenlicht kreist um die Karte */
+.gcard.frame-arcane, .frame-arcane .pocket:not(.empty) { animation: orbit 3s linear infinite; }
+
+/* Königlich: goldene Glitzerpunkte funkeln */
+.gcard.frame-royal::after, .frame-royal .pocket:not(.empty)::after {
+  background:
+    radial-gradient(circle at 10% 8%, #fff7d6 0 1.5px, transparent 3.5px),
+    radial-gradient(circle at 70% 18%, #ffd76b 0 1px, transparent 3px),
+    radial-gradient(circle at 30% 55%, #fff 0 1px, transparent 2.5px),
+    radial-gradient(circle at 88% 72%, #ffe9a8 0 1.5px, transparent 3.5px),
+    radial-gradient(circle at 18% 92%, #ffd76b 0 1px, transparent 3px);
+  animation: twinkle 1.9s ease-in-out infinite;
+}
+.gcard.frame-royal::before, .frame-royal .pocket:not(.empty)::before {
+  background:
+    radial-gradient(circle at 45% 6%, #ffd76b 0 1px, transparent 3px),
+    radial-gradient(circle at 92% 40%, #fff7d6 0 1.5px, transparent 3.5px),
+    radial-gradient(circle at 6% 66%, #ffe9a8 0 1px, transparent 3px),
+    radial-gradient(circle at 60% 88%, #fff 0 1.5px, transparent 3px);
+  animation: twinkle 1.9s ease-in-out 0.95s infinite;
+}
+
+/* Regenbogen: Farben laufen im Kreis */
+.gcard.frame-rainbow, .frame-rainbow .pocket:not(.empty) { animation: rainbow 4s linear infinite; }
+
+/* Rückseiten */
+.gcard.back-stars::after {
+  background:
+    radial-gradient(circle at 15% 20%, #fff 0 1.5px, transparent 3px),
+    radial-gradient(circle at 75% 35%, #fbe7a8 0 1.5px, transparent 3px),
+    radial-gradient(circle at 40% 70%, #fff 0 1px, transparent 2.5px),
+    radial-gradient(circle at 85% 85%, #fff 0 1.5px, transparent 3px),
+    radial-gradient(circle at 25% 90%, #fbe7a8 0 1px, transparent 2.5px);
+  animation: twinkle 2.2s ease-in-out infinite;
+}
+.gcard.back-flame::after {
+  background: radial-gradient(ellipse at 50% 100%, rgb(255 220 120 / 0.7), transparent 55%);
+  transform-origin: 50% 100%;
+  animation: flicker 0.9s ease-in-out infinite alternate;
+}
+.gcard.back-ocean::after {
+  background:
+    radial-gradient(ellipse 40% 12% at 30% 30%, rgb(160 235 255 / 0.35), transparent),
+    radial-gradient(ellipse 35% 10% at 70% 60%, rgb(160 235 255 / 0.3), transparent),
+    radial-gradient(ellipse 30% 8% at 40% 85%, rgb(160 235 255 / 0.25), transparent);
+  animation: waves 5s ease-in-out infinite alternate;
+}
+.gcard.back-sun { background: radial-gradient(circle, #ffd27a 0 18%, #e0b24f 19% 22%, #8a6420 23%); }
+.gcard.back-sun::before {
+  inset: -50%;
+  z-index: 0;
+  background: repeating-conic-gradient(rgb(255 210 122 / 0.35) 0 10deg, transparent 10deg 20deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 16%, #000 17%);
+  mask: radial-gradient(circle, transparent 0 16%, #000 17%);
+  animation: spin 18s linear infinite;
+}
+.gcard.back-void::after {
+  background: conic-gradient(from 0deg, transparent, rgb(143 107 209 / 0.45), transparent 40%, rgb(143 107 209 / 0.3), transparent 80%);
+  -webkit-mask: radial-gradient(circle, #000 0 55%, transparent 70%);
+  mask: radial-gradient(circle, #000 0 55%, transparent 70%);
+  animation: spin 6s linear infinite, void-pulse 3s ease-in-out infinite;
+}
+.gcard.back-dragon::after {
+  background: linear-gradient(120deg, transparent 40%, rgb(255 120 80 / 0.35) 50%, transparent 60%);
+  background-size: 300% 100%;
+  animation: sweep 5s ease-in-out infinite;
+}
+.gcard.back-eye { animation: millennium-glow 2.4s ease-in-out infinite; }
+
+@keyframes twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
+@keyframes sweep { 0% { background-position: 120% 0; } 60%, 100% { background-position: -120% 0; } }
+@keyframes sweep-diag { from { background-position: 120% 120%, 0 0; } to { background-position: -120% -120%, 0 0; } }
+@keyframes shadow-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px #8f6bd1, 0 0 8px rgb(60 20 90 / 0.7); }
+  50% { box-shadow: 0 0 0 1px #b79cf0, 0 0 22px rgb(90 40 140 / 1), inset 0 0 18px rgb(20 0 40 / 0.6); }
+}
+@keyframes eye-glow {
+  0%, 100% { text-shadow: 0 0 4px #000; opacity: 0.75; }
+  50% { text-shadow: 0 0 6px #f3d27a, 0 0 14px #e0b24f, 0 0 4px #000; opacity: 1; }
+}
+@keyframes millennium-glow {
+  0%, 100% { box-shadow: inset 0 0 0 3px rgb(224 178 79 / 0.3), 0 0 8px rgb(224 178 79 / 0.35); }
+  50% { box-shadow: inset 0 0 0 3px rgb(224 178 79 / 0.55), 0 0 20px rgb(243 210 122 / 0.75); }
+}
+@keyframes orbit {
+  0% { box-shadow: -6px -6px 14px rgb(197 140 255 / 0.8), 0 0 4px rgb(197 140 255 / 0.5); }
+  25% { box-shadow: 6px -6px 14px rgb(140 180 255 / 0.8), 0 0 4px rgb(197 140 255 / 0.5); }
+  50% { box-shadow: 6px 6px 14px rgb(197 140 255 / 0.8), 0 0 4px rgb(197 140 255 / 0.5); }
+  75% { box-shadow: -6px 6px 14px rgb(140 180 255 / 0.8), 0 0 4px rgb(197 140 255 / 0.5); }
+  100% { box-shadow: -6px -6px 14px rgb(197 140 255 / 0.8), 0 0 4px rgb(197 140 255 / 0.5); }
+}
+@keyframes rainbow {
+  0% { box-shadow: 0 0 0 3px #ff5f6d, 0 0 0 6px #ffc371, 0 0 0 9px #47e891, 0 0 16px rgb(255 95 109 / 0.6); }
+  33% { box-shadow: 0 0 0 3px #47e891, 0 0 0 6px #ff5f6d, 0 0 0 9px #ffc371, 0 0 16px rgb(71 232 145 / 0.6); }
+  66% { box-shadow: 0 0 0 3px #ffc371, 0 0 0 6px #47e891, 0 0 0 9px #ff5f6d, 0 0 16px rgb(255 195 113 / 0.6); }
+  100% { box-shadow: 0 0 0 3px #ff5f6d, 0 0 0 6px #ffc371, 0 0 0 9px #47e891, 0 0 16px rgb(255 95 109 / 0.6); }
+}
+@keyframes flicker { from { transform: scaleY(0.85); opacity: 0.6; } to { transform: scaleY(1.1); opacity: 1; } }
+@keyframes waves { from { transform: translate(-8%, -3%); } to { transform: translate(8%, 4%); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes void-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gcard, .gcard::before, .gcard::after,
+  .pocket, .pocket::before, .pocket::after { animation: none !important; }
+}
+/* Kartenstapel: Linien gleiten wie beim Mischen */
+.gcard.back-stack { animation: stack-shift 2.8s ease-in-out infinite; }
+@keyframes stack-shift { 0%, 100% { background-position: 0 0; } 50% { background-position: 0 7px; } }

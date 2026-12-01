@@ -122,4 +122,9 @@ with sync_playwright() as p:
     pg.click("#viewBinder"); pg.fill("#collectionSearch", "Blue-Eyes White"); pg.wait_for_timeout(400); print("Ass im Ordner:", pg.locator(".pocket.ace").count(), "Rahmen im Ordner:", pg.locator(".binder-grid.frame-gold").count())
     pg.click("#viewProgress"); pg.wait_for_timeout(400)
     print("Spiel-Abzeichen:", [b for b in pg.locator(".badge.done").all_inner_texts() if "Ass" in b or "Sieg" in b])
+    anim = pg.evaluate("""(()=>{const moving=(cls)=>{const d=document.createElement('div');d.className='gcard '+cls;document.body.append(d);
+      const r=[getComputedStyle(d).animationName,getComputedStyle(d,'::before').animationName,getComputedStyle(d,'::after').animationName].some(a=>a&&a!=='none');d.remove();return r;};
+      const ids=(list)=>list.filter(x=>x.id!=='standard').map(x=>x.id);
+      return [...ids(FRAMES).map(f=>['frame-'+f,moving('frame-'+f)]),...ids(BACKS).map(b=>['back-'+b,moving('back back-'+b)])].filter(x=>!x[1]).map(x=>x[0])})()""")
+    print("Ohne Bewegung:", anim)
     print("errors:", errs)
