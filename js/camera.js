@@ -379,7 +379,7 @@ async function captureCard() {
   ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, canvas.width, canvas.height);
   // Kartenfoto für Sammlung/Ordner direkt aus der vollen Auflösung (bis 4K je nach Einstellung)
   try {
-    lastCapturePhoto = encodePhoto(source, crop);
+    lastCapturePhoto = enhanceCardPhoto(source, crop);
   } catch {
     lastCapturePhoto = null;
   }
@@ -488,7 +488,7 @@ function rememberLastScan(canvas, name) {
     thumb.height = Math.round(canvas.height * scale);
     thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height);
     const preview = thumb.toDataURL('image/jpeg', 0.8);
-    lastScanPhoto = lastCapturePhoto ?? encodePhoto(canvas);
+    lastScanPhoto = lastCapturePhoto ?? enhanceCardPhoto(canvas);
     lastCapturePhoto = null;
     lastScanFull = canvas.toDataURL('image/jpeg', 0.92);
     save(LAST_SCAN_KEY, { image: preview, name: name || '' });

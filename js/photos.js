@@ -98,6 +98,86 @@ function encodePhoto(source, crop = null, quality = photoQuality()) {
   return c.toDataURL('image/jpeg', quality.q);
 }
 
+/* Kartenfoto verschönern (für Sammlung/Ordner):
+   1. Karte im Bild finden, Tisch abschneiden und gerade rücken
+   2. Zu dunkle oder flaue Fotos automatisch aufhellen (Tonwertkorrektur)
+   Klappt etwas nicht, wird das Foto unverändert gespeichert. */
+const CARD_ASPECT = 59 / 86;
+
+function autoLevels(canvas) {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const { width: w, height: h } = canvas;
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  const hist = new Uint32Array(256);
+  let n = 0;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 16) { // jedes 4. Pixel reicht für die Statistik
+    const y = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+    hist[y]++;
+    sum += y;
+    n++;
+  }
+  if (!n) return false;
+  const pick = (share) => {
+    let acc = 0;
+    for (let v = 0; v < 256; v++) {
+      acc += hist[v];
+      if (acc >= share * n) return v;
+    }
+    return 255;
+  };
+  const lo = pick(0.005);
+  const hi = Math.max(pick(0.995), lo + 1);
+  const mean = sum / n;
+  const gain = Math.min(2.4, 255 / Math.max(40, hi - lo));
+  const meanAfter = clamp((mean - lo) * gain, 1, 254) / 255;
+  // dunkle Bilder zusätzlich in den Mitteltönen anheben
+  const gamma = meanAfter < 0.4 ? clamp(Math.log(0.42) / Math.log(meanAfter), 0.5, 1) : 1;
+  if (gain < 1.08 && gamma === 1) return false; // schon gut belichtet
+  const lut = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) lut[v] = 255 * (clamp((v - lo) * gain, 0, 255) / 255) ** gamma;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = lut[d[i]];
+    d[i + 1] = lut[d[i + 1]];
+    d[i + 2] = lut[d[i + 2]];
+  }
+  ctx.putImageData(img, 0, 0);
+  return true;
+}
+
+function enhanceCardPhoto(source, crop = null, quality = photoQuality()) {
+  try {
+    const sw = crop?.sw ?? (source.naturalWidth || source.width);
+    const sh = crop?.sh ?? (source.naturalHeight || source.height);
+    const scale = Math.min(1, quality.side / Math.max(sw, sh));
+    let canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(sw * scale));
+    canvas.height = Math.max(1, Math.round(sh * scale));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    if (crop) ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, canvas.width, canvas.height);
+    else ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+
+    const quad = typeof detectQuad === 'function' ? detectQuad(canvas) : null;
+    // Karte füllt das Bild schon fast ganz aus → nichts abzuschneiden (vermeidet Verzerren)
+    const area = quad ? Math.abs(quad.reduce((a, [x, y], i) => {
+      const [nx, ny] = quad[(i + 1) % 4];
+      return a + x * ny - nx * y;
+    }, 0)) / 2 : 1;
+    if (quad && area < 0.9) {
+      const dist = (a, b) => Math.hypot((a[0] - b[0]) * canvas.width, (a[1] - b[1]) * canvas.height);
+      const cardH = Math.round(Math.max(dist(quad[0], quad[3]), dist(quad[1], quad[2])));
+      const H = clamp(cardH, 200, quality.side);
+      canvas = warpQuad(canvas, quad, Math.round(H * CARD_ASPECT), H, 0);
+    }
+    autoLevels(canvas);
+    return canvas.toDataURL('image/jpeg', quality.q);
+  } catch {
+    return encodePhoto(source, crop, quality);
+  }
+}
+
 // Foto verkleinern (für Backups); kleinere Fotos bleiben unverändert
 function shrinkPhoto(dataUrl, maxSide, q = 0.85) {
   return new Promise((resolve) => {

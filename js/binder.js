@@ -99,7 +99,12 @@ async function renderBinder() {
   grid.replaceChildren();
   const look = typeof cosmetics === 'function' ? cosmetics() : { frame: 'standard' };
   grid.className = `binder-grid frame-${look.frame}`;
-  const photos = await Promise.all(slots.map((e) => PhotoDB.get(e.id).catch(() => null)));
+  const photos = await Promise.all(slots.map(async (e) => {
+    const own = await PhotoDB.get(e.id).catch(() => null);
+    return typeof entryPicture === 'function'
+      ? (await entryPicture(e, own, scheduleBinderRefresh)).src
+      : own;
+  }));
   if (grid !== els.binderGrid) return;
   grid.replaceChildren();
   for (let i = 0; i < BINDER_PAGE; i++) {
@@ -125,6 +130,16 @@ async function renderBinder() {
     grid.append(pocket);
   }
   if (!list.length) grid.append(el('p', 'Noch keine Karten in dieser Ansicht.', { class: 'hint binder-empty' }));
+}
+
+// Nachgeladene offizielle Bilder: Seite einmal gesammelt neu zeichnen
+let binderRefreshTimer = null;
+function scheduleBinderRefresh() {
+  clearTimeout(binderRefreshTimer);
+  binderRefreshTimer = setTimeout(() => {
+    if (binderFlipping) { scheduleBinderRefresh(); return; }
+    if (!els.binderView.hidden) renderBinder();
+  }, 400);
 }
 
 /* Umblättern: Die alte Seite dreht sich wie ein Blatt im Ordner weg,
@@ -194,8 +209,12 @@ async function handleBinderPhoto(event) {
   event.target.value = '';
   if (!file || !photoTarget || !file.type.startsWith('image/')) return;
   const img = await loadImage(file);
-  await PhotoDB.set(photoTarget, encodePhoto(img));
+  await PhotoDB.set(photoTarget, enhanceCardPhoto(img));
   photoTarget = null;
+  if (typeof cardImageMode === 'function' && cardImageMode() === 'official') {
+    save(CARD_IMAGE_MODE_KEY, 'own'); // eigenes Foto soll man sofort sehen
+    renderCardImageSwitch();
+  }
   renderBinder();
   showToast('Foto gespeichert.');
 }

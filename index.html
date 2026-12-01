@@ -10,7 +10,7 @@
     default-src 'self';
     script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval';
     worker-src 'self' blob:;
-    connect-src 'self' https://db.ygoprodeck.com https://api.github.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://www.googleapis.com;
+    connect-src 'self' https://db.ygoprodeck.com https://api.github.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://www.googleapis.com https://images.ygoprodeck.com;
     img-src 'self' data: blob:;
     media-src 'self' blob: mediastream:;
     style-src 'self' https://fonts.googleapis.com;
@@ -41,6 +41,7 @@
   <script src="js/decks.js" defer></script>
   <script src="js/backup.js" defer></script>
   <script src="js/photos.js" defer></script>
+  <script src="js/cardimages.js" defer></script>
   <script src="js/grading.js" defer></script>
   <script src="js/binder.js" defer></script>
   <script src="js/values.js" defer></script>
@@ -346,6 +347,10 @@
       <ul id="collectionList"></ul>
 
       <div id="binderView" class="binder" hidden>
+        <div id="binderImageSwitch" class="segmented binder-img-switch" role="group" aria-label="Bilder im Ordner">
+          <button type="button" data-img="official" aria-pressed="true">🖼️ Offizielles Bild</button>
+          <button type="button" data-img="own" aria-pressed="false">📷 Mein Foto</button>
+        </div>
         <div id="binderGrid" class="binder-grid"></div>
         <div class="binder-nav">
           <button type="button" id="binderPrev" aria-label="Vorherige Seite">‹</button>
@@ -708,7 +713,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p>YGO Scanner – Version 1.49</p>
+      <p>YGO Scanner – Version 1.50</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

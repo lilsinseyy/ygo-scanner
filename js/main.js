@@ -114,6 +114,7 @@ async function init() {
   initBackup();
   initGrading();
   initBinder();
+  initCardImages();
   initValues();
   initTrade();
   initDuel();

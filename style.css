@@ -4042,3 +4042,11 @@ dialog::backdrop {
     repeating-linear-gradient(0deg, transparent 0 calc(33.33% - 4px), rgb(120 90 40 / 0.25) calc(33.33% - 4px) 33.33%),
     linear-gradient(180deg, #e9dcbd, #d8c59a);
 }
+
+/* Ordner: Umschalter Offizielles Bild / Mein Foto */
+.binder-img-switch {
+  margin-bottom: 10px;
+}
+.binder-img-switch button {
+  flex: 1;
+}

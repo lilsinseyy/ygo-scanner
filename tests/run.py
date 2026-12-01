@@ -102,8 +102,8 @@ EXPECT = {
         r"Qualität standard: \[540, 720\] gültig: True",
         r"Qualität high: \[1200, 1600\] gültig: True",
         r"Qualität max: \[2880, 3840\] gültig: True",
-        r"Ordnerfoto: \[2880, 3840\]",
-        r"Backup-Foto: \[1200, 1600\] Android-Sicherung: \[450, 600\]",
+        r"Ordnerfoto: \[\d{4}, 3[78]\d\d\]",  # Karte wird ggf. freigestellt
+        r"Backup-Foto: \[1\d{3}, 1600\] Android-Sicherung: \[4\d\d, 600\]",
         r"Einstellung: max \| Gilt für neue Fotos",
         r"Gespeichert: standard",
     ],
@@ -192,6 +192,14 @@ EXPECT = {
         r"Konflikt: .*auf beiden Geräten bearbeitet\. \| A: \[\['a1', 5\], \['b1', 3\]\] \| B: \[\['a1', 5\], \['b1', 3\]\]",
         r"Ohne Änderung hochgeladen: False",
         r"Status: Verbunden\. Letzter Abgleich",
+    ],
+    "test_cardimages.py": [
+        r"Modus: official \| Knopf: true",
+        r"Offiziell: \[\['a', 'offiziell'\], \['b', 'offiziell'\], \['c', 'offiziell'\], \['d', 'keins'\]\]",
+        r"Abrufe: \[46986414, 55144522, 89631139\] \| gespeichert: 3",
+        r"Mein Foto: \[\['a', 'eigen'\], \['b', 'offiziell'\], \['c', 'offiziell'\], \['d', 'keins'\]\]",
+        r"Nach Neustart: .* \| neue Abrufe: 0",
+        r"Verbessert: Format 0\.6[89]\d? \| Helligkeit (7[5-9]|[89]\d|1\d\d) \| Ecke ist Karte \(nicht Tisch\): True",
     ],
 }
 
