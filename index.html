@@ -43,6 +43,9 @@
   <script src="js/photos.js" defer></script>
   <script src="js/grading.js" defer></script>
   <script src="js/binder.js" defer></script>
+  <script src="js/values.js" defer></script>
+  <script src="js/trade.js" defer></script>
+  <script src="js/duel.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -251,6 +254,7 @@
         <button type="button" id="viewList" aria-pressed="true">Liste</button>
         <button type="button" id="viewBinder" aria-pressed="false">Ordner</button>
         <button type="button" id="viewProgress" aria-pressed="false">Fortschritt</button>
+        <button type="button" id="viewValue" aria-pressed="false">Wert</button>
       </div>
 
       <div class="filters" id="collectionFilters">
@@ -304,6 +308,19 @@
         </div>
         <p class="hint">Tippe auf eine Hülle, um ein eigenes Foto der Karte aufzunehmen. Neue Scans landen automatisch mit Foto im Ordner.</p>
         <input type="file" id="binderPhoto" class="visually-hidden" accept="image/*" capture="environment">
+      </div>
+
+      <div id="valueView" class="value-view" hidden>
+        <div id="valueSummary" class="value-summary"></div>
+        <div id="valueChart" class="value-chart"></div>
+        <h3>Gewinner (7 Tage)</h3>
+        <ul id="winners" class="mover-list"></ul>
+        <h3>Verlierer (7 Tage)</h3>
+        <ul id="losers" class="mover-list"></ul>
+        <h3>🔔 Preisalarme</h3>
+        <ul id="alarmList" class="mover-list"></ul>
+        <button type="button" id="alarmCheck">Jetzt prüfen</button>
+        <p class="hint">Die App prüft Preisalarme einmal am Tag beim Öffnen. Bei geschlossener App gibt es keine Meldung.</p>
       </div>
 
       <div id="progressView" class="progress-view" hidden>
@@ -391,6 +408,90 @@
     </div>
 
     <div class="tab-panel" id="panel-mehr" role="tabpanel" aria-labelledby="tab-mehr" hidden>
+    <div class="segmented more-switch" role="group" aria-label="Bereich">
+      <button type="button" id="viewTrade" aria-pressed="true">Tausch</button>
+      <button type="button" id="viewDuel" aria-pressed="false">Duell</button>
+      <button type="button" id="viewData" aria-pressed="false">Daten</button>
+    </div>
+
+    <section class="trade" id="tradeSection" aria-labelledby="tradeTitle">
+      <h2 id="tradeTitle">Tausch-Rechner</h2>
+      <div class="trade-side">
+        <div class="trade-head"><h3>Ich gebe</h3><strong id="tradeGiveTotal">0,00 €</strong></div>
+        <ul id="tradeGiveList" class="trade-list"></ul>
+        <label for="tradeFromCollection" class="visually-hidden">Karte aus meiner Sammlung</label>
+        <select id="tradeFromCollection"></select>
+        <div class="trade-add">
+          <label for="tradeGiveSearch" class="visually-hidden">Karte suchen</label>
+          <input type="search" id="tradeGiveSearch" placeholder="Kartenname suchen" autocomplete="off">
+          <button type="button" id="tradeGiveSearchBtn">Suchen</button>
+          <button type="button" id="tradeGiveScan">Letzter Scan</button>
+        </div>
+        <ul id="tradeGiveResults" class="trade-results"></ul>
+      </div>
+      <div class="trade-side">
+        <div class="trade-head"><h3>Ich bekomme</h3><strong id="tradeGetTotal">0,00 €</strong></div>
+        <ul id="tradeGetList" class="trade-list"></ul>
+        <div class="trade-add">
+          <label for="tradeGetSearch" class="visually-hidden">Karte suchen</label>
+          <input type="search" id="tradeGetSearch" placeholder="Kartenname suchen" autocomplete="off">
+          <button type="button" id="tradeGetSearchBtn">Suchen</button>
+          <button type="button" id="tradeGetScan">Letzter Scan</button>
+        </div>
+        <ul id="tradeGetResults" class="trade-results"></ul>
+      </div>
+      <div id="tradeVerdict" class="trade-verdict" aria-live="polite"></div>
+      <div class="trade-actions">
+        <button type="button" id="tradeDone" class="primary">Tausch abschließen</button>
+        <button type="button" id="tradeClear">Leeren</button>
+      </div>
+      <p class="hint">Tipp: Karten deines Partners scannen, dann hier „Letzter Scan“ tippen. Preise sind Cardmarket-Durchschnitte – Auflage und Zustand können viel ausmachen.</p>
+    </section>
+
+    <section class="duel" id="duelSection" aria-labelledby="duelTitle" hidden>
+      <h2 id="duelTitle">Duell</h2>
+      <div class="lp-grid">
+        <div class="lp-player">
+          <small>Spieler 1</small>
+          <strong id="lp1" class="lp" aria-live="polite">8000</strong>
+          <div class="lp-buttons">
+            <button type="button" data-lp="-1000" data-player="0">−1000</button><button type="button" data-lp="-500" data-player="0">−500</button><button type="button" data-lp="-100" data-player="0">−100</button>
+            <button type="button" data-lp="1000" data-player="0">+1000</button><button type="button" data-lp="500" data-player="0">+500</button><button type="button" data-lp="half" data-player="0">½</button>
+            <button type="button" data-lp="custom" data-sign="-1" data-player="0">− Betrag</button><button type="button" data-lp="custom" data-sign="1" data-player="0">+ Betrag</button>
+          </div>
+        </div>
+        <div class="lp-player">
+          <small>Spieler 2</small>
+          <strong id="lp2" class="lp" aria-live="polite">8000</strong>
+          <div class="lp-buttons">
+            <button type="button" data-lp="-1000" data-player="1">−1000</button><button type="button" data-lp="-500" data-player="1">−500</button><button type="button" data-lp="-100" data-player="1">−100</button>
+            <button type="button" data-lp="1000" data-player="1">+1000</button><button type="button" data-lp="500" data-player="1">+500</button><button type="button" data-lp="half" data-player="1">½</button>
+            <button type="button" data-lp="custom" data-sign="-1" data-player="1">− Betrag</button><button type="button" data-lp="custom" data-sign="1" data-player="1">+ Betrag</button>
+          </div>
+        </div>
+      </div>
+      <label for="lpAmount" class="visually-hidden">Betrag</label>
+      <input type="number" id="lpAmount" class="lp-amount" min="1" step="50" inputmode="numeric" placeholder="Betrag, z. B. 2400">
+      <p id="duelLog" class="duel-log"></p>
+      <div class="duel-tools">
+        <button type="button" id="duelDie">🎲 Würfeln</button>
+        <button type="button" id="duelCoin">🪙 Münze</button>
+        <button type="button" id="duelReset">Neues Duell</button>
+      </div>
+      <p id="duelRandom" class="duel-random" aria-live="polite"></p>
+
+      <h3>Probehand</h3>
+      <div class="hand-controls">
+        <label for="handDeck" class="visually-hidden">Deck</label>
+        <select id="handDeck"></select>
+        <button type="button" id="handNew">Neue Hand</button>
+        <button type="button" id="handMore" disabled>+1 ziehen</button>
+      </div>
+      <ol id="handCards" class="hand-cards"></ol>
+      <small id="handInfo" class="hint"></small>
+    </section>
+
+    <div id="dataSection" hidden>
     <section class="backup" aria-labelledby="backupTitle">
       <h2 id="backupTitle">Datensicherung</h2>
       <p id="backupStatus" class="backup-status">Noch keine Sicherung außerhalb der App.</p>
@@ -416,10 +517,11 @@
       <ul id="history"></ul>
       <button type="button" id="clearHistory">Historie löschen</button>
     </section>
+    </div>
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.26</p>
+      <p>YGO Scanner – Version 1.27</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -563,6 +665,11 @@
           <label for="fPrice">Preis/Stück (€)</label>
           <input type="number" id="fPrice" min="0" step="0.01" inputmode="decimal" placeholder="0,00">
         </div>
+      </div>
+
+      <div id="fTargetRow" hidden>
+        <label for="fTarget">🔔 Preisalarm, wenn unter (€)</label>
+        <input type="number" id="fTarget" min="0" step="0.01" inputmode="decimal" placeholder="leer = kein Alarm">
       </div>
 
       <label for="fEdition">Auflage</label>

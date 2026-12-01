@@ -46,6 +46,7 @@ function sanitizeEntry(raw) {
     mark: MARKS[raw.mark] ? raw.mark : '',
     archetype: typeof raw.archetype === 'string' ? raw.archetype.slice(0, 60) : '',
     grading: sanitizeGrading(raw.grading),
+    target: toPrice(raw.target), // Preisalarm (nur Wunschliste)
     added: typeof raw.added === 'string' ? raw.added : new Date().toISOString(),
   };
 }
@@ -153,6 +154,7 @@ function getCollection() {
 
 function saveCollection(collection) {
   save(CONFIG.storage.collection, collection);
+  if (typeof recordCollectionValue === 'function') recordCollectionValue();
   renderCollection();
   if (typeof renderDeckList === 'function' && els.deckList) {
     if (currentDeckId) renderDeckEditor();
@@ -186,6 +188,7 @@ function openCardDialog(prefill = {}, id = null) {
   els.fPrice.value = prefill.price != null ? prefill.price.toFixed(2) : '';
   els.fEdition.value = EDITIONS[prefill.edition] ? prefill.edition : (prefill.firstEdition ? 'first' : 'unlimited');
   els.fNote.value = prefill.note ?? '';
+  els.fTarget.value = prefill.target != null ? prefill.target.toFixed(2) : '';
   els.formError.textContent = '';
   dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
   dialogAuth = prefill.auth ?? null;
@@ -193,6 +196,7 @@ function openCardDialog(prefill = {}, id = null) {
   dialogExtra = { photo: isPhoto(prefill.photo) ? prefill.photo : null, archetype: prefill.archetype ?? '', grading: prefill.grading ?? null };
   fillCollectionOptions(els.fCollection, { value: prefill.collectionId ?? defaultTarget() });
   els.fMark.value = MARKS[prefill.mark] ? prefill.mark : '';
+  els.fTargetRow.hidden = els.fCollection.value !== WISHLIST;
 
   if (typeof els.cardDialog.showModal === 'function') {
     els.cardDialog.showModal();
@@ -252,6 +256,7 @@ function handleCardSubmit(event) {
     grading: dialogExtra.grading,
     collectionId: els.fCollection.value,
     mark: els.fMark.value,
+    target: els.fCollection.value === WISHLIST ? els.fTarget.value : null,
   });
 
   let collection = getCollection();
@@ -621,6 +626,7 @@ async function updateAllPrices() {
       const price = toPrice(card?.card_prices?.[0]?.cardmarket_price);
       if (price != null && price > 0) {
         entries.forEach((e) => { e.price = price; e.priceUpdated = now; });
+        recordPrices(entries.map((e) => ({ card: e, price })));
         updated += entries.length;
       } else {
         failed += entries.length;

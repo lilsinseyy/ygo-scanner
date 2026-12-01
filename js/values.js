@@ -1,0 +1,252 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/values.js
+   Wertverlauf: merkt sich bei jeder Preisabfrage den Preis (ein Punkt pro Tag),
+   zeichnet den Wert der Sammlung, zeigt Gewinner/Verlierer und prüft Preisalarme.
+   ========================================================= */
+
+const PRICE_HISTORY_KEY = 'ygo.priceHistory';
+const VALUE_HISTORY_KEY = 'ygo.valueHistory';
+const ALARM_CHECK_KEY = 'ygo.alarmCheck';
+const MAX_POINTS = 120;
+
+const dayKey = (date = new Date()) => date.toISOString().slice(0, 10);
+const priceKey = (card) => (card.cardId != null ? `id:${card.cardId}` : `n:${normalizeName(card.name)}`);
+
+function getPriceHistory() {
+  const data = load(PRICE_HISTORY_KEY, {});
+  return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+}
+
+// Ein Preis pro Karte und Tag – neuere Werte am selben Tag ersetzen ältere
+function recordPrices(items) {
+  const history = getPriceHistory();
+  const today = dayKey();
+  let changed = false;
+  items.forEach(({ card, price }) => {
+    if (!(price > 0)) return;
+    const key = priceKey(card);
+    const list = Array.isArray(history[key]) ? history[key] : [];
+    if (list.at(-1)?.[0] === today) list[list.length - 1] = [today, price];
+    else list.push([today, price]);
+    history[key] = list.slice(-MAX_POINTS);
+    changed = true;
+  });
+  if (changed) save(PRICE_HISTORY_KEY, history);
+}
+
+function recordCollectionValue() {
+  const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
+  if (!owned.length) return;
+  const value = Math.round(owned.reduce((sum, e) => sum + entryValue(e), 0) * 100) / 100;
+  const cards = owned.reduce((sum, e) => sum + e.quantity, 0);
+  const list = load(VALUE_HISTORY_KEY, []);
+  const history = Array.isArray(list) ? list.filter((p) => Array.isArray(p) && p.length === 3) : [];
+  const today = dayKey();
+  if (history.at(-1)?.[0] === today) history[history.length - 1] = [today, value, cards];
+  else history.push([today, value, cards]);
+  save(VALUE_HISTORY_KEY, history.slice(-400));
+}
+
+/* Kleines Liniendiagramm als SVG */
+
+function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {}) {
+  const width = 320;
+  const pad = { l: 6, r: 6, t: 14, b: 18 };
+  const values = points.map((p) => p[1]);
+  let min = Math.min(...values);
+  let max = Math.max(...values);
+  if (max - min < 0.01) { min -= 1; max += 1; }
+  const x = (i) => pad.l + (points.length === 1 ? 0.5 : i / (points.length - 1)) * (width - pad.l - pad.r);
+  const y = (v) => pad.t + (1 - (v - min) / (max - min)) * (height - pad.t - pad.b);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('class', 'line-chart');
+  svg.setAttribute('role', 'img');
+  const first = values[0];
+  const last = values.at(-1);
+  svg.setAttribute('aria-label', `Verlauf von ${label(first)} auf ${label(last)}`);
+  const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+  const area = document.createElementNS(ns, 'path');
+  area.setAttribute('d', `${d} L${x(points.length - 1).toFixed(1)},${height - pad.b} L${x(0).toFixed(1)},${height - pad.b} Z`);
+  area.setAttribute('class', 'chart-area');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', d);
+  path.setAttribute('class', last >= first ? 'chart-line up' : 'chart-line down');
+  svg.append(area, path);
+  const text = (content, tx, ty, anchor) => {
+    const t = document.createElementNS(ns, 'text');
+    t.textContent = content;
+    t.setAttribute('x', tx);
+    t.setAttribute('y', ty);
+    t.setAttribute('text-anchor', anchor);
+    svg.append(t);
+  };
+  const fmtDay = (s) => new Date(`${s}T12:00:00`).toLocaleDateString('de-LU', { day: '2-digit', month: '2-digit' });
+  text(fmtDay(points[0][0]), pad.l, height - 4, 'start');
+  text(fmtDay(points.at(-1)[0]), width - pad.r, height - 4, 'end');
+  text(label(max), width - pad.r, 10, 'end');
+  const dot = document.createElementNS(ns, 'circle');
+  dot.setAttribute('cx', x(points.length - 1));
+  dot.setAttribute('cy', y(last));
+  dot.setAttribute('r', 3.5);
+  dot.setAttribute('class', 'chart-dot');
+  svg.append(dot);
+  return svg;
+}
+
+// Preisverlauf einer einzelnen Karte (für die Preis-Ansicht)
+function priceHistoryChart(card) {
+  const list = getPriceHistory()[priceKey(card)];
+  if (!Array.isArray(list) || list.length < 2) return null;
+  const box = el('div', null, { class: 'price-history' });
+  const first = list[0][1];
+  const last = list.at(-1)[1];
+  const change = first ? ((last - first) / first) * 100 : 0;
+  box.append(
+    el('small', `Dein Preisverlauf seit ${new Date(`${list[0][0]}T12:00:00`).toLocaleDateString('de-LU')}: ${change >= 0 ? '+' : ''}${change.toFixed(0)} %`),
+    lineChart(list, { height: 90 }),
+  );
+  return box;
+}
+
+/* Gewinner und Verlierer: Preis heute gegen den Preis vor ~7 Tagen (oder den ältesten bekannten) */
+
+function movers(days = 7) {
+  const history = getPriceHistory();
+  const cutoff = dayKey(new Date(Date.now() - days * 86_400_000));
+  const seen = new Map();
+  getCollection().filter((e) => e.collectionId !== WISHLIST).forEach((e) => {
+    const key = priceKey(e);
+    if (!seen.has(key)) seen.set(key, { name: e.name, qty: 0, key });
+    seen.get(key).qty += e.quantity;
+  });
+  const out = [];
+  seen.forEach((item) => {
+    const list = history[item.key];
+    if (!Array.isArray(list) || list.length < 2) return;
+    const base = [...list].reverse().find((p) => p[0] <= cutoff) ?? list[0];
+    const now = list.at(-1);
+    if (base === now || !(base[1] > 0)) return;
+    const diff = (now[1] - base[1]) * item.qty;
+    if (Math.abs(diff) < 0.01) return;
+    out.push({ ...item, from: base[1], to: now[1], diff, pct: ((now[1] - base[1]) / base[1]) * 100 });
+  });
+  return out.sort((a, b) => b.diff - a.diff);
+}
+
+function renderValueView() {
+  if (!els.valueView || els.valueView.hidden) return;
+  const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
+  const value = owned.reduce((sum, e) => sum + entryValue(e), 0);
+  const history = load(VALUE_HISTORY_KEY, []);
+
+  els.valueSummary.replaceChildren();
+  const now = el('div', null, { class: 'value-now' });
+  now.append(el('strong', euro.format(value)), el('small', 'Wert aller Sammlungen (ohne Wunschliste)'));
+  els.valueSummary.append(now);
+  [[7, 'einer Woche'], [30, 'einem Monat']].forEach(([days, label]) => {
+    const cutoff = dayKey(new Date(Date.now() - days * 86_400_000));
+    const base = [...history].reverse().find((p) => p[0] <= cutoff);
+    if (!base) return;
+    const diff = value - base[1];
+    els.valueSummary.append(el('small', `${diff >= 0 ? '▲' : '▼'} ${euro.format(Math.abs(diff))} seit ${label}`, { class: diff >= 0 ? 'up' : 'down' }));
+  });
+
+  els.valueChart.replaceChildren();
+  if (history.length >= 2) els.valueChart.append(lineChart(history.slice(-90)));
+  else els.valueChart.append(el('p', 'Der Verlauf entsteht ab jetzt: jeden Tag, an dem du die App nutzt oder Preise aktualisierst, kommt ein Punkt dazu.', { class: 'hint' }));
+
+  const list = movers(7);
+  const fill = (target, items, empty) => {
+    target.replaceChildren();
+    if (!items.length) {
+      target.append(el('li', empty, { class: 'empty' }));
+      return;
+    }
+    items.forEach((m) => {
+      const li = el('li');
+      const text = el('div');
+      text.append(el('strong', m.name), el('small', `${euro.format(m.from)} → ${euro.format(m.to)}${m.qty > 1 ? ` · ${m.qty}×` : ''}`));
+      li.append(text, el('span', `${m.diff >= 0 ? '+' : '−'}${euro.format(Math.abs(m.diff))}`, { class: m.diff >= 0 ? 'up' : 'down' }));
+      target.append(li);
+    });
+  };
+  fill(els.winners, list.filter((m) => m.diff > 0).slice(0, 5), 'Noch keine Gewinner – tippe ab und zu „Preise aktualisieren“.');
+  fill(els.losers, list.filter((m) => m.diff < 0).reverse().slice(0, 5), 'Keine Verlierer.');
+  renderAlarmList();
+}
+
+/* Preisalarm für die Wunschliste */
+
+function renderAlarmList() {
+  const alarms = getCollection().filter((e) => e.collectionId === WISHLIST && e.target != null);
+  els.alarmList.replaceChildren();
+  if (!alarms.length) {
+    els.alarmList.append(el('li', 'Noch keine Alarme. Bearbeite eine Karte auf der Wunschliste und trage einen Wunschpreis ein.', { class: 'empty' }));
+    return;
+  }
+  alarms.forEach((e) => {
+    const hit = e.price != null && e.price <= e.target;
+    const li = el('li', null, { class: hit ? 'hit' : '' });
+    const text = el('div');
+    text.append(el('strong', `${hit ? '🔔 ' : ''}${e.name}`), el('small', `Ziel ≤ ${euro.format(e.target)}`));
+    li.append(text, el('span', e.price != null ? euro.format(e.price) : '–', { class: hit ? 'up' : '' }));
+    els.alarmList.append(li);
+  });
+}
+
+async function checkPriceAlarms(force = false) {
+  const last = load(ALARM_CHECK_KEY, null);
+  if (!force && last && Date.now() - Date.parse(last) < 20 * 3_600_000) return;
+  if (!navigator.onLine) return;
+  const collection = getCollection();
+  const alarms = collection.filter((e) => e.collectionId === WISHLIST && e.target != null);
+  if (!alarms.length) return;
+  save(ALARM_CHECK_KEY, new Date().toISOString());
+  const hits = [];
+  const seen = new Map();
+  for (const e of alarms) {
+    const key = `${e.name.toLowerCase()}|${e.language}`;
+    try {
+      if (!seen.has(key)) {
+        let cards = await fetchCards(e.name, e.language);
+        if (!cards.length && API_LANG[e.language]) cards = await fetchCards(e.name, 'EN');
+        const card = cards.length ? pickCard(cards, e.name) : null;
+        seen.set(key, toPrice(card?.card_prices?.[0]?.cardmarket_price));
+        await sleep(120);
+      }
+      const price = seen.get(key);
+      if (price > 0) {
+        const wasHit = e.price != null && e.price <= e.target;
+        e.price = price;
+        e.priceUpdated = new Date().toISOString();
+        if (price <= e.target && !wasHit) hits.push(e);
+      }
+    } catch {
+      /* nächstes Mal wieder */
+    }
+  }
+  recordPrices(alarms.filter((e) => e.price > 0).map((e) => ({ card: e, price: e.price })));
+  saveCollection(collection);
+  if (hits.length) {
+    showToast(hits.length === 1
+      ? `🔔 ${hits[0].name} jetzt ${euro.format(hits[0].price)} (Ziel ${euro.format(hits[0].target)})`
+      : `🔔 ${hits.length} Karten auf der Wunschliste haben deinen Wunschpreis erreicht`);
+    markNews('sammlung');
+  }
+}
+
+function initValues() {
+  recordCollectionValue();
+  els.fCollection.addEventListener('change', () => { els.fTargetRow.hidden = els.fCollection.value !== WISHLIST; });
+  els.alarmCheck.addEventListener('click', async () => {
+    els.alarmCheck.disabled = true;
+    await checkPriceAlarms(true);
+    els.alarmCheck.disabled = false;
+    renderValueView();
+  });
+  setTimeout(() => checkPriceAlarms().catch(() => {}), 4000);
+}

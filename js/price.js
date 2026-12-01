@@ -149,6 +149,10 @@ function showCard(card) {
     photo: scanHints?.photo ?? null,
     grading: pendingGrading,
   };
+  if (lastLookup.price) recordPrices([{ card: { cardId: card.id ?? null, name: card.name }, price: lastLookup.price }]);
+  const chart = priceHistoryChart({ cardId: card.id ?? null, name: card.name });
+  if (chart) details.after(chart);
+  renderCardText(card, lang);
   els.addFromPrice.hidden = false;
   els.addToDeck.hidden = false;
   renderAuthResult();
@@ -156,7 +160,45 @@ function showCard(card) {
   seriesAdd();
 }
 
+// Kartentext aufklappbar, mit Umschalten Deutsch ⇄ Englisch
+function renderCardText(card, lang) {
+  if (!card.desc) return;
+  const box = el('details', null, { class: 'card-text' });
+  const other = lang === 'EN' ? 'DE' : 'EN';
+  box.append(
+    el('summary', `Kartentext (${LANG_NAMES[lang] ?? lang})`),
+    el('p', card.desc, { class: 'card-desc' }),
+    el('button', `Auf ${LANG_NAMES[other]} anzeigen`, { type: 'button', class: 'text-lang', 'data-text-lang': other, 'data-card-id': String(card.id) }),
+  );
+  els.priceResult.append(box);
+}
+
+async function switchCardText(button) {
+  const box = button.closest('.card-text');
+  const target = button.dataset.textLang;
+  button.disabled = true;
+  try {
+    const params = { id: button.dataset.cardId };
+    if (API_LANG[target]) params.language = API_LANG[target];
+    const card = (await apiGet('cardinfo.php', params))?.data?.[0];
+    if (!card?.desc) throw new Error('kein Text');
+    box.querySelector('.card-desc').textContent = card.desc;
+    box.querySelector('summary').textContent = `Kartentext (${LANG_NAMES[target]}) – ${card.name}`;
+    const back = target === 'EN' ? 'DE' : 'EN';
+    button.dataset.textLang = back;
+    button.textContent = `Auf ${LANG_NAMES[back]} anzeigen`;
+  } catch {
+    showToast(`Kein Kartentext auf ${LANG_NAMES[target]} gefunden.`);
+  }
+  button.disabled = false;
+}
+
 function handlePriceResultClick(event) {
+  const textButton = event.target.closest('button[data-text-lang]');
+  if (textButton) {
+    switchCardText(textButton);
+    return;
+  }
   if (!lastResults) return;
   const match = event.target.closest('button.match');
   if (match) {

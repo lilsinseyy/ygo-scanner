@@ -109,6 +109,10 @@ async function init() {
   initBackup();
   initGrading();
   initBinder();
+  initValues();
+  initTrade();
+  initDuel();
+  initMoreViews();
   cleanupPhotos().catch(() => {});
   checkForUpdate();
   els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));

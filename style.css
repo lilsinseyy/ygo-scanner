@@ -147,6 +147,8 @@ a {
 .decks,
 .backup,
 .grading,
+.trade,
+.duel,
 .history {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1706,6 +1708,8 @@ body {
 .decks,
 .backup,
 .grading,
+.trade,
+.duel,
 .history {
   position: relative;
   background: var(--panel);
@@ -1723,6 +1727,8 @@ body {
 .decks::before,
 .backup::before,
 .grading::before,
+.trade::before,
+.duel::before,
 .history::before {
   content: "";
   position: absolute;
@@ -1741,6 +1747,8 @@ body {
 .decks::after,
 .backup::after,
 .grading::after,
+.trade::after,
+.duel::after,
 .history::after {
   content: "";
   position: absolute;
@@ -2585,3 +2593,84 @@ dialog::backdrop {
 .grading-nudge button { min-width: 44px; font-size: 1.2rem; }
 .grading-nudge span { font-size: 0.8rem; color: var(--text-muted); }
 .warn-text { color: var(--warn) !important; }
+
+/* ---------- Wert, Tausch, Duell ---------- */
+
+.coll-views { grid-template-columns: repeat(4, 1fr); }
+.coll-views button { font-size: 0.82rem; padding: 0 4px; }
+.more-switch { grid-template-columns: repeat(3, 1fr); }
+.value-view h3, .duel h3, .trade h3 { font-family: var(--font-display); font-size: 0.95rem; letter-spacing: 0.05em; margin: 16px 0 8px; }
+.value-summary { display: grid; gap: 2px; margin-bottom: 8px; }
+.value-now strong { display: block; font-family: var(--font-display); font-size: 1.7rem; color: var(--accent); }
+.value-now small, .value-summary small { color: var(--text-muted); }
+.up { color: var(--good) !important; }
+.down { color: var(--bad) !important; }
+.line-chart { display: block; width: 100%; height: auto; }
+.line-chart text { font-size: 9px; fill: var(--text-muted); }
+.chart-line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.chart-line.up { stroke: #e0b24f; }
+.chart-line.down { stroke: var(--bad); }
+.chart-area { fill: rgb(224 178 79 / 0.12); }
+.chart-dot { fill: #fbe7a8; stroke: #000; stroke-width: 1; }
+.price-history { margin: 8px 0; padding: 8px; border-radius: 10px; background: var(--surface-2); }
+.price-history small { color: var(--text-muted); }
+.mover-list, .trade-list, .trade-results { list-style: none; padding: 0; margin: 0; }
+.mover-list li, .trade-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+.mover-list li.empty, .trade-list li.empty, .trade-results li.empty { display: block; color: var(--text-muted); font-size: 0.85rem; border: 0; }
+.mover-list strong, .trade-list strong { display: block; font-size: 0.88rem; }
+.mover-list small, .trade-list small { color: var(--text-muted); font-size: 0.74rem; }
+.mover-list li.hit { background: rgb(87 196 138 / 0.1); }
+#alarmCheck { margin-top: 10px; }
+.card-text { margin: 10px 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.card-text summary { cursor: pointer; font-weight: 600; }
+.card-text p { white-space: pre-line; font-size: 0.88rem; line-height: 1.45; }
+.card-text .text-lang { min-height: 34px; font-size: 0.8rem; }
+
+.trade-side { margin-bottom: 14px; padding: 10px; border-radius: 12px; background: var(--surface-2); }
+.trade-head { display: flex; justify-content: space-between; align-items: baseline; }
+.trade-head h3 { margin: 0 0 4px; }
+.trade-head strong { color: var(--accent); font-family: var(--font-display); }
+.trade-side select { width: 100%; margin-top: 8px; }
+.trade-add { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; margin-top: 8px; }
+.trade-add button { padding: 0 10px; font-size: 0.82rem; }
+.trade-results li button { display: grid; width: 100%; text-align: left; margin-top: 4px; min-height: 40px; }
+.trade-results small { color: var(--text-muted); }
+.trade-qty { display: flex; align-items: center; gap: 6px; }
+.trade-qty button { min-width: 36px; min-height: 34px; padding: 0; }
+.trade-verdict { display: grid; gap: 2px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 10px; }
+.trade-verdict strong { font-family: var(--font-display); font-size: 1.05rem; }
+.trade-verdict small { color: var(--text-muted); }
+.trade-verdict[data-level="good"] strong { color: var(--good); }
+.trade-verdict[data-level="warn"] strong { color: var(--warn); }
+.trade-verdict[data-level="bad"] strong { color: var(--bad); }
+.trade-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+
+.lp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lp-player { text-align: center; padding: 10px 6px; border-radius: 12px; background: var(--surface-2); }
+.lp-player small { color: var(--text-muted); }
+.lp { display: block; font-family: var(--font-display); font-size: 2.3rem; line-height: 1.2; color: var(--accent); font-variant-numeric: tabular-nums; }
+.lp.low { color: var(--bad); }
+.lp-buttons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 6px; }
+.lp-buttons button { grid-column: span 2; }
+.lp-buttons button { min-height: 38px; padding: 0; font-size: 0.8rem; }
+.lp-buttons button[data-lp="custom"] { grid-column: span 3; }
+.duel-tools button { font-size: 0.85rem; padding: 0 4px; }
+.lp-amount { width: 100%; margin-top: 10px; }
+.duel-log { min-height: 1.2em; font-size: 0.75rem; color: var(--text-muted); text-align: center; }
+.duel-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.duel-random { text-align: center; font-size: 1.8rem; font-weight: 700; min-height: 1.4em; margin: 8px 0 0; }
+.duel-random.pop { animation: pop 0.35s ease; }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.hand-controls { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
+.hand-controls button { padding: 0 10px; font-size: 0.82rem; }
+.hand-cards { margin: 10px 0 4px; padding-left: 1.4em; }
+.hand-cards li { padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.hand-cards li.new { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .duel-random.pop { animation: none; } }

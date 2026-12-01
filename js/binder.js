@@ -67,12 +67,13 @@ function progressBar(owned, total) {
 
 function showCollectionView(view) {
   collectionView = view;
-  [['list', els.viewList], ['binder', els.viewBinder], ['progress', els.viewProgress]]
+  [['list', els.viewList], ['binder', els.viewBinder], ['progress', els.viewProgress], ['value', els.viewValue]]
     .forEach(([name, button]) => button.setAttribute('aria-pressed', String(name === view)));
   els.collectionList.hidden = view !== 'list';
   els.binderView.hidden = view !== 'binder';
   els.progressView.hidden = view !== 'progress';
-  els.collectionFilters.hidden = view === 'progress';
+  els.valueView.hidden = view !== 'value';
+  els.collectionFilters.hidden = view === 'progress' || view === 'value';
   refreshBinder();
 }
 
@@ -80,6 +81,7 @@ function refreshBinder() {
   if (!els.binderView) return;
   if (collectionView === 'binder') renderBinder();
   if (collectionView === 'progress') renderProgress();
+  if (collectionView === 'value') renderValueView();
 }
 
 /* Ordner: 9 Karten pro Seite, eigene Fotos */
@@ -371,6 +373,7 @@ function initBinder() {
   els.viewList.addEventListener('click', () => showCollectionView('list'));
   els.viewBinder.addEventListener('click', () => showCollectionView('binder'));
   els.viewProgress.addEventListener('click', () => showCollectionView('progress'));
+  els.viewValue.addEventListener('click', () => showCollectionView('value'));
   els.binderPrev.addEventListener('click', () => { binderPage--; renderBinder(); });
   els.binderNext.addEventListener('click', () => { binderPage++; renderBinder(); });
   els.binderGrid.addEventListener('click', handleBinderClick);
