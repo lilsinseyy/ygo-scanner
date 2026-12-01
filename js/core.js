@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.30.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.31.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -138,6 +138,9 @@ const els = {
   sortCollection: $('sortCollection'),
   collectionList: $('collectionList'),
   gameProfile: $('gameProfile'),
+  gameDaily: $('gameDaily'),
+  gameFrame: $('gameFrame'),
+  gameBack: $('gameBack'),
   gameDifficulty: $('gameDifficulty'),
   viewGame: $('viewGame'),
   gameSection: $('gameSection'),

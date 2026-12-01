@@ -39,11 +39,11 @@ function getProfile() {
     xp: int(raw.xp), games: int(raw.games), wins: int(raw.wins), losses: int(raw.losses), draws: int(raw.draws),
     streak: int(raw.streak), bestStreak: int(raw.bestStreak), perfect: int(raw.perfect),
     counterSaves: int(raw.counterSaves), cheapWin: Boolean(raw.cheapWin), roundsWon: int(raw.roundsWon),
-    cardWins: wins, difficulty: int(raw.difficulty),
+    cardWins: wins, difficulty: int(raw.difficulty), dailies: int(raw.dailies),
   };
 }
 
-const saveProfile = (profile) => save(PROFILE_KEY, profile);
+const saveProfile = (profile) => save(PROFILE_KEY, { ...(load(PROFILE_KEY, {}) ?? {}), ...profile });
 
 function rankIndex(xp) {
   let index = 0;
@@ -117,6 +117,11 @@ function awardGame(stats, outcome, difficulty) {
   if (mult !== 1) parts.push(`Gegner ${DIFFICULTY[difficulty].label} ×${String(mult).replace('.', ',')}`);
 
   profile.xp += xp;
+  const daily = checkDaily(stats, outcome, difficulty, profile);
+  if (daily) {
+    xp += DAILY_BONUS;
+    parts.push(`Herausforderung +${DAILY_BONUS}`);
+  }
   profile.roundsWon += stats.roundsWon;
   profile.counterSaves += stats.counterSaves;
   if (stats.cheapWin) profile.cheapWin = true;
@@ -127,7 +132,7 @@ function awardGame(stats, outcome, difficulty) {
   const newBadges = gameBadges(profile).filter((b) => b[2] && !beforeBadges.has(b[1]));
   const mvp = Object.entries(stats.cardWins).sort((a, b) => b[1] - a[1])[0] ?? null;
   return {
-    xp, parts, profile,
+    xp, parts, profile, daily,
     rankUp: afterRank > beforeRank ? RANKS[afterRank] : null,
     unlocked: afterRank > beforeRank ? DIFFICULTY[afterRank] : null,
     newBadges, mvp,
@@ -156,6 +161,10 @@ function renderGameProfile() {
   if (!els.gameProfile) return;
   const profile = getProfile();
   els.gameProfile.replaceChildren(rankBlock(profile));
+  renderDaily();
+  const look = cosmetics(profile);
+  fillCosmeticSelect(els.gameFrame, FRAMES, look.frame, profile);
+  fillCosmeticSelect(els.gameBack, BACKS, look.back, profile);
   const unlocked = rankIndex(profile.xp);
   const current = Math.min(profile.difficulty, unlocked);
   els.gameDifficulty.replaceChildren();
@@ -177,4 +186,96 @@ function selectedDifficulty() {
 
 function initRewards() {
   renderGameProfile();
+  els.gameFrame.addEventListener('change', () => setCosmetic('frame', els.gameFrame.value));
+  els.gameBack.addEventListener('change', () => setCosmetic('back', els.gameBack.value));
+}
+
+/* ---------- Kartenrahmen und Rückseiten (freischaltbar) ---------- */
+
+const FRAMES = [
+  { id: 'standard', label: 'Standard', need: 'immer verfügbar', ok: () => true },
+  { id: 'holo', label: 'Glanz', need: 'ab Rang Duellant', ok: (p) => rankIndex(p.xp) >= 1 },
+  { id: 'gold', label: 'Gold', need: 'ab Rang Elite-Duellant', ok: (p) => rankIndex(p.xp) >= 2 },
+  { id: 'millennium', label: 'Millennium', need: 'ab Rang Duell-Meister', ok: (p) => rankIndex(p.xp) >= 3 },
+  { id: 'royal', label: 'Königlich', need: 'Rang König der Spiele', ok: (p) => rankIndex(p.xp) >= 4 },
+];
+const BACKS = [
+  { id: 'standard', label: 'Standard', need: 'immer verfügbar', ok: () => true },
+  { id: 'dragon', label: 'Drachenschuppen', need: 'erster Sieg', ok: (p) => p.wins >= 1 },
+  { id: 'stars', label: 'Sternenhimmel', need: '10 Siege', ok: (p) => p.wins >= 10 },
+  { id: 'eye', label: 'Millenniums-Auge', need: 'perfektes Spiel', ok: (p) => p.perfect >= 1 },
+  { id: 'flame', label: 'Flammen', need: '5 Siege in Folge', ok: (p) => p.bestStreak >= 5 },
+];
+
+function cosmetics(profile = getProfile()) {
+  const raw = load(PROFILE_KEY, {}) ?? {};
+  const pick = (list, id) => (list.find((x) => x.id === id && x.ok(profile)) ?? list[0]).id;
+  return { frame: pick(FRAMES, raw.frame), back: pick(BACKS, raw.back) };
+}
+
+function setCosmetic(kind, id) {
+  const raw = load(PROFILE_KEY, {}) ?? {};
+  raw[kind] = id;
+  save(PROFILE_KEY, raw);
+  if (typeof refreshBinder === 'function') refreshBinder();
+}
+
+function fillCosmeticSelect(select, list, current, profile) {
+  select.replaceChildren();
+  list.forEach((item) => {
+    const unlocked = item.ok(profile);
+    const option = el('option', unlocked ? item.label : `🔒 ${item.label} – ${item.need}`, { value: item.id });
+    option.disabled = !unlocked;
+    select.append(option);
+  });
+  select.value = current;
+}
+
+/* ---------- Tägliche Herausforderung ---------- */
+
+const DAILY_KEY = 'ygo.daily';
+const DAILY_BONUS = 150;
+const CHALLENGES = [
+  { id: 'win', text: 'Gewinne ein Spiel', test: (s, o) => o === 'win' },
+  { id: 'lv3', text: 'Gewinne 3 Runden über die Stufe', test: (s) => s.byStat.lv >= 3 },
+  { id: 'price3', text: 'Gewinne 3 Runden über den Marktwert', test: (s) => s.byStat.price >= 3 },
+  { id: 'def3', text: 'Gewinne 3 Runden über die DEF', test: (s) => s.byStat.def >= 3 },
+  { id: 'spells3', text: 'Setze in einem Spiel 3 Zauber ein', test: (s) => s.spellsUsed >= 3 },
+  { id: 'perfectFit', text: 'Gewinne eine Runde mit einem Volltreffer-Zauber (gleicher Archetyp)', test: (s) => s.fullHitWin },
+  { id: 'streak5', text: 'Gewinne 5 Runden hintereinander', test: (s) => s.bestRoundStreak >= 5 },
+  { id: 'cheap', text: 'Gewinne eine Runde mit einer Karte unter 1 €', test: (s) => s.cheapWin },
+  { id: 'hard', text: 'Gewinne gegen einen Gegner der Stufe „Normal“ oder stärker', test: (s, o, d) => o === 'win' && d >= 1, minRank: 1 },
+];
+
+const localDay = () => new Date().toLocaleDateString('sv'); // JJJJ-MM-TT in Ortszeit
+
+function todaysChallenge(profile = getProfile()) {
+  const day = localDay();
+  const pool = CHALLENGES.filter((c) => (c.minRank ?? 0) <= rankIndex(profile.xp));
+  let hash = 0;
+  for (const ch of day) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  const challenge = pool[hash % pool.length];
+  const state = load(DAILY_KEY, {});
+  return { challenge, day, done: state?.day === day && state?.done === true };
+}
+
+// Nach einem Spiel: Herausforderung geschafft? → Bonus (einmal pro Tag)
+function checkDaily(stats, outcome, difficulty, profile) {
+  const today = todaysChallenge(profile);
+  if (today.done || !today.challenge.test(stats, outcome, difficulty)) return null;
+  save(DAILY_KEY, { day: today.day, done: true, id: today.challenge.id });
+  profile.xp += DAILY_BONUS;
+  profile.dailies = (profile.dailies ?? 0) + 1;
+  saveProfile({ ...load(PROFILE_KEY, {}), ...profile });
+  return today.challenge;
+}
+
+function renderDaily() {
+  if (!els.gameDaily) return;
+  const { challenge, done } = todaysChallenge();
+  els.gameDaily.replaceChildren(
+    el('strong', done ? '✓ Herausforderung geschafft' : '🎯 Heutige Herausforderung'),
+    el('span', `${challenge.text} (+${DAILY_BONUS} Punkte)`),
+  );
+  els.gameDaily.classList.toggle('done', done);
 }

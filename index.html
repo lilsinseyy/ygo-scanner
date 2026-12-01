@@ -534,10 +534,21 @@
           </ul>
         </details>
         <div id="gameProfile"></div>
+        <div id="gameDaily" class="game-daily"></div>
         <label for="gameDifficulty">Gegner</label>
         <select id="gameDifficulty"></select>
         <label for="gameCollection">Karten aus</label>
         <select id="gameCollection"></select>
+        <div class="row">
+          <div>
+            <label for="gameFrame">Kartenrahmen</label>
+            <select id="gameFrame"></select>
+          </div>
+          <div>
+            <label for="gameBack">Rückseite</label>
+            <select id="gameBack"></select>
+          </div>
+        </div>
         <p id="gameSetupInfo" class="hint" aria-live="polite"></p>
         <button type="button" id="gameStart" class="add-button">Spiel starten</button>
       </div>
@@ -585,7 +596,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.30</p>
+      <p>YGO Scanner – Version 1.31</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

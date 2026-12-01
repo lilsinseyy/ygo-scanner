@@ -97,6 +97,8 @@ async function renderBinder() {
   const slots = list.slice(binderPage * BINDER_PAGE, (binderPage + 1) * BINDER_PAGE);
   const grid = els.binderGrid;
   grid.replaceChildren();
+  const look = typeof cosmetics === 'function' ? cosmetics() : { frame: 'standard' };
+  grid.className = `binder-grid frame-${look.frame}`;
   const photos = await Promise.all(slots.map((e) => PhotoDB.get(e.id).catch(() => null)));
   if (grid !== els.binderGrid) return;
   grid.replaceChildren();

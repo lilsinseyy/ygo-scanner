@@ -250,7 +250,11 @@ async function startGame() {
     game = {
       me: newPlayer(me), cpu: newPlayer(cpu), round: 0, chooser: 'me', stat: null,
       phase: 'idle', log: [], over: false, avg: {}, difficulty, reward: null,
-      stats: { roundsWon: 0, roundsLost: 0, closeWins: 0, counterSaves: 0, cheapWin: false, cardWins: {} },
+      stats: {
+        roundsWon: 0, roundsLost: 0, closeWins: 0, counterSaves: 0, cheapWin: false, cardWins: {},
+        byStat: { atk: 0, def: 0, lv: 0, price: 0 }, spellsUsed: 0, fullHitWin: false, roundStreak: 0, bestRoundStreak: 0,
+      },
+      look: cosmetics(),
     };
     // Durchschnittswerte für den Computer (welcher Wert ist bei seiner Karte stark?)
     Object.keys(STATS).forEach((s) => {
@@ -347,6 +351,7 @@ function activateSpell(side, spell) {
   if (type.rounds) p.active.push({ spell, rounds: type.rounds });
   else p.used.push(spell);
   game.log.push(`${side === 'me' ? 'Du setzt' : 'Computer setzt'} „${spell.name}“ ein (${type.label}).`);
+  if (side === 'me' && game.stats) game.stats.spellsUsed++;
 }
 
 function chooseStat(stat) {
@@ -407,8 +412,14 @@ function resolveRound() {
     if (game.me.card.info.price > 0 && game.me.card.info.price < 1) st.cheapWin = true;
     if (!savedBy && his.value > 0 && (mine.value - his.value) / Math.max(mine.value, 1) < 0.1) st.closeWins++;
     if (savedBy) st.counterSaves++;
+    st.byStat[game.stat]++;
+    st.roundStreak++;
+    st.bestRoundStreak = Math.max(st.bestRoundStreak, st.roundStreak);
+    const mySpells = [...game.me.used, ...game.me.active.map((x) => x.spell)];
+    if (mySpells.some((s) => spellFit(s, game.me.card).mult >= 2)) st.fullHitWin = true;
   } else if (winner === 'cpu') {
     st.roundsLost++;
+    st.roundStreak = 0;
   }
 
   const a = game.me.card;
@@ -443,8 +454,10 @@ function endGame() {
 
 /* ---------- Anzeige ---------- */
 
-function gameCardTile(card, { hidden = false, stat = null, total = null } = {}) {
-  const tile = el('div', null, { class: `gcard ${hidden ? 'back' : card.kind} attr-${(card.info.attr || 'none').toLowerCase()}` });
+function gameCardTile(card, { hidden = false, stat = null, total = null, own = false } = {}) {
+  const look = game?.look ?? { frame: 'standard', back: 'standard' };
+  const extra = hidden ? ` back-${look.back}` : own ? ` frame-${look.frame}` : '';
+  const tile = el('div', null, { class: `gcard ${hidden ? 'back' : card.kind} attr-${(card.info.attr || 'none').toLowerCase()}${extra}` });
   if (hidden) {
     tile.append(el('span', '?', { class: 'gcard-back' }));
     return tile;
@@ -521,6 +534,7 @@ function renderGame() {
       els.gameInfo.append(el('strong', `+${r.xp} Punkte`, { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
       if (r.rankUp) els.gameInfo.append(el('strong', `Neuer Rang: ${r.rankUp.icon} ${r.rankUp.name}!`, { class: 'rank-up' }));
       if (r.unlocked) els.gameInfo.append(el('small', `Freigeschaltet: Gegner „${r.unlocked.label}“`));
+      if (r.daily) els.gameInfo.append(el('small', `🎯 Herausforderung geschafft: ${r.daily.text}`, { class: 'new-badge' }));
       r.newBadges.forEach(([icon, label]) => els.gameInfo.append(el('small', `Neues Abzeichen: ${icon} ${label}`, { class: 'new-badge' })));
       if (r.mvp) {
         const entry = getCollection().find((e) => e.id === r.mvp[0]);
@@ -540,7 +554,7 @@ function renderGame() {
   const showHis = game.phase === 'revealed' || game.phase === 'result';
   const myTotal = game.stat && showHis ? (result ? result.mine.value : totalValue('me', game.stat).value) : null;
   const hisTotal = game.stat && showHis ? (result ? result.his.value : totalValue('cpu', game.stat).value) : null;
-  els.gameMine.append(el('small', 'Deine Karte'), gameCardTile(mineCard, { stat: game.stat, total: myTotal }));
+  els.gameMine.append(el('small', 'Deine Karte'), gameCardTile(mineCard, { stat: game.stat, total: myTotal, own: true }));
   els.gameTheirs.append(el('small', 'Computer'), gameCardTile(hisCard, { hidden: !showHis, stat: game.stat, total: hisTotal }));
   els.gameZoneMine.replaceChildren(el('small', 'Deine Zauber & Fallen'), zoneList('me', !result));
   els.gameZoneTheirs.replaceChildren(el('small', 'Zone Computer'), zoneList('cpu', false));
