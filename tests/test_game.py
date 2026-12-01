@@ -111,7 +111,7 @@ with sync_playwright() as p:
     pg.click("#gameQuit")
     pg.click("#tab-sammlung"); pg.wait_for_timeout(200)
     print("Tags:", pg.locator("#collectionList .tag-ace").count(), pg.locator("#collectionList .tag-wins").all_inner_texts())
-    pg.click("#viewBinder"); pg.wait_for_timeout(400); print("Ass im Ordner:", pg.locator(".pocket.ace").count(), "Rahmen im Ordner:", pg.locator(".binder-grid.frame-gold").count())
+    pg.click("#viewBinder"); pg.fill("#collectionSearch", "Blue-Eyes White"); pg.wait_for_timeout(400); print("Ass im Ordner:", pg.locator(".pocket.ace").count(), "Rahmen im Ordner:", pg.locator(".binder-grid.frame-gold").count())
     pg.click("#viewProgress"); pg.wait_for_timeout(400)
     print("Spiel-Abzeichen:", [b for b in pg.locator(".badge.done").all_inner_texts() if "Ass" in b or "Sieg" in b])
     print("errors:", errs)
