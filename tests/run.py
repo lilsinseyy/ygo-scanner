@@ -59,6 +59,13 @@ EXPECT = {
         r"ID nachgetragen: 3",
         r"Ergebnis: (🏆 Du gewinnst!|Der Computer gewinnt\.|Unentschieden!) \| Endstand",
         r"zurück im Setup: True",
+        r"Punkte: 1 \[1, True, 1\]",
+        r"Rang: 🌱 Neuling|Rang: ⚔️ Duellant",
+        r"Gegner frei \(Elite\): 3 \| 🛡️ Elite-Duellant",
+        r"Schwierigkeit im Spiel: 2",
+        r"Tags: 1 \['⚔ 5 Siege', '⚔ 1 Sieg'\]",
+        r"Ass im Ordner: 1",
+        r"Spiel-Abzeichen: .*🃏 Ass gekürt",
     ],
     "test_page_scan.py": [
         r"Fertig: 8 erkannt, 1 leer\.",

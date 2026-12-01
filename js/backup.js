@@ -34,6 +34,7 @@ function buildBackup() {
     collections: getCollections(),
     decks: getDecks(),
     history: getHistory(),
+    game: typeof getProfile === 'function' ? getProfile() : null, // Rang, Punkte, Siege je Karte
   };
 }
 

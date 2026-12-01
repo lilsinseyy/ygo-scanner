@@ -114,6 +114,7 @@ async function init() {
   initDuel();
   initPageScan();
   initGame();
+  initRewards();
   initMoreViews();
   cleanupPhotos().catch(() => {});
   checkForUpdate();

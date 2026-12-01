@@ -347,6 +347,8 @@ function renderStats() {
 }
 
 function renderCollection() {
+  const gameProfile = typeof getProfile === 'function' ? getProfile() : null;
+  const ace = gameProfile ? aceEntryId(gameProfile) : null;
   renderCollectionPicker();
   renderStats();
   if (typeof refreshBinder === 'function') refreshBinder();
@@ -379,6 +381,9 @@ function renderCollection() {
     const tags = el('div', null, { class: 'entry-tags' });
     if (activeCollection === ALL) tags.append(el('span', collectionName(e.collectionId), { class: 'tag' }));
     if (e.mark) tags.append(el('span', MARKS[e.mark], { class: `tag tag-${e.mark}` }));
+    if (e.id === ace) tags.append(el('span', '👑 Ass', { class: 'tag tag-ace' }));
+    const cardWins = gameProfile?.cardWins[e.id];
+    if (cardWins) tags.append(el('span', `⚔ ${cardWins} Sieg${cardWins === 1 ? '' : 'e'}`, { class: 'tag tag-wins' }));
     if (tags.childElementCount) info.append(tags);
     if (e.auth) {
       const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
@@ -731,6 +736,12 @@ async function importBackup(event) {
       else added++;
       byId.set(e.id, e);
     });
+
+    // Spielstand (Rang, Siege) übernehmen, wenn er weiter ist als der aktuelle
+    if (data?.game && typeof data.game === 'object' && typeof getProfile === 'function') {
+      const incomingXp = Number.isInteger(data.game.xp) ? data.game.xp : 0;
+      if (incomingXp > getProfile().xp) save(PROFILE_KEY, data.game);
+    }
 
     // Kartenfotos aus dem Backup zurückholen
     if (data?.photos && typeof data.photos === 'object') {

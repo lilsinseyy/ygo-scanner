@@ -238,9 +238,19 @@ async function startGame() {
     const me = [];
     const cpu = [];
     shuffled.slice(0, size * 2).forEach((c, i) => (i % 2 ? cpu : me).push(c));
+    // Stärkere Gegner: der Computer tauscht manchmal sein schwächeres Monster gegen deins
+    const difficulty = selectedDifficulty();
+    const steal = DIFFICULTY[difficulty].steal;
+    const power = (c) => (c.kind === 'monster' ? c.info.atk + c.info.def + c.info.lv * 200 : -1);
+    if (steal) {
+      for (let i = 0; i < Math.min(me.length, cpu.length); i++) {
+        if (power(me[i]) > power(cpu[i]) && power(cpu[i]) >= 0 && Math.random() < steal) [me[i], cpu[i]] = [cpu[i], me[i]];
+      }
+    }
     game = {
       me: newPlayer(me), cpu: newPlayer(cpu), round: 0, chooser: 'me', stat: null,
-      phase: 'idle', log: [], over: false, avg: {},
+      phase: 'idle', log: [], over: false, avg: {}, difficulty, reward: null,
+      stats: { roundsWon: 0, roundsLost: 0, closeWins: 0, counterSaves: 0, cheapWin: false, cardWins: {} },
     };
     // Durchschnittswerte für den Computer (welcher Wert ist bei seiner Karte stark?)
     Object.keys(STATS).forEach((s) => {
@@ -310,6 +320,10 @@ function nextRound() {
 
 function cpuChooseStat() {
   const card = game.cpu.card;
+  if (Math.random() < (DIFFICULTY[game.difficulty]?.randomStat ?? 0)) {
+    const keys = Object.keys(STATS);
+    return keys[Math.floor(Math.random() * keys.length)];
+  }
   return Object.keys(STATS).sort((a, b) => card.info[b] / game.avg[b] - card.info[a] / game.avg[a])[0];
 }
 
@@ -368,6 +382,7 @@ function resolveRound() {
   const his = totalValue('cpu', game.stat);
   let winner = mine.value > his.value ? 'me' : his.value > mine.value ? 'cpu' : 'draw';
   let trapNote = '';
+  let savedBy = null;
 
   // Falle des Verlierers löst aus
   if (winner !== 'draw') {
@@ -379,7 +394,21 @@ function resolveRound() {
       if (trap.uses <= 0) game[loser].zone = game[loser].zone.filter((c) => c !== trap);
       trapNote = `${loser === 'me' ? 'Deine' : 'Gegnerische'} Falle „${trap.name}“ (${type.label}) löst aus!`;
       winner = type.effect === 'win' ? loser : 'draw';
+      if (loser === 'me' && type.effect === 'win') savedBy = trap;
     }
+  }
+
+  // Statistik für die Belohnungen
+  const st = game.stats;
+  if (winner === 'me') {
+    st.roundsWon++;
+    const key = game.me.card.entryId;
+    st.cardWins[key] = (st.cardWins[key] ?? 0) + 1;
+    if (game.me.card.info.price > 0 && game.me.card.info.price < 1) st.cheapWin = true;
+    if (!savedBy && his.value > 0 && (mine.value - his.value) / Math.max(mine.value, 1) < 0.1) st.closeWins++;
+    if (savedBy) st.counterSaves++;
+  } else if (winner === 'cpu') {
+    st.roundsLost++;
   }
 
   const a = game.me.card;
@@ -403,6 +432,12 @@ function resolveRound() {
 function endGame() {
   game.over = true;
   game.phase = 'over';
+  const mine = cardsLeft('me') + game.me.zone.length;
+  const his = cardsLeft('cpu') + game.cpu.zone.length;
+  game.outcome = mine > his ? 'win' : his > mine ? 'loss' : 'draw';
+  game.final = { mine, his };
+  game.reward = awardGame(game.stats, game.outcome, game.difficulty);
+  renderCollection(); // Siege und Ass in Sammlung/Ordner aktualisieren
   renderGame();
 }
 
@@ -477,11 +512,22 @@ function renderGame() {
   els.gameInfo.replaceChildren();
 
   if (game.phase === 'over') {
-    const mine = cardsLeft('me') + game.me.zone.length;
-    const his = cardsLeft('cpu') + game.cpu.zone.length;
-    const outcome = mine > his ? '🏆 Du gewinnst!' : his > mine ? 'Der Computer gewinnt.' : 'Unentschieden!';
+    const { mine, his } = game.final;
+    const outcome = { win: '🏆 Du gewinnst!', loss: 'Der Computer gewinnt.', draw: 'Unentschieden!' }[game.outcome];
     els.gameInfo.append(el('strong', outcome, { class: 'game-outcome' }),
       el('small', `Endstand: ${mine} zu ${his} Karten · gewonnene Runden ${game.me.won}:${game.cpu.won}`));
+    const r = game.reward;
+    if (r) {
+      els.gameInfo.append(el('strong', `+${r.xp} Punkte`, { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
+      if (r.rankUp) els.gameInfo.append(el('strong', `Neuer Rang: ${r.rankUp.icon} ${r.rankUp.name}!`, { class: 'rank-up' }));
+      if (r.unlocked) els.gameInfo.append(el('small', `Freigeschaltet: Gegner „${r.unlocked.label}“`));
+      r.newBadges.forEach(([icon, label]) => els.gameInfo.append(el('small', `Neues Abzeichen: ${icon} ${label}`, { class: 'new-badge' })));
+      if (r.mvp) {
+        const entry = getCollection().find((e) => e.id === r.mvp[0]);
+        if (entry) els.gameInfo.append(el('small', `⭐ Held der Partie: ${entry.name} (${r.mvp[1]} Runde${r.mvp[1] === 1 ? '' : 'n'} gewonnen)`));
+      }
+      els.gameInfo.append(rankBlock(r.profile));
+    }
     els.gameActions.append(el('button', 'Nochmal spielen', { type: 'button', 'data-game': 'restart', class: 'primary' }));
     els.gameZoneMine.replaceChildren();
     els.gameZoneTheirs.replaceChildren();
@@ -554,6 +600,7 @@ function handleGameClick(event) {
 
 function showGameSetup() {
   game = null;
+  renderGameProfile();
   els.gameBoard.hidden = true;
   els.gameSetup.hidden = false;
   fillCollectionOptions(els.gameCollection, { includeAll: true, includeWishlist: false, value: els.gameCollection.value || ALL });

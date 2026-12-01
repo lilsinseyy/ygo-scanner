@@ -48,6 +48,7 @@
   <script src="js/duel.js" defer></script>
   <script src="js/pagescan.js" defer></script>
   <script src="js/game.js" defer></script>
+  <script src="js/rewards.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -532,6 +533,9 @@
             <li>Gewonnen hat, wer nach 15 Runden mehr Karten hat – oder wem die Monster ausgehen, der verliert.</li>
           </ul>
         </details>
+        <div id="gameProfile"></div>
+        <label for="gameDifficulty">Gegner</label>
+        <select id="gameDifficulty"></select>
         <label for="gameCollection">Karten aus</label>
         <select id="gameCollection"></select>
         <p id="gameSetupInfo" class="hint" aria-live="polite"></p>
@@ -581,7 +585,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.29</p>
+      <p>YGO Scanner – Version 1.30</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

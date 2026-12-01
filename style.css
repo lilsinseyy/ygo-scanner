@@ -2785,3 +2785,18 @@ dialog::backdrop {
 .gzone small.fit-no { color: var(--bad); }
 .gzone button { min-height: 34px; padding: 0 10px; font-size: 0.78rem; }
 #gameQuit { width: 100%; margin-top: 6px; }
+
+/* ---------- Belohnungen ---------- */
+.rank-block { display: grid; gap: 4px; padding: 10px; margin: 8px 0 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); text-align: left; }
+.rank-head { display: flex; align-items: center; gap: 8px; }
+.rank-head strong { font-family: var(--font-display); font-size: 1.05rem; color: var(--accent); }
+.rank-icon { font-size: 1.4rem; }
+.rank-block small { color: var(--text-muted); font-size: 0.76rem; }
+.xp-gain { font-family: var(--font-display); font-size: 1.2rem; color: var(--good); }
+.rank-up { font-family: var(--font-display); color: var(--accent); animation: pop 0.5s ease; }
+.new-badge { color: var(--accent) !important; font-weight: 600; }
+.tag-ace { background: var(--gold) !important; color: var(--accent-text) !important; font-weight: 700; }
+.tag-wins { color: var(--accent) !important; }
+.pocket.ace { border: 2px solid #f3d27a; box-shadow: 0 0 10px rgb(243 210 122 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+.pocket-ace { position: absolute; top: 4px; left: 4px; padding: 1px 5px; border-radius: 6px; font-size: 0.62rem; font-weight: 700; background: var(--gold); color: var(--accent-text); }
+#gameDifficulty, #gameCollection { width: 100%; }

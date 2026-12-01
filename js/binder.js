@@ -113,6 +113,10 @@ async function renderBinder() {
       }
       if (e.quantity > 1) pocket.append(el('span', `×${e.quantity}`, { class: 'pocket-qty' }));
       if (e.grading) pocket.append(el('span', `PSA ≤${e.grading.ceiling}`, { class: 'pocket-grade' }));
+      if (e.id === aceEntryId()) {
+        pocket.classList.add('ace');
+        pocket.append(el('span', '👑 Ass', { class: 'pocket-ace' }));
+      }
     } else {
       pocket.classList.add('empty');
     }
@@ -362,6 +366,7 @@ function renderBadges(owned) {
     ['🔍', '5 Karten geprüft', graded >= 5],
     ['👑', 'Kandidat für PSA 10', top >= 1],
     ['🌍', '3 Sprachen', langs >= 3],
+    ...gameBadges(),
   ];
   els.badges.replaceChildren();
   badges.forEach(([icon, label, done]) => {
