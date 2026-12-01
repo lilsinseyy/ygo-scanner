@@ -7,7 +7,7 @@
    OCR (CDN):   nach erstem Laden gecacht
    ========================================================= */
 
-const VERSION = 'v1.24.0';            // bei jeder Änderung der App-Dateien erhöhen
+const VERSION = 'v1.25.0';            // bei jeder Änderung der App-Dateien erhöhen
 const APP_CACHE = `ygo-app-${VERSION}`;
 const RUNTIME_CACHE = 'ygo-runtime';
 
@@ -26,6 +26,9 @@ const APP_FILES = [
   './js/ui.js',
   './js/decks.js',
   './js/backup.js',
+  './js/photos.js',
+  './js/grading.js',
+  './js/binder.js',
   './js/main.js',
   './manifest.json',
   './icon-192.png',

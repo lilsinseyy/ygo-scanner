@@ -145,6 +145,9 @@ function showCard(card) {
     price: Number.isFinite(cmPrice) && cmPrice > 0 ? cmPrice : null,
     edition: scanHints?.edition ?? 'unlimited',
     cardId: card.id ?? null,
+    archetype: card.archetype ?? '',
+    photo: scanHints?.photo ?? null,
+    grading: pendingGrading,
   };
   els.addFromPrice.hidden = false;
   els.addToDeck.hidden = false;

@@ -71,6 +71,7 @@ async function processCanvas(canvas, source) {
     ]);
 
     rememberLastScan(canvas, card.name);
+    if (scanHints) scanHints.photo = lastScanPhoto; // eigenes Foto für den Sammelordner
 
     addHistory({
       date: new Date().toISOString(),

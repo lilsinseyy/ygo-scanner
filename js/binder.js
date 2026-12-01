@@ -1,0 +1,379 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/binder.js
+   Digitaler Sammelordner: deine eigenen Fotos auf 3×3-Seiten,
+   Fortschritt je Set und Archetyp, fehlende Karten auf die
+   Wunschliste und Abzeichen.
+   ========================================================= */
+
+const BINDER_PAGE = 9;
+const SETS_INFO_KEY = 'ygo.setsInfo';
+const ARCH_TOTALS_KEY = 'ygo.archetypeTotals';
+const WEEK = 7 * 86_400_000;
+
+let collectionView = 'list';
+let binderPage = 0;
+let setsInfoPromise = null;
+let openSetCode = null;
+
+/* Hilfen */
+
+// LOB-DE005 → { prefix: 'LOB', num: '005' }
+function splitCode(code) {
+  const m = /^([A-Z0-9]+)-[A-Z]{0,2}(\d{2,4})$/.exec(String(code ?? '').toUpperCase());
+  return m ? { prefix: m[1], num: m[2].padStart(3, '0') } : null;
+}
+
+const ownedEntries = () => getCollection().filter((e) => e.collectionId !== WISHLIST);
+
+function loadSetsInfo() {
+  if (!setsInfoPromise) {
+    setsInfoPromise = (async () => {
+      const cached = load(SETS_INFO_KEY, null);
+      if (cached?.sets && Date.now() - Date.parse(cached.updated) < WEEK) return cached.sets;
+      const list = await apiGet('cardsets.php', {});
+      if (!Array.isArray(list)) return cached?.sets ?? {};
+      const sets = {};
+      list.forEach((s) => {
+        const prefix = String(s?.set_code ?? '').toUpperCase();
+        if (!prefix || !s.num_of_cards) return;
+        // gleicher Code bei mehreren Sets: das größte gilt
+        if (!sets[prefix] || sets[prefix].total < s.num_of_cards) {
+          sets[prefix] = { name: s.set_name, total: s.num_of_cards, date: s.tcg_date ?? '' };
+        }
+      });
+      save(SETS_INFO_KEY, { updated: new Date().toISOString(), sets });
+      return sets;
+    })().catch((err) => {
+      setsInfoPromise = null;
+      throw err;
+    });
+  }
+  return setsInfoPromise;
+}
+
+function progressBar(owned, total) {
+  const pct = total ? Math.min(100, Math.round((100 * owned) / total)) : 0;
+  const bar = el('div', null, { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(owned) });
+  const fill = el('span');
+  fill.style.width = `${pct}%`;
+  bar.append(fill);
+  if (pct === 100) bar.classList.add('complete');
+  return bar;
+}
+
+/* Ansicht umschalten */
+
+function showCollectionView(view) {
+  collectionView = view;
+  [['list', els.viewList], ['binder', els.viewBinder], ['progress', els.viewProgress]]
+    .forEach(([name, button]) => button.setAttribute('aria-pressed', String(name === view)));
+  els.collectionList.hidden = view !== 'list';
+  els.binderView.hidden = view !== 'binder';
+  els.progressView.hidden = view !== 'progress';
+  els.collectionFilters.hidden = view === 'progress';
+  refreshBinder();
+}
+
+function refreshBinder() {
+  if (!els.binderView) return;
+  if (collectionView === 'binder') renderBinder();
+  if (collectionView === 'progress') renderProgress();
+}
+
+/* Ordner: 9 Karten pro Seite, eigene Fotos */
+
+async function renderBinder() {
+  const list = filteredCollection();
+  const pages = Math.max(1, Math.ceil(list.length / BINDER_PAGE));
+  binderPage = clamp(binderPage, 0, pages - 1);
+  els.binderPageLabel.textContent = `Seite ${binderPage + 1} / ${pages}`;
+  els.binderPrev.disabled = binderPage === 0;
+  els.binderNext.disabled = binderPage >= pages - 1;
+
+  const slots = list.slice(binderPage * BINDER_PAGE, (binderPage + 1) * BINDER_PAGE);
+  const grid = els.binderGrid;
+  grid.replaceChildren();
+  const photos = await Promise.all(slots.map((e) => PhotoDB.get(e.id).catch(() => null)));
+  if (grid !== els.binderGrid) return;
+  grid.replaceChildren();
+  for (let i = 0; i < BINDER_PAGE; i++) {
+    const e = slots[i];
+    const pocket = el('div', null, { class: 'pocket' });
+    if (e) {
+      pocket.dataset.id = e.id;
+      if (isPhoto(photos[i])) {
+        pocket.append(el('img', null, { src: photos[i], alt: e.name, loading: 'lazy' }));
+      } else {
+        pocket.classList.add('no-photo');
+        pocket.append(el('strong', e.name), el('small', e.code || ''), el('small', '📷 Foto hinzufügen', { class: 'add-photo' }));
+      }
+      if (e.quantity > 1) pocket.append(el('span', `×${e.quantity}`, { class: 'pocket-qty' }));
+      if (e.grading) pocket.append(el('span', `PSA ≤${e.grading.ceiling}`, { class: 'pocket-grade' }));
+    } else {
+      pocket.classList.add('empty');
+    }
+    grid.append(pocket);
+  }
+  if (!list.length) grid.append(el('p', 'Noch keine Karten in dieser Ansicht.', { class: 'hint binder-empty' }));
+}
+
+// Antippen einer Hülle: eigenes Foto aufnehmen/auswählen oder ersetzen
+let photoTarget = null;
+function handleBinderClick(event) {
+  const pocket = event.target.closest('.pocket[data-id]');
+  if (!pocket) return;
+  photoTarget = pocket.dataset.id;
+  els.binderPhoto.click();
+}
+
+async function handleBinderPhoto(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file || !photoTarget || !file.type.startsWith('image/')) return;
+  const img = await loadImage(file);
+  const scale = Math.min(1, 420 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(img.width * scale);
+  c.height = Math.round(img.height * scale);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  await PhotoDB.set(photoTarget, c.toDataURL('image/jpeg', 0.82));
+  photoTarget = null;
+  renderBinder();
+  showToast('Foto gespeichert.');
+}
+
+/* Fortschritt je Set und Archetyp */
+
+async function renderProgress() {
+  const owned = ownedEntries();
+  renderBadges(owned);
+
+  // Sets
+  const bySet = new Map();
+  owned.forEach((e) => {
+    const c = splitCode(e.code);
+    if (!c) return;
+    if (!bySet.has(c.prefix)) bySet.set(c.prefix, new Set());
+    bySet.get(c.prefix).add(c.num);
+  });
+  els.setProgress.replaceChildren();
+  if (!bySet.size) {
+    els.setProgress.append(el('li', 'Noch keine Karten mit Set-Code (z. B. LOB-DE005).', { class: 'empty' }));
+  } else {
+    let sets = {};
+    try {
+      sets = await loadSetsInfo();
+    } catch {
+      els.setProgress.append(el('li', 'Set-Daten konnten nicht geladen werden – bist du online?', { class: 'empty' }));
+    }
+    [...bySet.entries()]
+      .map(([prefix, nums]) => ({ prefix, owned: nums.size, info: sets[prefix] }))
+      .sort((a, b) => (b.info ? b.owned / b.info.total : 0) - (a.info ? a.owned / a.info.total : 0))
+      .forEach(({ prefix, owned: count, info }) => {
+        const li = el('li', null, { class: 'progress-row' });
+        const head = el('button', null, { type: 'button', 'data-set': prefix, 'aria-expanded': String(openSetCode === prefix) });
+        head.append(el('strong', prefix), el('span', info?.name ?? 'unbekanntes Set'),
+          el('small', info ? `${Math.min(count, info.total)}/${info.total}` : `${count}`));
+        li.append(head, progressBar(count, info?.total ?? 0));
+        if (openSetCode === prefix) li.append(el('div', 'Lade fehlende Karten …', { class: 'missing-box', id: 'missingBox' }));
+        els.setProgress.append(li);
+      });
+    if (openSetCode && sets[openSetCode]) renderMissing(openSetCode, sets[openSetCode], bySet.get(openSetCode));
+  }
+
+  renderArchetypes(owned);
+}
+
+const setCardsCache = new Map();
+
+async function renderMissing(prefix, info, ownedNums) {
+  const box = document.getElementById('missingBox');
+  if (!box) return;
+  let cards = setCardsCache.get(prefix);
+  try {
+    if (!cards) {
+      const res = await apiGet('cardinfo.php', { cardset: info.name });
+      cards = [];
+      (res?.data ?? []).forEach((card) => {
+        (card.card_sets ?? []).filter((s) => s.set_name === info.name).forEach((s) => {
+          const c = splitCode(s.set_code);
+          if (!c || cards.some((x) => x.num === c.num)) return;
+          const price = Number.parseFloat(card.card_prices?.[0]?.cardmarket_price);
+          cards.push({ num: c.num, code: s.set_code, name: card.name, id: card.id, rarity: s.set_rarity ?? '', archetype: card.archetype ?? '', price: price > 0 ? price : null });
+        });
+      });
+      cards.sort((a, b) => a.num.localeCompare(b.num));
+      setCardsCache.set(prefix, cards);
+    }
+  } catch {
+    box.textContent = 'Fehlende Karten konnten nicht geladen werden.';
+    return;
+  }
+  const missing = cards.filter((c) => !ownedNums.has(c.num));
+  box.replaceChildren();
+  if (!missing.length) {
+    box.append(el('p', '🏆 Set komplett!', { class: 'hint' }));
+    return;
+  }
+  const cost = missing.reduce((sum, c) => sum + (c.price ?? 0), 0);
+  const top = el('div', null, { class: 'missing-head' });
+  top.append(el('small', `${missing.length} fehlen · ca. ${euro.format(cost)}`),
+    el('button', '★ Alle auf Wunschliste', { type: 'button', 'data-wish-all': prefix }));
+  const ul = el('ul', null, { class: 'missing-list' });
+  missing.forEach((c) => {
+    const li = el('li');
+    const text = el('div');
+    text.append(el('strong', c.name), el('small', [c.code, c.rarity].filter(Boolean).join(' · ')));
+    li.append(text, el('span', c.price != null ? euro.format(c.price) : '–', { class: 'price' }),
+      el('button', '+ Wunsch', { type: 'button', 'data-wish': c.num, 'aria-label': `${c.name} auf die Wunschliste` }));
+    ul.append(li);
+  });
+  box.append(top, ul);
+}
+
+function wishCards(cards) {
+  const collection = getCollection();
+  let added = 0;
+  cards.forEach((c) => {
+    const wished = collection.some((e) => e.collectionId === WISHLIST && sameCard(e, { name: c.name, cardId: c.id }));
+    if (wished) return;
+    mergeInto(collection, sanitizeEntry({
+      id: newId(), name: c.name, cardId: c.id, code: c.code, rarity: c.rarity, archetype: c.archetype,
+      quantity: 1, price: c.price, language: els.language.value, condition: 'NM', collectionId: WISHLIST,
+    }));
+    added++;
+  });
+  saveCollection(collection);
+  showToast(added ? `★ ${added} Karte${added === 1 ? '' : 'n'} auf die Wunschliste gesetzt` : 'Steht schon auf der Wunschliste.');
+}
+
+function handleProgressClick(event) {
+  const setButton = event.target.closest('[data-set]');
+  if (setButton) {
+    openSetCode = openSetCode === setButton.dataset.set ? null : setButton.dataset.set;
+    renderProgress();
+    return;
+  }
+  const cards = setCardsCache.get(openSetCode) ?? [];
+  const one = event.target.closest('[data-wish]');
+  if (one) {
+    wishCards(cards.filter((c) => c.num === one.dataset.wish));
+    one.disabled = true;
+    one.textContent = '★';
+    return;
+  }
+  if (event.target.closest('[data-wish-all]')) {
+    const ownedNums = new Set(ownedEntries().map((e) => splitCode(e.code)).filter((c) => c?.prefix === openSetCode).map((c) => c.num));
+    wishCards(cards.filter((c) => !ownedNums.has(c.num)));
+  }
+}
+
+/* Archetypen */
+
+let archetypeFill = null;
+// Ältere Einträge kennen ihren Archetyp noch nicht – einmalig nachladen (bis 50 IDs pro Anfrage)
+async function fillArchetypes() {
+  const collection = getCollection();
+  const checked = load('ygo.archetypeChecked', []);
+  const ids = [...new Set(collection.filter((e) => e.cardId != null && !e.archetype && !checked.includes(e.cardId)).map((e) => e.cardId))].slice(0, 50);
+  if (!ids.length) return false;
+  const res = await apiGet('cardinfo.php', { id: ids.join(',') }).catch(() => null);
+  if (!res) return false;
+  const map = new Map((res?.data ?? []).map((c) => [c.id, c.archetype ?? '']));
+  collection.forEach((e) => {
+    if (map.has(e.cardId) && map.get(e.cardId)) e.archetype = map.get(e.cardId).slice(0, 60);
+  });
+  save('ygo.archetypeChecked', [...new Set([...checked, ...ids])].slice(-2000));
+  save(CONFIG.storage.collection, collection);
+  return true;
+}
+
+async function archetypeTotal(name) {
+  const cache = load(ARCH_TOTALS_KEY, {});
+  const hit = cache[name];
+  if (hit && Date.now() - Date.parse(hit.updated) < WEEK) return hit.total;
+  const res = await apiGet('cardinfo.php', { archetype: name }).catch(() => null);
+  const total = res?.data?.length ?? null;
+  if (total) {
+    cache[name] = { total, updated: new Date().toISOString() };
+    save(ARCH_TOTALS_KEY, cache);
+  }
+  return total;
+}
+
+async function renderArchetypes(owned) {
+  const checked = new Set(load('ygo.archetypeChecked', []));
+  if (!archetypeFill && owned.some((e) => e.cardId != null && !e.archetype && !checked.has(e.cardId))) {
+    archetypeFill = fillArchetypes().finally(() => { archetypeFill = null; });
+    if (await archetypeFill) owned = ownedEntries();
+  }
+  const groups = new Map();
+  owned.filter((e) => e.archetype).forEach((e) => {
+    if (!groups.has(e.archetype)) groups.set(e.archetype, new Set());
+    groups.get(e.archetype).add(e.cardId ?? normalizeName(e.name));
+  });
+  els.archetypeProgress.replaceChildren();
+  if (!groups.size) {
+    els.archetypeProgress.append(el('li', 'Noch keine Archetypen – neue Scans werden automatisch zugeordnet.', { class: 'empty' }));
+    return;
+  }
+  const top = [...groups.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, 12);
+  const rows = top.map(([name, cards]) => {
+    const li = el('li', null, { class: 'progress-row' });
+    const head = el('div', null, { class: 'progress-head' });
+    const count = el('small', `${cards.size}/…`);
+    head.append(el('strong', name), count);
+    const barHolder = el('div');
+    barHolder.append(progressBar(0, 0));
+    li.append(head, barHolder);
+    els.archetypeProgress.append(li);
+    return { name, owned: cards.size, count, barHolder };
+  });
+  for (const row of rows) {
+    const total = await archetypeTotal(row.name);
+    if (!total) { row.count.textContent = `${row.owned}`; continue; }
+    row.count.textContent = `${Math.min(row.owned, total)}/${total}`;
+    row.barHolder.replaceChildren(progressBar(row.owned, total));
+  }
+}
+
+/* Abzeichen */
+
+function renderBadges(owned) {
+  const cards = owned.reduce((sum, e) => sum + e.quantity, 0);
+  const value = owned.reduce((sum, e) => sum + entryValue(e), 0);
+  const prefixes = new Set(owned.map((e) => splitCode(e.code)?.prefix).filter(Boolean));
+  const firstEd = owned.filter((e) => e.edition === 'first').length;
+  const graded = owned.filter((e) => e.grading).length;
+  const top = owned.filter((e) => e.grading?.ceiling === 10).length;
+  const langs = new Set(owned.map((e) => e.language)).size;
+  const badges = [
+    ['🃏', 'Erste Karte', cards >= 1],
+    ['📚', '100 Karten', cards >= 100],
+    ['🏛️', '500 Karten', cards >= 500],
+    ['🗺️', '10 Sets begonnen', prefixes.size >= 10],
+    ['💰', 'Sammlung über 100 €', value >= 100],
+    ['💎', 'Sammlung über 1000 €', value >= 1000],
+    ['🥇', '10× 1. Auflage', firstEd >= 10],
+    ['🔍', '5 Karten geprüft', graded >= 5],
+    ['👑', 'Kandidat für PSA 10', top >= 1],
+    ['🌍', '3 Sprachen', langs >= 3],
+  ];
+  els.badges.replaceChildren();
+  badges.forEach(([icon, label, done]) => {
+    els.badges.append(el('li', `${icon} ${label}`, { class: done ? 'badge done' : 'badge', title: done ? 'Erreicht' : 'Noch nicht erreicht' }));
+  });
+}
+
+function initBinder() {
+  els.viewList.addEventListener('click', () => showCollectionView('list'));
+  els.viewBinder.addEventListener('click', () => showCollectionView('binder'));
+  els.viewProgress.addEventListener('click', () => showCollectionView('progress'));
+  els.binderPrev.addEventListener('click', () => { binderPage--; renderBinder(); });
+  els.binderNext.addEventListener('click', () => { binderPage++; renderBinder(); });
+  els.binderGrid.addEventListener('click', handleBinderClick);
+  els.binderPhoto.addEventListener('change', handleBinderPhoto);
+  els.progressView.addEventListener('click', handleProgressClick);
+}

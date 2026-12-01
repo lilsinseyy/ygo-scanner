@@ -44,6 +44,8 @@ function sanitizeEntry(raw) {
     cardId: Number.isInteger(raw.cardId) ? raw.cardId : null, // Datenbank-ID (für Decks)
     collectionId: typeof raw.collectionId === 'string' && raw.collectionId ? raw.collectionId.slice(0, 64) : MAIN_COLLECTION,
     mark: MARKS[raw.mark] ? raw.mark : '',
+    archetype: typeof raw.archetype === 'string' ? raw.archetype.slice(0, 60) : '',
+    grading: sanitizeGrading(raw.grading),
     added: typeof raw.added === 'string' ? raw.added : new Date().toISOString(),
   };
 }
@@ -117,6 +119,8 @@ function mergeInto(collection, entry) {
     }
     if (entry.auth) existing.auth = entry.auth;
     if (entry.cardId != null) existing.cardId = entry.cardId;
+    if (entry.archetype) existing.archetype = entry.archetype;
+    if (entry.grading) existing.grading = entry.grading;
     return existing;
   }
   collection.unshift(entry);
@@ -186,6 +190,7 @@ function openCardDialog(prefill = {}, id = null) {
   dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
   dialogAuth = prefill.auth ?? null;
   dialogCardId = prefill.cardId ?? null;
+  dialogExtra = { photo: isPhoto(prefill.photo) ? prefill.photo : null, archetype: prefill.archetype ?? '', grading: prefill.grading ?? null };
   fillCollectionOptions(els.fCollection, { value: prefill.collectionId ?? defaultTarget() });
   els.fMark.value = MARKS[prefill.mark] ? prefill.mark : '';
 
@@ -243,6 +248,8 @@ function handleCardSubmit(event) {
     note: els.fNote.value,
     auth: dialogAuth,
     cardId: dialogCardId,
+    archetype: dialogExtra.archetype,
+    grading: dialogExtra.grading,
     collectionId: els.fCollection.value,
     mark: els.fMark.value,
   });
@@ -255,6 +262,8 @@ function handleCardSubmit(event) {
       collection.unshift(data);
     } else {
       data.added = collection[index].added;
+      data.archetype = data.archetype || collection[index].archetype;
+      data.grading = data.grading ?? collection[index].grading;
       collection[index] = data;
     }
     setCollectionStatus(`„${data.name}“ aktualisiert.`);
@@ -262,6 +271,7 @@ function handleCardSubmit(event) {
     // Gleiche Karte (Sammlung, Name, Set, Sprache, Zustand, Auflage) → Anzahl erhöhen
     const before = collection.find((e) => mergeKey(e) === mergeKey(data));
     const merged = mergeInto(collection, data);
+    if (dialogExtra.photo) PhotoDB.set(merged.id, dialogExtra.photo);
     const where = collectionName(data.collectionId);
     setCollectionStatus(before
       ? `„${data.name}“ war schon in „${where}“ – jetzt ${merged.quantity}×.`
@@ -334,6 +344,7 @@ function renderStats() {
 function renderCollection() {
   renderCollectionPicker();
   renderStats();
+  if (typeof refreshBinder === 'function') refreshBinder();
   const list = filteredCollection();
   els.collectionList.replaceChildren();
 
@@ -367,6 +378,11 @@ function renderCollection() {
     if (e.auth) {
       const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
       info.append(el('small', `Check: ${e.auth.verdict}${score}`, { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
+    }
+    if (e.grading) {
+      const g = e.grading;
+      const lvl = g.ceiling >= 9 ? 'good' : g.ceiling >= 7 ? 'warn' : 'bad';
+      info.append(el('small', `Grading: max. PSA ${g.ceiling}${g.lr ? ` · ${g.lr}/${100 - g.lr}` : ''}`, { class: `auth-badge auth-${lvl}` }));
     }
     if (e.note) info.append(el('small', e.note, { class: 'note' }));
 
@@ -415,6 +431,7 @@ function handleCollectionClick(event) {
       } else if (window.confirm(`„${entry.name}“ aus der Sammlung entfernen?`)) {
         saveCollection(collection.filter((e) => e.id !== id));
         setCollectionStatus(`„${entry.name}“ entfernt.`);
+        PhotoDB.remove(id);
       }
       break;
     case 'edit':
@@ -427,6 +444,7 @@ function handleCollectionClick(event) {
       if (window.confirm(`„${entry.name}“ (${entry.quantity}×) aus der Sammlung löschen?`)) {
         saveCollection(collection.filter((e) => e.id !== id));
         setCollectionStatus(`„${entry.name}“ gelöscht.`);
+        PhotoDB.remove(id);
       }
       break;
   }
@@ -687,7 +705,7 @@ async function importBackup(event) {
   if (!file) return;
 
   try {
-    if (file.size > 5 * 1024 * 1024) throw new Error('Datei ist zu groß.');
+    if (file.size > 80 * 1024 * 1024) throw new Error('Datei ist zu groß.');
     const data = JSON.parse(await file.text());
     const incoming = Array.isArray(data) ? data : data?.collection;
     const incomingDecks = Array.isArray(data?.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : [];
@@ -707,6 +725,13 @@ async function importBackup(event) {
       else added++;
       byId.set(e.id, e);
     });
+
+    // Kartenfotos aus dem Backup zurückholen
+    if (data?.photos && typeof data.photos === 'object') {
+      entries.forEach((e) => {
+        if (isPhoto(data.photos[e.id])) PhotoDB.set(e.id, data.photos[e.id]);
+      });
+    }
 
     // Sammlungs-Namen aus dem Backup übernehmen (bestehende bleiben)
     if (Array.isArray(data.collections)) {

@@ -40,6 +40,9 @@
   <script src="js/ui.js" defer></script>
   <script src="js/decks.js" defer></script>
   <script src="js/backup.js" defer></script>
+  <script src="js/photos.js" defer></script>
+  <script src="js/grading.js" defer></script>
+  <script src="js/binder.js" defer></script>
   <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -156,13 +159,50 @@
     </div>
 
     <div class="tab-panel" id="panel-echtheit" role="tabpanel" aria-labelledby="tab-echtheit" hidden>
-    <section class="auth" aria-labelledby="authTitle">
+    <div class="segmented check-switch" role="group" aria-label="Prüfung">
+      <button type="button" id="viewAuth" aria-pressed="true">Echtheit</button>
+      <button type="button" id="viewGrading" aria-pressed="false">Grading-Check</button>
+    </div>
+    <section class="auth" id="authSection" aria-labelledby="authTitle">
       <h2 id="authTitle">Echtheits-Check</h2>
       <p class="hint">Nimm die Karte in die Hand und gehe die Punkte durch. Je mehr du prüfst, desto aussagekräftiger das Ergebnis. Tipp: Eine sicher echte Karte zum Vergleich hilft enorm.</p>
       <div id="authReference" class="auth-reference" hidden></div>
       <ol id="authList" class="auth-list"></ol>
       <div id="authResult" class="auth-result" aria-live="polite"></div>
       <button type="button" id="authReset">Checkliste zurücksetzen</button>
+    </section>
+
+    <section class="grading" id="gradingSection" aria-labelledby="gradingTitle" hidden>
+      <h2 id="gradingTitle">Grading-Check</h2>
+      <p class="hint">Misst die Zentrierung wie PSA: Rand links gegen rechts, oben gegen unten. Fotografiere die Karte gerade von oben auf dunklem Untergrund.</p>
+      <div class="segmented" id="gradingSides" role="group" aria-label="Seite">
+        <button type="button" data-side="front" aria-pressed="true">Vorderseite</button>
+        <button type="button" data-side="back" aria-pressed="false">Rückseite</button>
+      </div>
+      <div class="grading-source">
+        <button type="button" id="gradingUseScan">Letzten Scan verwenden</button>
+        <label class="upload" for="gradingFile">Foto wählen</label>
+        <input type="file" id="gradingFile" class="visually-hidden" accept="image/*">
+      </div>
+      <div id="gradingStage" class="grading-stage" hidden>
+        <img id="gradingImg" alt="Karte zum Messen">
+        <span class="gline v outer" data-line="oL"></span><span class="gline v outer" data-line="oR"></span>
+        <span class="gline h outer" data-line="oT"></span><span class="gline h outer" data-line="oB"></span>
+        <span class="gline v inner" data-line="iL"></span><span class="gline v inner" data-line="iR"></span>
+        <span class="gline h inner" data-line="iT"></span><span class="gline h inner" data-line="iB"></span>
+      </div>
+      <p id="gradingHelp" class="hint" hidden>Gold = Kartenkante, Türkis = Bildrahmen. Linien automatisch gesetzt – ziehe sie mit dem Finger nach, falls nötig.</p>
+      <div id="gradingResult" class="grading-result" aria-live="polite"></div>
+      <h3>Ecken unter der Lupe</h3>
+      <div id="cornerZoom" class="corner-zoom"></div>
+      <h3>Zustand</h3>
+      <div id="gradingConditions" class="grading-conditions">
+        <label>Ecken <select data-cond="corners"><option value="none">einwandfrei</option><option value="light">leicht weißlich</option><option value="clear">deutlich bestoßen</option></select></label>
+        <label>Kanten <select data-cond="edges"><option value="none">einwandfrei</option><option value="light">kleine Macken</option><option value="clear">deutliche Macken</option></select></label>
+        <label>Oberfläche <select data-cond="surface"><option value="none">einwandfrei</option><option value="light">feine Kratzer</option><option value="clear">Kratzer / Knick</option></select></label>
+      </div>
+      <div id="gradingEstimate" class="grading-estimate" aria-live="polite"></div>
+      <button type="button" id="gradingSave" class="add-button">Ergebnis bei der Karte speichern</button>
     </section>
 
     </div>
@@ -195,7 +235,13 @@
 
       <button type="button" id="addManual" class="add-button">+ Karte manuell hinzufügen</button>
 
-      <div class="filters">
+      <div class="segmented coll-views" role="group" aria-label="Ansicht">
+        <button type="button" id="viewList" aria-pressed="true">Liste</button>
+        <button type="button" id="viewBinder" aria-pressed="false">Ordner</button>
+        <button type="button" id="viewProgress" aria-pressed="false">Fortschritt</button>
+      </div>
+
+      <div class="filters" id="collectionFilters">
         <label for="collectionSearch" class="visually-hidden">Sammlung durchsuchen</label>
         <input type="search" id="collectionSearch" placeholder="Suchen: Name, Set-Code, Seltenheit" autocomplete="off">
 
@@ -236,6 +282,26 @@
       </div>
 
       <ul id="collectionList"></ul>
+
+      <div id="binderView" class="binder" hidden>
+        <div id="binderGrid" class="binder-grid"></div>
+        <div class="binder-nav">
+          <button type="button" id="binderPrev" aria-label="Vorherige Seite">‹</button>
+          <span id="binderPageLabel">Seite 1 / 1</span>
+          <button type="button" id="binderNext" aria-label="Nächste Seite">›</button>
+        </div>
+        <p class="hint">Tippe auf eine Hülle, um ein eigenes Foto der Karte aufzunehmen. Neue Scans landen automatisch mit Foto im Ordner.</p>
+        <input type="file" id="binderPhoto" class="visually-hidden" accept="image/*" capture="environment">
+      </div>
+
+      <div id="progressView" class="progress-view" hidden>
+        <h3>Abzeichen</h3>
+        <ul id="badges" class="badges"></ul>
+        <h3>Sets</h3>
+        <ul id="setProgress" class="progress-list"></ul>
+        <h3>Archetypen</h3>
+        <ul id="archetypeProgress" class="progress-list"></ul>
+      </div>
 
       <div class="collection-actions">
         <button type="button" id="shareList">Liste teilen</button>
@@ -341,7 +407,7 @@
 
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Dark / Light Mode</button>
-      <p>YGO Scanner – Version 1.24</p>
+      <p>YGO Scanner – Version 1.25</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -359,7 +425,7 @@
     </button>
     <button type="button" role="tab" id="tab-echtheit" data-tab="echtheit" aria-controls="panel-echtheit" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-      <span>Echtheit</span>
+      <span>Prüfen</span>
     </button>
     <button type="button" role="tab" id="tab-sammlung" data-tab="sammlung" aria-controls="panel-sammlung" aria-selected="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="15" rx="1.5"/><path d="M7 3h11.5A1.5 1.5 0 0 1 20 4.5V18"/></svg>

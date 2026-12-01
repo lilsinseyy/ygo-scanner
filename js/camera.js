@@ -480,7 +480,9 @@ function rememberLastScan(canvas, name) {
     thumb.width = Math.round(canvas.width * scale);
     thumb.height = Math.round(canvas.height * scale);
     thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height);
-    save(LAST_SCAN_KEY, { image: thumb.toDataURL('image/jpeg', 0.8), name: name || '' });
+    lastScanPhoto = thumb.toDataURL('image/jpeg', 0.8);
+    lastScanFull = canvas.toDataURL('image/jpeg', 0.92);
+    save(LAST_SCAN_KEY, { image: lastScanPhoto, name: name || '' });
   } catch {
     /* nur Komfort – wenn es nicht klappt, bleibt der Platzhalter ohne Bild */
   }

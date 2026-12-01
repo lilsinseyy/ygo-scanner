@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.24.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.25.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -137,6 +137,35 @@ const els = {
   filterLanguage: $('filterLanguage'),
   sortCollection: $('sortCollection'),
   collectionList: $('collectionList'),
+  viewAuth: $('viewAuth'),
+  viewGrading: $('viewGrading'),
+  authSection: $('authSection'),
+  gradingSection: $('gradingSection'),
+  gradingSides: $('gradingSides'),
+  gradingUseScan: $('gradingUseScan'),
+  gradingFile: $('gradingFile'),
+  gradingStage: $('gradingStage'),
+  gradingImg: $('gradingImg'),
+  gradingHelp: $('gradingHelp'),
+  gradingResult: $('gradingResult'),
+  cornerZoom: $('cornerZoom'),
+  gradingConditions: $('gradingConditions'),
+  gradingEstimate: $('gradingEstimate'),
+  gradingSave: $('gradingSave'),
+  viewList: $('viewList'),
+  viewBinder: $('viewBinder'),
+  viewProgress: $('viewProgress'),
+  collectionFilters: $('collectionFilters'),
+  binderView: $('binderView'),
+  binderGrid: $('binderGrid'),
+  binderPrev: $('binderPrev'),
+  binderNext: $('binderNext'),
+  binderPageLabel: $('binderPageLabel'),
+  binderPhoto: $('binderPhoto'),
+  progressView: $('progressView'),
+  badges: $('badges'),
+  setProgress: $('setProgress'),
+  archetypeProgress: $('archetypeProgress'),
   updatePrices: $('updatePrices'),
   exportCsv: $('exportCsv'),
   exportBackup: $('exportBackup'),
@@ -207,6 +236,10 @@ let refCard = null;        // gewählte Karte als Vergleich für den Echtheits-C
 let authAnswers = {};      // Antworten der Checkliste { checkId: 'ok' | 'unsure' | 'bad' }
 let dialogAuth = null;     // Check-Ergebnis, das mit dem Dialog gespeichert wird
 let dialogCardId = null;   // Datenbank-ID der Karte im Dialog
+let dialogExtra = {};      // Foto, Archetyp, Grading – werden mit dem Dialog gespeichert
+let lastScanPhoto = null;  // Vorschaubild des letzten Scans (für den Sammelordner)
+let pendingGrading = null; // Grading-Ergebnis, das beim nächsten Hinzufügen mitgespeichert wird
+let lastScanFull = null;   // letzter Scan in voller Auflösung (für den Grading-Check, nur im Speicher)
 let lastCard = null;       // zuletzt angezeigte Karte (vollständige Daten, für Decks)
 let editingId = null;      // ID des Eintrags, der im Dialog bearbeitet wird
 let dialogApiPrice = null; // vorbefüllter API-Preis, um manuelle Änderungen zu erkennen

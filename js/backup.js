@@ -59,8 +59,18 @@ function markBackedUp() {
 
 /* Jetzt sichern: Datei teilen (App) bzw. herunterladen (Browser) */
 
-function backupNow() {
-  const backup = buildBackup();
+// Datei-Backups enthalten auch deine Kartenfotos (Schnappschüsse im Browser-Speicher nicht – zu groß)
+async function withPhotos(backup) {
+  const ids = new Set(backup.collection.map((e) => e.id));
+  const photos = {};
+  Object.entries(await PhotoDB.all()).forEach(([id, url]) => {
+    if (ids.has(id) && isPhoto(url)) photos[id] = url;
+  });
+  return { ...backup, photos };
+}
+
+async function backupNow() {
+  const backup = await withPhotos(buildBackup());
   downloadFile(`ygo-backup-${today()}.json`, JSON.stringify(backup, null, 2), 'application/json');
   markBackedUp();
   showToast('Backup erstellt – speichere die Datei z. B. in Google Drive oder schick sie dir per Mail.');
@@ -127,9 +137,10 @@ async function autoBackupToDocuments() {
   if (!IS_NATIVE || !load(BACKUP_KEYS.autoDocs, true)) return;
   const fs = nativePlugin('Filesystem');
   if (!fs?.writeFile) return;
-  const backup = buildBackup();
-  if (!hasData(backup)) return;
-  const hash = dataHash(backup);
+  const plain = buildBackup();
+  if (!hasData(plain)) return;
+  const backup = await withPhotos(plain);
+  const hash = `${dataHash(plain)}:${Object.keys(backup.photos).length}`;
   if (load(BACKUP_KEYS.lastDocsHash, null) === hash) return; // schon gesichert
   const text = JSON.stringify(backup, null, 2);
   try {

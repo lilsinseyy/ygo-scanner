@@ -107,6 +107,9 @@ async function init() {
   initTabs();
   initDecks();
   initBackup();
+  initGrading();
+  initBinder();
+  cleanupPhotos().catch(() => {});
   checkForUpdate();
   els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));
   updateSeriesInfo();

@@ -89,6 +89,8 @@ function addToCollection(prefill) {
     priceUpdated: prefill.price != null ? new Date().toISOString() : null,
     auth: prefill.auth ?? null,
     cardId: prefill.cardId ?? null,
+    archetype: prefill.archetype ?? '',
+    grading: prefill.grading ?? null,
     collectionId: prefill.collectionId ?? els.seriesTarget.value ?? defaultTarget(),
   });
   let collection = getCollection();
@@ -113,7 +115,9 @@ function addToCollection(prefill) {
     undo = () => saveCollection(getCollection().filter((e) => e.id !== data.id));
   }
   saveCollection(collection);
-  return { undo, total };
+  const entryId = existing ? existing.id : data.id;
+  if (isPhoto(prefill.photo)) PhotoDB.set(entryId, prefill.photo);
+  return { undo, total, entryId };
 }
 
 function seriesAdd() {
