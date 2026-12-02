@@ -81,6 +81,18 @@ with sync_playwright() as p:
     pg.click("#errorLogClear"); pg.wait_for_timeout(200)
     print("Geleert:", pg.text_content("#errorLogInfo"))
 
+    # 5b) Umzug alter großer Einträge: Schnappschüsse und Preisverlauf in eigene Datenbanken
+    pg.on("dialog", lambda d: d.accept())
+    pg.evaluate("""(()=>{const snapData={app:'ygo-scanner',version:2,collection:[{id:'old1',name:'Alte Karte',quantity:4}],collections:[],decks:[]};
+      localStorage.setItem('ygo.snapshots', JSON.stringify([{date:'2026-11-20T10:00:00.000Z',reason:'täglich',hash:'h1',cards:4,decks:0,data:snapData}]));
+      localStorage.setItem('ygo.priceHistory', JSON.stringify({'id:7':[['2026-11-01',2.5],['2026-11-10',3.0]]}));})()""")
+    pg.reload(); pg.wait_for_timeout(1200)
+    print("Umzug:", pg.evaluate("[Store.get('ygo.snapshots') === null, Store.get('ygo.priceHistory') === null, getSnapshots().some(s => s.date.startsWith('2026-11-20'))]"),
+          "| Preise:", pg.evaluate("priceList('id:7').then(l => l.length)"), "| Start-Daten:", pg.evaluate("Math.round(Store.size()/1024)"), "KB")
+    idx = pg.evaluate("getSnapshots().findIndex(s => s.date.startsWith('2026-11-20'))")
+    pg.evaluate(f"restoreSnapshot({idx})"); pg.wait_for_timeout(800)
+    print("Wiederhergestellt:", pg.evaluate("getCollection().map(e => e.name + ' ' + e.quantity)"), "| neuer Schnappschuss davor:", pg.evaluate("getSnapshots()[0].reason"))
+
     # 6) Einführung
     pg.click("#tourButton"); pg.wait_for_timeout(200)
     print("Tour offen:", pg.evaluate("tourDialog.open"), pg.text_content("#tourTitle"))

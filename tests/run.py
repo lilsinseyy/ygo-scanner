@@ -72,7 +72,7 @@ EXPECT = {
         r"Schwierigkeit im Spiel: 2",
         r"Rahmen im Spiel: 1 Rückseite: 1 Feld: 1",
         r"Titel im Spiel: .*Du \(„Drachenbändiger“\)",
-        r"Tags: 1 \['⚔ 5 Siege', '⚔ 1 Sieg'\]",
+        r"Tags: 1 \[('⚔ 5 Siege', '⚔ 1 Sieg'|'⚔ 1 Sieg', '⚔ 5 Siege')\]",  # Reihenfolge bei gleicher Sortierung egal
         r"Ass im Ordner: 1 Rahmen im Ordner: 1",
         r"Spiel-Abzeichen: .*🃏 Ass gekürt",
         r"Ohne Bewegung: \[\]",
@@ -174,6 +174,8 @@ EXPECT = {
         r"Speicher-Info: Sammlung, Decks & Verlauf: .*App-Datenbank",
         r"Protokolltext: True True",
         r"Geleert: Keine Fehler",
+        r"Umzug: \[True, True, True\] \| Preise: 2 \| Start-Daten: \d+ KB",
+        r"Wiederhergestellt: \['Alte Karte 4'\] \| neuer Schnappschuss davor: vor Wiederherstellen",
         r"Tour offen: True Willkommen beim YGO Scanner",
         r"Letzte Seite: Sichern nicht vergessen \| Los geht’s",
         r"Tour zu: True gemerkt: True",
@@ -209,6 +211,13 @@ EXPECT = {
         r"Intro weg: True \| Tour danach: True",
         r"Antippen überspringt: True",
         r"Abgeschaltet: True",
+    ],
+    "test_bundle.py": [
+        r"app\.js erstellt",
+        r"Einzeldateien im HTML: 0",
+        r"Bereit: True",
+        r"Sammlung: 1",
+        r"Stile aktiv: (fixed|sticky)",
     ],
     "test_cardimages.py": [
         r"Modus: official \| Knopf: true",

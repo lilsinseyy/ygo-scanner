@@ -14,26 +14,44 @@ const MAX_POINTS = 120;
 const dayKey = (date = new Date()) => date.toISOString().slice(0, 10);
 const priceKey = (card) => (card.cardId != null ? `id:${card.cardId}` : `n:${normalizeName(card.name)}`);
 
-function getPriceHistory() {
-  const data = load(PRICE_HISTORY_KEY, {});
-  return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+/* Preisverlauf je Karte in einer eigenen Datenbank (ein Eintrag pro Karte):
+   muss beim Start nicht geladen werden, und ein Preis-Update schreibt nur die
+   betroffenen Karten statt des ganzen Verlaufs. */
+const PriceDB = idbKV('ygo-prices', 'p');
+let priceMigration = Promise.resolve();
+
+// Ältere Versionen: alles in einem großen Eintrag → einmalig aufteilen
+async function migratePriceHistory() {
+  const old = load(PRICE_HISTORY_KEY, null);
+  if (!old || typeof old !== 'object' || Array.isArray(old) || Store.mode !== 'idb') return;
+  for (const [key, list] of Object.entries(old)) {
+    if (!Array.isArray(list)) continue;
+    const have = await PriceDB.get(key);
+    // falls schon neue Punkte da sind: zusammenführen, ein Punkt pro Tag
+    const merged = new Map([...list, ...(Array.isArray(have) ? have : [])].map((p) => [p[0], p]));
+    await PriceDB.set(key, [...merged.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-MAX_POINTS));
+  }
+  forget(PRICE_HISTORY_KEY);
+}
+
+async function priceList(key) {
+  await priceMigration;
+  const list = await PriceDB.get(key);
+  return Array.isArray(list) ? list : [];
 }
 
 // Ein Preis pro Karte und Tag – neuere Werte am selben Tag ersetzen ältere
-function recordPrices(items) {
-  const history = getPriceHistory();
+async function recordPrices(items) {
+  await priceMigration;
   const today = dayKey();
-  let changed = false;
-  items.forEach(({ card, price }) => {
-    if (!(price > 0)) return;
-    const key = priceKey(card);
-    const list = Array.isArray(history[key]) ? history[key] : [];
+  const latest = new Map();
+  items.forEach(({ card, price }) => { if (price > 0) latest.set(priceKey(card), price); });
+  for (const [key, price] of latest) {
+    const list = await priceList(key);
     if (list.at(-1)?.[0] === today) list[list.length - 1] = [today, price];
     else list.push([today, price]);
-    history[key] = list.slice(-MAX_POINTS);
-    changed = true;
-  });
-  if (changed) save(PRICE_HISTORY_KEY, history);
+    await PriceDB.set(key, list.slice(-MAX_POINTS));
+  }
 }
 
 function recordCollectionValue() {
@@ -98,8 +116,8 @@ function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {})
 }
 
 // Preisverlauf einer einzelnen Karte (für die Preis-Ansicht)
-function priceHistoryChart(card) {
-  const list = getPriceHistory()[priceKey(card)];
+async function priceHistoryChart(card) {
+  const list = await priceList(priceKey(card));
   if (!Array.isArray(list) || list.length < 2) return null;
   const box = el('div', null, { class: 'price-history' });
   const first = list[0][1];
@@ -114,8 +132,7 @@ function priceHistoryChart(card) {
 
 /* Gewinner und Verlierer: Preis heute gegen den Preis vor ~7 Tagen (oder den ältesten bekannten) */
 
-function movers(days = 7) {
-  const history = getPriceHistory();
+async function movers(days = 7) {
   const cutoff = dayKey(new Date(Date.now() - days * 86_400_000));
   const seen = new Map();
   getCollection().filter((e) => e.collectionId !== WISHLIST).forEach((e) => {
@@ -124,8 +141,9 @@ function movers(days = 7) {
     seen.get(key).qty += e.quantity;
   });
   const out = [];
-  seen.forEach((item) => {
-    const list = history[item.key];
+  const lists = await Promise.all([...seen.values()].map((item) => priceList(item.key)));
+  [...seen.values()].forEach((item, i) => {
+    const list = lists[i];
     if (!Array.isArray(list) || list.length < 2) return;
     const base = [...list].reverse().find((p) => p[0] <= cutoff) ?? list[0];
     const now = list.at(-1);
@@ -159,7 +177,6 @@ function renderValueView() {
   if (history.length >= 2) els.valueChart.append(lineChart(history.slice(-90)));
   else els.valueChart.append(el('p', 'Der Verlauf entsteht ab jetzt: Jeden Tag, an dem du die App nutzt oder Preise aktualisierst, kommt ein Punkt dazu.', { class: 'hint' }));
 
-  const list = movers(7);
   const fill = (target, items, empty) => {
     target.replaceChildren();
     if (!items.length) {
@@ -174,10 +191,13 @@ function renderValueView() {
       target.append(li);
     });
   };
-  fill(els.winners, list.filter((m) => m.diff > 0).slice(0, 5), 'Noch keine Gewinner – tippe ab und zu „Preise aktualisieren“.');
-  fill(els.losers, list.filter((m) => m.diff < 0).reverse().slice(0, 5), 'Keine Verlierer.');
   renderAlarmList();
   renderBalance();
+  // Gewinner/Verlierer kommen aus dem Preisverlauf (Datenbank) und erscheinen gleich danach
+  movers(7).then((list) => {
+    fill(els.winners, list.filter((m) => m.diff > 0).slice(0, 5), 'Noch keine Gewinner – tippe ab und zu „Preise aktualisieren“.');
+    fill(els.losers, list.filter((m) => m.diff < 0).reverse().slice(0, 5), 'Keine Verlierer.');
+  });
 }
 
 /* Preisalarm für die Wunschliste */
@@ -241,6 +261,7 @@ async function checkPriceAlarms(force = false) {
 }
 
 function initValues() {
+  priceMigration = migratePriceHistory().catch((error) => logError('Preisverlauf umziehen', error));
   Events.on('collection:changed', recordCollectionValue);
   recordCollectionValue();
   els.fCollection.addEventListener('change', () => { els.fTargetRow.hidden = els.fCollection.value !== WISHLIST; });

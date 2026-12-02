@@ -17,7 +17,7 @@ const BACKUP = {
 
 const BACKUP_KEYS = {
   last: 'ygo.lastBackup',         // letzte Sicherung nach außen (Datei/Teilen/Dokumente)
-  snapshots: 'ygo.snapshots',     // [{ date, reason, cards, decks, data }]
+  snapshots: 'ygo.snapshots',     // alt (bis 1.56): Schnappschüsse komplett – wird beim Start umgezogen
   autoDocs: 'ygo.autoDocs',       // tägliche Sicherung in Dokumente (nur App)
   lastDocsHash: 'ygo.lastDocsHash',
 };
@@ -79,11 +79,16 @@ async function backupNow() {
   showToast('Backup erstellt – speichere die Datei z. B. in Google Drive oder schick sie dir per Mail.');
 }
 
-/* Automatische Schnappschüsse auf dem Gerät (Schutz vor versehentlichem Löschen) */
+/* Automatische Schnappschüsse auf dem Gerät (Schutz vor versehentlichem Löschen)
+   Die Liste (Datum, Anzahl …) liegt im normalen Speicher, die eigentlichen Daten in
+   einer eigenen Datenbank – so muss die App beim Start keine Megabytes einlesen. */
+
+const SNAPSHOT_INDEX_KEY = 'ygo.snapshotIndex';
+const SnapshotDB = idbKV('ygo-snapshots', 'snap');
 
 function getSnapshots() {
-  const list = load(BACKUP_KEYS.snapshots, []);
-  return Array.isArray(list) ? list.filter((s) => s && typeof s.date === 'string' && s.data) : [];
+  const list = load(SNAPSHOT_INDEX_KEY, []);
+  return Array.isArray(list) ? list.filter((s) => s && typeof s.date === 'string' && typeof s.id === 'string') : [];
 }
 
 function takeSnapshot(reason = 'täglich') {
@@ -92,19 +97,42 @@ function takeSnapshot(reason = 'täglich') {
   const list = getSnapshots();
   const hash = dataHash(backup);
   if (list[0]?.hash === hash) return false; // nichts geändert seit dem letzten Stand
-  list.unshift({
+  const meta = {
+    id: `${backup.exported}-${Math.random().toString(36).slice(2, 6)}`,
     date: backup.exported,
     reason,
     hash,
     cards: backup.collection.reduce((sum, e) => sum + e.quantity, 0),
     decks: backup.decks.length,
-    data: backup,
-  });
-  // Bei vollem Speicher (nur im einfachen Speicher erkennbar) die ältesten Stände opfern
-  for (let keep = BACKUP.maxSnapshots; keep >= 1; keep--) {
-    if (save(BACKUP_KEYS.snapshots, list.slice(0, keep), { quiet: keep > 1 })) return true;
+  };
+  const all = [meta, ...list];
+  if (Store.mode !== 'idb') {
+    // Einfacher Speicher (ohne Datenbank): Daten direkt in der Liste, bei Platzmangel ältere opfern
+    meta.data = backup;
+    for (let keep = BACKUP.maxSnapshots; keep >= 1; keep--) {
+      if (save(SNAPSHOT_INDEX_KEY, all.slice(0, keep), { quiet: keep > 1 })) return true;
+    }
+    return false;
   }
-  return false;
+  save(SNAPSHOT_INDEX_KEY, all.slice(0, BACKUP.maxSnapshots));
+  SnapshotDB.set(meta.id, backup);
+  all.slice(BACKUP.maxSnapshots).forEach((old) => SnapshotDB.remove(old.id));
+  return true;
+}
+
+// Ältere Versionen speicherten alle Schnappschüsse komplett im normalen Speicher → umziehen
+async function migrateSnapshots() {
+  const old = load(BACKUP_KEYS.snapshots, null);
+  if (!Array.isArray(old) || Store.mode !== 'idb') return;
+  const index = [];
+  for (const [i, snap] of old.entries()) {
+    if (!snap?.data || typeof snap.date !== 'string') continue;
+    const id = `${snap.date}-alt${i}`;
+    await SnapshotDB.set(id, snap.data);
+    index.push({ id, date: snap.date, reason: snap.reason ?? 'täglich', hash: snap.hash, cards: snap.cards ?? 0, decks: snap.decks ?? 0 });
+  }
+  save(SNAPSHOT_INDEX_KEY, [...getSnapshots(), ...index].slice(0, BACKUP.maxSnapshots));
+  forget(BACKUP_KEYS.snapshots);
 }
 
 function dailySnapshot() {
@@ -113,13 +141,17 @@ function dailySnapshot() {
 }
 
 // Einen Stand komplett zurückholen (vorher den aktuellen sichern)
-function restoreSnapshot(index) {
+async function restoreSnapshot(index) {
   const snap = getSnapshots()[index];
   if (!snap) return;
   const when = new Date(snap.date).toLocaleString('de-LU', { dateStyle: 'medium', timeStyle: 'short' });
   if (!window.confirm(`Stand vom ${when} wiederherstellen?\n\nDer jetzige Stand wird vorher als Schnappschuss gesichert.`)) return;
+  const data = snap.data ?? await SnapshotDB.get(snap.id);
+  if (!data) {
+    showToast('Dieser Schnappschuss ist leider nicht mehr vorhanden.');
+    return;
+  }
   takeSnapshot('vor Wiederherstellen');
-  const data = snap.data;
   saveCollections(Array.isArray(data.collections) ? data.collections : []);
   saveDecks(Array.isArray(data.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : []);
   if (Array.isArray(data.history)) save(CONFIG.storage.history, data.history.slice(0, CONFIG.maxHistory));
@@ -217,7 +249,10 @@ function initBackup() {
     });
   }
 
-  dailySnapshot();
+  migrateSnapshots().catch((error) => logError('Schnappschüsse umziehen', error)).finally(() => {
+    dailySnapshot();
+    renderBackupStatus();
+  });
   autoBackupToDocuments();
   renderBackupStatus();
 }

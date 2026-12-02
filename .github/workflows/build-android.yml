@@ -10,6 +10,7 @@ on:
     paths:
       - "index.html"
       - "css/**"
+      - "tools/bundle.py"
       - "js/**"
       - "manifest.json"
       - "sw.js"
@@ -66,6 +67,7 @@ jobs:
           cp index.html manifest.json sw.js icon-*.png www/
           cp -r js css www/
           if [ -f data/card-index.json ]; then cp data/card-index.json www/data/; fi
+          python3 tools/bundle.py www   # alle Skripte/Stylesheets zu je einer Datei → schnellerer Start
 
       - name: Android-Projekt erzeugen und anpassen
         run: |

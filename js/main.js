@@ -236,6 +236,7 @@ async function init() {
     if (document.hidden && stream) stopCamera();
   });
 
+  performance.mark('ygo-ready');
   startIntro(); // App steht → jetzt darf der Ordner aufspringen
 }
 

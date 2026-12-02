@@ -149,9 +149,10 @@ function showCard(card) {
     photo: scanHints?.photo ?? null,
     grading: pendingGrading,
   };
-  if (lastLookup.price) recordPrices([{ card: { cardId: card.id ?? null, name: card.name }, price: lastLookup.price }]);
-  const chart = priceHistoryChart({ cardId: card.id ?? null, name: card.name });
-  if (chart) details.after(chart);
+  const historyCard = { cardId: card.id ?? null, name: card.name };
+  (lastLookup.price ? recordPrices([{ card: historyCard, price: lastLookup.price }]) : Promise.resolve())
+    .then(() => priceHistoryChart(historyCard))
+    .then((chart) => { if (chart && details.isConnected) details.after(chart); });
   renderCardText(card, lang);
   els.addFromPrice.hidden = false;
   els.addToDeck.hidden = false;
