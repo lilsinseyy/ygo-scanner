@@ -257,9 +257,23 @@ def check_global_names():
     return True
 
 
+def check_lint():
+    """ESLint (wenn installiert; in GitHub läuft er als eigener Schritt)."""
+    import shutil
+    if not shutil.which("eslint"):
+        print("– ESLint nicht installiert, übersprungen")
+        return True
+    r = subprocess.run(["eslint", "js"], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        print("✗ ESLint:\n" + r.stdout[-3000:])
+        return False
+    print("✓ ESLint ohne Funde")
+    return True
+
+
 def main():
     only = sys.argv[1:]
-    if not check_global_names():
+    if not check_global_names() or not check_lint():
         sys.exit(1)
     server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

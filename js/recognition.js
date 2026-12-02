@@ -623,16 +623,16 @@ function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 })
   const cells = FP.colorGrid * FP.colorGrid;
   const grid = areaResize(rgb, cw, ch, 3, FP.colorGrid);
   const color = new Uint8Array(cells * 3);
-  for (let ch = 0; ch < 3; ch++) {
+  for (let k = 0; k < 3; k++) {
     let mean = 0;
-    for (let i = 0; i < cells; i++) mean += grid[i * 3 + ch];
+    for (let i = 0; i < cells; i++) mean += grid[i * 3 + k];
     mean /= cells;
     let variance = 0;
-    for (let i = 0; i < cells; i++) variance += (grid[i * 3 + ch] - mean) ** 2;
+    for (let i = 0; i < cells; i++) variance += (grid[i * 3 + k] - mean) ** 2;
     const std = Math.sqrt(variance / cells);
     for (let i = 0; i < cells; i++) {
-      const z = std < 1e-6 ? 0 : (grid[i * 3 + ch] - mean) / std;
-      color[i * 3 + ch] = clamp(Math.floor(z * 40 + 0.5), -127, 127) + 128;
+      const z = std < 1e-6 ? 0 : (grid[i * 3 + k] - mean) / std;
+      color[i * 3 + k] = clamp(Math.floor(z * 40 + 0.5), -127, 127) + 128;
     }
   }
   return { phash, color };

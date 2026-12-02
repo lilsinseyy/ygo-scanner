@@ -258,11 +258,11 @@ function weekKey(date = new Date()) {
 }
 
 function pickMissions(pool, seed, profile, n = 3) {
-  const available = pool.filter((m) => (m.minRank ?? 0) <= rankIndex(profile.xp));
+  const open = pool.filter((m) => (m.minRank ?? 0) <= rankIndex(profile.xp));
   let hash = 0;
   for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   // Mischen mit einem kleinen, vom Datum abhängigen Zufallsgenerator (gleiche Auswahl den ganzen Tag)
-  const rest = [...available];
+  const rest = [...open];
   const picked = [];
   while (picked.length < n && rest.length) {
     hash = (Math.imul(hash ^ (hash >>> 15), 2246822507) + 0x9e3779b9) >>> 0;

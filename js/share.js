@@ -234,7 +234,7 @@ async function handleImportAction(event) {
     showToast('Zum Tausch-Rechner hinzugefügt.');
   }
   if (action === 'wish') {
-    let list = collection;
+    const list = collection;
     data.c.forEach((c) => {
       if (wishedMatch(c, list)) return;
       mergeInto(list, sanitizeEntry({ id: newId(), name: c.name, cardId: c.id, code: c.code, quantity: c.qty, collectionId: WISHLIST, note: 'aus geteilter Liste' }));
