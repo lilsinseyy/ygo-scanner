@@ -235,6 +235,8 @@ async function init() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && stream) stopCamera();
   });
+
+  startIntro(); // App steht → jetzt darf der Ordner aufspringen
 }
 
 init();

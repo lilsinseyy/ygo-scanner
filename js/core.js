@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.52.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.53.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -722,5 +722,18 @@ function loadScript(src) {
   intro.addEventListener('animationend', (event) => { if (event.animationName === 'intro-out') done(); });
   // Antippen überspringt
   window.addEventListener('pointerdown', () => intro.classList.add('skip'), { once: true, capture: true });
-  setTimeout(done, 4000); // Sicherheitsnetz
+  // Spätestens nach 6 s starten, falls beim Laden etwas hängt
+  setTimeout(startIntro, 6000);
+  setTimeout(done, 12000);
 })();
+
+// Wird am Ende des App-Starts aufgerufen: erst jetzt ist die App wirklich auf dem Bildschirm
+function startIntro() {
+  const intro = document.getElementById('intro');
+  if (!intro || intro.classList.contains('play')) return;
+  // zwei Bilder abwarten, damit der stehende Ordner sicher sichtbar war
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    intro.classList.add('play');
+    setTimeout(() => intro.remove(), 3500);
+  }));
+}

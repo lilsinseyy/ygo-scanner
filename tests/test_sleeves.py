@@ -50,8 +50,10 @@ with sync_playwright() as p:
     ctx2.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => false})")
     p2 = ctx2.new_page(); p2.on("pageerror", lambda e: errs.append(str(e)))
     p2.route("https://**", lambda r: r.fulfill(status=404, body=""))
+    # App-Start künstlich verlangsamen: Animation darf erst danach loslaufen
+    p2.add_init_script("document.addEventListener('DOMContentLoaded', () => { const t = Date.now(); while (Date.now() - t < 1500) {} })")
     p2.goto(BASE + "/index.html"); p2.wait_for_timeout(300)
-    print("Intro da:", p2.evaluate("!!document.getElementById('intro')"))
+    print("Intro da:", p2.evaluate("!!document.getElementById('intro')"), "| läuft erst nach dem Laden:", p2.evaluate("document.getElementById('intro').classList.contains('play') && document.getAnimations().some(a => a.animationName === 'intro-open' && a.currentTime < 400)"))
     p2.wait_for_timeout(2600)
     print("Intro weg:", p2.evaluate("!document.getElementById('intro')"), "| Tour danach:", p2.evaluate("tourDialog.open"))
     p2.evaluate("localStorage.setItem('ygo.tourDone','true')")

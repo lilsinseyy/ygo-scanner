@@ -205,7 +205,7 @@ EXPECT = {
         r"Wunschliste: \['binder-grid sleeve-standard', 'standard'\]",
         r"Zurück: binder-grid sleeve-matte",
         r"Übersicht: \['Hüllen \(Ordner\)', 'Einbände \(Ordner\)'",
-        r"Intro da: True",
+        r"Intro da: True \| läuft erst nach dem Laden: True",
         r"Intro weg: True \| Tour danach: True",
         r"Antippen überspringt: True",
         r"Abgeschaltet: True",

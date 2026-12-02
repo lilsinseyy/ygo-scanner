@@ -4363,6 +4363,11 @@ dialog::backdrop {
   background: radial-gradient(ellipse at 50% 42%, #2a1d0b 0%, #120c05 55%, #050302 100%);
   animation: intro-out 0.4s ease-in 1.9s forwards;
 }
+/* Bis die App fertig geladen ist, steht der Ordner still da (sonst läuft die
+   Animation unsichtbar ab, während das Handy noch die App aufbaut).
+   Sicherheitsnetz: nach 8 s verschwindet er auf jeden Fall. */
+.intro:not(.play) { animation: intro-out 0.3s ease-in 8s forwards; }
+.intro:not(.play) * { animation: none !important; }
 .intro.skip { animation: intro-out 0.22s ease-in forwards; }
 @keyframes intro-out {
   to { opacity: 0; visibility: hidden; }
@@ -4530,6 +4535,7 @@ dialog::backdrop {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  opacity: 0;
   animation: intro-title 0.5s ease-out 1.2s both;
 }
 @keyframes intro-title {
