@@ -54,6 +54,7 @@ with sync_playwright() as p:
     print("Sets:", pg.inner_text("#setProgress").replace("\n"," | "))
     print("Archetypen:", pg.inner_text("#archetypeProgress").replace("\n"," | "))
     pg.click('[data-set="LOB"]'); pg.wait_for_timeout(800)
+    pg.click('[data-set-mode="missing"]'); pg.wait_for_timeout(500)
     print("Fehlend:", pg.inner_text("#missingBox").replace("\n"," | "))
     pg.click('[data-wish="003"]'); pg.wait_for_timeout(200); print("Toast:", pg.text_content("#toast"))
     pg.click('[data-wish-all]'); pg.wait_for_timeout(200); print("Toast:", pg.text_content("#toast"))

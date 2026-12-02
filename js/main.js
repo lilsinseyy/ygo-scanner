@@ -112,6 +112,7 @@ async function init() {
   initTheme();
   initTabs();
   initDecks();
+  initDeckBuilder();
   initBackup();
   initGrading();
   initBinder();
@@ -121,6 +122,7 @@ async function init() {
   initSleeves();
   initValues();
   initTrade();
+  initSpares();
   initDuel();
   initPageScan();
   initGame();

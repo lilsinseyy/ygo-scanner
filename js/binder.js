@@ -302,14 +302,20 @@ async function renderMissing(prefix, info, ownedNums) {
   }
   const missing = cards.filter((c) => !ownedNums.has(c.num));
   box.replaceChildren();
-  if (!missing.length) {
-    box.append(el('p', _t('🏆 Set komplett!'), { class: 'hint' }));
-    return;
-  }
   const cost = missing.reduce((sum, c) => sum + (c.price ?? 0), 0);
   const top = el('div', null, { class: 'missing-head' });
-  top.append(el('small', _t('{0} fehlen · ca. {1}', missing.length, euro.format(cost))),
-    el('button', _t('★ Alle auf Wunschliste'), { type: 'button', 'data-wish-all': prefix }));
+  top.append(el('small', missing.length ? _t('{0} fehlen · ca. {1}', missing.length, euro.format(cost)) : _t('🏆 Set komplett!')));
+  if (missing.length) top.append(el('button', _t('★ Alle auf Wunschliste'), { type: 'button', 'data-wish-all': prefix }));
+  const mode = el('div', null, { class: 'segmented set-mode', role: 'group', 'aria-label': _t('Ansicht') });
+  [['stamps', _t('🃏 Stempelkarte')], ['missing', _t('Nur fehlende')]].forEach(([id, label]) => {
+    mode.append(el('button', label, { type: 'button', 'data-set-mode': id, 'aria-pressed': String(setBoxMode === id) }));
+  });
+  box.append(top, mode);
+  if (setBoxMode === 'stamps') {
+    box.append(stampCard(cards, ownedNums));
+    return;
+  }
+  if (!missing.length) return;
   const ul = el('ul', null, { class: 'missing-list' });
   missing.forEach((c) => {
     const li = el('li');
@@ -319,7 +325,54 @@ async function renderMissing(prefix, info, ownedNums) {
       el('button', _t('+ Wunsch'), { type: 'button', 'data-wish': c.num, 'aria-label': _t('{0} auf die Wunschliste', c.name) }));
     ul.append(li);
   });
-  box.append(top, ul);
+  box.append(ul);
+}
+
+/* Stempelkarte: alle Karten eines Sets als Raster – fehlende blass, Tippen setzt sie auf die Wunschliste */
+
+const SET_BOX_MODE_KEY = 'ygo.setBoxMode';
+let setBoxMode = load(SET_BOX_MODE_KEY, 'stamps') === 'missing' ? 'missing' : 'stamps';
+const SMALL_IMAGE_URL = (id) => `https://images.ygoprodeck.com/images/cards_small/${id}.jpg`;
+
+function stampCard(cards, ownedNums) {
+  const wished = getCollection().filter((e) => e.collectionId === WISHLIST);
+  const grid = el('div', null, { class: 'stamp-grid' });
+  cards.forEach((c) => {
+    const owned = ownedNums.has(c.num);
+    const onWish = !owned && wished.some((e) => sameCard(e, { name: c.name, cardId: c.id }));
+    const stamp = el('button', null, {
+      type: 'button',
+      class: `stamp ${owned ? 'owned' : 'missing'}${onWish ? ' wished' : ''}`,
+      'data-stamp': c.num,
+      'aria-label': `${c.code} ${c.name} – ${owned ? _t('vorhanden') : onWish ? _t('auf der Wunschliste') : _t('fehlt')}`,
+    });
+    const img = el('img', null, { src: SMALL_IMAGE_URL(c.id), alt: '', loading: 'lazy', decoding: 'async' });
+    img.addEventListener('error', () => img.remove(), { once: true });
+    stamp.append(el('span', c.num, { class: 'stamp-num' }), img);
+    if (onWish) stamp.append(el('span', '★', { class: 'stamp-star' }));
+    grid.append(stamp);
+  });
+  return grid;
+}
+
+function handleStamp(button, cards) {
+  const card = cards.find((c) => c.num === button.dataset.stamp);
+  if (!card) return;
+  if (button.classList.contains('owned')) {
+    const entry = ownedEntries().find((e) => {
+      const c = splitCode(e.code);
+      return c?.prefix === openSetCode && c.num === card.num;
+    });
+    if (entry) CardViewer.open(entry);
+    return;
+  }
+  if (button.classList.contains('wished')) {
+    showToast(_t('Steht schon auf der Wunschliste.'));
+    return;
+  }
+  wishCards([card]);
+  button.classList.add('wished');
+  button.append(el('span', '★', { class: 'stamp-star' }));
 }
 
 function wishCards(cards) {
@@ -345,7 +398,19 @@ function handleProgressClick(event) {
     renderProgress();
     return;
   }
+  const modeButton = event.target.closest('[data-set-mode]');
+  if (modeButton) {
+    setBoxMode = modeButton.dataset.setMode;
+    save(SET_BOX_MODE_KEY, setBoxMode);
+    renderProgress();
+    return;
+  }
   const cards = setCardsCache.get(openSetCode) ?? [];
+  const stamp = event.target.closest('[data-stamp]');
+  if (stamp) {
+    handleStamp(stamp, cards);
+    return;
+  }
   const one = event.target.closest('[data-wish]');
   if (one) {
     wishCards(cards.filter((c) => c.num === one.dataset.wish));

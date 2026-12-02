@@ -11,7 +11,7 @@
     script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval';
     worker-src 'self' blob:;
     connect-src 'self' https://db.ygoprodeck.com https://api.github.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://www.googleapis.com https://images.ygoprodeck.com;
-    img-src 'self' data: blob:;
+    img-src 'self' data: blob: https://images.ygoprodeck.com;
     media-src 'self' blob: mediastream:;
     style-src 'self' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com;
@@ -53,6 +53,7 @@
   <script src="js/auth.js" defer></script>
   <script src="js/ui.js" defer></script>
   <script src="js/decks.js" defer></script>
+  <script src="js/deckbuilder.js" defer></script>
   <script src="js/backup.js" defer></script>
   <script src="js/photos.js" defer></script>
   <script src="js/cardimages.js" defer></script>
@@ -61,6 +62,7 @@
   <script src="js/binder.js" defer></script>
   <script src="js/values.js" defer></script>
   <script src="js/trade.js" defer></script>
+  <script src="js/spares.js" defer></script>
   <script src="js/duel.js" defer></script>
   <script src="js/pagescan.js" defer></script>
   <script src="js/game.js" defer></script>
@@ -474,6 +476,7 @@
           <input type="file" id="importYdk" class="visually-hidden" accept=".ydk,text/plain">
           <label class="upload" for="qrScanDecks">📷 QR einlesen</label>
           <input type="file" id="qrScanDecks" class="visually-hidden" accept="image/*" capture="environment">
+          <button type="button" id="autoDeckOpen">🪄 Aus Sammlung bauen</button>
         </div>
         <ul id="deckList" class="deck-list"></ul>
         <p id="deckListStatus" class="hint" aria-live="polite"></p>
@@ -576,6 +579,22 @@
         <input type="file" id="qrScanTrade" class="visually-hidden" accept="image/*" capture="environment">
       </div>
       <p class="hint">Tipp: Karten deines Partners scannen, dann hier „Letzter Scan“ tippen. Preise sind Cardmarket-Durchschnitte – Auflage und Zustand können viel ausmachen.</p>
+
+      <h3>♻️ Doppelte Karten</h3>
+      <p class="hint">Was du öfter hast, als du brauchst. Behalten wird je Karte die gewählte Anzahl – oder so viele, wie dein größtes Deck davon braucht.</p>
+      <div class="sound-row">
+        <label for="spareKeep">Behalten pro Karte</label>
+        <select id="spareKeep">
+          <option value="1">1</option>
+          <option value="3">3 (Playset)</option>
+        </select>
+      </div>
+      <p id="spareSummary" class="spare-summary" aria-live="polite"></p>
+      <div id="spareActions" class="qr-actions">
+        <button type="button" id="spareMarkTrade">⇄ Alle zum Tauschen</button>
+        <button type="button" id="spareMarkSell">💶 Alle zum Verkaufen</button>
+      </div>
+      <ul id="spareList" class="mover-list spare-list"></ul>
     </section>
 
     <section class="duel" id="duelSection" aria-labelledby="duelTitle" hidden>
@@ -798,7 +817,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.67</p>
+      <p data-no-i18n>YGO Scanner – Version 1.68</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -947,6 +966,18 @@
       <ul id="importList" class="import-list"></ul>
       <div id="importActions" class="import-actions"></div>
       <button type="button" id="importClose">Schließen</button>
+    </div>
+  </dialog>
+
+  <dialog id="autoDeckDialog" aria-labelledby="autoDeckTitle">
+    <div class="dialog-body">
+      <h2 id="autoDeckTitle">🪄 Deck aus deiner Sammlung</h2>
+      <p class="hint">Wähle einen Archetyp. Die App nimmt zuerst Karten, die du schon hast, und füllt bis 40 mit den beliebtesten fehlenden Karten auf – die kannst du danach auf die Wunschliste setzen.</p>
+      <ul id="autoDeckList" class="deck-pick-list auto-deck-list"></ul>
+      <p id="autoDeckStatus" class="hint" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" id="autoDeckCancel">Abbrechen</button>
+      </div>
     </div>
   </dialog>
 

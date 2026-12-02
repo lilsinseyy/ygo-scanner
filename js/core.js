@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.67.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.68.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -54,6 +54,17 @@ const els = {
   introToggle: $('introToggle'),
   soundToggle: $('soundToggle'),
   soundVolume: $('soundVolume'),
+  spareKeep: $('spareKeep'),
+  spareSummary: $('spareSummary'),
+  spareActions: $('spareActions'),
+  spareMarkTrade: $('spareMarkTrade'),
+  spareMarkSell: $('spareMarkSell'),
+  spareList: $('spareList'),
+  autoDeckOpen: $('autoDeckOpen'),
+  autoDeckDialog: $('autoDeckDialog'),
+  autoDeckList: $('autoDeckList'),
+  autoDeckStatus: $('autoDeckStatus'),
+  autoDeckCancel: $('autoDeckCancel'),
   soundPreview: $('soundPreview'),
   saveWarning: $('saveWarning'),
   saveWarningBackup: $('saveWarningBackup'),
