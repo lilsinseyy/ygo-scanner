@@ -13,11 +13,93 @@ const SOUND_KEY = 'ygo.sound';           // an/aus
 const SOUND_VOLUME_KEY = 'ygo.soundVolume';
 const SOUND_LEVELS = { leise: 0.35, mittel: 0.7, laut: 1 };
 
+/* Umblätter-Geräusch Sample für Sample berechnen:
+   1. Anheben – dichtes Knistern (Papier/Plastikhülle biegt sich)
+   2. Schwung – Luftzug, Tonhöhe steigt beim Drehen und fällt wieder
+   3. Biegen kurz vor dem Landen – noch einmal Knistern
+   4. Landen – leises, dumpfes Klatschen */
+function pageTurnSamples(sr, seed = 1) {
+  let r = seed * 9301 + 49297;
+  const rand = () => {
+    r = (Math.imul(r, 1103515245) + 12345) >>> 0;
+    return r / 4294967296;
+  };
+  const len = Math.round(sr * 0.56);
+  const out = new Float32Array(len);
+
+  // 2. Schwung: Rauschen durch ein mitlaufendes Bandpass-Filter (State-Variable-Filter)
+  // zwei Filterstufen hintereinander → steilere Flanken, kein Zischen
+  let low = 0;
+  let band = 0;
+  let low2 = 0;
+  let band2 = 0;
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    if (t < 0.05 || t > 0.47) continue;
+    const fc = t < 0.23 ? 700 * (2800 / 700) ** ((t - 0.05) / 0.18) : 2800 * (900 / 2800) ** Math.min(1, (t - 0.23) / 0.22);
+    const f = 2 * Math.sin((Math.PI * Math.min(fc, sr / 6)) / sr);
+    const x = rand() * 2 - 1;
+    low += f * band;
+    band += f * (x - low - 1.2 * band);
+    low2 += f * band2;
+    band2 += f * (band - low2 - 1.2 * band2);
+    const out1 = band2 * 2.2;
+    const w = Math.sin((Math.PI * (t - 0.05)) / 0.42) ** 2; // weicher Bogen
+    out[i] += out1 * w;
+  }
+
+  // 1. + 3. Knistern: viele kurze, hochfrequente Körnchen
+  const grains = new Float32Array(len);
+  const addGrains = (from, to, count, strength) => {
+    for (let n = 0; n < count; n++) {
+      const start = Math.floor(sr * (from + (to - from) * rand() ** 1.4));
+      const amp = strength * (0.25 + rand() * 0.75);
+      const dur = Math.floor(sr * (0.0008 + rand() * 0.0035));
+      for (let j = 0; j < dur && start + j < len; j++) grains[start + j] += (rand() * 2 - 1) * amp * Math.exp(-j / (dur / 3));
+    }
+  };
+  addGrains(0.0, 0.13, 80, 1.4);
+  addGrains(0.1, 0.33, 18, 0.5);
+  addGrains(0.33, 0.43, 30, 0.9);
+  // Knistern auf den Papier-Bereich begrenzen (ca. 1,5–5 kHz): Hochpass + Tiefpass
+  let prevIn = 0;
+  let prevOut = 0;
+  let smooth = 0;
+  const lpK = 1 - Math.exp((-2 * Math.PI * 5000) / sr);
+  for (let i = 0; i < len; i++) {
+    const y = 0.8 * (prevOut + grains[i] - prevIn);
+    prevIn = grains[i];
+    prevOut = y;
+    smooth += lpK * (y - smooth);
+    out[i] += smooth * 0.9;
+  }
+
+  // 4. Landen: tiefes, kurzes Rauschen + ganz leiser Grundton
+  const land = Math.floor(sr * 0.43);
+  let lp = 0;
+  for (let j = 0; j < sr * 0.08 && land + j < len; j++) {
+    const e = Math.exp(-j / (sr * 0.014));
+    lp += 0.08 * ((rand() * 2 - 1) - lp);
+    out[land + j] += lp * 3.4 * e + Math.sin((2 * Math.PI * 140 * j) / sr) * 0.09 * e;
+  }
+
+  // auf eine angenehme Spitze bringen, Anfang/Ende weich
+  let peak = 0;
+  for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(out[i]));
+  const k = peak ? 0.8 / peak : 1;
+  for (let i = 0; i < len; i++) {
+    const fade = Math.min(1, i / (sr * 0.003), (len - i) / (sr * 0.02));
+    out[i] *= k * fade;
+  }
+  return out;
+}
+
 const Sounds = (() => {
   let ctx = null;
   let master = null;
   let noise = null;
   let lastScan = 0;
+  let pageBuffers = [];
 
   const enabled = () => load(SOUND_KEY, true) !== false;
   const level = () => SOUND_LEVELS[load(SOUND_VOLUME_KEY, 'mittel')] ?? SOUND_LEVELS.mittel;
@@ -101,12 +183,23 @@ const Sounds = (() => {
       tone(190, t + 0.15, { peak: 0.2, attack: 0.003, decay: 0.09, to: 95 });
       noiseBurst(t + 0.15, 0.04, { peak: 0.08, filter: 'lowpass', from: 1500, to: 400, q: 0.7 });
     },
-    // Umblättern: Papier hebt sich (Knistern), Schwung, Seite landet
+    // Umblättern: fertig berechnetes Geräusch (siehe pageTurnSamples), zufällige Variante
     page(t) {
-      const crackle = Array.from({ length: 14 }, (_, i) => [(i + 1) / 15, 0.35 + Math.random() * 0.65 * (1 - i / 16)]);
-      noiseBurst(t, 0.16, { peak: 0.12, filter: 'highpass', from: 2500, to: 3800, q: 0.6, shape: crackle, offset: Math.random() });
-      noiseBurst(t + 0.08, 0.42, { peak: 0.26, filter: 'bandpass', from: 900, to: 3200, q: 0.8, shape: [[0.15, 0.4], [0.45, 1], [0.8, 0.5], [1, 0]], offset: Math.random() });
-      noiseBurst(t + 0.47, 0.08, { peak: 0.14, filter: 'lowpass', from: 900, to: 300, q: 0.7 });
+      if (!pageBuffers.length || pageBuffers[0].sampleRate !== ctx.sampleRate) {
+        pageBuffers = [1, 2, 3].map((seed) => {
+          const data = pageTurnSamples(ctx.sampleRate, seed);
+          const buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
+          buf.getChannelData(0).set(data);
+          return buf;
+        });
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = pageBuffers[Math.floor(Math.random() * pageBuffers.length)];
+      src.playbackRate.value = 0.96 + Math.random() * 0.08; // jedes Blatt etwas anders
+      const g = ctx.createGain();
+      g.gain.value = 0.9;
+      src.connect(g).connect(master);
+      src.start(t);
     },
   };
 
