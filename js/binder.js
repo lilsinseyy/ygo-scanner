@@ -150,6 +150,7 @@ async function turnBinderPage(dir) {
   const pages = Math.max(1, Math.ceil(filteredCollection().length / BINDER_PAGE));
   const target = binderPage + dir;
   if (binderFlipping || target < 0 || target >= pages) return;
+  Events.emit('binder:turn', { dir });
   const grid = els.binderGrid;
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (calm || typeof grid.animate !== 'function' || grid.hidden || !grid.offsetWidth) {

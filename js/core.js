@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.58.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.59.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -52,6 +52,9 @@ const els = {
   backupStatus: $('backupStatus'),
   backupNow: $('backupNow'),
   introToggle: $('introToggle'),
+  soundToggle: $('soundToggle'),
+  soundVolume: $('soundVolume'),
+  soundPreview: $('soundPreview'),
   saveWarning: $('saveWarning'),
   saveWarningBackup: $('saveWarningBackup'),
   saveWarningClose: $('saveWarningClose'),
@@ -448,7 +451,8 @@ const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test', INTRO_KEY, INTRO_COV
      missions:changed              Missionen gespeichert
      openings:changed              Booster-Öffnungen gespeichert
      looks:changed                 Rahmen/Testmodus geändert → Ordner neu zeichnen
-     view:shown      {view}        Bereich unter „Mehr“ geöffnet */
+     view:shown      {view}        Bereich unter „Mehr“ geöffnet
+     binder:turn     {dir}         Ordnerseite wird umgeblättert */
 const Events = (() => {
   const listeners = new Map();
   return {
