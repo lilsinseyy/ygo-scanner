@@ -9,7 +9,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
-      - "style.css"
+      - "css/**"
       - "js/**"
       - "manifest.json"
       - "sw.js"
@@ -63,8 +63,8 @@ jobs:
       - name: Web-App zusammenstellen
         run: |
           mkdir -p www/data
-          cp index.html style.css manifest.json sw.js icon-*.png www/
-          cp -r js www/
+          cp index.html manifest.json sw.js icon-*.png www/
+          cp -r js css www/
           if [ -f data/card-index.json ]; then cp data/card-index.json www/data/; fi
 
       - name: Android-Projekt erzeugen und anpassen

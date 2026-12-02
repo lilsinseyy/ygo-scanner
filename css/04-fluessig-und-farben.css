@@ -1,0 +1,802 @@
+/* YGO Scanner – 04-fluessig-und-farben.css
+   Flüssigere Effekte, kräftigere Farben (P3), Handeln, Booster, QR, Hinweise, Einführung, Starthand
+   Reihenfolge der Dateien = Reihenfolge in index.html (spätere überschreiben frühere). */
+
+/* =========================================================
+   Flüssigere Effekte: Bewegung nur noch über Verschieben, Drehen,
+   Ein-/Ausblenden und Filter – das übernimmt der Grafikchip,
+   ohne die Karte bei jedem Bild neu zu zeichnen (120 Hz).
+   ========================================================= */
+/* Lichtband, das über die Karte gleitet (Glanz, Gold, Drachenschuppe, Drachen-Rückseite) */
+.gcard.frame-holo::after,
+.gcard.frame-gold::after,
+.gcard.frame-scales::after,
+.gcard.back-dragon::after {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  pointer-events: none;
+  z-index: 3;
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+
+.gcard.frame-holo::after {
+  background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.4) 46.5%, rgb(120 220 255 / 0.35) 49%, rgb(255 120 220 / 0.35) 51.5%, rgb(255 240 120 / 0.3) 54%, transparent 58%);
+  animation: band 3.2s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+
+.gcard.frame-gold::after {
+  background: linear-gradient(110deg, transparent 44%, rgb(255 230 150 / 0.55) 48.5%, rgb(255 255 255 / 0.85) 50%, rgb(255 230 150 / 0.55) 51.5%, transparent 56%);
+  animation: band-pause 4.5s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+
+.gcard.frame-scales::after {
+  background: linear-gradient(115deg, transparent 44%, rgb(170 255 205 / 0.55) 48.5%, rgb(255 255 255 / 0.7) 50%, rgb(170 255 205 / 0.55) 51.5%, transparent 56%);
+  animation: band-pause 3.6s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+
+.gcard.back-dragon::after {
+  background: linear-gradient(120deg, transparent 44%, rgb(255 140 90 / 0.45) 50%, transparent 56%);
+  animation: band-pause 5s ease-in-out infinite;
+}
+
+@keyframes band { from { transform: translate3d(-42%, -10%, 0); } to { transform: translate3d(42%, 10%, 0); } }
+@keyframes band-pause {
+  0% { transform: translate3d(-42%, -10%, 0); }
+  60%, 100% { transform: translate3d(42%, 10%, 0); }
+}
+
+/* Gold: Ornamente glühen (Deckkraft statt Neuberechnung des Schattens) */
+@keyframes glow-pulse { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+/* Eisblau: Schneeflocken fallen an beiden Rändern (Verschieben statt Muster-Neuzeichnen) */
+.gcard.frame-ice::after {
+  inset: -120px 0 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='120' viewBox='0 0 44 120'%3E%3Cg stroke='white' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cg transform='translate(10 12) scale(0.55)' opacity='1'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(30 40) scale(0.38)' opacity='0.85'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(14 70) scale(0.45)' opacity='0.95'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(34 98) scale(0.3)' opacity='0.75'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") left top / 30% 120px repeat-y, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='120' viewBox='0 0 44 120'%3E%3Cg stroke='white' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cg transform='translate(32 22) scale(0.42)' opacity='0.9'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(12 52) scale(0.32)' opacity='0.8'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(30 84) scale(0.55)' opacity='1'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(10 110) scale(0.3)' opacity='0.7'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") right top / 30% 120px repeat-y;
+  animation: fall 6s linear infinite;
+  will-change: transform;
+}
+
+@keyframes fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 120px, 0); } }
+/* Schatten: Rauch steigt auf (Verschieben), Rand leuchtet ruhig */
+.gcard.frame-shadow {
+  animation: none;
+  box-shadow: 0 0 0 1px #b79cf0, 0 0 18px rgb(110 50 180 / 0.95), inset 0 0 16px rgb(20 0 40 / 0.6);
+}
+
+@keyframes rise { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, -160px, 0); } }
+/* Millennium: Auge „atmet“ und glüht, Rand ruhig */
+.gcard.frame-millennium {
+  animation: none;
+  box-shadow: inset 0 0 0 3px rgb(224 178 79 / 0.45), 0 0 16px rgb(243 210 122 / 0.6);
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.7; transform: translateX(-50%) scale(0.96); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.04); }
+}
+
+/* Arkan: Runen pulsieren, Zauberkreis dreht sich */
+.gcard.frame-arcane::after {
+  will-change: transform;
+}
+
+/* Regenbogen: Farbring, dessen Farben ringsum laufen (Farbton-Drehung) */
+.gcard.frame-rainbow {
+  animation: none;
+  border: 0;
+}
+
+.gcard.frame-rainbow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg, #ff3b5c, #ff9f1a, #ffe14d, #3ee87a, #2ec7ff, #7a5cff, #ff4fd8, #ff3b5c);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: hue 3s linear infinite;
+  will-change: filter;
+  padding: 5px;
+}
+
+@keyframes hue { to { filter: hue-rotate(360deg); } }
+/* Rückseiten: Millenniums-Auge und Kartenstapel ohne Neuzeichnen */
+.gcard.back-eye {
+  animation: none;
+  box-shadow: 0 0 14px rgb(243 210 122 / 0.5);
+}
+
+.gcard.back-stack {
+  animation: none;
+}
+
+.gcard.back-stack::after {
+  content: "";
+  position: absolute;
+  inset: -14px 0 0 0;
+  pointer-events: none;
+  z-index: 1;
+  background: repeating-linear-gradient(0deg, transparent 0 6px, rgb(251 231 168 / 0.55) 6px 7px);
+  animation: shuffle 1.4s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes shuffle { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 7px, 0); } }
+/* übrige bewegte Ebenen als eigene Grafikebene */
+.gcard.frame-ice::before,
+.gcard.frame-royal::after,
+.gcard.frame-royal::before,
+.gcard.back-stars::after,
+.gcard.back-flame::after,
+.gcard.back-ocean::after,
+.gcard.back-sun::before,
+.gcard.back-void::after,
+.gcard.frame-shadow::after {
+  will-change: transform, opacity;
+}
+
+/* =========================================================
+   Kräftigere Farben – und auf Displays mit großem Farbraum
+   (Display-P3, z. B. Samsung Galaxy) noch leuchtender
+   ========================================================= */
+.gcard.attr-dark {
+  background: linear-gradient(160deg, #5a2a8f, #1a0b2e);
+}
+
+.gcard.attr-light {
+  background: linear-gradient(160deg, #e6be4a, #6b5212);
+}
+
+.gcard.attr-fire {
+  background: linear-gradient(160deg, #d8401f, #520f04);
+}
+
+.gcard.attr-water {
+  background: linear-gradient(160deg, #1f6fe0, #08204f);
+}
+
+.gcard.attr-earth {
+  background: linear-gradient(160deg, #8a6a38, #2e2112);
+}
+
+.gcard.attr-wind {
+  background: linear-gradient(160deg, #2fb35a, #0c3d1a);
+}
+
+.gcard.spell {
+  background: linear-gradient(160deg, #12a58e, #053c33);
+}
+
+.gcard.trap {
+  background: linear-gradient(160deg, #b3247f, #43092f);
+}
+
+@media (color-gamut: p3) {
+  :root,
+  [data-theme="dark"] {
+    --gold: linear-gradient(135deg, color(display-p3 0.56 0.38 0.06) 0%, color(display-p3 1 0.86 0.42) 38%, color(display-p3 0.86 0.58 0.1) 62%, color(display-p3 1 0.93 0.6) 100%);
+  }
+  .gcard.attr-dark {
+    background: linear-gradient(160deg, color(display-p3 0.4 0.15 0.66), color(display-p3 0.1 0.03 0.2));
+  }
+  .gcard.attr-light {
+    background: linear-gradient(160deg, color(display-p3 0.98 0.78 0.2), color(display-p3 0.44 0.32 0.04));
+  }
+  .gcard.attr-fire {
+    background: linear-gradient(160deg, color(display-p3 0.95 0.22 0.08), color(display-p3 0.35 0.04 0.01));
+  }
+  .gcard.attr-water {
+    background: linear-gradient(160deg, color(display-p3 0.08 0.45 1), color(display-p3 0.02 0.12 0.35));
+  }
+  .gcard.attr-wind {
+    background: linear-gradient(160deg, color(display-p3 0.15 0.78 0.32), color(display-p3 0.03 0.26 0.1));
+  }
+  .gcard.spell {
+    background: linear-gradient(160deg, color(display-p3 0.04 0.72 0.6), color(display-p3 0.01 0.24 0.2));
+  }
+  .gcard.trap {
+    background: linear-gradient(160deg, color(display-p3 0.82 0.1 0.55), color(display-p3 0.27 0.02 0.18));
+  }
+  .gcard.frame-gold {
+    box-shadow: 0 0 0 3px color(display-p3 0.98 0.74 0.2), 0 0 0 4px color(display-p3 0.5 0.33 0.05), 0 0 16px color(display-p3 1 0.84 0.35 / 0.65);
+  }
+  .gcard.frame-ice {
+    border-color: color(display-p3 0.65 0.95 1);
+    box-shadow: 0 0 0 1px color(display-p3 0.1 0.45 0.65), 0 0 16px color(display-p3 0.5 0.9 1 / 0.7);
+  }
+  .gcard.frame-scales {
+    border-color: color(display-p3 0.1 0.55 0.25);
+  }
+  .gcard.frame-arcane {
+    box-shadow: 0 0 0 1px color(display-p3 0.78 0.5 1), 0 0 18px color(display-p3 0.7 0.35 1 / 0.8);
+  }
+  .gcard.frame-shadow {
+    box-shadow: 0 0 0 1px color(display-p3 0.75 0.6 1), 0 0 20px color(display-p3 0.45 0.15 0.8 / 0.95), inset 0 0 16px rgb(20 0 40 / 0.6);
+  }
+  .gcard.frame-rainbow::after {
+    background: conic-gradient(from 0deg, color(display-p3 1 0.15 0.3), color(display-p3 1 0.6 0), color(display-p3 1 0.92 0.2), color(display-p3 0.15 0.95 0.4), color(display-p3 0.1 0.78 1), color(display-p3 0.45 0.3 1), color(display-p3 1 0.25 0.85), color(display-p3 1 0.15 0.3));
+  }
+}
+
+.gcard.back-eye .gcard-back {
+  animation: none;
+}
+
+.gcard.back-eye::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(circle, rgb(255 225 140 / 0.55) 0 14%, rgb(224 178 79 / 0.25) 24%, transparent 46%);
+  animation: glow-pulse 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* ---------- Handeln: Einkauf, Verkauf, Lagerort ---------- */
+.card-info .location {
+  color: var(--text-muted);
+}
+
+.card-info .purchase {
+  color: var(--text-muted);
+}
+
+.card-info .purchase.up {
+  color: var(--good);
+}
+
+.card-info .purchase.down {
+  color: var(--bad);
+}
+
+.sell-button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.sell-button[hidden] {
+  display: none;
+}
+
+.balance-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+  display: grid;
+  gap: 4px;
+}
+
+.balance-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+}
+
+.balance-list li span {
+  color: var(--text-muted);
+}
+
+.balance-box .progress.over span {
+  background: var(--bad);
+}
+
+.budget-label {
+  display: block;
+  margin-top: 8px;
+}
+
+#budgetInput {
+  width: 100%;
+}
+
+.sales-list li {
+  grid-template-columns: 1fr auto auto;
+}
+
+.sales-list button {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+/* Versiegelte Produkte und gegradete Karten */
+.add-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.add-row .add-button {
+  font-size: 0.85rem;
+}
+
+.kind-switch {
+  margin-bottom: 10px;
+}
+
+.card-only[hidden],
+.sealed-only[hidden],
+.grade-row input[hidden] {
+  display: none !important;
+}
+
+#cardForm .grade-row {
+  grid-template-columns: 1.2fr 0.8fr 1.4fr;
+}
+
+.tag-sealed {
+  color: #7fd4ff !important;
+}
+
+.tag-graded {
+  color: #f3d27a !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ---------- Booster ---------- */
+.booster h3 {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+  margin: 16px 0 8px;
+}
+
+.opening-form {
+  display: grid;
+  gap: 6px;
+}
+
+.opening-form[hidden] {
+  display: none;
+}
+
+.opening-form .row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.opening {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.opening.live {
+  border-color: var(--good);
+}
+
+.opening-head {
+  display: grid;
+  gap: 2px;
+  padding-right: 30px;
+}
+
+.opening-head small,
+.opening small {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.opening-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.opening-actions {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
+
+.opening-delete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.rarity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: grid;
+  gap: 2px;
+}
+
+.opening-total {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.release-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.release-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.release-list li.cal-head {
+  display: block;
+  border: 0;
+  padding: 8px 0 0;
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 0.82rem;
+}
+
+.release-list li.empty {
+  display: block;
+  border: 0;
+  color: var(--text-muted);
+}
+
+.release-list strong {
+  display: block;
+  font-size: 0.86rem;
+}
+
+.release-list small {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.release-list li.upcoming > small {
+  color: var(--good);
+  font-weight: 600;
+}
+
+/* ---------- Teilen per QR ---------- */
+.qr-box {
+  display: grid;
+  place-items: center;
+  margin: 8px 0;
+}
+
+.qr-box canvas {
+  width: min(78vw, 320px);
+  height: auto;
+  image-rendering: pixelated;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.qr-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.import-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  max-height: 45vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+}
+
+.import-list li {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.import-list li.hit {
+  border-left: 3px solid var(--good);
+}
+
+.import-list strong {
+  display: block;
+  font-size: 0.88rem;
+}
+
+.import-list small {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.import-list li.hit small {
+  color: var(--good);
+}
+
+.import-actions {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#importClose {
+  width: 100%;
+}
+
+/* ---------- Große Sammlungen: Liste seitenweise ---------- */
+.load-more {
+  list-style: none;
+  padding: 14px 0 4px;
+  text-align: center;
+}
+
+.load-more button {
+  width: 100%;
+}
+
+/* ---------- Warnung: Speichern fehlgeschlagen ---------- */
+.save-warning {
+  position: sticky;
+  top: 8px;
+  z-index: 40;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--bad);
+  background: color-mix(in srgb, var(--bad) 16%, var(--surface));
+  box-shadow: var(--shadow);
+}
+
+.save-warning p {
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+
+.save-warning[hidden] {
+  display: none;
+}
+
+/* ---------- Fehlerprotokoll ---------- */
+.error-list {
+  list-style: none;
+  margin: 8px 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.error-list li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.error-list small,
+.error-list .more {
+  color: var(--text-muted);
+}
+
+/* ---------- Einführung ---------- */
+.tour {
+  width: min(92vw, 420px);
+  padding: 22px 20px 18px;
+  border-radius: 20px;
+  color: var(--text);
+}
+
+.tour-card {
+  text-align: center;
+  min-height: 15.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.tour-icon {
+  font-size: 3rem;
+  line-height: 1.1;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.35));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-card {
+    animation: tour-in 0.28s ease-out both;
+  }
+}
+
+@keyframes tour-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.tour-card h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.tour-card p {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.tour-step {
+  margin-top: auto;
+  color: var(--text-muted);
+}
+
+.tour-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+
+.tour-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.tour-dots span.on {
+  background: var(--accent);
+  transform: scale(1.35);
+}
+
+/* Zurück | Weiter nebeneinander, „Überspringen“ klein darunter – passt auch bei großer Schrift */
+.tour-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.tour-actions button {
+  min-width: 0;
+  white-space: normal;
+}
+
+#tourSkip {
+  grid-column: 1 / -1;
+  order: 3;
+  justify-self: center;
+  padding: 6px 12px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#tourNext,
+#tourBack {
+  white-space: nowrap;
+  padding-inline: 10px;
+}
+
+#tourBack[hidden] + #tourNext {
+  grid-column: 1 / -1;
+}
+
+.tour-actions button[hidden] {
+  display: none;
+}
+
+.tabbar .tour-hint {
+  color: var(--accent);
+  box-shadow: inset 0 3px 0 var(--accent);
+}
+
+#tourButton {
+  margin-left: 6px;
+}
+
+/* ---------- Starthand-Rechner ---------- */
+.deck-odds-box {
+  margin: 14px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.deck-odds-box summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.odds-switch {
+  margin: 10px 0;
+}
+
+.odds-group {
+  margin: 10px 0 4px;
+}
+
+.odds-group h4 {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+}
+
+.odds-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) 3.4rem;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 0.85rem;
+}
+
+.odds-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.odds-row strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.odds-bar {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.odds-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.35s ease-out;
+}
+
+.odds-row.good .odds-bar span {
+  background: var(--good);
+}
+
+.odds-row.bad .odds-bar span {
+  background: var(--bad);
+}
+
+.starter-toggle {
+  color: var(--text-muted);
+  min-width: 2.2rem;
+}
+
+.starter-toggle.on {
+  color: var(--accent);
+  border-color: var(--accent);
+}

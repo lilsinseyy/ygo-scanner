@@ -11,38 +11,7 @@
 const CARD_IMAGE_URL = (id) => `https://images.ygoprodeck.com/images/cards/${id}.jpg`;
 const CARD_IMAGE_MODE_KEY = 'ygo.binderImages'; // 'official' | 'own'
 
-const CardImageDB = (() => {
-  let dbPromise = null;
-  function open() {
-    if (!dbPromise) {
-      dbPromise = new Promise((resolve, reject) => {
-        const request = indexedDB.open('ygo-cardimages', 1);
-        request.onupgradeneeded = () => request.result.createObjectStore('img');
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      }).catch((err) => {
-        dbPromise = null;
-        throw err;
-      });
-    }
-    return dbPromise;
-  }
-  async function run(mode, action) {
-    const db = await open();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('img', mode);
-      const request = action(tx.objectStore('img'));
-      tx.oncomplete = () => resolve(request?.result);
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
-    });
-  }
-  return {
-    get: (id) => run('readonly', (s) => s.get(id)).catch(() => null),
-    set: (id, dataUrl) => run('readwrite', (s) => s.put(dataUrl, id)).catch(() => null),
-    count: () => run('readonly', (s) => s.count()).catch(() => 0),
-  };
-})();
+const CardImageDB = idbKV('ygo-cardimages', 'img');
 
 function cardImageMode() {
   return load(CARD_IMAGE_MODE_KEY, 'official') === 'own' ? 'own' : 'official';

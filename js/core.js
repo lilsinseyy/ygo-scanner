@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.53.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.54.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -436,6 +436,71 @@ const INTRO_KEY = 'ygo.intro';
 const INTRO_COVER_KEY = 'ygo.introCover';
 const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test', INTRO_KEY, INTRO_COVER_KEY]);
 
+/* ---------- IndexedDB-Baustein ----------
+   Ein Schlüssel-Wert-Speicher je Datenbank. Genutzt für App-Daten (Store),
+   eigene Fotos (PhotoDB) und offizielle Kartenbilder (CardImageDB). */
+
+function idbOpen(name, store) {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error('kein IndexedDB')); return; }
+    const r = indexedDB.open(name, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(store);
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.onblocked = () => reject(new Error('Datenbank blockiert'));
+  });
+}
+
+// Eine Transaktion ausführen; action(objectStore) darf mehrere Anfragen stellen
+function idbRun(db, store, mode, action) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, mode);
+    const request = action(tx.objectStore(store));
+    tx.oncomplete = () => resolve(request?.result);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error ?? new Error('Transaktion abgebrochen'));
+  });
+}
+
+// Einfacher Speicher: get/set/remove/keys/count/entries – Fehler ergeben null bzw. leere Werte
+function idbKV(name, store) {
+  let dbPromise = null;
+  const db = () => {
+    dbPromise ??= idbOpen(name, store).catch((err) => {
+      dbPromise = null;
+      throw err;
+    });
+    return dbPromise;
+  };
+  const run = async (mode, action) => idbRun(await db(), store, mode, action);
+  return {
+    db,
+    get: (key) => run('readonly', (s) => s.get(key)).catch(() => null),
+    set: (key, value) => run('readwrite', (s) => s.put(value, key)).catch(() => null),
+    remove: (key) => run('readwrite', (s) => s.delete(key)).catch(() => null),
+    keys: () => run('readonly', (s) => s.getAllKeys()).catch(() => []),
+    count: () => run('readonly', (s) => s.count()).catch(() => 0),
+    // Alles als { schlüssel: wert }
+    async entries() {
+      try {
+        const out = {};
+        await run('readonly', (s) => {
+          s.openCursor().onsuccess = (event) => {
+            const cursor = event.target.result;
+            if (cursor) {
+              out[cursor.key] = cursor.value;
+              cursor.continue();
+            }
+          };
+        });
+        return out;
+      } catch {
+        return {};
+      }
+    },
+  };
+}
+
 const Store = (() => {
   const DB_NAME = 'ygo-data';
   const OS = 'kv';
@@ -452,31 +517,15 @@ const Store = (() => {
     r.onerror = () => reject(r.error);
   });
 
-  function open() {
-    return new Promise((resolve, reject) => {
-      if (!window.indexedDB) { reject(new Error('kein IndexedDB')); return; }
-      const r = indexedDB.open(DB_NAME, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore(OS);
-      r.onsuccess = () => resolve(r.result);
-      r.onerror = () => reject(r.error);
-      r.onblocked = () => reject(new Error('Datenbank blockiert'));
-    });
-  }
-
   function writeAll(entries) {
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(OS, 'readwrite');
-      const os = tx.objectStore(OS);
+    return idbRun(db, OS, 'readwrite', (os) => {
       entries.forEach(([key, json]) => (json == null ? os.delete(key) : os.put(json, key)));
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error ?? new Error('Schreiben abgebrochen'));
     });
   }
 
   async function start() {
     try {
-      db = await open();
+      db = await idbOpen(DB_NAME, OS);
       const tx = db.transaction(OS, 'readonly');
       const [keys, values] = await Promise.all([req(tx.objectStore(OS).getAllKeys()), req(tx.objectStore(OS).getAll())]);
       keys.forEach((key, i) => cache.set(key, values[i]));
@@ -578,14 +627,7 @@ const Store = (() => {
     async clear() {
       cache.clear();
       pending.clear();
-      if (db) {
-        await new Promise((resolve, reject) => {
-          const tx = db.transaction(OS, 'readwrite');
-          tx.objectStore(OS).clear();
-          tx.oncomplete = resolve;
-          tx.onerror = () => reject(tx.error);
-        });
-      }
+      if (db) await idbRun(db, OS, 'readwrite', (os) => os.clear());
       Object.keys(localStorage).filter((k) => k.startsWith('ygo.')).forEach((k) => localStorage.removeItem(k));
     },
   };

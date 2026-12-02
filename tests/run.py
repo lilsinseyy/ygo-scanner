@@ -231,8 +231,27 @@ def wait_for_server():
     raise RuntimeError("Testserver startet nicht")
 
 
+def check_global_names():
+    """Alle Skripte teilen sich einen Namensraum: derselbe Name zweimal = App startet nicht."""
+    import re, glob, collections
+    seen = collections.defaultdict(list)
+    for f in sorted(glob.glob(os.path.join(ROOT, "js", "*.js"))):
+        for line in open(f, encoding="utf-8"):
+            m = re.match(r"^(?:const|let|var|function|async function|class)\s+([A-Za-z_$][\w$]*)", line)
+            if m:
+                seen[m.group(1)].append(os.path.basename(f))
+    dupes = {k: v for k, v in seen.items() if len(v) > 1}
+    if dupes:
+        print("✗ Doppelte globale Namen:", dupes)
+        return False
+    print(f"✓ Globale Namen eindeutig ({len(seen)})")
+    return True
+
+
 def main():
     only = sys.argv[1:]
+    if not check_global_names():
+        sys.exit(1)
     server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     failed = []
