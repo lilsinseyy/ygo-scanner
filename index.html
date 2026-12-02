@@ -50,6 +50,7 @@
   <script src="js/pagescan.js" defer></script>
   <script src="js/game.js" defer></script>
   <script src="js/rewards.js" defer></script>
+  <script src="js/sleeves.js" defer></script>
   <script src="js/cloud.js" defer></script>
   <script src="js/market.js" defer></script>
   <script src="js/boosters.js" defer></script>
@@ -351,6 +352,18 @@
           <button type="button" data-img="official" aria-pressed="true">🖼️ Offizielles Bild</button>
           <button type="button" data-img="own" aria-pressed="false">📷 Mein Foto</button>
         </div>
+        <details id="binderStyleBox" class="binder-style">
+          <summary>🎨 Ordner gestalten</summary>
+          <div class="row">
+            <label>Hülle
+              <select id="binderSleeve"></select>
+            </label>
+            <label>Einband
+              <select id="binderCover"></select>
+            </label>
+          </div>
+          <p id="binderStyleHint" class="hint"></p>
+        </details>
         <div id="binderGrid" class="binder-grid"></div>
         <div class="binder-nav">
           <button type="button" id="binderPrev" aria-label="Vorherige Seite">‹</button>
@@ -713,7 +726,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p>YGO Scanner – Version 1.50</p>
+      <p>YGO Scanner – Version 1.51</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

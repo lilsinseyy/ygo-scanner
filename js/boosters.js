@@ -25,7 +25,10 @@ function getOpenings() {
     })),
   }));
 }
-const saveOpenings = (list) => save(OPENINGS_KEY, list.slice(-200));
+const saveOpenings = (list) => {
+  save(OPENINGS_KEY, list.slice(-200));
+  if (typeof checkCollectionUnlocks === 'function') checkCollectionUnlocks();
+};
 const activeOpening = () => getOpenings().find((o) => !o.end) ?? null;
 
 // Wird beim Hinzufügen zur Sammlung aufgerufen

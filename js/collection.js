@@ -178,6 +178,7 @@ function saveCollection(collection) {
   save(CONFIG.storage.collection, collection);
   if (typeof recordCollectionValue === 'function') recordCollectionValue();
   if (typeof updateWidget === 'function') updateWidget();
+  if (typeof checkCollectionUnlocks === 'function') checkCollectionUnlocks();
   renderCollection();
   if (typeof renderDeckList === 'function' && els.deckList) {
     if (currentDeckId) renderDeckEditor();

@@ -459,7 +459,7 @@ function renderUnlockOverview(profile) {
   toggle.append(box, el('span', '🧪 Testmodus: alles freischalten – zum Ansehen und Ausprobieren. Dein echter Fortschritt bleibt, Partien im Testmodus geben keine Punkte.'));
   els.gameUnlocksBody.append(toggle, previewGallery());
   UNLOCK_GROUPS.forEach((g) => {
-    els.gameUnlocksBody.append(el('h4', g.label === 'Rückseite' ? 'Rückseiten' : g.label === 'Spielfeld' ? 'Spielfelder' : g.label));
+    els.gameUnlocksBody.append(el('h4', g.plural ?? (g.label === 'Rückseite' ? 'Rückseiten' : g.label === 'Spielfeld' ? 'Spielfelder' : g.label)));
     const ul = el('ul', null, { class: 'unlock-list' });
     g.list.forEach((item) => {
       const ok = item.ok(profile);
@@ -502,6 +502,21 @@ function previewGallery() {
     return card;
   });
   section('Spielfelder', FIELDS, (f) => el('div', null, { class: `field-swatch field-${f.id}` }));
+  if (typeof SLEEVES !== 'undefined') {
+    section('Hüllen (Ordner)', SLEEVES, (sl) => {
+      const grid = el('div', null, { class: `binder-grid sleeve-${sl.id} sleeve-preview` });
+      const pocket = el('div', null, { class: 'pocket' });
+      pocket.append(el('div', null, { class: 'pocket-sample' }));
+      grid.append(pocket);
+      return grid;
+    });
+    section('Einbände (Ordner)', COVERS, (c) => {
+      const lid = el('div', null, { class: 'cover-swatch' });
+      lid.dataset.cover = c.id;
+      lid.append(el('span', 'YGO', { class: 'lid-title' }));
+      return lid;
+    });
+  }
   return wrap;
 }
 

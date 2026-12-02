@@ -1,0 +1,194 @@
+'use strict';
+
+/* =========================================================
+   YGO Scanner – js/sleeves.js
+   Sammelobjekte für den Ordner: Hüllen (Sleeves) und
+   Einbände. Freigeschaltet durch Sammeln (Meilensteine) und
+   durch Ränge im Quartett. Pro Ordner einstellbar.
+   ========================================================= */
+
+const BINDER_STYLE_KEY = 'ygo.binderStyles'; // { [Ordner-ID]: { sleeve, cover } }
+const SCAN_DAYS_KEY = 'ygo.scanDays';
+const COLL_UNLOCKS_KEY = 'ygo.collUnlocksSeen';
+
+/* ---------- Kennzahlen der Sammlung (für Meilensteine) ---------- */
+
+function recordScanDay() {
+  const days = load(SCAN_DAYS_KEY, []);
+  const today = localDay();
+  if (Array.isArray(days) && days[days.length - 1] === today) return;
+  const list = Array.isArray(days) ? days.filter((d) => typeof d === 'string') : [];
+  list.push(today);
+  save(SCAN_DAYS_KEY, [...new Set(list)].sort().slice(-800));
+  checkCollectionUnlocks();
+}
+
+// längste Serie aufeinanderfolgender Scan-Tage
+function longestScanStreak() {
+  const days = load(SCAN_DAYS_KEY, []);
+  if (!Array.isArray(days) || !days.length) return 0;
+  const sorted = [...new Set(days)].sort();
+  let best = 1;
+  let run = 1;
+  for (let i = 1; i < sorted.length; i++) {
+    const gap = Math.round((Date.parse(sorted[i]) - Date.parse(sorted[i - 1])) / 86_400_000);
+    run = gap === 1 ? run + 1 : 1;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+
+function completeSets(owned) {
+  const sets = load(SETS_INFO_KEY, null)?.sets;
+  if (!sets) return 0;
+  const have = {};
+  owned.forEach((e) => {
+    const code = splitCode(e.code);
+    if (code) (have[code.prefix] ??= new Set()).add(code.num);
+  });
+  return Object.entries(have).filter(([prefix, nums]) => sets[prefix]?.total && nums.size >= sets[prefix].total).length;
+}
+
+let collStats = null;
+let collStatsAt = 0;
+
+function collectionStats() {
+  if (collStats && Date.now() - collStatsAt < 1500) return collStats;
+  const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
+  const singles = owned.filter((e) => e.kind !== 'sealed');
+  collStats = {
+    cards: singles.reduce((s, e) => s + e.quantity, 0),
+    value: owned.reduce((s, e) => s + entryValue(e), 0),
+    maxPrice: singles.reduce((m, e) => Math.max(m, Number(e.price) || 0), 0),
+    graded: owned.some((e) => e.gradeCompany),
+    openings: typeof getOpenings === 'function' ? getOpenings().length : 0,
+    sets: completeSets(singles),
+    streak: longestScanStreak(),
+  };
+  collStatsAt = Date.now();
+  return collStats;
+}
+
+const cs = () => collectionStats();
+const cardsAtLeast = (n) => () => cs().cards >= n;
+
+/* ---------- Hüllen & Einbände ---------- */
+
+const SLEEVES = [
+  { id: 'standard', label: 'Klar', need: 'immer verfügbar', ok: () => true },
+  { id: 'matte', label: 'Matt Schwarz', need: '25 Karten gesammelt', ok: cardsAtLeast(25) },
+  { id: 'gold', label: 'Gold-Rand', need: '100 Karten gesammelt', ok: cardsAtLeast(100) },
+  { id: 'pearl', label: 'Perlmutt', need: 'erste gegradete Karte', ok: () => cs().graded },
+  { id: 'holo', label: 'Holo-Hülle', need: '10 Booster geöffnet', ok: () => cs().openings >= 10 },
+  { id: 'crystal', label: 'Kristall', need: 'eine Karte über 50 €', ok: () => cs().maxPrice >= 50 },
+  { id: 'dragon', label: 'Drachenschuppen', need: 'Quartett: Rang Veteran', ok: (p) => atRank('Veteran')(p) },
+  { id: 'stars', label: 'Sternenhimmel', need: '7 Tage am Stück gescannt', ok: () => cs().streak >= 7 },
+  { id: 'millennium', label: 'Millennium', need: 'Quartett: Rang Duell-Meister', ok: (p) => atRank('Duell-Meister')(p) },
+];
+
+const COVERS = [
+  { id: 'standard', label: 'Leder braun', need: 'immer verfügbar', ok: () => true },
+  { id: 'black', label: 'Schwarzes Leder & Gold', need: '50 Karten gesammelt', ok: cardsAtLeast(50) },
+  { id: 'ice', label: 'Eisblau', need: 'Quartett: Rang Duellant', ok: (p) => atRank('Duellant')(p) },
+  { id: 'fire', label: 'Feuerrot', need: 'Sammlungswert über 100 €', ok: () => cs().value >= 100 },
+  { id: 'purple', label: 'Royal-Purpur', need: '250 Karten gesammelt', ok: cardsAtLeast(250) },
+  { id: 'wood', label: 'Holz', need: 'erstes komplettes Set', ok: () => cs().sets >= 1 },
+  { id: 'chest', label: 'Schatztruhe', need: '500 Karten gesammelt', ok: cardsAtLeast(500) },
+  { id: 'millennium', label: 'Millennium-Gold', need: '30 Tage am Stück gescannt', ok: () => cs().streak >= 30 },
+];
+
+UNLOCK_GROUPS.push(
+  { key: 'sleeve', label: 'Hülle', plural: 'Hüllen (Ordner)', list: SLEEVES },
+  { key: 'cover', label: 'Einband', plural: 'Einbände (Ordner)', list: COVERS },
+);
+
+function binderStyle(collectionId = activeCollection) {
+  const all = load(BINDER_STYLE_KEY, {}) ?? {};
+  const raw = all[collectionId] ?? all['*'] ?? {};
+  const profile = getProfile();
+  const pick = (list, id) => (list.find((x) => x.id === id && available(x, profile)) ?? list[0]).id;
+  return { sleeve: pick(SLEEVES, raw.sleeve), cover: pick(COVERS, raw.cover) };
+}
+
+function setBinderStyle(kind, id) {
+  const all = load(BINDER_STYLE_KEY, {}) ?? {};
+  const current = all[activeCollection] ?? {};
+  all[activeCollection] = { ...current, [kind]: id };
+  save(BINDER_STYLE_KEY, all);
+}
+
+function folderName(id = activeCollection) {
+  if (id === ALL) return 'Alle Sammlungen';
+  return getCollections().find((c) => c.id === id)?.name ?? 'Meine Sammlung';
+}
+
+function renderBinderStylePicker() {
+  if (!els.binderSleeve) return;
+  const profile = getProfile();
+  const style = binderStyle();
+  fillCosmeticSelect(els.binderSleeve, SLEEVES, style.sleeve, profile);
+  fillCosmeticSelect(els.binderCover, COVERS, style.cover, profile);
+  const have = SLEEVES.filter((s) => available(s, profile)).length + COVERS.filter((c) => available(c, profile)).length;
+  els.binderStyleHint.textContent = `Gilt für „${folderName()}“. ${have} von ${SLEEVES.length + COVERS.length} freigeschaltet – mehr gibt es durchs Sammeln und im Quartett-Spiel (Mehr → Spiel → Alle Belohnungen).`;
+}
+
+// Neue Freischaltungen aus der Sammlung melden (Spiel-Freischaltungen meldet das Spiel selbst)
+let collUnlockTimer = null;
+function checkCollectionUnlocks() {
+  clearTimeout(collUnlockTimer);
+  collUnlockTimer = setTimeout(() => {
+    collStats = null;
+    const profile = getProfile();
+    const now = [...SLEEVES.map((s) => ['Hülle', s]), ...COVERS.map((c) => ['Einband', c])]
+      .filter(([, item]) => item.id !== 'standard' && item.ok(profile))
+      .map(([kind, item]) => `${kind}: ${item.label}`);
+    const seen = load(COLL_UNLOCKS_KEY, null);
+    save(COLL_UNLOCKS_KEY, now);
+    if (!Array.isArray(seen)) return; // erster Start: bisherige Erfolge still übernehmen
+    const fresh = now.filter((x) => !seen.includes(x));
+    if (fresh.length) {
+      showToast(`🎁 Neu für deinen Ordner – ${fresh.join(', ')}. Unter Sammlung → Ordner → „Ordner gestalten“.`);
+      if (!els.binderView.hidden) renderBinderStylePicker();
+    }
+  }, 800);
+}
+
+/* ---------- Ordner aufklappen ---------- */
+
+function playCoverOpen() {
+  const grid = els.binderGrid;
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (calm || typeof grid.animate !== 'function' || !grid.offsetWidth) return;
+  els.binderView.querySelector('.binder-lid')?.remove();
+  const lid = el('div', null, { class: 'binder-lid', 'aria-hidden': 'true' });
+  lid.dataset.cover = binderStyle().cover;
+  lid.append(el('div', null, { class: 'lid-front' }), el('div', null, { class: 'lid-inside' }));
+  lid.querySelector('.lid-front').append(el('span', folderName(), { class: 'lid-title' }));
+  Object.assign(lid.style, {
+    top: `${grid.offsetTop}px`, left: `${grid.offsetLeft}px`, width: `${grid.offsetWidth}px`, height: `${grid.offsetHeight}px`,
+  });
+  els.binderView.append(lid);
+  const timing = { duration: 900, delay: 150, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' };
+  const anim = lid.animate([
+    { transform: 'perspective(1800px) rotateY(0deg)' },
+    { transform: 'perspective(1800px) rotateY(-178deg)' },
+  ], timing);
+  lid.querySelector('.lid-inside').animate([{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], timing);
+  anim.finished.catch(() => {}).finally(() => lid.remove());
+}
+
+function initSleeves() {
+  if (!els.binderSleeve) return;
+  els.binderSleeve.addEventListener('change', () => {
+    setBinderStyle('sleeve', els.binderSleeve.value);
+    renderBinder();
+  });
+  els.binderCover.addEventListener('change', () => {
+    setBinderStyle('cover', els.binderCover.value);
+    renderBinder();
+    playCoverOpen();
+  });
+  els.binderStyleBox.addEventListener('toggle', () => { if (els.binderStyleBox.open) renderBinderStylePicker(); });
+  els.viewBinder.addEventListener('click', () => setTimeout(playCoverOpen, 30));
+  checkCollectionUnlocks();
+}

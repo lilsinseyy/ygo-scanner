@@ -97,8 +97,10 @@ async function renderBinder() {
   const slots = list.slice(binderPage * BINDER_PAGE, (binderPage + 1) * BINDER_PAGE);
   const grid = els.binderGrid;
   grid.replaceChildren();
-  const look = typeof cosmetics === 'function' ? cosmetics() : { frame: 'standard' };
-  grid.className = `binder-grid frame-${look.frame}`;
+  const look = typeof binderStyle === 'function' ? binderStyle() : { sleeve: 'standard', cover: 'standard' };
+  grid.className = `binder-grid sleeve-${look.sleeve}`;
+  els.binderView.dataset.cover = look.cover;
+  if (typeof renderBinderStylePicker === 'function' && els.binderStyleBox?.open) renderBinderStylePicker();
   const photos = await Promise.all(slots.map(async (e) => {
     const own = await PhotoDB.get(e.id).catch(() => null);
     return typeof entryPicture === 'function'
