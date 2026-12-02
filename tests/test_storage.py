@@ -42,11 +42,12 @@ with sync_playwright() as p:
 
     # Ordner: Umblättern mit Animation
     pg.click("#viewBinder"); pg.wait_for_timeout(300)
-    flip = pg.evaluate("""(async()=>{turnBinderPage(1);await new Promise(r=>setTimeout(r,150));
+    flip = pg.evaluate("""(async()=>{window.__empty=0;new MutationObserver(()=>{if(!els.binderGrid.children.length)window.__empty++}).observe(els.binderGrid,{childList:true});
+      turnBinderPage(1);await new Promise(r=>setTimeout(r,150));
       const mid=[document.querySelectorAll('.binder-leaf').length, binderFlipping];
       await new Promise(r=>setTimeout(r,800));
       return [mid, document.querySelectorAll('.binder-leaf').length, binderFlipping, els.binderPageLabel.textContent]})()""")
-    print("Umblättern:", flip)
+    print("Umblättern:", flip, "| Seite nie leer:", pg.evaluate("window.__empty === 0"))
     pg.evaluate("turnBinderPage(-1)"); pg.wait_for_timeout(900)
     print("Zurückblättern:", pg.text_content("#binderPageLabel"))
     pg.click("#viewList"); pg.wait_for_timeout(200)

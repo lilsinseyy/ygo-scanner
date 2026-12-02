@@ -86,6 +86,8 @@ function refreshBinder() {
 
 /* Ordner: 9 Karten pro Seite, eigene Fotos */
 
+let binderRenderSeq = 0;
+
 async function renderBinder() {
   const list = filteredCollection();
   const pages = Math.max(1, Math.ceil(list.length / BINDER_PAGE));
@@ -96,7 +98,7 @@ async function renderBinder() {
 
   const slots = list.slice(binderPage * BINDER_PAGE, (binderPage + 1) * BINDER_PAGE);
   const grid = els.binderGrid;
-  grid.replaceChildren();
+  const seq = ++binderRenderSeq;
   const look = binderStyle();
   grid.className = `binder-grid sleeve-${look.sleeve}`;
   els.binderView.dataset.cover = look.cover;
@@ -105,8 +107,10 @@ async function renderBinder() {
     const own = await PhotoDB.get(e.id).catch(() => null);
     return (await entryPicture(e, own, scheduleBinderRefresh)).src;
   }));
-  if (grid !== els.binderGrid) return;
-  grid.replaceChildren();
+  // erst wenn alle Bilder da sind, die Seite in einem Rutsch tauschen – vorher bleibt die
+  // alte stehen (eine kurz leere Seite ließ den Inhalt darunter nach oben springen)
+  if (seq !== binderRenderSeq) return;
+  const frag = document.createDocumentFragment();
   for (let i = 0; i < BINDER_PAGE; i++) {
     const e = slots[i];
     const pocket = el('div', null, { class: 'pocket' });
@@ -127,9 +131,10 @@ async function renderBinder() {
     } else {
       pocket.classList.add('empty');
     }
-    grid.append(pocket);
+    frag.append(pocket);
   }
-  if (!list.length) grid.append(el('p', 'Noch keine Karten in dieser Ansicht.', { class: 'hint binder-empty' }));
+  if (!list.length) frag.append(el('p', 'Noch keine Karten in dieser Ansicht.', { class: 'hint binder-empty' }));
+  grid.replaceChildren(frag);
 }
 
 // Nachgeladene offizielle Bilder: Seite einmal gesammelt neu zeichnen
