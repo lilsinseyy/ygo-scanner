@@ -27,7 +27,7 @@ function getOpenings() {
 }
 const saveOpenings = (list) => {
   save(OPENINGS_KEY, list.slice(-200));
-  if (typeof checkCollectionUnlocks === 'function') checkCollectionUnlocks();
+  Events.emit('openings:changed');
 };
 const activeOpening = () => getOpenings().find((o) => !o.end) ?? null;
 
@@ -206,6 +206,7 @@ function showBoosters() {
 }
 
 function initBoosters() {
+  Events.on('card:added', ({ entry, qty }) => recordPull(entry, qty));
   els.openingForm.addEventListener('submit', startOpening);
   els.boosterSection.addEventListener('click', handleBoosterClick);
 }

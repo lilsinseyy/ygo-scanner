@@ -115,7 +115,7 @@ function addToCollection(prefill) {
     undo = () => saveCollection(getCollection().filter((e) => e.id !== data.id));
   }
   saveCollection(collection);
-  if (typeof recordPull === 'function') recordPull(data, 1);
+  Events.emit('card:added', { entry: data, qty: 1 });
   const entryId = existing ? existing.id : data.id;
   if (isPhoto(prefill.photo)) PhotoDB.set(entryId, prefill.photo);
   return { undo, total, entryId };

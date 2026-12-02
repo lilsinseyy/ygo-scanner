@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.55.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.56.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -435,6 +435,38 @@ const ERROR_LOG_KEY = 'ygo.errorLog';
 const INTRO_KEY = 'ygo.intro';
 const INTRO_COVER_KEY = 'ygo.introCover';
 const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test', INTRO_KEY, INTRO_COVER_KEY]);
+
+/* ---------- Ereignisse ----------
+   Bereiche melden, dass sich etwas geändert hat; andere hören darauf.
+   So muss z. B. die Sammlung nicht wissen, dass es Widget, Belohnungen
+   oder Wertverlauf gibt.
+
+   Ereignisse:
+     collection:changed            Sammlung gespeichert
+     card:added      {entry, qty}  Karte hinzugefügt (Scan, Eingabe, Ordnerseite)
+     scan:recognized {name}        Karte erkannt
+     missions:changed              Missionen gespeichert
+     openings:changed              Booster-Öffnungen gespeichert
+     looks:changed                 Rahmen/Testmodus geändert → Ordner neu zeichnen
+     view:shown      {view}        Bereich unter „Mehr“ geöffnet */
+const Events = (() => {
+  const listeners = new Map();
+  return {
+    on(name, fn) {
+      if (!listeners.has(name)) listeners.set(name, []);
+      listeners.get(name).push(fn);
+    },
+    emit(name, detail) {
+      (listeners.get(name) ?? []).forEach((fn) => {
+        try {
+          fn(detail);
+        } catch (error) {
+          logError(`Ereignis ${name}`, error); // ein fehlerhafter Zuhörer stoppt die anderen nicht
+        }
+      });
+    },
+  };
+})();
 
 /* ---------- IndexedDB-Baustein ----------
    Ein Schlüssel-Wert-Speicher je Datenbank. Genutzt für App-Daten (Store),

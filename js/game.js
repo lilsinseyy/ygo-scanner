@@ -218,7 +218,7 @@ async function startGame() {
     await Promise.all(entries.map(async (e) => {
       const own = await PhotoDB.get(e.id).catch(() => null);
       // offizielles Bild bzw. eigenes Foto – je nach Einstellung im Ordner
-      photos[e.id] = typeof entryPicture === 'function' ? (await entryPicture(e, own)).src : own;
+      photos[e.id] = (await entryPicture(e, own)).src;
     }));
 
     const pool = [];

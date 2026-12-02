@@ -112,7 +112,7 @@ function enhanceCardPhoto(source, crop = null, quality = photoQuality()) {
     if (crop) ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, canvas.width, canvas.height);
     else ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
 
-    const quad = typeof detectQuad === 'function' ? detectQuad(canvas) : null;
+    const quad = detectQuad(canvas);
     // Karte füllt das Bild schon fast ganz aus → nichts abzuschneiden (vermeidet Verzerren)
     const area = quad ? Math.abs(quad.reduce((a, [x, y], i) => {
       const [nx, ny] = quad[(i + 1) % 4];
@@ -178,6 +178,7 @@ async function renderPhotoQuality() {
 }
 
 function initPhotoQuality() {
+  Events.on('view:shown', ({ view }) => { if (view === 'data') renderPhotoQuality(); });
   els.photoQuality.addEventListener('change', () => {
     save(PHOTO_QUALITY_KEY, els.photoQuality.value);
     renderPhotoQuality();

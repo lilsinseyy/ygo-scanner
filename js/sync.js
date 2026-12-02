@@ -87,8 +87,8 @@ function applyRemoteBackup(remote) {
     resolve: (l, r) => (Date.parse(r.updated) > Date.parse(l.updated) ? r : l),
   });
   const folders = merge3(getCollections(), validIdList(remote.collections).map((c) => ({ id: c.id.slice(0, 64), name: String(c.name ?? '').trim().slice(0, 40) || 'Sammlung' })), base.collections);
-  const sales = typeof getSales === 'function' ? merge3(getSales(), validIdList(remote.sales), base.sales, { hash: presence }) : null;
-  const openings = typeof getOpenings === 'function' ? merge3(getOpenings(), validIdList(remote.openings), base.openings, { hash: presence }) : null;
+  const sales = merge3(getSales(), validIdList(remote.sales), base.sales, { hash: presence });
+  const openings = merge3(getOpenings(), validIdList(remote.openings), base.openings, { hash: presence });
 
   [coll, decks, folders, sales, openings].filter(Boolean).forEach((m) => add(m.count));
   const touched = (m) => m && (m.fromRemote.length || m.count.removed);
@@ -100,10 +100,8 @@ function applyRemoteBackup(remote) {
   if (touched(decks)) {
     saveDecks(decks.list);
     changes.push('Decks');
-    if (typeof renderDeckList === 'function' && els.deckList) {
-      if (currentDeckId) renderDeckEditor();
-      else renderDeckList();
-    }
+    if (currentDeckId) renderDeckEditor();
+    else renderDeckList();
   }
   if (touched(coll)) {
     // Fotos der übernommenen Karten mitnehmen
@@ -114,7 +112,7 @@ function applyRemoteBackup(remote) {
     changes.push('Karten');
   }
   // Spielstand: der weitere gewinnt
-  if (remote.game && typeof remote.game === 'object' && typeof getProfile === 'function') {
+  if (remote.game && typeof remote.game === 'object') {
     const xp = Number.isInteger(remote.game.xp) ? remote.game.xp : 0;
     if (xp > getProfile().xp) save(PROFILE_KEY, remote.game);
   }
@@ -127,8 +125,8 @@ function saveSyncBase() {
     collection: hashMap(getCollection()),
     decks: hashMap(getDecks()),
     collections: hashMap(getCollections()),
-    sales: typeof getSales === 'function' ? hashMap(getSales(), presence) : {},
-    openings: typeof getOpenings === 'function' ? hashMap(getOpenings(), presence) : {},
+    sales: hashMap(getSales(), presence),
+    openings: hashMap(getOpenings(), presence),
   });
 }
 

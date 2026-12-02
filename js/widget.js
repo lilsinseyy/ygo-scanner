@@ -29,7 +29,7 @@ function widgetData() {
 
   // Tagesmissionen
   let mission = '';
-  if (typeof missionState === 'function') {
+  {
     const { state, daily } = missionState();
     const done = daily.filter((m) => state.dailyClaimed.includes(m.id)).length;
     const next = daily.find((m) => !state.dailyClaimed.includes(m.id));
@@ -64,6 +64,8 @@ function updateWidget(delay = 1200) {
 }
 
 function initWidget() {
+  Events.on('collection:changed', () => updateWidget());
+  Events.on('missions:changed', () => updateWidget());
   updateWidget(3000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) updateWidget(0); });
 }

@@ -173,7 +173,7 @@ function setCosmetic(kind, id) {
   const raw = load(PROFILE_KEY, {}) ?? {};
   raw[kind] = id;
   save(PROFILE_KEY, raw);
-  if (typeof refreshBinder === 'function') refreshBinder();
+  Events.emit('looks:changed');
   if (kind === 'title') renderGameProfile();
 }
 
@@ -312,7 +312,7 @@ function progressMissions(ctx, profile) {
     }
   });
   save(MISSIONS_KEY, state);
-  if (typeof updateWidget === 'function') updateWidget();
+  Events.emit('missions:changed');
   profile.missionsDone += done.filter((m) => m.kind !== 'Bonus').length;
   profile.weekliesDone += done.filter((m) => m.kind === 'Wochenmission').length;
   return done;
@@ -562,7 +562,7 @@ function initRewards() {
     if (event.target.id !== 'unlockAllToggle') return;
     save(UNLOCK_ALL_KEY, event.target.checked);
     renderGameProfile();
-    if (typeof refreshBinder === 'function') refreshBinder();
+    Events.emit('looks:changed');
     showToast(event.target.checked ? '🧪 Testmodus an: alle Belohnungen auswählbar.' : 'Testmodus aus: wieder dein echter Stand.');
   });
   [['title', els.gameTitle], ['frame', els.gameFrame], ['back', els.gameBack], ['field', els.gameField]].forEach(([kind, select]) => {

@@ -97,15 +97,13 @@ async function renderBinder() {
   const slots = list.slice(binderPage * BINDER_PAGE, (binderPage + 1) * BINDER_PAGE);
   const grid = els.binderGrid;
   grid.replaceChildren();
-  const look = typeof binderStyle === 'function' ? binderStyle() : { sleeve: 'standard', cover: 'standard' };
+  const look = binderStyle();
   grid.className = `binder-grid sleeve-${look.sleeve}`;
   els.binderView.dataset.cover = look.cover;
-  if (typeof renderBinderStylePicker === 'function' && els.binderStyleBox?.open) renderBinderStylePicker();
+  if (els.binderStyleBox?.open) renderBinderStylePicker();
   const photos = await Promise.all(slots.map(async (e) => {
     const own = await PhotoDB.get(e.id).catch(() => null);
-    return typeof entryPicture === 'function'
-      ? (await entryPicture(e, own, scheduleBinderRefresh)).src
-      : own;
+    return (await entryPicture(e, own, scheduleBinderRefresh)).src;
   }));
   if (grid !== els.binderGrid) return;
   grid.replaceChildren();
@@ -213,7 +211,7 @@ async function handleBinderPhoto(event) {
   const img = await loadImage(file);
   await PhotoDB.set(photoTarget, enhanceCardPhoto(img));
   photoTarget = null;
-  if (typeof cardImageMode === 'function' && cardImageMode() === 'official') {
+  if (cardImageMode() === 'official') {
     save(CARD_IMAGE_MODE_KEY, 'own'); // eigenes Foto soll man sofort sehen
     renderCardImageSwitch();
   }
@@ -446,6 +444,7 @@ function renderBadges(owned) {
 }
 
 function initBinder() {
+  Events.on('looks:changed', refreshBinder);
   els.viewList.addEventListener('click', () => showCollectionView('list'));
   els.viewBinder.addEventListener('click', () => showCollectionView('binder'));
   els.viewProgress.addEventListener('click', () => showCollectionView('progress'));

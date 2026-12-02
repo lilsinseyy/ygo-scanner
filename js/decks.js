@@ -643,6 +643,11 @@ function openDeckPicker() {
 }
 
 function initDecks() {
+  // Besitz-Anzeige im Deck folgt der Sammlung
+  Events.on('collection:changed', () => {
+    if (currentDeckId) renderDeckEditor();
+    else renderDeckList();
+  });
   els.viewDecks.addEventListener('click', () => showDeckView('decks'));
   els.viewBanlist.addEventListener('click', () => showDeckView('banlist'));
   els.newDeck.addEventListener('click', () => openDeck(createDeck().id));

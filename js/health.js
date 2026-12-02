@@ -77,6 +77,11 @@ function renderErrorLog() {
 }
 
 function initHealth() {
+  Events.on('view:shown', ({ view }) => {
+    if (view !== 'data') return;
+    renderStorageInfo();
+    renderErrorLog();
+  });
   window.addEventListener('ygo-save-failed', showSaveWarning);
   els.saveWarningClose.addEventListener('click', () => { els.saveWarning.hidden = true; });
   els.saveWarningBackup.addEventListener('click', () => {

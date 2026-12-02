@@ -176,14 +176,8 @@ function getCollection() {
 
 function saveCollection(collection) {
   save(CONFIG.storage.collection, collection);
-  if (typeof recordCollectionValue === 'function') recordCollectionValue();
-  if (typeof updateWidget === 'function') updateWidget();
-  if (typeof checkCollectionUnlocks === 'function') checkCollectionUnlocks();
   renderCollection();
-  if (typeof renderDeckList === 'function' && els.deckList) {
-    if (currentDeckId) renderDeckEditor();
-    else renderDeckList();
-  }
+  Events.emit('collection:changed');
 }
 
 function mergeKey(e) {
@@ -336,7 +330,7 @@ function handleCardSubmit(event) {
     const before = collection.find((e) => mergeKey(e) === mergeKey(data));
     const merged = mergeInto(collection, data);
     if (dialogExtra.photo) PhotoDB.set(merged.id, dialogExtra.photo);
-    if (typeof recordPull === 'function') recordPull(data, data.quantity);
+    Events.emit('card:added', { entry: data, qty: data.quantity });
     const where = collectionName(data.collectionId);
     setCollectionStatus(before
       ? `„${data.name}“ war schon in „${where}“ – jetzt ${merged.quantity}×.`
@@ -414,11 +408,11 @@ let collectionPage = null;
 let collectionObserver = null;
 
 function renderCollection() {
-  const gameProfile = typeof getProfile === 'function' ? getProfile() : null;
+  const gameProfile = getProfile();
   const ace = gameProfile ? aceEntryId(gameProfile) : null;
   renderCollectionPicker();
   renderStats();
-  if (typeof refreshBinder === 'function') refreshBinder();
+  refreshBinder();
   const list = filteredCollection();
   els.collectionList.replaceChildren();
   collectionObserver?.disconnect();
@@ -879,19 +873,19 @@ function importBackupData(data) {
     });
 
     // Spielstand (Rang, Siege) übernehmen, wenn er weiter ist als der aktuelle
-    if (data?.game && typeof data.game === 'object' && typeof getProfile === 'function') {
+    if (data?.game && typeof data.game === 'object') {
       const incomingXp = Number.isInteger(data.game.xp) ? data.game.xp : 0;
       if (incomingXp > getProfile().xp) save(PROFILE_KEY, data.game);
     }
 
     // Verkäufe übernehmen (gleiche ID nur einmal)
-    if (Array.isArray(data?.sales) && typeof getSales === 'function') {
+    if (Array.isArray(data?.sales)) {
       const known = new Map(getSales().map((s) => [s.id, s]));
       data.sales.forEach((s) => { if (s && typeof s.id === 'string' && !known.has(s.id)) known.set(s.id, s); });
       save(SALES_KEY, [...known.values()]);
     }
 
-    if (Array.isArray(data?.openings) && typeof getOpenings === 'function') {
+    if (Array.isArray(data?.openings)) {
       const known = new Map(getOpenings().map((o) => [o.id, o]));
       data.openings.forEach((o) => { if (o && typeof o.id === 'string' && !known.has(o.id)) known.set(o.id, o); });
       save(OPENINGS_KEY, [...known.values()]);

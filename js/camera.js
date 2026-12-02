@@ -492,7 +492,7 @@ function rememberLastScan(canvas, name) {
     lastCapturePhoto = null;
     lastScanFull = canvas.toDataURL('image/jpeg', 0.92);
     save(LAST_SCAN_KEY, { image: preview, name: name || '' });
-    if (name && typeof recordScanDay === 'function') recordScanDay();
+    if (name) Events.emit('scan:recognized', { name });
   } catch {
     /* nur Komfort – wenn es nicht klappt, bleibt der Platzhalter ohne Bild */
   }

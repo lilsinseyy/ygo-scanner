@@ -177,7 +177,7 @@ function renderValueView() {
   fill(els.winners, list.filter((m) => m.diff > 0).slice(0, 5), 'Noch keine Gewinner – tippe ab und zu „Preise aktualisieren“.');
   fill(els.losers, list.filter((m) => m.diff < 0).reverse().slice(0, 5), 'Keine Verlierer.');
   renderAlarmList();
-  if (typeof renderBalance === 'function') renderBalance();
+  renderBalance();
 }
 
 /* Preisalarm für die Wunschliste */
@@ -241,6 +241,7 @@ async function checkPriceAlarms(force = false) {
 }
 
 function initValues() {
+  Events.on('collection:changed', recordCollectionValue);
   recordCollectionValue();
   els.fCollection.addEventListener('change', () => { els.fTargetRow.hidden = els.fCollection.value !== WISHLIST; });
   els.alarmCheck.addEventListener('click', async () => {

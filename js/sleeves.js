@@ -61,7 +61,7 @@ function collectionStats() {
     value: owned.reduce((s, e) => s + entryValue(e), 0),
     maxPrice: singles.reduce((m, e) => Math.max(m, Number(e.price) || 0), 0),
     graded: owned.some((e) => e.gradeCompany),
-    openings: typeof getOpenings === 'function' ? getOpenings().length : 0,
+    openings: getOpenings().length,
     sets: completeSets(singles),
     streak: longestScanStreak(),
   };
@@ -188,6 +188,9 @@ function playCoverOpen() {
 }
 
 function initSleeves() {
+  Events.on('collection:changed', checkCollectionUnlocks);
+  Events.on('openings:changed', checkCollectionUnlocks);
+  Events.on('scan:recognized', recordScanDay);
   if (els.introToggle) {
     els.introToggle.checked = localStorage.getItem(INTRO_KEY) !== 'false';
     els.introToggle.addEventListener('change', () => localStorage.setItem(INTRO_KEY, String(els.introToggle.checked)));
