@@ -24,7 +24,7 @@ with sync_playwright() as p:
     ctx.add_init_script("""window.Capacitor={isNativePlatform:()=>true, Plugins:{CardOcr:{recognize: async()=>({width:815,height:1157,text:'GAIA\\nSD5-DE006',
         lines:[{text:'GAIA, RITTER DES DUNKLEN WINDES',x:60,y:80,w:560,h:40},{text:'SD5-DE006',x:600,y:1000,w:130,h:20}]})},
         Share:{share: async(o)=>{window.__shared=o}}, Filesystem:{}}};""")
-    pg=ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("dialog", lambda d: d.accept())
+    pg=ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e))); msgs=[]; pg.on("dialog", lambda d: (msgs.append(d.message), d.accept()))
     pg.route("https://db.ygoprodeck.com/**", api); pg.route("**/data/card-index.json", lambda r: r.fulfill(status=404, body='')); pg.route("https://api.github.com/**", lambda r: r.fulfill(status=404, body=''))
     # Alte Daten ohne Sammlung (Migration)
     pg.goto(BASE + "/index.html"); pg.evaluate("localStorage.setItem('ygo.collection', JSON.stringify([{id:'old1',name:'Dunkler Magier',quantity:2,language:'DE',condition:'NM',price:4,added:'2026-11-01T00:00:00Z'}]))"); pg.reload(); pg.wait_for_timeout(600)
@@ -73,5 +73,8 @@ with sync_playwright() as p:
     # Sammlung löschen
     pg.select_option("#collectionSelect", label="Ordner 1"); pg.click("#collectionMenu"); pg.click("#collDelete"); pg.wait_for_timeout(100)
     print("nach Löschen:", pg.input_value("#collectionSelect"), pg.evaluate("[...collectionSelect.options].map(o=>o.text)"), pg.evaluate("load('ygo.collection',[]).filter(e=>e.collectionId!=='wishlist').map(e=>[e.name,e.collectionId,e.quantity])"))
+    # Hauptsammlung lässt sich nicht löschen – aber mit Erklärung
+    pg.click("#collectionMenu"); pg.click("#collDelete"); pg.wait_for_timeout(100)
+    print("Hauptsammlung:", msgs[-1][:40], pg.evaluate("getCollections().length"))
     pg.screenshot(path=OUT + "/coll.png")
     print("errors:", errs); b.close()

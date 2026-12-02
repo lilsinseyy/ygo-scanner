@@ -115,7 +115,6 @@ function renderCollectionPicker() {
   fillCollectionOptions(els.collectionSelect, { includeAll: true, value: activeCollection });
   const fixed = activeCollection === ALL || activeCollection === WISHLIST;
   els.collRename.disabled = fixed;
-  els.collDelete.disabled = fixed || activeCollection === MAIN_COLLECTION;
   fillCollectionOptions(els.seriesTarget, { value: load(CONFIG.storage.target, MAIN_COLLECTION) });
 }
 
@@ -654,7 +653,16 @@ function handleCollSubmit(event) {
 
 function deleteActiveCollection() {
   els.collectionMenuBox.hidden = true;
-  if ([ALL, WISHLIST, MAIN_COLLECTION].includes(activeCollection)) return;
+  // Feste Sammlungen: erklären statt still nichts zu tun
+  const why = {
+    [ALL]: _t('„Alle Sammlungen“ ist nur eine Ansicht. Wähle oben die Sammlung, die du löschen willst.'),
+    [WISHLIST]: _t('Die Wunschliste kann nicht gelöscht werden – du kannst aber einzelne Karten daraus entfernen.'),
+    [MAIN_COLLECTION]: _t('„{0}“ ist deine Hauptsammlung und bleibt immer bestehen. Du kannst sie umbenennen; löschen lassen sich nur selbst angelegte Sammlungen.', collectionName(MAIN_COLLECTION)),
+  }[activeCollection];
+  if (why) {
+    window.alert(why);
+    return;
+  }
   const name = collectionName(activeCollection);
   const count = getCollection().filter((e) => e.collectionId === activeCollection).length;
   const question = count

@@ -19,6 +19,7 @@ PORT = int(os.environ.get("TEST_PORT", "8765"))
 EXPECT = {
     "test_collection.py": [
         r"Neue Sammlung aktiv: Ordner 1",
+        r"Hauptsammlung: „Meine Sammlung“ ist deine Hauptsammlung 1",
         r"→ Wunschliste: ★ 1 Karte auf die Wunschliste gesetzt",
         r"nochmal: Alles schon auf der Wunschliste\.",
     ],

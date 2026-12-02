@@ -1356,4 +1356,7 @@ I18N_DATA.fr = {
   "💶 Alle zum Verkaufen": "💶 Tout à vendre",
   "🪄 Deck aus deiner Sammlung": "🪄 Deck à partir de ta collection",
   "Wähle einen Archetyp. Die App nimmt zuerst Karten, die du schon hast, und füllt bis 40 mit den beliebtesten fehlenden Karten auf – die kannst du danach auf die Wunschliste setzen.": "Choisis un archétype. L'app prend d'abord les cartes que tu as déjà et complète jusqu'à 40 avec les cartes manquantes les plus populaires – tu pourras ensuite les mettre sur ta liste de souhaits.",
+  "„Alle Sammlungen“ ist nur eine Ansicht. Wähle oben die Sammlung, die du löschen willst.": "« Toutes les collections » n'est qu'une vue. Choisis en haut la collection à supprimer.",
+  "Die Wunschliste kann nicht gelöscht werden – du kannst aber einzelne Karten daraus entfernen.": "La liste de souhaits ne peut pas être supprimée – mais tu peux en retirer des cartes.",
+  "„{0}“ ist deine Hauptsammlung und bleibt immer bestehen. Du kannst sie umbenennen; löschen lassen sich nur selbst angelegte Sammlungen.": "« {0} » est ta collection principale et reste toujours. Tu peux la renommer ; seules les collections que tu as créées peuvent être supprimées.",
 };
