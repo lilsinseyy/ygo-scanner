@@ -222,9 +222,8 @@ EXPECT = {
     "test_sounds.py": [
         r"Klang scan: hörbar True, nicht übersteuert True, Länge [3-5]\d\d ms",
         r"Klang sort: hörbar True, nicht übersteuert True, Länge (1\d\d|2\d\d|3[0-2]\d) ms",
-        r"Klang page: hörbar True, nicht übersteuert True, Länge [4-6]\d\d ms",  # Varianten/Tempo leicht zufällig
-        r"Ausgelöst: \['scan', 'sort', 'page'\]",
-        r"Probehören: page",
+        r"Ausgelöst: \['scan', 'sort'\]",
+        r"Probehören: sort \| Knöpfe: 2",
         r"Lautstärke gespeichert: leise",
         r"Aus = still: True \| gespeichert: False",
     ],

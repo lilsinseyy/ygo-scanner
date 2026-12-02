@@ -15,19 +15,19 @@ with sync_playwright() as p:
     pg.evaluate(f"localStorage.setItem('ygo.collection', JSON.stringify({json.dumps(entries)}))")
     pg.reload(); pg.wait_for_timeout(700)
 
-    for name in ["scan", "sort", "page"]:
+    for name in ["scan", "sort"]:
         r = pg.evaluate(f"Sounds.render('{name}')")
         print(f"Klang {name}: hörbar {r['peak'] >= 0.05}, nicht übersteuert {r['peak'] <= 1.0}, Länge {r['ms']} ms")
 
     pg.mouse.click(5, 5)  # erste Berührung schaltet Audio frei
     pg.evaluate("Events.emit('scan:recognized', {name: 'Kuriboh'}); Events.emit('card:added', {entry: {}, qty: 1})")
     pg.click("#tab-sammlung"); pg.click("#viewBinder"); pg.wait_for_timeout(300)
-    pg.click("#binderNext"); pg.wait_for_timeout(900)
+    pg.click("#binderNext"); pg.wait_for_timeout(900)  # Umblättern: absichtlich ohne Ton
     print("Ausgelöst:", pg.evaluate("Sounds.played"))
 
     pg.click("#tab-mehr"); pg.click("#viewData"); pg.wait_for_timeout(200)
-    pg.click("#soundPreview [data-sound='page']"); pg.wait_for_timeout(100)
-    print("Probehören:", pg.evaluate("Sounds.played.at(-1)"))
+    pg.click("#soundPreview [data-sound='sort']"); pg.wait_for_timeout(100)
+    print("Probehören:", pg.evaluate("Sounds.played.at(-1)"), "| Knöpfe:", pg.locator("#soundPreview button").count())
     pg.select_option("#soundVolume", "leise")
     print("Lautstärke gespeichert:", pg.evaluate("load('ygo.soundVolume')"))
     pg.click("#soundToggle"); pg.wait_for_timeout(100)
