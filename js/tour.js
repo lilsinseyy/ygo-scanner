@@ -11,37 +11,37 @@ const TOUR_KEY = 'ygo.tourDone';
 const TOUR_SLIDES = [
   {
     icon: '👋',
-    title: 'Willkommen beim YGO Scanner',
-    text: 'Scanne deine Yu-Gi-Oh!-Karten, sieh dir Preise an, prüfe die Echtheit und verwalte deine Sammlung und Decks. Alles bleibt auf deinem Handy.',
+    title: _t('Willkommen beim YGO Scanner'),
+    text: _t('Scanne deine Yu-Gi-Oh!-Karten, sieh dir Preise an, prüfe die Echtheit und verwalte deine Sammlung und Decks. Alles bleibt auf deinem Handy.'),
   },
   {
     icon: '📷',
-    title: 'Scannen',
-    text: 'Kamera an, Karte ins Feld halten, „Scannen“ antippen. Die App liest den Set-Code (z. B. LOB-DE001) und findet Karte und Preis. Viele Karten am Stück? Schalte den Serien-Scan ein – oder fotografiere eine ganze Ordnerseite.',
+    title: _t('Scannen'),
+    text: _t('Kamera an, Karte ins Feld halten, „Scannen“ antippen. Die App liest den Set-Code (z. B. LOB-DE001) und findet Karte und Preis. Viele Karten am Stück? Schalte den Serien-Scan ein – oder fotografiere eine ganze Ordnerseite.'),
     tab: 'scan',
   },
   {
     icon: '🛡️',
-    title: 'Preis & Prüfen',
-    text: 'Unter „Preis“ suchst du jede Karte auch per Name. „Prüfen“ führt dich durch den Echtheits-Check und misst beim Grading-Check die Zentrierung – mit Hilfslinien.',
+    title: _t('Preis & Prüfen'),
+    text: _t('Unter „Preis“ suchst du jede Karte auch per Name. „Prüfen“ führt dich durch den Echtheits-Check und misst beim Grading-Check die Zentrierung – mit Hilfslinien.'),
     tab: 'echtheit',
   },
   {
     icon: '📚',
-    title: 'Sammlung',
-    text: 'Ordner, Wunschliste, Kaufpreis, Lagerort, versiegelte Produkte und gegradete Karten. Der Wertverlauf zeigt dir, wie sich deine Sammlung entwickelt.',
+    title: _t('Sammlung'),
+    text: _t('Ordner, Wunschliste, Kaufpreis, Lagerort, versiegelte Produkte und gegradete Karten. Der Wertverlauf zeigt dir, wie sich deine Sammlung entwickelt.'),
     tab: 'sammlung',
   },
   {
     icon: '🃏',
-    title: 'Decks & Mehr',
-    text: 'Baue Decks oder importiere sie und teile sie per QR-Code. Unter „Mehr“ warten Tausch, Duell, Booster-Statistik – und das Quartett-Spiel mit deinen eigenen Karten.',
+    title: _t('Decks & Mehr'),
+    text: _t('Baue Decks oder importiere sie und teile sie per QR-Code. Unter „Mehr“ warten Tausch, Duell, Booster-Statistik – und das Quartett-Spiel mit deinen eigenen Karten.'),
     tab: 'mehr',
   },
   {
     icon: '💾',
-    title: 'Sichern nicht vergessen',
-    text: 'Deine Daten liegen nur auf diesem Gerät. Unter Mehr → Daten sicherst du sie als Datei oder in Google Drive. Die App erinnert dich, wenn es Zeit wird.',
+    title: _t('Sichern nicht vergessen'),
+    text: _t('Deine Daten liegen nur auf diesem Gerät. Unter Mehr → Daten sicherst du sie als Datei oder in Google Drive. Die App erinnert dich, wenn es Zeit wird.'),
     tab: 'mehr',
   },
 ];
@@ -61,7 +61,7 @@ function renderTourSlide() {
   els.tourDots.replaceChildren(...TOUR_SLIDES.map((_, i) => el('span', null, { class: i === tourIndex ? 'on' : '' })));
   els.tourBack.hidden = tourIndex === 0;
   const last = tourIndex === TOUR_SLIDES.length - 1;
-  els.tourNext.textContent = last ? 'Los geht’s' : 'Weiter';
+  els.tourNext.textContent = last ? _t('Los geht’s') : _t('Weiter');
   els.tourSkip.hidden = last;
   // passenden Bereich im Hintergrund zeigen
   document.querySelectorAll('.tabbar [data-tab]').forEach((tab) => tab.classList.toggle('tour-hint', tab.dataset.tab === slide.tab));

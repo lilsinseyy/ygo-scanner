@@ -20,7 +20,7 @@ def api(route):
     return ok({"data":r}) if r else route.fulfill(status=400,headers=H,body='{}')
 with sync_playwright() as p:
     b=p.chromium.launch(**LAUNCH)
-    ctx=b.new_context(viewport={"width":390,"height":844},service_workers="block")
+    ctx=b.new_context(locale="de-DE", viewport={"width":390,"height":844},service_workers="block")
     ctx.add_init_script("""window.__n=0; window.Capacitor={isNativePlatform:()=>true, Plugins:{CardOcr:{recognize: async()=>{window.__n++; const k=[1,2,3,4,6,7,8,9][window.__n-1];
       return {width:590,height:860,text:'X\\nSD5-DE00'+k, lines:[{text:'SD5-DE00'+k,x:400,y:600,w:120,h:20}]}}}, Filesystem:{}, Share:{}}};""")
     pg=ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("console", lambda m: m.type=="error" and print("console:", m.text[:100]))

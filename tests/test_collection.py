@@ -20,7 +20,7 @@ def api(route):
     return ok({"data":r}) if r else no()
 with sync_playwright() as p:
     b=p.chromium.launch(**LAUNCH)
-    ctx=b.new_context(viewport={"width":390,"height":844},service_workers="block",accept_downloads=True)
+    ctx=b.new_context(locale="de-DE", viewport={"width":390,"height":844},service_workers="block",accept_downloads=True)
     ctx.add_init_script("""window.Capacitor={isNativePlatform:()=>true, Plugins:{CardOcr:{recognize: async()=>({width:815,height:1157,text:'GAIA\\nSD5-DE006',
         lines:[{text:'GAIA, RITTER DES DUNKLEN WINDES',x:60,y:80,w:560,h:40},{text:'SD5-DE006',x:600,y:1000,w:130,h:20}]})},
         Share:{share: async(o)=>{window.__shared=o}}, Filesystem:{}}};""")

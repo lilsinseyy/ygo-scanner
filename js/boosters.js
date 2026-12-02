@@ -60,42 +60,42 @@ function renderOpening(o, live) {
   const box = el('div', null, { class: `opening${live ? ' live' : ''}` });
   const head = el('div', null, { class: 'opening-head' });
   head.append(el('strong', `${live ? '🟢 ' : ''}${o.set}`),
-    el('small', `${new Date(o.start).toLocaleDateString('de-LU')} · ${pl(o.packs, 'Booster', 'Booster')}${o.cost != null ? ` für ${euro.format(o.cost)}` : ''}`));
+    el('small', `${new Date(o.start).toLocaleDateString(LOCALE)} · ${pl(o.packs, 'Booster', 'Booster')}${o.cost != null ? _t(' für {0}', euro.format(o.cost)) : ''}`));
   box.append(head);
   const nums = el('div', null, { class: 'opening-nums' });
   nums.append(
     el('span', `${pl(st.cards, 'Karte', 'Karten')}`),
-    el('span', `Wert ${euro.format(st.value)}`),
+    el('span', _t('Wert {0}', euro.format(st.value))),
     el('span', st.profit != null ? signedEuro(st.profit) : '–', { class: st.profit == null ? '' : st.profit >= 0 ? 'up' : 'down' }),
   );
   box.append(nums);
-  if (st.best?.price) box.append(el('small', `⭐ Bester Zug: ${st.best.name}${st.best.rarity ? ` (${st.best.rarity})` : ''} – ${euro.format(st.best.price)}`));
+  if (st.best?.price) box.append(el('small', _t('⭐ Bester Zug: {0}{1} – {2}', st.best.name, st.best.rarity ? ` (${st.best.rarity})` : '', euro.format(st.best.price))));
   if (st.rarities.size) {
     const ul = el('ul', null, { class: 'rarity-list' });
     [...st.rarities.entries()].filter(([r]) => r !== 'Common').sort((a, b) => a[1] - b[1]).forEach(([rarity, n]) => {
-      ul.append(el('li', `${rarity}: ${n}× · etwa 1 pro ${Math.max(1, Math.round(o.packs / n))} ${o.packs / n >= 2 ? 'Booster' : 'Booster'}`));
+      ul.append(el('li', _t('{0}: {1}× · etwa 1 pro {2} {3}', rarity, n, Math.max(1, Math.round(o.packs / n)), o.packs / n >= 2 ? _t('Booster') : _t('Booster'))));
     });
     if (ul.childElementCount) box.append(ul);
   }
   if (live) {
-    box.append(el('small', 'Scanne jetzt die gezogenen Karten (am schnellsten mit Serien-Scan oder Ordnerseite) – alles, was zur Sammlung kommt, zählt hier mit.', { class: 'hint' }));
+    box.append(el('small', _t('Scanne jetzt die gezogenen Karten (am schnellsten mit Serien-Scan oder Ordnerseite) – alles, was zur Sammlung kommt, zählt hier mit.'), { class: 'hint' }));
     const actions = el('div', null, { class: 'opening-actions' });
-    actions.append(el('button', 'Öffnung beenden', { type: 'button', 'data-opening': 'end', class: 'primary' }),
-      el('button', 'Verwerfen', { type: 'button', 'data-opening': 'discard' }));
+    actions.append(el('button', _t('Öffnung beenden'), { type: 'button', 'data-opening': 'end', class: 'primary' }),
+      el('button', _t('Verwerfen'), { type: 'button', 'data-opening': 'discard' }));
     box.append(actions);
   } else {
-    box.append(el('button', '✕', { type: 'button', 'data-opening-delete': o.id, class: 'opening-delete', 'aria-label': `Öffnung ${o.set} löschen` }));
+    box.append(el('button', '✕', { type: 'button', 'data-opening-delete': o.id, class: 'opening-delete', 'aria-label': _t('Öffnung {0} löschen', o.set) }));
   }
   return box;
 }
 
 async function renderCalendar() {
-  els.releaseList.replaceChildren(el('li', 'Lade Erscheinungstermine…', { class: 'empty' }));
+  els.releaseList.replaceChildren(el('li', _t('Lade Erscheinungstermine…'), { class: 'empty' }));
   let list;
   try {
     list = await loadSetList();
   } catch {
-    els.releaseList.replaceChildren(el('li', 'Termine konnten nicht geladen werden – bist du online?', { class: 'empty' }));
+    els.releaseList.replaceChildren(el('li', _t('Termine konnten nicht geladen werden – bist du online?'), { class: 'empty' }));
     return;
   }
   const today = localDay();
@@ -105,13 +105,13 @@ async function renderCalendar() {
   const add = (s, upcoming) => {
     const li = el('li', null, { class: upcoming ? 'upcoming' : '' });
     const days = Math.round((Date.parse(`${s.date}T12:00:00`) - Date.parse(`${today}T12:00:00`)) / 86_400_000);
-    li.append(el('div', null), el('small', upcoming ? (days === 0 ? 'heute' : `in ${pl(days, 'Tag', 'Tagen')}`) : 'erschienen'));
-    li.firstChild.append(el('strong', s.name), el('small', `${new Date(`${s.date}T12:00:00`).toLocaleDateString('de-LU')} · ${s.code} · ${pl(s.total, 'Karte', 'Karten')}`));
+    li.append(el('div', null), el('small', upcoming ? (days === 0 ? _t('heute') : _t('in {0}', pl(days, 'Tag', 'Tagen'))) : _t('erschienen')));
+    li.firstChild.append(el('strong', s.name), el('small', `${new Date(`${s.date}T12:00:00`).toLocaleDateString(LOCALE)} · ${s.code} · ${pl(s.total, 'Karte', 'Karten')}`));
     els.releaseList.append(li);
   };
-  if (soon.length) els.releaseList.append(el('li', 'Demnächst', { class: 'cal-head' }));
+  if (soon.length) els.releaseList.append(el('li', _t('Demnächst'), { class: 'cal-head' }));
   soon.forEach((s) => add(s, true));
-  if (recent.length) els.releaseList.append(el('li', 'Zuletzt erschienen', { class: 'cal-head' }));
+  if (recent.length) els.releaseList.append(el('li', _t('Zuletzt erschienen'), { class: 'cal-head' }));
   recent.forEach((s) => add(s, false));
 }
 
@@ -146,7 +146,7 @@ function renderBoosters() {
     const cost = done.reduce((s, o) => s + (o.cost ?? 0), 0);
     const value = done.reduce((s, o) => s + openingStats(o).value, 0);
     const packs = done.reduce((s, o) => s + o.packs, 0);
-    els.openingHistory.append(el('p', `Insgesamt ${pl(packs, 'Booster', 'Booster')} geöffnet · bezahlt ${euro.format(cost)} · gezogen ${euro.format(value)} · ${signedEuro(value - cost)}`, { class: `opening-total ${value - cost >= 0 ? 'up' : 'down'}` }));
+    els.openingHistory.append(el('p', _t('Insgesamt {0} geöffnet · bezahlt {1} · gezogen {2} · {3}', pl(packs, 'Booster', 'Booster'), euro.format(cost), euro.format(value), signedEuro(value - cost)), { class: `opening-total ${value - cost >= 0 ? 'up' : 'down'}` }));
     done.forEach((o) => els.openingHistory.append(renderOpening(o, false)));
   }
 }
@@ -172,7 +172,7 @@ function startOpening(event) {
   saveOpenings(list);
   els.openingForm.reset();
   renderBoosters();
-  showToast(`📦 Öffnung „${set}“ läuft – jetzt die Karten scannen.`);
+  showToast(_t('📦 Öffnung „{0}“ läuft – jetzt die Karten scannen.', set));
 }
 
 function handleBoosterClick(event) {
@@ -185,12 +185,12 @@ function handleBoosterClick(event) {
     o.end = new Date().toISOString();
     saveOpenings(list);
     const st = openingStats(o);
-    showToast(st.profit != null ? `Öffnung beendet: ${signedEuro(st.profit)} ${st.profit >= 0 ? '🎉' : ''}` : 'Öffnung beendet.');
+    showToast(st.profit != null ? _t('Öffnung beendet: {0} {1}', signedEuro(st.profit), st.profit >= 0 ? '🎉' : '') : _t('Öffnung beendet.'));
   } else if (action === 'discard') {
-    if (!window.confirm('Laufende Öffnung verwerfen? (Die Karten bleiben in deiner Sammlung.)')) return;
+    if (!window.confirm(_t('Laufende Öffnung verwerfen? (Die Karten bleiben in deiner Sammlung.)'))) return;
     saveOpenings(list.filter((x) => x.end));
   } else if (del) {
-    if (!window.confirm('Diese Öffnung aus der Liste löschen?')) return;
+    if (!window.confirm(_t('Diese Öffnung aus der Liste löschen?'))) return;
     list = list.filter((x) => x.id !== del);
     saveOpenings(list);
   } else {

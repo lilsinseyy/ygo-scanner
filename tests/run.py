@@ -227,6 +227,22 @@ EXPECT = {
         r"Lautstärke gespeichert: leise",
         r"Aus = still: True \| gespeichert: False",
     ],
+    "test_i18n.py": [
+        r"Sprache: \['en', 'en', 'en-GB'\]",
+        r"Texte: \['Binder', 'Add card', '3 cards', '2 boosters'\]",
+        r"Platzhalter: \['“A” added to “B”.', '1 price updated', '4 prices updated'\]",
+        r"Euro: €1,234.50",
+        r"Kartensprache: \['EN', 'eng'\]",
+        r"Deutsche Reste: 0 \[\]",
+        r"Umgestellt: \['fr', 'fr', 'FR', '1\.234,50\\xa0€'\]",
+        r"Französisch: \['Classeur', '1 carte', '2 cartes'\]",
+        r"it-IT: \['it', 'Raccoglitore', 'Aggiungi carta'\] \| deutsche Reste: 0 \[\]",
+        r"es-ES: \['es', 'Carpeta', 'Añadir carta'\] \| deutsche Reste: 0 \[\]",
+        r"pt-PT: \['pt', 'Pasta', 'Adicionar carta'\] \| deutsche Reste: 0 \[\]",
+        r"lb-LU: \['de', 'Ordner', 'Karte hinzufügen'\]",
+        r"nl-NL: \['en', 'Binder', 'Add card'\]",
+        r"Deutsch: \['de', 'Ordner', '2 Booster', '1\.234,50\\xa0€'\]",
+    ],
     "test_hand_recap.py": [
         r"Glanz: \['holo', 'secret', 'plain', 'secret', 'holo'\]",
         r"Ansicht: \[True, 'Dunkler Magier', 'secret', 'SDY-DE006 · Secret Rare · 40,00\\xa0€'\]",
@@ -294,9 +310,16 @@ def check_lint():
     return True
 
 
+def check_i18n():
+    """Jeder angezeigte Text steht in jeder Sprachdatei (tools/i18n_check.py)."""
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "i18n_check.py")], capture_output=True, text=True)
+    print(("✓ " if r.returncode == 0 else "✗ ") + r.stdout.strip().replace("\n", "\n    "))
+    return r.returncode == 0
+
+
 def main():
     only = sys.argv[1:]
-    if not check_global_names() or not check_lint():
+    if not check_global_names() or not check_lint() or not check_i18n():
         sys.exit(1)
     server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

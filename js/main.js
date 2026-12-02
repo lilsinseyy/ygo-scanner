@@ -70,16 +70,16 @@ async function checkEnvironment() {
   const problems = [];
   const missing = Object.entries(els).filter(([, node]) => !node).map(([key]) => key);
 
-  if (missing.length) problems.push(`Fehlende Elemente: ${missing.join(', ')}`);
-  if (!window.isSecureContext) problems.push('kein HTTPS (Kamera gesperrt)');
-  if (!navigator.mediaDevices?.getUserMedia) problems.push('keine Kamera-API');
+  if (missing.length) problems.push(_t('Fehlende Elemente: {0}', missing.join(', ')));
+  if (!window.isSecureContext) problems.push(_t('kein HTTPS (Kamera gesperrt)'));
+  if (!navigator.mediaDevices?.getUserMedia) problems.push(_t('keine Kamera-API'));
 
   if (Store.mode !== 'idb') {
     try {
       localStorage.setItem('ygo.test', '1');
       localStorage.removeItem('ygo.test');
     } catch {
-      problems.push('Daten können nicht gespeichert werden');
+      problems.push(_t('Daten können nicht gespeichert werden'));
     }
   }
 
@@ -94,8 +94,8 @@ async function checkEnvironment() {
   }
 
   els.securityStatus.textContent = problems.length
-    ? `Systemprüfung: ${problems.join(' · ')}`
-    : `Systemprüfung OK${offline ? ' · Offline bereit' : ''}`;
+    ? _t('Systemprüfung: {0}', problems.join(' · '))
+    : _t('Systemprüfung OK{0}', offline ? _t(' · Offline bereit') : '');
 
   return missing.length === 0;
 }
@@ -103,6 +103,7 @@ async function checkEnvironment() {
 /* ---------- Start ---------- */
 
 async function init() {
+  initLanguage(); // zuerst: statische Texte übersetzen
   await Store.ready; // gespeicherte Daten erst in den Arbeitsspeicher holen
   activeCollection = load(CONFIG.storage.activeCollection, MAIN_COLLECTION);
   if (!(await checkEnvironment())) return; // HTML unvollständig – nichts verbinden

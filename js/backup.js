@@ -76,7 +76,7 @@ async function backupNow() {
   const backup = await withPhotos(buildBackup());
   downloadFile(`ygo-backup-${today()}.json`, JSON.stringify(backup, null, 2), 'application/json');
   markBackedUp();
-  showToast('Backup erstellt – speichere die Datei z. B. in Google Drive oder schick sie dir per Mail.');
+  showToast(_t('Backup erstellt – speichere die Datei z. B. in Google Drive oder schick sie dir per Mail.'));
 }
 
 /* Automatische Schnappschüsse auf dem Gerät (Schutz vor versehentlichem Löschen)
@@ -144,11 +144,11 @@ function dailySnapshot() {
 async function restoreSnapshot(index) {
   const snap = getSnapshots()[index];
   if (!snap) return;
-  const when = new Date(snap.date).toLocaleString('de-LU', { dateStyle: 'medium', timeStyle: 'short' });
-  if (!window.confirm(`Stand vom ${when} wiederherstellen?\n\nDer jetzige Stand wird vorher als Schnappschuss gesichert.`)) return;
+  const when = new Date(snap.date).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
+  if (!window.confirm(_t('Stand vom {0} wiederherstellen?\n\nDer jetzige Stand wird vorher als Schnappschuss gesichert.', when))) return;
   const data = snap.data ?? await SnapshotDB.get(snap.id);
   if (!data) {
-    showToast('Dieser Schnappschuss ist leider nicht mehr vorhanden.');
+    showToast(_t('Dieser Schnappschuss ist leider nicht mehr vorhanden.'));
     return;
   }
   takeSnapshot('vor Wiederherstellen');
@@ -158,7 +158,7 @@ async function restoreSnapshot(index) {
   saveCollection((data.collection ?? []).map(sanitizeEntry).filter(Boolean));
   renderHistory();
   renderBackupStatus();
-  showToast(`Stand vom ${when} wiederhergestellt.`);
+  showToast(_t('Stand vom {0} wiederhergestellt.', when));
 }
 
 /* Android-App: täglich automatisch in "Dokumente/YGO Scanner" sichern */
@@ -182,9 +182,9 @@ async function autoBackupToDocuments() {
     }
     save(BACKUP_KEYS.lastDocsHash, hash);
     markBackedUp();
-    els.autoDocsStatus.textContent = `Zuletzt automatisch gesichert: ${new Date().toLocaleString('de-LU', { dateStyle: 'medium', timeStyle: 'short' })} (Dokumente/${BACKUP.docsFolder}).`;
+    els.autoDocsStatus.textContent = _t('Zuletzt automatisch gesichert: {0} (Dokumente/{1}).', new Date().toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' }), BACKUP.docsFolder);
   } catch (err) {
-    els.autoDocsStatus.textContent = `Automatische Sicherung nicht möglich: ${err?.message ?? err}. Nutze „Jetzt sichern“.`;
+    els.autoDocsStatus.textContent = _t('Automatische Sicherung nicht möglich: {0}. Nutze „Jetzt sichern“.', err?.message ?? err);
   }
 }
 
@@ -194,34 +194,34 @@ function renderBackupStatus() {
   const backup = buildBackup();
   const days = daysSince(load(BACKUP_KEYS.last, null));
   els.backupStatus.textContent = days === Infinity
-    ? 'Noch keine Sicherung außerhalb der App.'
-    : days === 0 ? 'Letzte Sicherung: heute.' : `Letzte Sicherung: vor ${days} Tag${days === 1 ? '' : 'en'}.`;
+    ? _t('Noch keine Sicherung außerhalb der App.')
+    : days === 0 ? _t('Letzte Sicherung: heute.') : _tn(days, 'Letzte Sicherung: vor {0} Tag.', 'Letzte Sicherung: vor {0} Tagen.');
   const overdue = hasData(backup) && days >= BACKUP.remindAfterDays;
   els.backupStatus.classList.toggle('warn', overdue);
 
   // Erinnerung im Sammlungs-Bereich + Punkt am Menü "Mehr"
   els.backupReminder.hidden = !overdue;
   els.backupReminderText.textContent = days === Infinity
-    ? 'Deine Sammlung ist noch nie gesichert worden.'
-    : `Deine letzte Sicherung ist ${days} Tage her.`;
+    ? _t('Deine Sammlung ist noch nie gesichert worden.')
+    : _t('Deine letzte Sicherung ist {0} Tage her.', days);
   if (overdue) markNews('mehr');
 
   // Schnappschüsse
   els.snapshotList.replaceChildren();
   const snaps = getSnapshots();
   if (!snaps.length) {
-    els.snapshotList.append(el('li', 'Noch keine Schnappschüsse.', { class: 'empty' }));
+    els.snapshotList.append(el('li', _t('Noch keine Schnappschüsse.'), { class: 'empty' }));
     return;
   }
-  const fmt = new Intl.DateTimeFormat('de-LU', { dateStyle: 'medium', timeStyle: 'short' });
+  const fmt = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
   snaps.forEach((snap, i) => {
     const li = el('li', null, { class: 'snapshot' });
     const info = el('div');
     info.append(
       el('strong', fmt.format(new Date(snap.date))),
-      el('small', `${pl(snap.cards, 'Karte', 'Karten')} · ${pl(snap.decks, 'Deck', 'Decks')} · ${snap.reason}`),
+      el('small', `${pl(snap.cards, 'Karte', 'Karten')} · ${pl(snap.decks, 'Deck', 'Decks')} · ${_t(snap.reason)}`),
     );
-    const button = el('button', 'Wiederherstellen', { type: 'button', 'data-snapshot': String(i) });
+    const button = el('button', _t('Wiederherstellen'), { type: 'button', 'data-snapshot': String(i) });
     li.append(info, button);
     els.snapshotList.append(li);
   });

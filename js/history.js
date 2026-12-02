@@ -26,15 +26,15 @@ function renderHistory() {
   els.clearHistory.disabled = history.length === 0;
 
   if (!history.length) {
-    els.history.append(el('li', 'Noch keine Scans.'));
+    els.history.append(el('li', _t('Noch keine Scans.')));
     return;
   }
 
-  const fmt = new Intl.DateTimeFormat('de-LU', { dateStyle: 'short', timeStyle: 'short' });
+  const fmt = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'short', timeStyle: 'short' });
 
   history.forEach((item) => {
     const li = el('li');
-    const label = [item.name || 'Unbekannte Karte', item.code, EDITIONS[item.edition]].filter(Boolean).join(' · ');
+    const label = [item.name || _t('Unbekannte Karte'), item.code, EDITIONS[item.edition]].filter(Boolean).join(' · ');
     const button = el('button', label, { type: 'button', class: 'history-item' });
     button.addEventListener('click', () => {
       els.cardName.value = item.name || '';
@@ -43,7 +43,7 @@ function renderHistory() {
     });
     li.append(
       button,
-      el('small', `${fmt.format(new Date(item.date))} · ${item.source} · Score ${item.score} · ${item.status}`),
+      el('small', _t('{0} · {1} · Score {2} · {3}', fmt.format(new Date(item.date)), item.source, item.score, item.status)),
     );
     els.history.append(li);
   });
@@ -51,7 +51,7 @@ function renderHistory() {
 
 function clearHistory() {
   if (!getHistory().length) return;
-  if (!window.confirm('Gesamte Scan-Historie löschen?')) return;
+  if (!window.confirm(_t('Gesamte Scan-Historie löschen?'))) return;
   save(CONFIG.storage.history, []);
   renderHistory();
 }

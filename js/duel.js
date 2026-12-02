@@ -28,7 +28,7 @@ function changeLp(player, delta) {
   save(DUEL_KEY, duel);
   navigator.vibrate?.(20);
   renderDuel();
-  if (duel.lp[player] === 0) showToast(`Spieler ${player + 1} hat keine Lebenspunkte mehr – Spieler ${2 - player} gewinnt!`);
+  if (duel.lp[player] === 0) showToast(_t('Spieler {0} hat keine Lebenspunkte mehr – Spieler {1} gewinnt!', player + 1, 2 - player));
 }
 
 function renderDuel() {
@@ -72,7 +72,7 @@ function rollDie() {
 
 function flipCoin() {
   const heads = crypto.getRandomValues(new Uint8Array(1))[0] < 128;
-  els.duelRandom.textContent = heads ? '🪙 Kopf' : '🪙 Zahl';
+  els.duelRandom.textContent = heads ? _t('🪙 Kopf') : _t('🪙 Zahl');
   els.duelRandom.classList.remove('pop');
   void els.duelRandom.offsetWidth;
   els.duelRandom.classList.add('pop');
@@ -92,7 +92,7 @@ function shuffle(list) {
 function renderHandDecks() {
   const decks = getDecks();
   const current = els.handDeck.value;
-  els.handDeck.replaceChildren(el('option', decks.length ? 'Deck wählen…' : 'Noch keine Decks', { value: '' }));
+  els.handDeck.replaceChildren(el('option', decks.length ? _t('Deck wählen…') : _t('Noch keine Decks'), { value: '' }));
   decks.forEach((d) => els.handDeck.append(el('option', `${d.name} (${d.main.reduce((s, c) => s + c.qty, 0)})`, { value: d.id })));
   if (decks.some((d) => d.id === current)) els.handDeck.value = current;
 }
@@ -100,7 +100,7 @@ function renderHandDecks() {
 function drawHand(count) {
   const deck = getDecks().find((d) => d.id === els.handDeck.value);
   if (!deck) {
-    showToast('Wähle zuerst ein Deck.');
+    showToast(_t('Wähle zuerst ein Deck.'));
     return;
   }
   if (count === 'new' || testHand.deckId !== deck.id) {
@@ -110,7 +110,7 @@ function drawHand(count) {
   testHand.hand.push(...testHand.pile.splice(0, count));
   els.handCards.replaceChildren();
   testHand.hand.forEach((name, i) => els.handCards.append(el('li', name, { class: i >= testHand.hand.length - count ? 'new' : '' })));
-  els.handInfo.textContent = `${testHand.hand.length} auf der Hand · ${testHand.pile.length} im Deck`;
+  els.handInfo.textContent = _t('{0} auf der Hand · {1} im Deck', testHand.hand.length, testHand.pile.length);
   els.handMore.disabled = !testHand.pile.length;
 }
 

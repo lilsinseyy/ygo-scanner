@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ygo_widget_label">Collezione YGO</string>
+    <string name="ygo_widget_desc">Valore della collezione, numero di carte e missioni giornaliere</string>
+    <string name="ygo_widget_empty">Apri l\'app e scansiona la prima carta</string>
+</resources>

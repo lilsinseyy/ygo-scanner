@@ -310,9 +310,9 @@ function gradingResult() {
   const front = fs?.lines && measure(fs);
   const back = bs?.lines && measure(bs);
   const caps = [];
-  if (front) caps.push({ label: 'Zentrierung vorne', grade: gradeFor(Math.max(front.lr, front.tb), PSA_FRONT, 3) });
-  if (back) caps.push({ label: 'Zentrierung hinten', grade: gradeFor(Math.max(back.lr, back.tb), PSA_BACK, 7) });
-  const names = { corners: 'Ecken', edges: 'Kanten', surface: 'Oberfläche' };
+  if (front) caps.push({ label: _t('Zentrierung vorne'), grade: gradeFor(Math.max(front.lr, front.tb), PSA_FRONT, 3) });
+  if (back) caps.push({ label: _t('Zentrierung hinten'), grade: gradeFor(Math.max(back.lr, back.tb), PSA_BACK, 7) });
+  const names = { corners: _t('Ecken'), edges: _t('Kanten'), surface: _t('Oberfläche') };
   Object.entries(grading.condition).forEach(([key, value]) => {
     if (value !== 'none') caps.push({ label: names[key], grade: CONDITION_CAP[value] });
   });
@@ -323,8 +323,8 @@ function gradingResult() {
 /* Anzeige */
 
 const LINE_NAMES = {
-  oL: 'Kartenkante links', oR: 'Kartenkante rechts', oT: 'Kartenkante oben', oB: 'Kartenkante unten',
-  iL: 'Bildrahmen links', iR: 'Bildrahmen rechts', iT: 'Bildrahmen oben', iB: 'Bildrahmen unten',
+  oL: _t('Kartenkante links'), oR: _t('Kartenkante rechts'), oT: _t('Kartenkante oben'), oB: _t('Kartenkante unten'),
+  iL: _t('Bildrahmen links'), iR: _t('Bildrahmen rechts'), iT: _t('Bildrahmen oben'), iB: _t('Bildrahmen unten'),
 };
 const isVertical = (key) => key.endsWith('L') || key.endsWith('R');
 let activeLine = null;
@@ -364,49 +364,49 @@ function renderGrading() {
     const src = state.mode === 'corners' ? state.orig : state.warpedSrc;
     if (els.gradingImg.getAttribute('src') !== src) els.gradingImg.src = src;
     setStageLines();
-    els.gradingWarp.textContent = state.mode === 'corners' ? '✓ Geradeziehen' : 'Ecken korrigieren';
+    els.gradingWarp.textContent = state.mode === 'corners' ? _t('✓ Geradeziehen') : _t('Ecken korrigieren');
     els.gradingNudge.hidden = state.mode === 'corners' || !activeLine;
     if (activeLine) els.gradingNudgeLabel.textContent = LINE_NAMES[activeLine];
     els.gradingHelp.textContent = state.mode === 'corners'
-      ? 'Ziehe die vier Punkte genau auf die Kartenecken – beim Ziehen erscheint eine Lupe. Dann „Geradeziehen“.'
-      : `Karte geradegezogen. Gold = Kartenkante, Türkis = Bildrahmen${state.points ? ` (an ${state.points} Stellen gemessen)` : ''}. Tippe eine Linie an, um sie mit ‹ › pixelgenau zu verschieben.`;
+      ? _t('Ziehe die vier Punkte genau auf die Kartenecken – beim Ziehen erscheint eine Lupe. Dann „Geradeziehen“.')
+      : _t('Karte geradegezogen. Gold = Kartenkante, Türkis = Bildrahmen{0}. Tippe eine Linie an, um sie mit ‹ › pixelgenau zu verschieben.', state.points ? _t(' (an {0} Stellen gemessen)', state.points) : '');
   }
   renderCorners();
 
   const r = gradingResult();
   els.gradingResult.replaceChildren();
   const row = (label, m, side, limit) => {
-    if (!m) return el('p', `${label}: noch nicht gemessen`, { class: 'hint' });
+    if (!m) return el('p', _t('{0}: noch nicht gemessen', label), { class: 'hint' });
     const p = el('p');
-    p.append(el('strong', `${label}: `), `Links/Rechts ${m.lr}/${100 - m.lr} · Oben/Unten ${m.tb}/${100 - m.tb}`,
-      el('small', ` (PSA 10 braucht ≤ ${limit}/${100 - limit})`));
+    p.append(el('strong', `${label}: `), _t('Links/Rechts {0}/{1} · Oben/Unten {2}/{3}', m.lr, 100 - m.lr, m.tb, 100 - m.tb),
+      el('small', _t(' (PSA 10 braucht ≤ {0}/{1})', limit, 100 - limit)));
     if (m.lrSpread) {
-      const fmt = ([a, b]) => (a === b ? `${a}/${100 - a}` : `${a}/${100 - a} bis ${b}/${100 - b}`);
-      p.append(el('br'), el('small', `Spanne: L/R ${fmt(m.lrSpread)} · O/U ${fmt(m.tbSpread)}`));
+      const fmt = ([a, b]) => (a === b ? `${a}/${100 - a}` : _t('{0}/{1} bis {2}/{3}', a, 100 - a, b, 100 - b));
+      p.append(el('br'), el('small', _t('Spanne: L/R {0} · O/U {1}', fmt(m.lrSpread), fmt(m.tbSpread))));
     }
     const tilt = side?.tilt;
     if (tilt != null && Math.abs(tilt) >= 0.25) {
-      p.append(el('br'), el('small', `⚠ Bildrahmen um ${Math.abs(tilt).toLocaleString('de-LU', { maximumFractionDigits: 1 })}° verdreht gedruckt – der Rand ist an einem Ende breiter als am anderen.`, { class: 'warn-text' }));
+      p.append(el('br'), el('small', _t('⚠ Bildrahmen um {0}° verdreht gedruckt – der Rand ist an einem Ende breiter als am anderen.', Math.abs(tilt).toLocaleString(LOCALE, { maximumFractionDigits: 1 })), { class: 'warn-text' }));
     }
     return p;
   };
   els.gradingResult.append(
-    row('Vorderseite', r.front, grading.sides.front, 55),
-    row('Rückseite', r.back, grading.sides.back, 75),
+    row(_t('Vorderseite'), r.front, grading.sides.front, 55),
+    row(_t('Rückseite'), r.back, grading.sides.back, 75),
   );
 
   els.gradingEstimate.replaceChildren();
   if (r.ceiling) {
     els.gradingEstimate.dataset.grade = r.ceiling >= 9 ? 'good' : r.ceiling >= 7 ? 'warn' : 'bad';
     els.gradingEstimate.append(
-      el('strong', `Einschätzung: höchstens PSA ${r.ceiling}`),
+      el('strong', _t('Einschätzung: höchstens PSA {0}', r.ceiling)),
       el('small', r.caps.map((c) => `${c.label}: max. ${c.grade}`).join(' · ')),
-      el('small', r.back ? 'Grobe Einschätzung – PSA bewertet zusätzlich Druck, Glanz und Details unter Vergrößerung.'
-        : 'Tipp: Miss auch die Rückseite – dort erlaubt PSA für eine 10 bis 75/25.'),
+      el('small', r.back ? _t('Grobe Einschätzung – PSA bewertet zusätzlich Druck, Glanz und Details unter Vergrößerung.')
+        : _t('Tipp: Miss auch die Rückseite – dort erlaubt PSA für eine 10 bis 75/25.')),
     );
   } else {
     els.gradingEstimate.dataset.grade = 'none';
-    els.gradingEstimate.append(el('small', 'Verwende den letzten Scan oder wähle ein Foto, um zu messen.'));
+    els.gradingEstimate.append(el('small', _t('Verwende den letzten Scan oder wähle ein Foto, um zu messen.')));
   }
   els.gradingSave.disabled = !r.ceiling;
 }
@@ -522,7 +522,7 @@ function applyWarp(state) {
     state.offsets = null;
     state.points = 0;
     state.tilt = null;
-    showToast('Bildrahmen nicht sicher erkannt – bitte die türkisen Linien nachziehen.');
+    showToast(_t('Bildrahmen nicht sicher erkannt – bitte die türkisen Linien nachziehen.'));
   }
   state.mode = 'lines';
 }
@@ -539,11 +539,11 @@ function loadGradingImage(src) {
     else {
       state.mode = 'corners';
       state.lines = null;
-      showToast('Karte nicht sicher erkannt – ziehe die vier Punkte auf die Kartenecken.');
+      showToast(_t('Karte nicht sicher erkannt – ziehe die vier Punkte auf die Kartenecken.'));
     }
     renderGrading();
   };
-  img.onerror = () => showToast('Bild konnte nicht geladen werden.');
+  img.onerror = () => showToast(_t('Bild konnte nicht geladen werden.'));
   img.src = src;
 }
 
@@ -633,12 +633,12 @@ function saveGrading() {
   if (target) {
     target.grading = result;
     saveCollection(collection);
-    showToast(`Grading-Einschätzung bei „${target.name}“ gespeichert (max. PSA ${result.ceiling}).`);
+    showToast(_t('Grading-Einschätzung bei „{0}“ gespeichert (max. PSA {1}).', target.name, result.ceiling));
     pendingGrading = null;
   } else {
     showToast(lastLookup
-      ? 'Wird gespeichert, sobald du die Karte zur Sammlung hinzufügst.'
-      : 'Gemerkt – scanne oder suche die Karte, um sie mit dem Ergebnis hinzuzufügen.');
+      ? _t('Wird gespeichert, sobald du die Karte zur Sammlung hinzufügst.')
+      : _t('Gemerkt – scanne oder suche die Karte, um sie mit dem Ergebnis hinzuzufügen.'));
   }
 }
 
@@ -667,7 +667,7 @@ function initGrading() {
   });
   els.gradingUseScan.addEventListener('click', () => {
     if (lastScanFull) loadGradingImage(lastScanFull);
-    else showToast('Scanne zuerst eine Karte – oder wähle ein Foto.');
+    else showToast(_t('Scanne zuerst eine Karte – oder wähle ein Foto.'));
   });
   els.gradingFile.addEventListener('change', gradingFromFile);
   els.gradingWarp.addEventListener('click', toggleCornerMode);

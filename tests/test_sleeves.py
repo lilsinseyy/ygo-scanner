@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
-    pg = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block").new_page(); errs = []
+    pg = b.new_context(locale="de-DE", viewport={"width": 390, "height": 844}, service_workers="block").new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.route("https://**", lambda r: r.fulfill(status=404, body=""))
     pg.goto(BASE + "/index.html"); pg.wait_for_timeout(300)
@@ -46,7 +46,7 @@ with sync_playwright() as p:
     print("Übersicht:", pg.evaluate("[...document.querySelectorAll('#gameUnlocksBody h4')].map(h=>h.textContent).filter(t=>/Hüllen|Einbände/.test(t))"))
 
     # Startanimation (im Testmodus sonst aus)
-    ctx2 = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+    ctx2 = b.new_context(locale="de-DE", viewport={"width": 390, "height": 844}, service_workers="block")
     ctx2.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => false})")
     p2 = ctx2.new_page(); p2.on("pageerror", lambda e: errs.append(str(e)))
     p2.route("https://**", lambda r: r.fulfill(status=404, body=""))

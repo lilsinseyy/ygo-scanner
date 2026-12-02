@@ -8,7 +8,8 @@
    ========================================================= */
 
 const RECAP_SEEN_KEY = 'ygo.recapSeen';
-const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+// Monatsnamen in der App-Sprache
+const monthName = (i, style = 'long') => new Date(2024, i, 15).toLocaleDateString(LOCALE, { month: style });
 
 // Dezember und Januar: Rückblick aufs (gerade endende bzw. vergangene) Jahr
 function recapYear(now = new Date()) {
@@ -86,7 +87,7 @@ async function starPicture(entry) {
 }
 
 // Zahl, die beim Erscheinen hochzählt
-function countUp(node, to, format = (n) => Math.round(n).toLocaleString('de-LU')) {
+function countUp(node, to, format = (n) => Math.round(n).toLocaleString(LOCALE)) {
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (calm) { node.textContent = format(to); return; }
   const start = performance.now();
@@ -109,9 +110,9 @@ function recapSlides(st) {
   const slides = [];
   const add = (theme, build) => slides.push({ theme, build });
   add('gold', (box) => box.append(
-    el('p', 'Dein Sammeljahr', { class: 'rc-kicker' }),
+    el('p', _t('Dein Sammeljahr'), { class: 'rc-kicker' }),
     el('div', String(st.year), { class: 'rc-year' }),
-    el('p', 'Tippe rechts für weiter, links für zurück.', { class: 'rc-small' }),
+    el('p', _t('Tippe rechts für weiter, links für zurück.'), { class: 'rc-small' }),
   ));
   if (st.cards) {
     add('blue', (box) => {
@@ -122,15 +123,15 @@ function recapSlides(st) {
         const fill = el('span');
         fill.style.transform = `scaleY(${(m / max).toFixed(3)})`;
         fill.style.animationDelay = `${i * 50}ms`;
-        col.append(fill, el('small', MONTHS[i][0]));
+        col.append(fill, el('small', monthName(i, 'narrow')));
         bars.append(col);
       });
       box.append(
         el('p', `${st.year} sind dazugekommen`, { class: 'rc-kicker' }),
         bigNumber(st.cards),
-        el('p', st.cards === 1 ? 'Karte' : 'Karten', { class: 'rc-unit' }),
+        el('p', st.cards === 1 ? _t('Karte') : _t('Karten'), { class: 'rc-unit' }),
         bars,
-        el('p', st.months[st.bestMonth] ? `Am fleißigsten warst du im ${['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][st.bestMonth]}.` : '', { class: 'rc-small' }),
+        el('p', st.months[st.bestMonth] ? _t('Am fleißigsten warst du im {0}.', monthName(st.bestMonth)) : '', { class: 'rc-small' }),
       );
     });
   }
@@ -142,7 +143,7 @@ function recapSlides(st) {
       card.append(img);
       starPicture(star).then((src) => { if (src) img.src = src; else card.classList.add('empty'); });
       box.append(
-        el('p', star === st.topNew ? 'Dein wertvollster Neuzugang' : 'Deine wertvollste Karte', { class: 'rc-kicker' }),
+        el('p', star === st.topNew ? _t('Dein wertvollster Neuzugang') : _t('Deine wertvollste Karte'), { class: 'rc-kicker' }),
         card,
         el('h3', star.name, { class: 'rc-name' }),
         bigNumber(star.price, (n) => euro.format(n)),
@@ -154,50 +155,50 @@ function recapSlides(st) {
     add('green', (box) => {
       const diff = st.valueStart != null ? st.valueNow - st.valueStart : null;
       box.append(
-        el('p', 'Deine Sammlung ist jetzt wert', { class: 'rc-kicker' }),
+        el('p', _t('Deine Sammlung ist jetzt wert'), { class: 'rc-kicker' }),
         bigNumber(st.valueNow, (n) => euro.format(n)),
-        el('p', diff == null ? `${st.totalCards.toLocaleString('de-LU')} Karten insgesamt`
-          : `${diff >= 0 ? '▲ +' : '▼ −'}${euro.format(Math.abs(diff))} seit dem ersten Eintrag ${st.year}`, { class: `rc-unit ${diff == null ? '' : diff >= 0 ? 'up' : 'down'}` }),
+        el('p', diff == null ? _t('{0} Karten insgesamt', st.totalCards.toLocaleString(LOCALE))
+          : _t('{0}{1} seit dem ersten Eintrag {2}', diff >= 0 ? '▲ +' : '▼ −', euro.format(Math.abs(diff)), st.year), { class: `rc-unit ${diff == null ? '' : diff >= 0 ? 'up' : 'down'}` }),
       );
     });
   }
   if (st.archetype || st.set || st.rare) {
     add('red', (box) => {
-      box.append(el('p', 'Dein Stil', { class: 'rc-kicker' }));
-      if (st.archetype) box.append(el('p', 'Lieblings-Archetyp', { class: 'rc-small' }), el('div', st.archetype[0], { class: 'rc-word' }), el('p', `${st.archetype[1]}× gesammelt`, { class: 'rc-small' }));
-      else if (st.set) box.append(el('p', 'Meistgesammeltes Set', { class: 'rc-small' }), el('div', st.set[0], { class: 'rc-word' }), el('p', `${st.set[1]} Karten`, { class: 'rc-small' }));
-      if (st.rare) box.append(el('p', `✨ ${st.rare} glänzende Karten${st.secret ? `, davon ${st.secret} Secret Rare & Co.` : ''}`, { class: 'rc-unit' }));
+      box.append(el('p', _t('Dein Stil'), { class: 'rc-kicker' }));
+      if (st.archetype) box.append(el('p', _t('Lieblings-Archetyp'), { class: 'rc-small' }), el('div', st.archetype[0], { class: 'rc-word' }), el('p', _t('{0}× gesammelt', st.archetype[1]), { class: 'rc-small' }));
+      else if (st.set) box.append(el('p', _t('Meistgesammeltes Set'), { class: 'rc-small' }), el('div', st.set[0], { class: 'rc-word' }), el('p', _t('{0} Karten', st.set[1]), { class: 'rc-small' }));
+      if (st.rare) box.append(el('p', _t('✨ {0} glänzende Karten{1}', st.rare, st.secret ? _t(', davon {0} Secret Rare & Co.', st.secret) : ''), { class: 'rc-unit' }));
     });
   }
   if (st.openings) {
     add('orange', (box) => box.append(
-      el('p', 'Booster geöffnet', { class: 'rc-kicker' }),
+      el('p', _t('Booster geöffnet'), { class: 'rc-kicker' }),
       bigNumber(st.packs || st.openings),
-      el('p', st.packs === 1 ? 'Packung' : 'Packungen', { class: 'rc-unit' }),
-      el('p', st.bestPull ? `Bester Zug: ${st.bestPull.name}${st.bestPull.price ? ` (${euro.format(st.bestPull.price)})` : ''}` : '', { class: 'rc-small' }),
+      el('p', st.packs === 1 ? _t('Packung') : _t('Packungen'), { class: 'rc-unit' }),
+      el('p', st.bestPull ? _t('Bester Zug: {0}{1}', st.bestPull.name, st.bestPull.price ? ` (${euro.format(st.bestPull.price)})` : '') : '', { class: 'rc-small' }),
     ));
   }
   if (st.scanDays || st.games) {
     add('ice', (box) => {
-      box.append(el('p', 'Und sonst so', { class: 'rc-kicker' }));
-      if (st.scanDays) box.append(bigNumber(st.scanDays), el('p', `Tage gescannt · längste Serie ${st.streak} ${st.streak === 1 ? 'Tag' : 'Tage'}`, { class: 'rc-unit' }));
-      if (st.games) box.append(el('p', `🎮 Quartett: ${st.wins} Siege in ${st.games} Partien · Rang ${st.rank}`, { class: 'rc-small' }));
-      if (st.sold) box.append(el('p', `💶 ${st.sold} Karten für ${euro.format(st.soldFor)} verkauft`, { class: 'rc-small' }));
+      box.append(el('p', _t('Und sonst so'), { class: 'rc-kicker' }));
+      if (st.scanDays) box.append(bigNumber(st.scanDays), el('p', _t('Tage gescannt · längste Serie {0} {1}', st.streak, st.streak === 1 ? _t('Tag') : _t('Tage')), { class: 'rc-unit' }));
+      if (st.games) box.append(el('p', _t('🎮 Quartett: {0} Siege in {1} Partien · Rang {2}', st.wins, st.games, st.rank), { class: 'rc-small' }));
+      if (st.sold) box.append(el('p', _t('💶 {0} Karten für {1} verkauft', st.sold, euro.format(st.soldFor)), { class: 'rc-small' }));
     });
   }
   add('gold', (box) => {
     const lines = [
-      st.cards ? [`${st.cards.toLocaleString('de-LU')}`, 'neue Karten'] : null,
-      st.valueNow ? [euro.format(st.valueNow), 'Sammlungswert'] : null,
-      star?.price ? [star.name, `Top-Karte · ${euro.format(star.price)}`] : null,
-      st.openings ? [String(st.packs || st.openings), 'Booster'] : null,
+      st.cards ? [`${st.cards.toLocaleString(LOCALE)}`, _t('neue Karten')] : null,
+      st.valueNow ? [euro.format(st.valueNow), _t('Sammlungswert')] : null,
+      star?.price ? [star.name, _t('Top-Karte · {0}', euro.format(star.price))] : null,
+      st.openings ? [String(st.packs || st.openings), _t('Booster')] : null,
     ].filter(Boolean);
     const list = el('div', null, { class: 'rc-summary' });
     lines.forEach(([a, b]) => { const row = el('div'); row.append(el('strong', a), el('span', b)); list.append(row); });
-    const share = el('button', '📤 Als Bild teilen', { type: 'button', class: 'primary rc-share' });
+    const share = el('button', _t('📤 Als Bild teilen'), { type: 'button', class: 'primary rc-share' });
     share.addEventListener('click', (event) => { event.stopPropagation(); shareRecapImage(st, star); });
-    box.append(el('p', `Das war ${st.year}`, { class: 'rc-kicker' }), list, share,
-      el('p', 'Auf ein starkes nächstes Sammeljahr! 🃏', { class: 'rc-small' }));
+    box.append(el('p', _t('Das war {0}', st.year), { class: 'rc-kicker' }), list, share,
+      el('p', _t('Auf ein starkes nächstes Sammeljahr! 🃏'), { class: 'rc-small' }));
   });
   return slides;
 }
@@ -279,8 +280,8 @@ function renderRecapBanner() {
   const year = recapYear();
   const show = recapSeason() && load(RECAP_SEEN_KEY, null) !== year && getCollection().length > 0;
   els.recapBanner.hidden = !show;
-  els.recapBannerTitle.textContent = `✨ Dein Sammeljahr ${year} ist da`;
-  els.recapOpen.textContent = `✨ Jahresrückblick ${year}`;
+  els.recapBannerTitle.textContent = _t('✨ Dein Sammeljahr {0} ist da', year);
+  els.recapOpen.textContent = _t('✨ Jahresrückblick {0}', year);
 }
 
 /* ---------- Teilen als Bild ---------- */
@@ -314,7 +315,7 @@ async function recapImage(st, star) {
   g.textAlign = 'center';
   g.fillStyle = '#cdbf9f';
   g.font = '600 44px Georgia, serif';
-  g.fillText('MEIN SAMMELJAHR', 540, 190);
+  g.fillText(_t('MEIN SAMMELJAHR'), 540, 190);
   g.fillStyle = gold;
   g.font = '700 220px Georgia, serif';
   g.fillText(String(st.year), 540, 400);
@@ -345,11 +346,11 @@ async function recapImage(st, star) {
     }
   }
   const rows = [
-    st.cards ? [st.cards.toLocaleString('de-LU'), 'neue Karten'] : null,
-    st.valueNow ? [euro.format(st.valueNow), 'Sammlungswert'] : null,
+    st.cards ? [st.cards.toLocaleString(LOCALE), _t('neue Karten')] : null,
+    st.valueNow ? [euro.format(st.valueNow), _t('Sammlungswert')] : null,
     star?.price ? [euro.format(star.price), star.name] : null,
-    st.openings ? [String(st.packs || st.openings), 'Booster geöffnet'] : null,
-    st.games ? [String(st.wins), 'Quartett-Siege'] : null,
+    st.openings ? [String(st.packs || st.openings), _t('Booster geöffnet')] : null,
+    st.games ? [String(st.wins), _t('Quartett-Siege')] : null,
   ].filter(Boolean).slice(0, star?.price ? 3 : 5);
   rows.forEach(([big, label]) => {
     g.fillStyle = '#f3ead7';
@@ -374,13 +375,13 @@ async function shareRecapImage(st, star) {
       const { Filesystem, Share } = window.Capacitor.Plugins;
       const data = canvas.toDataURL('image/png').split(',')[1];
       const file = await Filesystem.writeFile({ path: name, data, directory: 'CACHE' });
-      await Share.share({ title: `Mein Sammeljahr ${st.year}`, files: [file.uri], dialogTitle: 'Jahresrückblick teilen' });
+      await Share.share({ title: _t('Mein Sammeljahr {0}', st.year), files: [file.uri], dialogTitle: _t('Jahresrückblick teilen') });
       return;
     }
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: `Mein Sammeljahr ${st.year}` });
+      await navigator.share({ files: [file], title: _t('Mein Sammeljahr {0}', st.year) });
     } else {
       const url = URL.createObjectURL(blob);
       const link = el('a', null, { href: url, download: name });
@@ -392,7 +393,7 @@ async function shareRecapImage(st, star) {
   } catch (error) {
     if (!/cancel|abort/i.test(error?.message ?? '')) {
       logError('Jahresrückblick teilen', error);
-      showToast('Teilen hat nicht geklappt.');
+      showToast(_t('Teilen hat nicht geklappt.'));
     }
   }
 }

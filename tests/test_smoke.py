@@ -66,7 +66,7 @@ def walk(pg, label, width):
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     for label, scheme, native, width in [("App dunkel", "dark", True, 360), ("App hell", "light", True, 412), ("Web hell", "light", False, 390)]:
-        ctx = b.new_context(viewport={"width": width, "height": 800}, color_scheme=scheme, service_workers="block")
+        ctx = b.new_context(locale="de-DE", viewport={"width": width, "height": 800}, color_scheme=scheme, service_workers="block")
         if native: ctx.add_init_script(NATIVE)
         pg = ctx.new_page()
         pg.route("https://**", lambda r: r.fulfill(status=404, body=""))
@@ -75,7 +75,7 @@ with sync_playwright() as p:
         print("Rundgang:", label, width)
 
     # Offline: erster Besuch lädt alles in den Zwischenspeicher, danach ohne Netz starten
-    ctx = b.new_context(viewport={"width": 390, "height": 800})
+    ctx = b.new_context(locale="de-DE", viewport={"width": 390, "height": 800})
     pg = ctx.new_page()
     pg.route("https://**", lambda r: r.fulfill(status=404, body=""))
     pg.goto(BASE + "/index.html")

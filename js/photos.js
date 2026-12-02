@@ -23,9 +23,9 @@ const isPhoto = (v) => typeof v === 'string' && v.startsWith('data:image/') && v
 
 /* Fotoqualität (längste Seite in Pixeln) – einstellbar unter Mehr → Daten */
 const PHOTO_QUALITY = {
-  standard: { side: 720, q: 0.82, label: 'Standard – 720 px, ca. 80 KB je Foto' },
-  high: { side: 1600, q: 0.88, label: 'Hoch – 1600 px, ca. 400 KB je Foto' },
-  max: { side: 3840, q: 0.9, label: '4K – bis 3840 px, ca. 2 MB je Foto' },
+  standard: { side: 720, q: 0.82, label: _t('Standard – 720 px, ca. 80 KB je Foto') },
+  high: { side: 1600, q: 0.88, label: _t('Hoch – 1600 px, ca. 400 KB je Foto') },
+  max: { side: 3840, q: 0.9, label: _t('4K – bis 3840 px, ca. 2 MB je Foto') },
 };
 const PHOTO_QUALITY_KEY = 'ygo.photoQuality';
 const BACKUP_PHOTO_SIDE = 1600; // Fotos in Backups höchstens so groß (sonst werden Dateien riesig)
@@ -172,9 +172,9 @@ async function renderPhotoQuality() {
   els.photoQuality.value = current;
   const usage = await storageUsage();
   const count = (await PhotoDB.keys()).length;
-  els.photoQualityInfo.textContent = `Gilt für neue Fotos (Scan, Ordner, Ordnerseite). ${pl(count, 'Foto', 'Fotos')} gespeichert`
-    + (usage != null ? `, App belegt ca. ${(usage / 1024 / 1024).toFixed(0)} MB.` : '.')
-    + ` In Backups werden Fotos auf höchstens ${BACKUP_PHOTO_SIDE} px verkleinert, damit die Dateien handlich bleiben.`;
+  els.photoQualityInfo.textContent = _t('Gilt für neue Fotos (Scan, Ordner, Ordnerseite). {0} gespeichert', pl(count, 'Foto', 'Fotos'))
+    + (usage != null ? _t(', App belegt ca. {0} MB.', (usage / 1024 / 1024).toFixed(0)) : '.')
+    + _t(' In Backups werden Fotos auf höchstens {0} px verkleinert, damit die Dateien handlich bleiben.', BACKUP_PHOTO_SIDE);
 }
 
 function initPhotoQuality() {
@@ -182,7 +182,7 @@ function initPhotoQuality() {
   els.photoQuality.addEventListener('change', () => {
     save(PHOTO_QUALITY_KEY, els.photoQuality.value);
     renderPhotoQuality();
-    showToast(`Fotoqualität: ${PHOTO_QUALITY[els.photoQuality.value].label.split(' –')[0]}`);
+    showToast(_t('Fotoqualität: {0}', PHOTO_QUALITY[els.photoQuality.value].label.split(' –')[0]));
   });
   renderPhotoQuality();
 }

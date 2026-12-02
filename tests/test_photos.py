@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 SIZE = "(u)=>new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.src=u})"
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
-    pg = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block").new_page(); errs = []
+    pg = b.new_context(locale="de-DE", viewport={"width": 390, "height": 844}, service_workers="block").new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.route("https://**", lambda r: r.fulfill(status=404, body=""))
     pg.goto(BASE + "/index.html")

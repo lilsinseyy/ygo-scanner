@@ -75,31 +75,31 @@ const cardsAtLeast = (n) => () => cs().cards >= n;
 /* ---------- Hüllen & Einbände ---------- */
 
 const SLEEVES = [
-  { id: 'standard', label: 'Klar', need: 'immer verfügbar', ok: () => true },
-  { id: 'matte', label: 'Matt Schwarz', need: '25 Karten gesammelt', ok: cardsAtLeast(25) },
-  { id: 'gold', label: 'Gold-Rand', need: '100 Karten gesammelt', ok: cardsAtLeast(100) },
-  { id: 'pearl', label: 'Perlmutt', need: 'erste gegradete Karte', ok: () => cs().graded },
-  { id: 'holo', label: 'Holo-Hülle', need: '10 Booster geöffnet', ok: () => cs().openings >= 10 },
-  { id: 'crystal', label: 'Kristall', need: 'eine Karte über 50 €', ok: () => cs().maxPrice >= 50 },
-  { id: 'dragon', label: 'Drachenschuppen', need: 'Quartett: Rang Veteran', ok: (p) => atRank('Veteran')(p) },
-  { id: 'stars', label: 'Sternenhimmel', need: '7 Tage am Stück gescannt', ok: () => cs().streak >= 7 },
-  { id: 'millennium', label: 'Millennium', need: 'Quartett: Rang Duell-Meister', ok: (p) => atRank('Duell-Meister')(p) },
+  { id: 'standard', label: _t('Klar'), need: _t('immer verfügbar'), ok: () => true },
+  { id: 'matte', label: _t('Matt Schwarz'), need: _t('25 Karten gesammelt'), ok: cardsAtLeast(25) },
+  { id: 'gold', label: _t('Gold-Rand'), need: _t('100 Karten gesammelt'), ok: cardsAtLeast(100) },
+  { id: 'pearl', label: _t('Perlmutt'), need: _t('erste gegradete Karte'), ok: () => cs().graded },
+  { id: 'holo', label: _t('Holo-Hülle'), need: _t('10 Booster geöffnet'), ok: () => cs().openings >= 10 },
+  { id: 'crystal', label: _t('Kristall'), need: _t('eine Karte über 50 €'), ok: () => cs().maxPrice >= 50 },
+  { id: 'dragon', label: _t('Drachenschuppen'), need: _t('Quartett: Rang Veteran'), ok: (p) => atRank('Veteran')(p) },
+  { id: 'stars', label: _t('Sternenhimmel'), need: _t('7 Tage am Stück gescannt'), ok: () => cs().streak >= 7 },
+  { id: 'millennium', label: _t('Millennium'), need: _t('Quartett: Rang Duell-Meister'), ok: (p) => atRank('Duell-Meister')(p) },
 ];
 
 const COVERS = [
-  { id: 'standard', label: 'Leder braun', need: 'immer verfügbar', ok: () => true },
-  { id: 'black', label: 'Schwarzes Leder & Gold', need: '50 Karten gesammelt', ok: cardsAtLeast(50) },
-  { id: 'ice', label: 'Eisblau', need: 'Quartett: Rang Duellant', ok: (p) => atRank('Duellant')(p) },
-  { id: 'fire', label: 'Feuerrot', need: 'Sammlungswert über 100 €', ok: () => cs().value >= 100 },
-  { id: 'purple', label: 'Royal-Purpur', need: '250 Karten gesammelt', ok: cardsAtLeast(250) },
-  { id: 'wood', label: 'Holz', need: 'erstes komplettes Set', ok: () => cs().sets >= 1 },
-  { id: 'chest', label: 'Schatztruhe', need: '500 Karten gesammelt', ok: cardsAtLeast(500) },
-  { id: 'millennium', label: 'Millennium-Gold', need: '30 Tage am Stück gescannt', ok: () => cs().streak >= 30 },
+  { id: 'standard', label: _t('Leder braun'), need: _t('immer verfügbar'), ok: () => true },
+  { id: 'black', label: _t('Schwarzes Leder & Gold'), need: _t('50 Karten gesammelt'), ok: cardsAtLeast(50) },
+  { id: 'ice', label: _t('Eisblau'), need: _t('Quartett: Rang Duellant'), ok: (p) => atRank('Duellant')(p) },
+  { id: 'fire', label: _t('Feuerrot'), need: _t('Sammlungswert über 100 €'), ok: () => cs().value >= 100 },
+  { id: 'purple', label: _t('Royal-Purpur'), need: _t('250 Karten gesammelt'), ok: cardsAtLeast(250) },
+  { id: 'wood', label: _t('Holz'), need: _t('erstes komplettes Set'), ok: () => cs().sets >= 1 },
+  { id: 'chest', label: _t('Schatztruhe'), need: _t('500 Karten gesammelt'), ok: cardsAtLeast(500) },
+  { id: 'millennium', label: _t('Millennium-Gold'), need: _t('30 Tage am Stück gescannt'), ok: () => cs().streak >= 30 },
 ];
 
 UNLOCK_GROUPS.push(
-  { key: 'sleeve', label: 'Hülle', plural: 'Hüllen (Ordner)', list: SLEEVES },
-  { key: 'cover', label: 'Einband', plural: 'Einbände (Ordner)', list: COVERS },
+  { key: 'sleeve', label: _t('Hülle'), plural: _t('Hüllen (Ordner)'), list: SLEEVES },
+  { key: 'cover', label: _t('Einband'), plural: _t('Einbände (Ordner)'), list: COVERS },
 );
 
 function binderStyle(collectionId = activeCollection) {
@@ -128,8 +128,8 @@ function rememberIntroCover() {
 }
 
 function folderName(id = activeCollection) {
-  if (id === ALL) return 'Alle Sammlungen';
-  return getCollections().find((c) => c.id === id)?.name ?? 'Meine Sammlung';
+  if (id === ALL) return _t('Alle Sammlungen');
+  return getCollections().find((c) => c.id === id)?.name ?? _t('Meine Sammlung');
 }
 
 function renderBinderStylePicker() {
@@ -139,7 +139,7 @@ function renderBinderStylePicker() {
   fillCosmeticSelect(els.binderSleeve, SLEEVES, style.sleeve, profile);
   fillCosmeticSelect(els.binderCover, COVERS, style.cover, profile);
   const have = SLEEVES.filter((s) => available(s, profile)).length + COVERS.filter((c) => available(c, profile)).length;
-  els.binderStyleHint.textContent = `Gilt für „${folderName()}“. ${have} von ${SLEEVES.length + COVERS.length} freigeschaltet – mehr gibt es durchs Sammeln und im Quartett-Spiel (Mehr → Spiel → Alle Belohnungen).`;
+  els.binderStyleHint.textContent = _t('Gilt für „{0}“. {1} von {2} freigeschaltet – mehr gibt es durchs Sammeln und im Quartett-Spiel (Mehr → Spiel → Alle Belohnungen).', folderName(), have, SLEEVES.length + COVERS.length);
 }
 
 // Neue Freischaltungen aus der Sammlung melden (Spiel-Freischaltungen meldet das Spiel selbst)
@@ -149,7 +149,7 @@ function checkCollectionUnlocks() {
   collUnlockTimer = setTimeout(() => {
     collStats = null;
     const profile = getProfile();
-    const now = [...SLEEVES.map((s) => ['Hülle', s]), ...COVERS.map((c) => ['Einband', c])]
+    const now = [...SLEEVES.map((s) => [_t('Hülle'), s]), ...COVERS.map((c) => [_t('Einband'), c])]
       .filter(([, item]) => item.id !== 'standard' && item.ok(profile))
       .map(([kind, item]) => `${kind}: ${item.label}`);
     const seen = load(COLL_UNLOCKS_KEY, null);
@@ -157,7 +157,7 @@ function checkCollectionUnlocks() {
     if (!Array.isArray(seen)) return; // erster Start: bisherige Erfolge still übernehmen
     const fresh = now.filter((x) => !seen.includes(x));
     if (fresh.length) {
-      showToast(`🎁 Neu für deinen Ordner – ${fresh.join(', ')}. Unter Sammlung → Ordner → „Ordner gestalten“.`);
+      showToast(_t('🎁 Neu für deinen Ordner – {0}. Unter Sammlung → Ordner → „Ordner gestalten“.', fresh.join(', ')));
       if (!els.binderView.hidden) renderBinderStylePicker();
     }
   }, 800);

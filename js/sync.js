@@ -86,7 +86,7 @@ function applyRemoteBackup(remote) {
   const decks = merge3(getDecks(), (Array.isArray(remote.decks) ? remote.decks : []).map(sanitizeDeck).filter(Boolean), base.decks, {
     resolve: (l, r) => (Date.parse(r.updated) > Date.parse(l.updated) ? r : l),
   });
-  const folders = merge3(getCollections(), validIdList(remote.collections).map((c) => ({ id: c.id.slice(0, 64), name: String(c.name ?? '').trim().slice(0, 40) || 'Sammlung' })), base.collections);
+  const folders = merge3(getCollections(), validIdList(remote.collections).map((c) => ({ id: c.id.slice(0, 64), name: String(c.name ?? '').trim().slice(0, 40) || _t('Sammlung') })), base.collections);
   const sales = merge3(getSales(), validIdList(remote.sales), base.sales, { hash: presence });
   const openings = merge3(getOpenings(), validIdList(remote.openings), base.openings, { hash: presence });
 
@@ -94,12 +94,12 @@ function applyRemoteBackup(remote) {
   const touched = (m) => m && (m.fromRemote.length || m.count.removed);
   if ([coll, decks, folders, sales, openings].some(touched)) takeSnapshot('vor Abgleich');
 
-  if (touched(folders)) { saveCollections(folders.list); changes.push('Ordner'); }
+  if (touched(folders)) { saveCollections(folders.list); changes.push(_t('Ordner§sync')); }
   if (touched(sales)) save(SALES_KEY, sales.list);
   if (touched(openings)) save(OPENINGS_KEY, openings.list);
   if (touched(decks)) {
     saveDecks(decks.list);
-    changes.push('Decks');
+    changes.push(_t('Decks'));
     if (currentDeckId) renderDeckEditor();
     else renderDeckList();
   }
@@ -109,7 +109,7 @@ function applyRemoteBackup(remote) {
       coll.fromRemote.forEach((id) => { if (isPhoto(remote.photos[id])) PhotoDB.set(id, remote.photos[id]); });
     }
     saveCollection(coll.list);
-    changes.push('Karten');
+    changes.push(_t('Karten'));
   }
   // Spielstand: der weitere gewinnt
   if (remote.game && typeof remote.game === 'object') {
@@ -146,7 +146,7 @@ const localSyncHash = () => syncHash(buildBackup());
 function remoteHash(remote) {
   return syncHash({
     collection: (Array.isArray(remote.collection) ? remote.collection : []).map(sanitizeEntry).filter(Boolean),
-    collections: validIdList(remote.collections).map((c) => ({ id: c.id.slice(0, 64), name: String(c.name ?? '').trim().slice(0, 40) || 'Sammlung' })),
+    collections: validIdList(remote.collections).map((c) => ({ id: c.id.slice(0, 64), name: String(c.name ?? '').trim().slice(0, 40) || _t('Sammlung') })),
     decks: (Array.isArray(remote.decks) ? remote.decks : []).map(sanitizeDeck).filter(Boolean),
     sales: validIdList(remote.sales),
   });
@@ -156,8 +156,8 @@ function syncSummary(report) {
   if (!report) return '';
   const parts = [];
   if (report.added) parts.push(`${report.added} neu`);
-  if (report.changed) parts.push(`${report.changed} geändert`);
-  if (report.removed) parts.push(`${report.removed} gelöscht`);
-  if (report.conflicts) parts.push(`${report.conflicts} auf beiden Geräten bearbeitet`);
-  return parts.length ? `Vom anderen Gerät: ${parts.join(', ')}.` : 'Alles auf dem gleichen Stand.';
+  if (report.changed) parts.push(_t('{0} geändert', report.changed));
+  if (report.removed) parts.push(_t('{0} gelöscht', report.removed));
+  if (report.conflicts) parts.push(_t('{0} auf beiden Geräten bearbeitet', report.conflicts));
+  return parts.length ? _t('Vom anderen Gerät: {0}.', parts.join(', ')) : _t('Alles auf dem gleichen Stand.');
 }

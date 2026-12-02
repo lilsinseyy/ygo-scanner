@@ -32,14 +32,14 @@ async function packPayload(obj) {
 
 async function unpackPayload(text) {
   const match = /#s=([A-Za-z0-9_-]+)/.exec(String(text ?? ''));
-  if (!match) throw new Error('Das ist kein QR-Code der YGO-Scanner-App.');
+  if (!match) throw new Error(_t('Das ist kein QR-Code der YGO-Scanner-App.'));
   let data;
   try {
     data = JSON.parse(await inflate(fromB64Url(match[1])));
   } catch {
-    throw new Error('Der Code ist beschädigt oder unvollständig.');
+    throw new Error(_t('Der Code ist beschädigt oder unvollständig.'));
   }
-  if (!data || data.v !== 1 || !['d', 'w', 't'].includes(data.t)) throw new Error('Unbekanntes Format – bitte die App aktualisieren.');
+  if (!data || data.v !== 1 || !['d', 'w', 't'].includes(data.t)) throw new Error(_t('Unbekanntes Format – bitte die App aktualisieren.'));
   return sanitizePayload(data);
 }
 
@@ -49,7 +49,7 @@ function sanitizePayload(data) {
   const int = (v, max) => clamp(Number.parseInt(v, 10) || 0, 0, max);
   if (data.t === 'd') {
     const ids = (list) => (Array.isArray(list) ? list : []).slice(0, 200).map((n) => int(n, 999_999_999)).filter(Boolean);
-    return { t: 'd', n: str(data.n, 60) || 'Geteiltes Deck', m: ids(data.m), e: ids(data.e), s: ids(data.s) };
+    return { t: 'd', n: str(data.n, 60) || _t('Geteiltes Deck'), m: ids(data.m), e: ids(data.e), s: ids(data.s) };
   }
   const cards = (Array.isArray(data.c) ? data.c : []).slice(0, 300).map((c) => ({
     id: int(c?.[0], 999_999_999) || null, name: str(c?.[1], 120), qty: Math.max(1, int(c?.[2], 99)), code: str(c?.[3], 20).toUpperCase(),
@@ -69,7 +69,7 @@ async function showQr(obj, title, hint) {
     link = await packPayload(obj);
   }
   if (link.length > SHARE_MAX_BYTES) {
-    showToast('Die Liste ist zu lang für einen QR-Code – teile sie stattdessen als Link.');
+    showToast(_t('Die Liste ist zu lang für einen QR-Code – teile sie stattdessen als Link.'));
   }
   currentShareLink = link;
   els.qrTitle.textContent = title;
@@ -79,7 +79,7 @@ async function showQr(obj, title, hint) {
     const qr = QR.encode([...new TextEncoder().encode(link)], link.length > 1200 ? 'L' : 'M');
     const canvas = QR.toCanvas(qr, Math.max(3, Math.floor(720 / (qr.size + 8))), 4);
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', `QR-Code: ${title}`);
+    canvas.setAttribute('aria-label', _t('QR-Code: {0}', title));
     els.qrBox.append(canvas);
   } catch (err) {
     els.qrBox.append(el('p', err.message, { class: 'hint' }));
@@ -92,7 +92,7 @@ function shareDeckQr() {
   if (!deck) return;
   const ids = (list) => list.flatMap((c) => Array(c.qty).fill(c.id));
   showQr({ v: 1, t: 'd', n: deck.name, m: ids(deck.main), e: ids(deck.extra), s: ids(deck.side) },
-    `Deck „${deck.name}“`, 'Dein Gegenüber scannt den Code mit der YGO-Scanner-App (Decks → QR einlesen) und bekommt das Deck als Kopie.');
+    _t('Deck „{0}“', deck.name), _t('Dein Gegenüber scannt den Code mit der YGO-Scanner-App (Decks → QR einlesen) und bekommt das Deck als Kopie.'));
 }
 
 function shareListQr(kind) {
@@ -101,14 +101,14 @@ function shareListQr(kind) {
     ? all.filter((e) => e.collectionId === WISHLIST)
     : all.filter((e) => e.collectionId !== WISHLIST && e.mark === 'trade');
   if (!list.length) {
-    showToast(kind === 'w' ? 'Deine Wunschliste ist leer.' : 'Keine Karten mit der Markierung „Zum Tauschen“.');
+    showToast(kind === 'w' ? _t('Deine Wunschliste ist leer.') : _t('Keine Karten mit der Markierung „Zum Tauschen“.'));
     return;
   }
   const cards = list.map((e) => [e.cardId ?? 0, e.name, e.quantity, e.code]);
-  const title = kind === 'w' ? 'Meine Wunschliste' : 'Meine Tauschkarten';
+  const title = kind === 'w' ? _t('Meine Wunschliste') : _t('Meine Tauschkarten');
   showQr({ v: 1, t: kind, n: title, c: cards }, title, kind === 'w'
-    ? 'Dein Tauschpartner sieht sofort, welche deiner gesuchten Karten er hat.'
-    : 'Dein Tauschpartner sieht sofort, welche deiner Tauschkarten auf seiner Wunschliste stehen.');
+    ? _t('Dein Tauschpartner sieht sofort, welche deiner gesuchten Karten er hat.')
+    : _t('Dein Tauschpartner sieht sofort, welche deiner Tauschkarten auf seiner Wunschliste stehen.'));
 }
 
 /* ---------- QR einlesen ---------- */
@@ -129,7 +129,7 @@ async function readQrFromFile(file) {
     const found = await new window.BarcodeDetector({ formats: ['qr_code'] }).detect(c);
     return found.map((f) => f.rawValue);
   }
-  throw new Error('QR-Codes lesen geht hier nicht – öffne den Code mit der Handykamera.');
+  throw new Error(_t('QR-Codes lesen geht hier nicht – öffne den Code mit der Handykamera.'));
 }
 
 async function handleQrFile(event) {
@@ -139,7 +139,7 @@ async function handleQrFile(event) {
   try {
     const codes = await readQrFromFile(file);
     const ours = codes.find((c) => /#s=/.test(c));
-    if (!ours) throw new Error(codes.length ? 'Das ist kein QR-Code der YGO-Scanner-App.' : 'Kein QR-Code gefunden – näher rangehen und scharf stellen.');
+    if (!ours) throw new Error(codes.length ? _t('Das ist kein QR-Code der YGO-Scanner-App.') : _t('Kein QR-Code gefunden – näher rangehen und scharf stellen.'));
     openImport(await unpackPayload(ours));
   } catch (err) {
     showToast(err.message);
@@ -163,7 +163,7 @@ async function fillMissingNames(cards) {
   if (!missing.length) return;
   const res = await apiGet('cardinfo.php', { id: [...new Set(missing)].join(',') }).catch(() => null);
   const names = new Map((res?.data ?? []).map((c) => [c.id, c.name]));
-  cards.forEach((c) => { if (!c.name) c.name = names.get(c.id) ?? `Karte ${c.id}`; });
+  cards.forEach((c) => { if (!c.name) c.name = names.get(c.id) ?? _t('Karte {0}', c.id); });
 }
 
 async function openImport(data) {
@@ -172,14 +172,14 @@ async function openImport(data) {
   els.importList.replaceChildren();
   if (data.t === 'd') {
     const count = data.m.length + data.e.length + data.s.length;
-    els.importTitle.textContent = `Deck „${data.n}“`;
-    els.importInfo.textContent = `${pl(data.m.length, 'Karte', 'Karten')} im Main-Deck, ${data.e.length} im Extra-Deck, ${data.s.length} im Side-Deck (${count} insgesamt).`;
-    els.importActions.append(el('button', 'Als Deck speichern', { type: 'button', class: 'primary', 'data-import': 'deck' }));
+    els.importTitle.textContent = _t('Deck „{0}“', data.n);
+    els.importInfo.textContent = _t('{0} im Main-Deck, {1} im Extra-Deck, {2} im Side-Deck ({3} insgesamt).', pl(data.m.length, 'Karte', 'Karten'), data.e.length, data.s.length, count);
+    els.importActions.append(el('button', _t('Als Deck speichern'), { type: 'button', class: 'primary', 'data-import': 'deck' }));
   } else {
     await fillMissingNames(data.c);
     const collection = getCollection();
     const isWish = data.t === 'w';
-    els.importTitle.textContent = isWish ? 'Geteilte Wunschliste' : 'Geteilte Tauschkarten';
+    els.importTitle.textContent = isWish ? _t('Geteilte Wunschliste') : _t('Geteilte Tauschkarten');
     let hits = 0;
     data.c.forEach((c) => {
       const have = isWish ? ownedMatch(c, collection) : 0;
@@ -187,17 +187,17 @@ async function openImport(data) {
       if (have || want) hits++;
       const li = el('li', null, { class: have || want ? 'hit' : '' });
       const text = el('div');
-      text.append(el('strong', `${c.qty}× ${c.name}`), el('small', [c.code, have ? `✓ du hast ${have}×` : '', want ? '★ steht auf deiner Wunschliste' : ''].filter(Boolean).join(' · ')));
+      text.append(el('strong', `${c.qty}× ${c.name}`), el('small', [c.code, have ? _t('✓ du hast {0}×', have) : '', want ? _t('★ steht auf deiner Wunschliste') : ''].filter(Boolean).join(' · ')));
       li.append(text);
       els.importList.append(li);
     });
     els.importInfo.textContent = isWish
-      ? `${pl(data.c.length, 'Karte wird', 'Karten werden')} gesucht – ${hits ? `davon hast du ${hits === 1 ? 'eine' : hits}.` : 'davon hast du keine.'}`
-      : `${pl(data.c.length, 'Karte wird', 'Karten werden')} angeboten – ${hits ? `${hits} davon ${hits === 1 ? 'steht' : 'stehen'} auf deiner Wunschliste.` : 'keine davon steht auf deiner Wunschliste.'}`;
+      ? `${_tn(data.c.length, '{0} Karte wird gesucht', '{0} Karten werden gesucht')} – ${hits ? _tn(hits, 'davon hast du eine.', 'davon hast du {0}.') : _t('davon hast du keine.')}`
+      : `${_tn(data.c.length, '{0} Karte wird angeboten', '{0} Karten werden angeboten')} – ${hits ? _tn(hits, '{0} davon steht auf deiner Wunschliste.', '{0} davon stehen auf deiner Wunschliste.') : _t('keine davon steht auf deiner Wunschliste.')}`;
     if (hits) {
-      els.importActions.append(el('button', isWish ? 'Passende Karten → Tausch („Ich gebe“)' : 'Gesuchte Karten → Tausch („Ich bekomme“)', { type: 'button', class: 'primary', 'data-import': 'trade' }));
+      els.importActions.append(el('button', isWish ? _t('Passende Karten → Tausch („Ich gebe“)') : _t('Gesuchte Karten → Tausch („Ich bekomme“)'), { type: 'button', class: 'primary', 'data-import': 'trade' }));
     }
-    if (!isWish) els.importActions.append(el('button', 'Alle auf meine Wunschliste', { type: 'button', 'data-import': 'wish' }));
+    if (!isWish) els.importActions.append(el('button', _t('Alle auf meine Wunschliste'), { type: 'button', 'data-import': 'wish' }));
   }
   els.importDialog.showModal();
 }
@@ -212,9 +212,9 @@ async function handleImportAction(event) {
     showMoreViewOrTab('decks');
     try {
       const deck = await importYdkText(ydk, data.n);
-      showToast(`Deck „${deck.name}“ gespeichert.`);
+      showToast(_t('Deck „{0}“ gespeichert.', deck.name));
     } catch (err) {
-      showToast(`Deck konnte nicht gespeichert werden: ${err.message}`);
+      showToast(_t('Deck konnte nicht gespeichert werden: {0}', err.message));
     }
     return;
   }
@@ -231,17 +231,17 @@ async function handleImportAction(event) {
     }
     els.importDialog.close();
     showMoreViewOrTab('trade');
-    showToast('Zum Tausch-Rechner hinzugefügt.');
+    showToast(_t('Zum Tausch-Rechner hinzugefügt.'));
   }
   if (action === 'wish') {
     const list = collection;
     data.c.forEach((c) => {
       if (wishedMatch(c, list)) return;
-      mergeInto(list, sanitizeEntry({ id: newId(), name: c.name, cardId: c.id, code: c.code, quantity: c.qty, collectionId: WISHLIST, note: 'aus geteilter Liste' }));
+      mergeInto(list, sanitizeEntry({ id: newId(), name: c.name, cardId: c.id, code: c.code, quantity: c.qty, collectionId: WISHLIST, note: _t('aus geteilter Liste') }));
     });
     saveCollection(list);
     els.importDialog.close();
-    showToast('Auf deine Wunschliste gesetzt.');
+    showToast(_t('Auf deine Wunschliste gesetzt.'));
   }
 }
 

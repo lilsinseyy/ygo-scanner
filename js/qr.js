@@ -106,7 +106,7 @@ const QR = (() => {
       const lenBits = ver < 10 ? 8 : 16;
       if (4 + lenBits + bytes.length * 8 <= numDataCodewords(ver, ecl) * 8) break;
     }
-    if (ver > 40) throw new Error('Zu viele Daten für einen QR-Code.');
+    if (ver > 40) throw new Error(_t('Zu viele Daten für einen QR-Code.'));
 
     // Bitstrom: Modus Byte (0100), Länge, Daten, Terminator, Auffüllen
     const bits = [];

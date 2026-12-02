@@ -69,48 +69,48 @@ function evaluate(m) {
 
   if (m.sharpness < 60) {
     score -= 35;
-    quality.push('Bild unscharf – Schrift und Kanten sind nicht beurteilbar.');
+    quality.push(_t('Bild unscharf – Schrift und Kanten sind nicht beurteilbar.'));
   } else if (m.sharpness < 150) {
     score -= 10;
-    quality.push('Bild leicht unscharf.');
+    quality.push(_t('Bild leicht unscharf.'));
   }
 
   if (m.brightness < 60) {
     score -= 20;
-    quality.push('Bild zu dunkel.');
+    quality.push(_t('Bild zu dunkel.'));
   } else if (m.brightness > 200) {
     score -= 20;
-    quality.push('Bild überbelichtet.');
+    quality.push(_t('Bild überbelichtet.'));
   }
 
   if (m.clipRatio > 0.15) {
     score -= 10;
-    quality.push('Starke Spiegelungen oder Schatten.');
+    quality.push(_t('Starke Spiegelungen oder Schatten.'));
   }
 
   if (m.saturation > 0.65) {
     score -= 15;
-    suspicious.push('Ungewöhnlich kräftige Farben – bei Fälschungen häufig, kann aber auch am Licht liegen.');
+    suspicious.push(_t('Ungewöhnlich kräftige Farben – bei Fälschungen häufig, kann aber auch am Licht liegen.'));
   } else if (m.saturation < 0.12) {
     score -= 15;
-    suspicious.push('Sehr blasse Farben – kann auf schwachen Druck oder schlechtes Licht hindeuten.');
+    suspicious.push(_t('Sehr blasse Farben – kann auf schwachen Druck oder schlechtes Licht hindeuten.'));
   }
 
   const isCropped = Math.abs(m.ratio - CONFIG.cardRatio) <= CONFIG.ratioTolerance;
-  if (!isCropped) info.push('Bild ist nicht auf die Karte zugeschnitten – Format nicht prüfbar.');
+  if (!isCropped) info.push(_t('Bild ist nicht auf die Karte zugeschnitten – Format nicht prüfbar.'));
 
   score = Math.max(0, Math.min(100, Math.round(score)));
 
   const badQuality = m.sharpness < 60 || m.brightness < 60 || m.brightness > 200;
   let status, level;
   if (badQuality) {
-    status = 'Bild ungeeignet – bitte neu scannen';
+    status = _t('Bild ungeeignet – bitte neu scannen');
     level = 'bad';
   } else if (suspicious.length) {
-    status = 'Genauer prüfen';
+    status = _t('Genauer prüfen');
     level = 'warn';
   } else {
-    status = 'Keine Auffälligkeiten';
+    status = _t('Keine Auffälligkeiten');
     level = 'good';
   }
 
@@ -124,7 +124,7 @@ function showResult(result, extraLines = []) {
     result.status,
     ...result.findings,
     ...extraLines,
-    'Hinweis: Eine Fotoanalyse ersetzt keine echte Prüfung (Lupe, Lichttest, Hologramm, Rückseite).',
+    _t('Hinweis: Eine Fotoanalyse ersetzt keine echte Prüfung (Lupe, Lichttest, Hologramm, Rückseite).'),
   );
 }
 
@@ -389,7 +389,7 @@ function detectEdition(text) {
 async function identifyCardNative(canvas, isCropped, art, onStep) {
   const plugin = nativePlugin('CardOcr');
   if (!plugin?.recognize) throw new Error('CardOcr nicht verfügbar');
-  onStep('Text wird gelesen…');
+  onStep(_t('Text wird gelesen…'));
   const image = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
   const res = await plugin.recognize({ image });
   const lines = Array.isArray(res?.lines) ? res.lines : [];
@@ -426,17 +426,17 @@ async function identifyCardNative(canvas, isCropped, art, onStep) {
   for (const code of codes.slice(0, 3)) {
     setLanguageFromCode(code);
     const resolved = await nameFromSetCode(code, lang()).catch(() => '');
-    if (resolved) return { ...out, name: resolved, nameSource: 'Set-Code', code };
+    if (resolved) return { ...out, name: resolved, nameSource: _t('Set-Code'), code };
   }
   if (art.status === 'strong') {
     const resolved = await nameFromPasscode([String(art.best.id)], lang()).catch(() => '') || art.best.name;
-    return { ...out, name: resolved, nameSource: 'Bilderkennung' };
+    return { ...out, name: resolved, nameSource: _t('Bilderkennung') };
   }
   if (passcodes.length) {
     const resolved = await nameFromPasscode(passcodes, lang()).catch(() => '');
-    if (resolved) return { ...out, name: resolved, nameSource: 'Kartennummer' };
+    if (resolved) return { ...out, name: resolved, nameSource: _t('Kartennummer') };
   }
-  return { ...out, name, nameSource: name ? 'Texterkennung, unsicher' : '' };
+  return { ...out, name, nameSource: name ? _t('Texterkennung, unsicher') : '' };
 }
 
 // Erkennt die Karte Schritt für Schritt und hört auf, sobald sie sicher feststeht.
@@ -456,14 +456,14 @@ async function identifyCard(canvas, isCropped, art, onStep) {
 
   if (!isCropped) {
     // Unbeschnittenes Foto: ganzes Bild lesen (langsamer, nur hier nötig)
-    onStep('Text wird gelesen…');
+    onStep(_t('Text wird gelesen…'));
     const text = (await worker.recognize(canvas)).data.text;
     out.code = extractSetCode(text);
     out.passcodes = extractPasscodes(text);
     out.name = guessName(text);
   } else {
     // 1. Set-Code: legt Sprache und Ausgabe fest und liefert oft schon den Namen
-    onStep('Set-Code wird gelesen…');
+    onStep(_t('Set-Code wird gelesen…'));
     const codeTexts = (await recognizeAll(worker, canvas, OCR_ZONES.code,
       (r) => Boolean(extractSetCode(r.at(-1).text)))).map((r) => r.text);
     const codes = [];
@@ -475,28 +475,28 @@ async function identifyCard(canvas, isCropped, art, onStep) {
     for (const code of codes.slice(0, 3)) {
       setLanguageFromCode(code);
       const name = await nameFromSetCode(code, lang()).catch(() => '');
-      if (name) return { ...out, name, nameSource: 'Set-Code', code };
+      if (name) return { ...out, name, nameSource: _t('Set-Code'), code };
     }
     out.code = codes[0] ?? null;
 
     // 2. Bilderkennung sicher → fertig (Kartennummer und Name nicht mehr nötig)
     if (art.status === 'strong') {
       const name = await nameFromPasscode([String(art.best.id)], lang()).catch(() => '') || art.best.name;
-      return { ...out, name, nameSource: 'Bilderkennung' };
+      return { ...out, name, nameSource: _t('Bilderkennung') };
     }
 
     // 3. Kartennummer
-    onStep('Kartennummer wird gelesen…');
+    onStep(_t('Kartennummer wird gelesen…'));
     const passTexts = (await recognizeAll(worker, canvas, OCR_ZONES.passcode,
       (r) => extractPasscodes(r.at(-1).text).length > 0)).map((r) => r.text);
     out.passcodes = [...new Set(passTexts.flatMap(extractPasscodes))];
     if (out.passcodes.length) {
       const name = await nameFromPasscode(out.passcodes, lang()).catch(() => '');
-      if (name) return { ...out, name, nameSource: 'Kartennummer' };
+      if (name) return { ...out, name, nameSource: _t('Kartennummer') };
     }
 
     // 4. Name (am unzuverlässigsten bei glänzender Schrift)
-    onStep('Name wird gelesen…');
+    onStep(_t('Name wird gelesen…'));
     const names = await recognizeAll(worker, canvas, OCR_ZONES.name,
       (r) => r.at(-1).confidence >= 85 && plausibleName(r.at(-1).text));
     out.extraText = names.map((r) => r.text).join(' ');
@@ -509,14 +509,14 @@ async function identifyCard(canvas, isCropped, art, onStep) {
     if (out.code) {
       setLanguageFromCode(out.code);
       const name = await nameFromSetCode(out.code, lang()).catch(() => '');
-      if (name) return { ...out, name, nameSource: 'Set-Code' };
+      if (name) return { ...out, name, nameSource: _t('Set-Code') };
     }
     if (out.passcodes.length) {
       const name = await nameFromPasscode(out.passcodes, lang()).catch(() => '');
-      if (name) return { ...out, name, nameSource: 'Kartennummer' };
+      if (name) return { ...out, name, nameSource: _t('Kartennummer') };
     }
   }
-  if (out.name) out.nameSource = 'Texterkennung, unsicher';
+  if (out.name) out.nameSource = _t('Texterkennung, unsicher');
   return out;
 }
 
@@ -757,12 +757,12 @@ async function apiGet(endpoint, params) {
     });
   } catch (err) {
     if (err.name === 'TimeoutError' || err.name === 'AbortError') {
-      throw new Error('Zeitüberschreitung – Server antwortet nicht.');
+      throw new Error(_t('Zeitüberschreitung – Server antwortet nicht.'));
     }
     throw err;
   }
   if (res.status === 400) return null; // API meldet "nicht gefunden" mit 400
-  if (!res.ok) throw new Error(`Server antwortet mit Fehler ${res.status}.`);
+  if (!res.ok) throw new Error(_t('Server antwortet mit Fehler {0}.', res.status));
   return res.json();
 }
 

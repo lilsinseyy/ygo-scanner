@@ -72,7 +72,7 @@ async function startPageScan(event) {
   els.psSetup.hidden = false;
   els.psResults.replaceChildren();
   els.psFooter.hidden = true;
-  els.psStatus.textContent = 'Ziehe die vier Punkte auf die äußeren Ecken der 9 Karten, dann „Karten erkennen“.';
+  els.psStatus.textContent = _t('Ziehe die vier Punkte auf die äußeren Ecken der 9 Karten, dann „Karten erkennen“.');
   renderPageStage();
   els.pageScanSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -146,18 +146,18 @@ async function recognizePage() {
         renderPageResults();
         continue;
       }
-      els.psStatus.textContent = `Karte ${n} von 9 wird erkannt…`;
+      els.psStatus.textContent = _t('Karte {0} von 9 wird erkannt…', n);
       renderPageResults();
       try {
         let art = { status: 'skipped', candidates: [] };
         try { art = await recognizeArtwork(canvas); } catch { /* ohne Bild-Datenbank weiter */ }
-        const card = await identifyCard(canvas, true, art, (step) => { els.psStatus.textContent = `Karte ${n} von 9: ${step}`; });
+        const card = await identifyCard(canvas, true, art, (step) => { els.psStatus.textContent = _t('Karte {0} von 9: {1}', n, step); });
         result.code = card.code ?? null;
         result.edition = card.edition ?? 'unlimited';
         result.source = card.nameSource;
         if (card.name) {
           const found = await lookupCell(result, card.name);
-          result.selected = found && ['Set-Code', 'Kartennummer', 'Bilderkennung'].includes(card.nameSource);
+          result.selected = found && [_t('Set-Code'), _t('Kartennummer'), _t('Bilderkennung')].includes(card.nameSource);
           if (!found) result.name = card.name;
         }
       } catch (err) {
@@ -168,7 +168,7 @@ async function recognizePage() {
   }
   const found = pageScan.results.filter((r) => r.cardId != null).length;
   const empty = pageScan.results.filter((r) => r.empty).length;
-  els.psStatus.textContent = `Fertig: ${found} erkannt${empty ? `, ${empty} leer` : ''}${9 - found - empty ? `, ${9 - found - empty} unsicher – Namen prüfen` : ''}.`;
+  els.psStatus.textContent = _t('Fertig: {0} erkannt{1}{2}.', found, empty ? _t(', {0} leer', empty) : '', 9 - found - empty ? _t(', {0} unsicher – Namen prüfen', 9 - found - empty) : '');
   fillCollectionOptions(els.psTarget, { value: defaultTarget() });
   els.psFooter.hidden = false;
   els.psRecognize.disabled = false;
@@ -180,25 +180,25 @@ function renderPageResults() {
   els.psResults.replaceChildren();
   pageScan.results.forEach((r, index) => {
     const li = el('li', null, { class: r.empty ? 'empty-cell' : r.cardId != null ? (r.selected ? 'sure' : 'unsure') : 'unknown' });
-    const img = el('img', null, { src: r.photo, alt: `Feld ${r.n}` });
+    const img = el('img', null, { src: r.photo, alt: _t('Feld {0}', r.n) });
     const body = el('div');
     if (r.empty) {
-      body.append(el('strong', `Feld ${r.n}: leer`));
+      body.append(el('strong', _t('Feld {0}: leer', r.n)));
     } else {
-      const input = el('input', null, { type: 'text', value: r.name, placeholder: 'Name eingeben', 'data-ps-name': String(index), 'aria-label': `Name Karte ${r.n}` });
+      const input = el('input', null, { type: 'text', value: r.name, placeholder: _t('Name eingeben'), 'data-ps-name': String(index), 'aria-label': _t('Name Karte {0}', r.n) });
       body.append(input, el('small', [
-        r.code?.full, r.rarity, r.price != null ? euro.format(r.price) : (r.cardId != null ? 'kein Preis' : ''),
-        r.source && `über ${r.source}`,
-      ].filter(Boolean).join(' · ') || (pageScan.running ? 'wird erkannt…' : 'nicht erkannt')));
+        r.code?.full, r.rarity, r.price != null ? euro.format(r.price) : (r.cardId != null ? _t('kein Preis') : ''),
+        r.source && _t('über {0}', r.source),
+      ].filter(Boolean).join(' · ') || (pageScan.running ? _t('wird erkannt…') : _t('nicht erkannt'))));
     }
-    const check = el('input', null, { type: 'checkbox', 'data-ps-pick': String(index), 'aria-label': `Karte ${r.n} übernehmen` });
+    const check = el('input', null, { type: 'checkbox', 'data-ps-pick': String(index), 'aria-label': _t('Karte {0} übernehmen', r.n) });
     check.checked = r.selected;
     check.disabled = r.empty || r.cardId == null;
     li.append(img, body, check);
     els.psResults.append(li);
   });
   const count = pageScan.results.filter((r) => r.selected).length;
-  els.psAdd.textContent = `${count} Karte${count === 1 ? '' : 'n'} hinzufügen`;
+  els.psAdd.textContent = _tn(count, '{0} Karte hinzufügen', '{0} Karten hinzufügen');
   els.psAdd.disabled = !count || pageScan.running;
 }
 
@@ -215,10 +215,10 @@ async function handlePageResultChange(event) {
     const name = input.value.trim();
     if (name.length < 2) return;
     result.name = name;
-    result.source = 'von dir eingegeben';
+    result.source = _t('von dir eingegeben');
     input.disabled = true;
     result.selected = await lookupCell(result, name);
-    if (!result.selected) showToast(`„${name}“ nicht gefunden.`);
+    if (!result.selected) showToast(_t('„{0}“ nicht gefunden.', name));
     renderPageResults();
   }
 }
@@ -239,7 +239,7 @@ function addPageCards() {
   });
   recordPrices(picked.filter((r) => r.price).map((r) => ({ card: r, price: r.price })));
   saveCollection(collection);
-  showToast(`${picked.length} Karte${picked.length === 1 ? '' : 'n'} zu „${collectionName(target)}“ hinzugefügt – mit Foto im Ordner.`);
+  showToast(_tn(picked.length, '{0} Karte zu „{1}“ hinzugefügt – mit Foto im Ordner.', '{0} Karten zu „{1}“ hinzugefügt – mit Foto im Ordner.', collectionName(target)));
   markNews('sammlung');
   closePageScan();
 }

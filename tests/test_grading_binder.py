@@ -19,7 +19,7 @@ def api(route):
     return route.fulfill(status=400,headers=H,body='{}')
 with sync_playwright() as p:
     b=p.chromium.launch(**LAUNCH)
-    ctx=b.new_context(viewport={"width":390,"height":844},service_workers="block",accept_downloads=True)
+    ctx=b.new_context(locale="de-DE", viewport={"width":390,"height":844},service_workers="block",accept_downloads=True)
     pg=ctx.new_page(); errs=[]; pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("dialog", lambda d: d.accept())
     pg.route("https://db.ygoprodeck.com/**", api); pg.route("**/data/card-index.json", lambda r: r.fulfill(status=404, body='')); pg.route("https://api.github.com/**", lambda r: r.fulfill(status=404, body=''))
     pg.goto(BASE + "/index.html")

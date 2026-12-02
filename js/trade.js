@@ -41,11 +41,11 @@ function addTradeItem(side, item) {
 function renderTradeSide(side, listEl, totalEl) {
   const trade = getTrade();
   listEl.replaceChildren();
-  if (!trade[side].length) listEl.append(el('li', side === 'give' ? 'Noch nichts – füge Karten aus deiner Sammlung hinzu.' : 'Noch nichts – suche oder scanne die Karten deines Tauschpartners.', { class: 'empty' }));
+  if (!trade[side].length) listEl.append(el('li', side === 'give' ? _t('Noch nichts – füge Karten aus deiner Sammlung hinzu.') : _t('Noch nichts – suche oder scanne die Karten deines Tauschpartners.'), { class: 'empty' }));
   trade[side].forEach((i) => {
     const li = el('li');
     const text = el('div');
-    text.append(el('strong', i.name), el('small', [i.code, i.price != null ? `${euro.format(i.price)}/Stück` : 'kein Preis'].filter(Boolean).join(' · ')));
+    text.append(el('strong', i.name), el('small', [i.code, i.price != null ? _t('{0}/Stück', euro.format(i.price)) : _t('kein Preis')].filter(Boolean).join(' · ')));
     const qty = el('div', null, { class: 'trade-qty' });
     qty.append(
       el('button', '−', { type: 'button', 'data-trade': 'dec', 'data-side': side, 'data-uid': i.uid, 'aria-label': `${i.name} weniger` }),
@@ -72,12 +72,12 @@ function renderTrade() {
   els.tradeVerdict.replaceChildren();
   if (!trade.give.length && !trade.get.length) {
     els.tradeVerdict.dataset.level = 'none';
-    els.tradeVerdict.append(el('small', 'Stelle beide Seiten zusammen – die App rechnet mit Cardmarket-Durchschnittspreisen.'));
+    els.tradeVerdict.append(el('small', _t('Stelle beide Seiten zusammen – die App rechnet mit Cardmarket-Durchschnittspreisen.')));
   } else {
     els.tradeVerdict.dataset.level = pct <= 10 ? 'good' : pct <= 25 ? 'warn' : 'bad';
     els.tradeVerdict.append(
-      el('strong', Math.abs(diff) < 0.01 ? 'Genau ausgeglichen' : diff > 0 ? `Du bekommst ${euro.format(diff)} mehr` : `Du gibst ${euro.format(-diff)} mehr`),
-      el('small', pct <= 10 ? 'Fairer Tausch (unter 10 % Unterschied).' : `${pct.toFixed(0)} % Unterschied – ${diff > 0 ? 'gut für dich' : 'zu deinem Nachteil'}.`),
+      el('strong', Math.abs(diff) < 0.01 ? _t('Genau ausgeglichen') : diff > 0 ? _t('Du bekommst {0} mehr', euro.format(diff)) : _t('Du gibst {0} mehr', euro.format(-diff))),
+      el('small', pct <= 10 ? _t('Fairer Tausch (unter 10 % Unterschied).') : _t('{0} % Unterschied – {1}.', pct.toFixed(0), diff > 0 ? _t('gut für dich') : _t('zu deinem Nachteil'))),
     );
   }
   els.tradeDone.disabled = !trade.give.length && !trade.get.length;
@@ -85,7 +85,7 @@ function renderTrade() {
 
   // Auswahl aus der eigenen Sammlung
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  els.tradeFromCollection.replaceChildren(el('option', owned.length ? '+ Karte aus meiner Sammlung…' : 'Sammlung ist leer', { value: '' }));
+  els.tradeFromCollection.replaceChildren(el('option', owned.length ? _t('+ Karte aus meiner Sammlung…') : _t('Sammlung ist leer'), { value: '' }));
   owned.forEach((e) => {
     els.tradeFromCollection.append(el('option', `${e.name}${e.code ? ` (${e.code})` : ''} · ${e.quantity}× · ${e.price != null ? euro.format(e.price) : '–'}`, { value: e.id }));
   });
@@ -96,20 +96,20 @@ async function tradeSearch(side) {
   const box = side === 'give' ? els.tradeGiveResults : els.tradeGetResults;
   const query = input.value.trim();
   if (query.length < 2) return;
-  box.replaceChildren(el('li', 'Suche…', { class: 'empty' }));
+  box.replaceChildren(el('li', _t('Suche…'), { class: 'empty' }));
   try {
     const lang = els.language.value;
     let cards = await fetchCards(query, lang);
     if (!cards.length && API_LANG[lang]) cards = await fetchCards(query, 'EN');
     box.replaceChildren();
     if (!cards.length) {
-      box.append(el('li', 'Nichts gefunden.', { class: 'empty' }));
+      box.append(el('li', _t('Nichts gefunden.'), { class: 'empty' }));
       return;
     }
     cards.slice(0, 8).forEach((card, index) => {
       const price = toPrice(card.card_prices?.[0]?.cardmarket_price);
       const button = el('button', null, { type: 'button', 'data-pick': String(index) });
-      button.append(el('strong', card.name), el('small', price ? euro.format(price) : 'kein Preis'));
+      button.append(el('strong', card.name), el('small', price ? euro.format(price) : _t('kein Preis')));
       const li = el('li');
       li.append(button);
       box.append(li);
@@ -124,18 +124,18 @@ async function tradeSearch(side) {
       input.value = '';
     };
   } catch (err) {
-    box.replaceChildren(el('li', `Suche fehlgeschlagen: ${err.message}`, { class: 'empty' }));
+    box.replaceChildren(el('li', _t('Suche fehlgeschlagen: {0}', err.message), { class: 'empty' }));
   }
 }
 
 function tradeFromScan(side) {
   if (!lastLookup) {
-    showToast('Scanne zuerst eine Karte (oder suche sie im Preis-Tab).');
+    showToast(_t('Scanne zuerst eine Karte (oder suche sie im Preis-Tab).'));
     return;
   }
   const { name, cardId, code, rarity, language, price, edition } = lastLookup;
   addTradeItem(side, { name, cardId, code, rarity, language, price, edition });
-  showToast(`„${name}“ hinzugefügt.`);
+  showToast(_t('„{0}“ hinzugefügt.', name));
 }
 
 function handleTradeClick(event) {
@@ -155,7 +155,7 @@ function handleTradeClick(event) {
 // Tausch übernehmen: Gegebenes aus der Sammlung nehmen, Bekommenes hinzufügen
 function completeTrade() {
   const trade = getTrade();
-  if (!window.confirm('Tausch abschließen? Die gegebenen Karten werden aus deiner Sammlung entfernt, die bekommenen hinzugefügt.')) return;
+  if (!window.confirm(_t('Tausch abschließen? Die gegebenen Karten werden aus deiner Sammlung entfernt, die bekommenen hinzugefügt.'))) return;
   takeSnapshot('vor Tausch');
   let collection = getCollection();
   let missing = 0;
@@ -177,14 +177,14 @@ function completeTrade() {
   trade.get.forEach((item) => {
     mergeInto(collection, sanitizeEntry({
       id: newId(), name: item.name, cardId: item.cardId, code: item.code, rarity: item.rarity, language: item.language,
-      edition: item.edition, quantity: item.qty, price: item.price, condition: 'NM', collectionId: target, note: 'aus Tausch',
+      edition: item.edition, quantity: item.qty, price: item.price, condition: 'NM', collectionId: target, note: _t('aus Tausch'),
     }));
     collection = removeFromWishlist(collection, item, item.qty).list;
   });
   saveCollection(collection);
   saveTrade({ give: [], get: [] });
   renderTrade();
-  showToast(`Tausch übernommen: −${trade.give.reduce((s, i) => s + i.qty, 0)} / +${trade.get.reduce((s, i) => s + i.qty, 0)} Karten${missing ? ` (${missing} gegebene Karten waren nicht in der Sammlung)` : ''}.`);
+  showToast(_t('Tausch übernommen: −{0} / +{1} Karten{2}.', trade.give.reduce((s, i) => s + i.qty, 0), trade.get.reduce((s, i) => s + i.qty, 0), missing ? _t(' ({0} gegebene Karten waren nicht in der Sammlung)', missing) : ''));
   markNews('sammlung');
 }
 

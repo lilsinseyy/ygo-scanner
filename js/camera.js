@@ -62,7 +62,7 @@ async function fillCameraSelect() {
   const cams = await backCameras().catch(() => []);
   els.cameraSelect.replaceChildren();
   cams.forEach((cam, i) => {
-    const option = el('option', `Kamera ${i + 1}`, { value: cam.deviceId });
+    const option = el('option', _t('Kamera {0}', i + 1), { value: cam.deviceId });
     els.cameraSelect.append(option);
   });
   els.cameraSelect.value = streamDeviceId(stream) ?? '';
@@ -84,8 +84,8 @@ async function toggleCamera() {
   }
 
   if (!navigator.mediaDevices?.getUserMedia) {
-    setStatus('Kamera nicht verfügbar',
-      'Dein Browser unterstützt keinen Kamerazugriff oder die Seite läuft nicht über HTTPS.');
+    setStatus(_t('Kamera nicht verfügbar'),
+      _t('Dein Browser unterstützt keinen Kamerazugriff oder die Seite läuft nicht über HTTPS.'));
     return;
   }
 
@@ -102,7 +102,7 @@ async function toggleCamera() {
 
     // Noch keine Kamera gespeichert und kein Licht → einmalig die passende suchen
     if (!saved && !(await waitForTorch(current))) {
-      setStatus('Kamera wird eingerichtet…', 'Suche die Rückkamera mit Licht (nur beim ersten Mal).');
+      setStatus(_t('Kamera wird eingerichtet…'), _t('Suche die Rückkamera mit Licht (nur beim ersten Mal).'));
       const originalId = streamDeviceId(current);
       stopStream(current);
       const withTorch = await findTorchCamera(originalId);
@@ -112,14 +112,14 @@ async function toggleCamera() {
 
     attachStream(current);
     await fillCameraSelect();
-    setStatus('Kamera aktiv', 'Halte die Karte flach und gut beleuchtet ins Bild.');
+    setStatus(_t('Kamera aktiv'), _t('Halte die Karte flach und gut beleuchtet ins Bild.'));
   } catch (err) {
     const msg = err.name === 'NotAllowedError'
-      ? 'Zugriff verweigert. Erlaube die Kamera in den Browser-Einstellungen.'
+      ? _t('Zugriff verweigert. Erlaube die Kamera in den Browser-Einstellungen.')
       : err.name === 'NotFoundError'
-        ? 'Keine Kamera gefunden.'
-        : 'Kamera konnte nicht gestartet werden.';
-    setStatus('Kamerafehler', msg);
+        ? _t('Keine Kamera gefunden.')
+        : _t('Kamera konnte nicht gestartet werden.');
+    setStatus(_t('Kamerafehler'), msg);
   } finally {
     els.startCamera.disabled = false;
   }
@@ -134,10 +134,10 @@ async function switchCamera() {
   try {
     attachStream(await openCamera(deviceId));
     save(CONFIG.storage.camera, deviceId);
-    setStatus('Kamera gewechselt', streamHasTorch(stream) ? 'Diese Kamera hat Licht.' : 'Prüfe, ob „Licht an“ erscheint.');
+    setStatus(_t('Kamera gewechselt'), streamHasTorch(stream) ? _t('Diese Kamera hat Licht.') : _t('Prüfe, ob „Licht an“ erscheint.'));
   } catch {
     stopCamera();
-    setStatus('Kamerafehler', 'Diese Kamera ließ sich nicht starten. Wähle eine andere.');
+    setStatus(_t('Kamerafehler'), _t('Diese Kamera ließ sich nicht starten. Wähle eine andere.'));
   }
 }
 
@@ -197,8 +197,8 @@ const ecMin = () => exposureState?.ec?.min ?? 0;
 
 function formatExposure(value) {
   const v = Math.round(value * 10) / 10;
-  if (v === 0) return '0 (Auto)';
-  const text = `${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString('de-DE')}`;
+  if (v === 0) return _t('0 (Auto)');
+  const text = `${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString(LOCALE)}`;
   return value < ecMin() - 0.01 ? `${text} extra` : text;
 }
 
@@ -219,7 +219,7 @@ async function applyExposure(value) {
       await track.applyConstraints({ advanced: [constraint] });
     }
   } catch {
-    setStatus('Belichtung', 'Die Kamera hat die Einstellung gerade abgelehnt.');
+    setStatus(_t('Belichtung'), _t('Die Kamera hat die Einstellung gerade abgelehnt.'));
   }
 }
 
@@ -284,7 +284,7 @@ function setupTorch() {
 }
 
 function updateTorchButton() {
-  els.torchButton.textContent = torchOn ? 'Licht aus' : 'Licht an';
+  els.torchButton.textContent = torchOn ? _t('Licht aus') : _t('Licht an');
   els.torchButton.setAttribute('aria-pressed', String(torchOn));
 }
 
@@ -297,7 +297,7 @@ async function toggleTorch() {
     updateTorchButton();
   } catch {
     // Knopf nicht verstecken – oft klappt es beim nächsten Versuch
-    setStatus('Licht nicht verfügbar', 'Das Licht ließ sich gerade nicht schalten. Versuche es nochmal oder starte die Kamera neu.');
+    setStatus(_t('Licht nicht verfügbar'), _t('Das Licht ließ sich gerade nicht schalten. Versuche es nochmal oder starte die Kamera neu.'));
   }
 }
 
@@ -430,7 +430,7 @@ function loadImage(file) {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Bild konnte nicht geladen werden.')); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(_t('Bild konnte nicht geladen werden.'))); };
     img.src = url;
   });
 }
@@ -441,7 +441,7 @@ async function handleUpload(event) {
   if (!file || busy) return;
 
   if (!file.type.startsWith('image/')) {
-    setStatus('Ungültige Datei', 'Bitte wähle ein Bild aus.');
+    setStatus(_t('Ungültige Datei'), _t('Bitte wähle ein Bild aus.'));
     return;
   }
 
@@ -455,14 +455,14 @@ async function handleUpload(event) {
     lastCaptureInfo = `Upload ${canvas.width}×${canvas.height}`;
     await processCanvas(canvas, 'Upload');
   } catch (err) {
-    setStatus('Fehler', err.message);
+    setStatus(_t('Fehler'), err.message);
   }
 }
 
 async function handleScan() {
   if (busy) return;
   setBusy(true);
-  setStatus('Aufnahme…', 'Karte ruhig halten.');
+  setStatus(_t('Aufnahme…'), _t('Karte ruhig halten.'));
   let canvas = null;
   try {
     canvas = await captureCard();
@@ -470,10 +470,10 @@ async function handleScan() {
     setBusy(false);
   }
   if (!canvas) {
-    setStatus('Kein Bild', 'Die Kamera liefert noch kein Bild. Versuche es gleich noch einmal.');
+    setStatus(_t('Kein Bild'), _t('Die Kamera liefert noch kein Bild. Versuche es gleich noch einmal.'));
     return;
   }
-  await processCanvas(canvas, 'Kamera');
+  await processCanvas(canvas, _t('Kamera'));
 }
 
 /* Platzhalter bei ausgeschalteter Kamera: zeigt die zuletzt gescannte Karte */
@@ -505,17 +505,17 @@ function renderCameraPlaceholder() {
   els.lastScanImg.hidden = !hasScan;
   if (hasScan) els.lastScanImg.src = last.image;
   els.lastScanImg.parentElement.classList.toggle('has-scan', hasScan);
-  els.placeholderText.textContent = hasScan ? 'Nächste Karte scannen' : 'Tippen, um die Kamera zu starten';
+  els.placeholderText.textContent = hasScan ? _t('Nächste Karte scannen') : _t('Tippen, um die Kamera zu starten');
   els.placeholderSub.textContent = hasScan
-    ? (last.name ? `Zuletzt: ${last.name}` : 'Tippen, um die Kamera zu starten')
-    : 'Karte danach in den Rahmen legen';
+    ? (last.name ? _t('Zuletzt: {0}', last.name) : _t('Tippen, um die Kamera zu starten'))
+    : _t('Karte danach in den Rahmen legen');
 }
 
 // Kamera-Knopf in der Leiste: Beschriftung und Zustand
 function setCameraButton(on) {
-  els.startCameraLabel.textContent = on ? 'Kamera aus' : 'Kamera an';
+  els.startCameraLabel.textContent = on ? _t('Kamera aus') : _t('Kamera an');
   els.startCamera.setAttribute('aria-pressed', String(on));
-  els.startCamera.setAttribute('aria-label', on ? 'Kamera ausschalten' : 'Kamera einschalten');
+  els.startCamera.setAttribute('aria-label', on ? _t('Kamera ausschalten') : _t('Kamera einschalten'));
   // Beim Einschalten das ganze Kamerabild samt Auslöser ins Bild holen
   if (on) els.cameraWrap.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }

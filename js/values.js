@@ -85,7 +85,7 @@ function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {})
   svg.setAttribute('role', 'img');
   const first = values[0];
   const last = values.at(-1);
-  svg.setAttribute('aria-label', `Verlauf von ${label(first)} auf ${label(last)}`);
+  svg.setAttribute('aria-label', _t('Verlauf von {0} auf {1}', label(first), label(last)));
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
   const area = document.createElementNS(ns, 'path');
   area.setAttribute('d', `${d} L${x(points.length - 1).toFixed(1)},${height - pad.b} L${x(0).toFixed(1)},${height - pad.b} Z`);
@@ -102,7 +102,7 @@ function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {})
     t.setAttribute('text-anchor', anchor);
     svg.append(t);
   };
-  const fmtDay = (s) => new Date(`${s}T12:00:00`).toLocaleDateString('de-LU', { day: '2-digit', month: '2-digit' });
+  const fmtDay = (s) => new Date(`${s}T12:00:00`).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' });
   text(fmtDay(points[0][0]), pad.l, height - 4, 'start');
   text(fmtDay(points.at(-1)[0]), width - pad.r, height - 4, 'end');
   text(label(max), width - pad.r, 10, 'end');
@@ -124,7 +124,7 @@ async function priceHistoryChart(card) {
   const last = list.at(-1)[1];
   const change = first ? ((last - first) / first) * 100 : 0;
   box.append(
-    el('small', `Dein Preisverlauf seit ${new Date(`${list[0][0]}T12:00:00`).toLocaleDateString('de-LU')}: ${change >= 0 ? '+' : ''}${change.toFixed(0)} %`),
+    el('small', _t('Dein Preisverlauf seit {0}: {1}{2} %', new Date(`${list[0][0]}T12:00:00`).toLocaleDateString(LOCALE), change >= 0 ? '+' : '', change.toFixed(0))),
     lineChart(list, { height: 90 }),
   );
   return box;
@@ -163,19 +163,19 @@ function renderValueView() {
 
   els.valueSummary.replaceChildren();
   const now = el('div', null, { class: 'value-now' });
-  now.append(el('strong', euro.format(value)), el('small', 'Wert aller Sammlungen (ohne Wunschliste)'));
+  now.append(el('strong', euro.format(value)), el('small', _t('Wert aller Sammlungen (ohne Wunschliste)')));
   els.valueSummary.append(now);
-  [[7, 'einer Woche'], [30, 'einem Monat']].forEach(([days, label]) => {
+  [[7, _t('einer Woche')], [30, _t('einem Monat')]].forEach(([days, label]) => {
     const cutoff = dayKey(new Date(Date.now() - days * 86_400_000));
     const base = [...history].reverse().find((p) => p[0] <= cutoff);
     if (!base) return;
     const diff = value - base[1];
-    els.valueSummary.append(el('small', `${diff >= 0 ? '▲' : '▼'} ${euro.format(Math.abs(diff))} seit ${label}`, { class: diff >= 0 ? 'up' : 'down' }));
+    els.valueSummary.append(el('small', _t('{0} {1} seit {2}', diff >= 0 ? '▲' : '▼', euro.format(Math.abs(diff)), label), { class: diff >= 0 ? 'up' : 'down' }));
   });
 
   els.valueChart.replaceChildren();
   if (history.length >= 2) els.valueChart.append(lineChart(history.slice(-90)));
-  else els.valueChart.append(el('p', 'Der Verlauf entsteht ab jetzt: Jeden Tag, an dem du die App nutzt oder Preise aktualisierst, kommt ein Punkt dazu.', { class: 'hint' }));
+  else els.valueChart.append(el('p', _t('Der Verlauf entsteht ab jetzt: Jeden Tag, an dem du die App nutzt oder Preise aktualisierst, kommt ein Punkt dazu.'), { class: 'hint' }));
 
   const fill = (target, items, empty) => {
     target.replaceChildren();
@@ -195,8 +195,8 @@ function renderValueView() {
   renderBalance();
   // Gewinner/Verlierer kommen aus dem Preisverlauf (Datenbank) und erscheinen gleich danach
   movers(7).then((list) => {
-    fill(els.winners, list.filter((m) => m.diff > 0).slice(0, 5), 'Noch keine Gewinner – tippe ab und zu „Preise aktualisieren“.');
-    fill(els.losers, list.filter((m) => m.diff < 0).reverse().slice(0, 5), 'Keine Verlierer.');
+    fill(els.winners, list.filter((m) => m.diff > 0).slice(0, 5), _t('Noch keine Gewinner – tippe ab und zu „Preise aktualisieren“.'));
+    fill(els.losers, list.filter((m) => m.diff < 0).reverse().slice(0, 5), _t('Keine Verlierer.'));
   });
 }
 
@@ -206,14 +206,14 @@ function renderAlarmList() {
   const alarms = getCollection().filter((e) => e.collectionId === WISHLIST && e.target != null);
   els.alarmList.replaceChildren();
   if (!alarms.length) {
-    els.alarmList.append(el('li', 'Noch keine Alarme. Bearbeite eine Karte auf der Wunschliste und trage einen Wunschpreis ein.', { class: 'empty' }));
+    els.alarmList.append(el('li', _t('Noch keine Alarme. Bearbeite eine Karte auf der Wunschliste und trage einen Wunschpreis ein.'), { class: 'empty' }));
     return;
   }
   alarms.forEach((e) => {
     const hit = e.price != null && e.price <= e.target;
     const li = el('li', null, { class: hit ? 'hit' : '' });
     const text = el('div');
-    text.append(el('strong', `${hit ? '🔔 ' : ''}${e.name}`), el('small', `Ziel ≤ ${euro.format(e.target)}`));
+    text.append(el('strong', `${hit ? '🔔 ' : ''}${e.name}`), el('small', _t('Ziel ≤ {0}', euro.format(e.target))));
     li.append(text, el('span', e.price != null ? euro.format(e.price) : '–', { class: hit ? 'up' : '' }));
     els.alarmList.append(li);
   });
@@ -254,8 +254,8 @@ async function checkPriceAlarms(force = false) {
   saveCollection(collection);
   if (hits.length) {
     showToast(hits.length === 1
-      ? `🔔 ${hits[0].name} jetzt ${euro.format(hits[0].price)} (Ziel ${euro.format(hits[0].target)})`
-      : `🔔 ${hits.length} Karten auf der Wunschliste haben deinen Wunschpreis erreicht`);
+      ? _t('🔔 {0} jetzt {1} (Ziel {2})', hits[0].name, euro.format(hits[0].price), euro.format(hits[0].target))
+      : _t('🔔 {0} Karten auf der Wunschliste haben deinen Wunschpreis erreicht', hits.length));
     markNews('sammlung');
   }
 }

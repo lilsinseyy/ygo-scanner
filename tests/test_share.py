@@ -21,7 +21,7 @@ def api(route):
     return route.fulfill(status=400, headers=H, body="{}")
 
 def page(b, native_link=None):
-    ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+    ctx = b.new_context(locale="de-DE", viewport={"width": 390, "height": 844}, service_workers="block")
     if native_link is not None:
         ctx.add_init_script("window.__qr=%s;window.Capacitor={isNativePlatform:()=>true,Plugins:{CardOcr:{recognize:async()=>({text:'',lines:[]}),scanQr:async()=>({codes:[window.__qr]})},Share:{share:async(o)=>{window.__shared=o}},Filesystem:{writeFile:async()=>({uri:'x'}),readFile:async()=>{throw new Error('x')}}}};" % json.dumps(native_link))
     pg = ctx.new_page(); errs = []

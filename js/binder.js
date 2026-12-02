@@ -92,7 +92,7 @@ async function renderBinder() {
   const list = filteredCollection();
   const pages = Math.max(1, Math.ceil(list.length / BINDER_PAGE));
   binderPage = clamp(binderPage, 0, pages - 1);
-  els.binderPageLabel.textContent = `Seite ${binderPage + 1} / ${pages}`;
+  els.binderPageLabel.textContent = _t('Seite {0} / {1}', binderPage + 1, pages);
   els.binderPrev.disabled = binderPage === 0;
   els.binderNext.disabled = binderPage >= pages - 1;
 
@@ -120,20 +120,20 @@ async function renderBinder() {
         pocket.append(el('img', null, { src: photos[i], alt: e.name, loading: 'lazy' }));
       } else {
         pocket.classList.add('no-photo');
-        pocket.append(el('strong', e.name), el('small', e.code || ''), el('small', '📷 Foto hinzufügen', { class: 'add-photo' }));
+        pocket.append(el('strong', e.name), el('small', e.code || ''), el('small', _t('📷 Foto hinzufügen'), { class: 'add-photo' }));
       }
       if (e.quantity > 1) pocket.append(el('span', `×${e.quantity}`, { class: 'pocket-qty' }));
-      if (e.grading) pocket.append(el('span', `PSA ≤${e.grading.ceiling}`, { class: 'pocket-grade' }));
+      if (e.grading) pocket.append(el('span', _t('PSA ≤{0}', e.grading.ceiling), { class: 'pocket-grade' }));
       if (e.id === aceEntryId()) {
         pocket.classList.add('ace');
-        pocket.append(el('span', '👑 Ass', { class: 'pocket-ace' }));
+        pocket.append(el('span', _t('👑 Ass'), { class: 'pocket-ace' }));
       }
     } else {
       pocket.classList.add('empty');
     }
     frag.append(pocket);
   }
-  if (!list.length) frag.append(el('p', 'Noch keine Karten in dieser Ansicht.', { class: 'hint binder-empty' }));
+  if (!list.length) frag.append(el('p', _t('Noch keine Karten in dieser Ansicht.'), { class: 'hint binder-empty' }));
   grid.replaceChildren(frag);
 }
 
@@ -230,7 +230,7 @@ async function handleBinderPhoto(event) {
     renderCardImageSwitch();
   }
   renderBinder();
-  showToast('Foto gespeichert.');
+  showToast(_t('Foto gespeichert.'));
 }
 
 /* Fortschritt je Set und Archetyp */
@@ -249,13 +249,13 @@ async function renderProgress() {
   });
   els.setProgress.replaceChildren();
   if (!bySet.size) {
-    els.setProgress.append(el('li', 'Noch keine Karten mit Set-Code (z. B. LOB-DE005).', { class: 'empty' }));
+    els.setProgress.append(el('li', _t('Noch keine Karten mit Set-Code (z. B. LOB-DE005).'), { class: 'empty' }));
   } else {
     let sets = {};
     try {
       sets = await loadSetsInfo();
     } catch {
-      els.setProgress.append(el('li', 'Set-Daten konnten nicht geladen werden – bist du online?', { class: 'empty' }));
+      els.setProgress.append(el('li', _t('Set-Daten konnten nicht geladen werden – bist du online?'), { class: 'empty' }));
     }
     [...bySet.entries()]
       .map(([prefix, nums]) => ({ prefix, owned: nums.size, info: sets[prefix] }))
@@ -263,10 +263,10 @@ async function renderProgress() {
       .forEach(({ prefix, owned: count, info }) => {
         const li = el('li', null, { class: 'progress-row' });
         const head = el('button', null, { type: 'button', 'data-set': prefix, 'aria-expanded': String(openSetCode === prefix) });
-        head.append(el('strong', prefix), el('span', info?.name ?? 'unbekanntes Set'),
+        head.append(el('strong', prefix), el('span', info?.name ?? _t('unbekanntes Set')),
           el('small', info ? `${Math.min(count, info.total)}/${info.total}` : `${count}`));
         li.append(head, progressBar(count, info?.total ?? 0));
-        if (openSetCode === prefix) li.append(el('div', 'Lade fehlende Karten …', { class: 'missing-box', id: 'missingBox' }));
+        if (openSetCode === prefix) li.append(el('div', _t('Lade fehlende Karten …'), { class: 'missing-box', id: 'missingBox' }));
         els.setProgress.append(li);
       });
     if (openSetCode && sets[openSetCode]) renderMissing(openSetCode, sets[openSetCode], bySet.get(openSetCode));
@@ -297,26 +297,26 @@ async function renderMissing(prefix, info, ownedNums) {
       setCardsCache.set(prefix, cards);
     }
   } catch {
-    box.textContent = 'Fehlende Karten konnten nicht geladen werden.';
+    box.textContent = _t('Fehlende Karten konnten nicht geladen werden.');
     return;
   }
   const missing = cards.filter((c) => !ownedNums.has(c.num));
   box.replaceChildren();
   if (!missing.length) {
-    box.append(el('p', '🏆 Set komplett!', { class: 'hint' }));
+    box.append(el('p', _t('🏆 Set komplett!'), { class: 'hint' }));
     return;
   }
   const cost = missing.reduce((sum, c) => sum + (c.price ?? 0), 0);
   const top = el('div', null, { class: 'missing-head' });
-  top.append(el('small', `${missing.length} fehlen · ca. ${euro.format(cost)}`),
-    el('button', '★ Alle auf Wunschliste', { type: 'button', 'data-wish-all': prefix }));
+  top.append(el('small', _t('{0} fehlen · ca. {1}', missing.length, euro.format(cost))),
+    el('button', _t('★ Alle auf Wunschliste'), { type: 'button', 'data-wish-all': prefix }));
   const ul = el('ul', null, { class: 'missing-list' });
   missing.forEach((c) => {
     const li = el('li');
     const text = el('div');
     text.append(el('strong', c.name), el('small', [c.code, c.rarity].filter(Boolean).join(' · ')));
     li.append(text, el('span', c.price != null ? euro.format(c.price) : '–', { class: 'price' }),
-      el('button', '+ Wunsch', { type: 'button', 'data-wish': c.num, 'aria-label': `${c.name} auf die Wunschliste` }));
+      el('button', _t('+ Wunsch'), { type: 'button', 'data-wish': c.num, 'aria-label': _t('{0} auf die Wunschliste', c.name) }));
     ul.append(li);
   });
   box.append(top, ul);
@@ -335,7 +335,7 @@ function wishCards(cards) {
     added++;
   });
   saveCollection(collection);
-  showToast(added ? `★ ${added} Karte${added === 1 ? '' : 'n'} auf die Wunschliste gesetzt` : 'Steht schon auf der Wunschliste.');
+  showToast(added ? _tn(added, '★ {0} Karte auf die Wunschliste gesetzt', '★ {0} Karten auf die Wunschliste gesetzt') : _t('Steht schon auf der Wunschliste.'));
 }
 
 function handleProgressClick(event) {
@@ -405,7 +405,7 @@ async function renderArchetypes(owned) {
   });
   els.archetypeProgress.replaceChildren();
   if (!groups.size) {
-    els.archetypeProgress.append(el('li', 'Noch keine Archetypen – neue Scans werden automatisch zugeordnet.', { class: 'empty' }));
+    els.archetypeProgress.append(el('li', _t('Noch keine Archetypen – neue Scans werden automatisch zugeordnet.'), { class: 'empty' }));
     return;
   }
   const top = [...groups.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, 12);
@@ -439,21 +439,21 @@ function renderBadges(owned) {
   const top = owned.filter((e) => e.grading?.ceiling === 10).length;
   const langs = new Set(owned.map((e) => e.language)).size;
   const badges = [
-    ['🃏', 'Erste Karte', cards >= 1],
-    ['📚', '100 Karten', cards >= 100],
-    ['🏛️', '500 Karten', cards >= 500],
-    ['🗺️', '10 Sets begonnen', prefixes.size >= 10],
-    ['💰', 'Sammlung über 100 €', value >= 100],
-    ['💎', 'Sammlung über 1000 €', value >= 1000],
-    ['🥇', '10× 1. Auflage', firstEd >= 10],
-    ['🔍', '5 Karten geprüft', graded >= 5],
-    ['👑', 'Kandidat für PSA 10', top >= 1],
-    ['🌍', '3 Sprachen', langs >= 3],
+    ['🃏', _t('Erste Karte'), cards >= 1],
+    ['📚', _t('100 Karten'), cards >= 100],
+    ['🏛️', _t('500 Karten'), cards >= 500],
+    ['🗺️', _t('10 Sets begonnen'), prefixes.size >= 10],
+    ['💰', _t('Sammlung über 100 €'), value >= 100],
+    ['💎', _t('Sammlung über 1000 €'), value >= 1000],
+    ['🥇', _t('10× 1. Auflage'), firstEd >= 10],
+    ['🔍', _t('5 Karten geprüft'), graded >= 5],
+    ['👑', _t('Kandidat für PSA 10'), top >= 1],
+    ['🌍', _t('3 Sprachen'), langs >= 3],
     ...gameBadges(),
   ];
   els.badges.replaceChildren();
   badges.forEach(([icon, label, done]) => {
-    els.badges.append(el('li', `${icon} ${label}`, { class: done ? 'badge done' : 'badge', title: done ? 'Erreicht' : 'Noch nicht erreicht' }));
+    els.badges.append(el('li', `${icon} ${label}`, { class: done ? 'badge done' : 'badge', title: done ? _t('Erreicht') : _t('Noch nicht erreicht') }));
   });
 }
 

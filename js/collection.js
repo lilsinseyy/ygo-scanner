@@ -9,7 +9,7 @@
 
 /* ---------- Sammlung ---------- */
 
-const euro = new Intl.NumberFormat('de-LU', { style: 'currency', currency: 'EUR' });
+const euro = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' });
 
 function newId() {
   return window.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -65,18 +65,19 @@ function sanitizeEntry(raw) {
 const MAIN_COLLECTION = 'main';
 const WISHLIST = 'wishlist';
 const ALL = 'all';
-const MARKS = { trade: 'Zum Tauschen', sell: 'Zu verkaufen' };
+const MARKS = { trade: _t('Zum Tauschen'), sell: _t('Zu verkaufen') };
 const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC', 'TAG', 'ACE'];
-const PRODUCTS = { booster: 'Booster', display: 'Display', structure: 'Structure Deck', tin: 'Tin', collection: 'Collection Box', other: 'Versiegelt' };
+const PRODUCTS = { booster: _t('Booster'), display: _t('Display'), structure: _t('Structure Deck'), tin: _t('Tin'), collection: _t('Collection Box'), other: _t('Versiegelt') };
 
 function getCollections() {
   const data = load(CONFIG.storage.collections, null);
   const list = Array.isArray(data)
     ? data
       .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && c.id !== WISHLIST && c.id !== ALL)
-      .map((c) => ({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || 'Sammlung' }))
+      .map((c) => ({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || _t('Sammlung') }))
+      .map((c) => (c.id === MAIN_COLLECTION && c.name === 'Meine Sammlung' ? { ...c, name: _t(c.name) } : c)) // Standardname in der App-Sprache
     : [];
-  if (!list.some((c) => c.id === MAIN_COLLECTION)) list.unshift({ id: MAIN_COLLECTION, name: 'Meine Sammlung' });
+  if (!list.some((c) => c.id === MAIN_COLLECTION)) list.unshift({ id: MAIN_COLLECTION, name: _t('Meine Sammlung') });
   return list;
 }
 
@@ -85,9 +86,9 @@ function saveCollections(list) {
 }
 
 function collectionName(id) {
-  if (id === WISHLIST) return 'Wunschliste';
-  if (id === ALL) return 'Alle Sammlungen';
-  return getCollections().find((c) => c.id === id)?.name ?? 'Meine Sammlung';
+  if (id === WISHLIST) return _t('Wunschliste');
+  if (id === ALL) return _t('Alle Sammlungen');
+  return getCollections().find((c) => c.id === id)?.name ?? _t('Meine Sammlung');
 }
 
 let activeCollection = load(CONFIG.storage.activeCollection, MAIN_COLLECTION);
@@ -101,9 +102,9 @@ function defaultTarget() {
 
 function fillCollectionOptions(select, { includeAll = false, includeWishlist = true, exclude = null, value = null } = {}) {
   select.replaceChildren();
-  if (includeAll) select.append(el('option', 'Alle Sammlungen', { value: ALL }));
+  if (includeAll) select.append(el('option', _t('Alle Sammlungen'), { value: ALL }));
   getCollections().filter((c) => c.id !== exclude).forEach((c) => select.append(el('option', c.name, { value: c.id })));
-  if (includeWishlist && exclude !== WISHLIST) select.append(el('option', '★ Wunschliste', { value: WISHLIST }));
+  if (includeWishlist && exclude !== WISHLIST) select.append(el('option', _t('★ Wunschliste'), { value: WISHLIST }));
   if (value && [...select.options].some((o) => o.value === value)) select.value = value;
 }
 
@@ -201,8 +202,8 @@ function setDialogKind(kind) {
   els.fKind.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
   els.cardDialog.querySelectorAll('.card-only').forEach((n) => { n.hidden = kind !== 'card'; });
   els.cardDialog.querySelectorAll('.sealed-only').forEach((n) => { n.hidden = kind !== 'sealed'; });
-  els.fNameLabel.textContent = kind === 'sealed' ? 'Produktname *' : 'Kartenname *';
-  els.fName.placeholder = kind === 'sealed' ? 'z. B. Legend of Blue Eyes Booster' : '';
+  els.fNameLabel.textContent = kind === 'sealed' ? _t('Produktname *') : _t('Kartenname *');
+  els.fName.placeholder = kind === 'sealed' ? _t('z. B. Legend of Blue Eyes Booster') : '';
 }
 
 function updateGradeFields() {
@@ -213,7 +214,7 @@ function updateGradeFields() {
 
 function openCardDialog(prefill = {}, id = null) {
   editingId = id;
-  els.dialogTitle.textContent = id ? 'Karte bearbeiten' : 'Karte hinzufügen';
+  els.dialogTitle.textContent = id ? _t('Karte bearbeiten') : _t('Karte hinzufügen');
   els.fName.value = prefill.name ?? '';
   els.fCode.value = prefill.code ?? '';
   els.fRarity.value = prefill.rarity ?? '';
@@ -266,17 +267,17 @@ function handleCardSubmit(event) {
   const price = priceRaw === '' ? null : toPrice(priceRaw);
 
   if (!name) {
-    els.formError.textContent = 'Bitte einen Kartennamen eingeben.';
+    els.formError.textContent = _t('Bitte einen Kartennamen eingeben.');
     els.fName.focus();
     return;
   }
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
-    els.formError.textContent = 'Anzahl muss zwischen 1 und 999 liegen.';
+    els.formError.textContent = _t('Anzahl muss zwischen 1 und 999 liegen.');
     els.fQuantity.focus();
     return;
   }
   if (priceRaw !== '' && price == null) {
-    els.formError.textContent = 'Bitte einen gültigen Preis eingeben.';
+    els.formError.textContent = _t('Bitte einen gültigen Preis eingeben.');
     els.fPrice.focus();
     return;
   }
@@ -324,7 +325,7 @@ function handleCardSubmit(event) {
       data.grading = data.grading ?? collection[index].grading;
       collection[index] = data;
     }
-    setCollectionStatus(`„${data.name}“ aktualisiert.`);
+    setCollectionStatus(_t('„{0}“ aktualisiert.', data.name));
   } else {
     // Gleiche Karte (Sammlung, Name, Set, Sprache, Zustand, Auflage) → Anzahl erhöhen
     const before = collection.find((e) => mergeKey(e) === mergeKey(data));
@@ -333,12 +334,12 @@ function handleCardSubmit(event) {
     Events.emit('card:added', { entry: data, qty: data.quantity });
     const where = collectionName(data.collectionId);
     setCollectionStatus(before
-      ? `„${data.name}“ war schon in „${where}“ – jetzt ${merged.quantity}×.`
-      : `„${data.name}“ zu „${where}“ hinzugefügt.`);
+      ? _t('„{0}“ war schon in „{1}“ – jetzt {2}×.', data.name, where, merged.quantity)
+      : _t('„{0}“ zu „{1}“ hinzugefügt.', data.name, where));
     if (data.collectionId !== WISHLIST) {
       const result = removeFromWishlist(collection, data, data.quantity);
       collection = result.list;
-      if (result.removed) showToast(`★ ${result.removed}× ${data.name} von der Wunschliste gestrichen`);
+      if (result.removed) showToast(_t('★ {0}× {1} von der Wunschliste gestrichen', result.removed, data.name));
     }
     save(CONFIG.storage.target, data.collectionId);
   }
@@ -385,7 +386,7 @@ function entriesInView() {
 
 function renderStats() {
   const collection = entriesInView();
-  els.statValueLabel.textContent = activeCollection === WISHLIST ? 'Kosten' : activeCollection === ALL ? 'Gesamtwert (alle)' : 'Wert';
+  els.statValueLabel.textContent = activeCollection === WISHLIST ? _t('Kosten') : activeCollection === ALL ? _t('Gesamtwert (alle)') : _t('Wert');
   const cards = collection.reduce((sum, e) => sum + e.quantity, 0);
   const value = collection.reduce((sum, e) => sum + entryValue(e), 0);
   els.statCards.textContent = cards;
@@ -427,9 +428,9 @@ function renderCollection() {
   if (!list.length) {
     const empty = entriesInView().length === 0
       ? (activeCollection === WISHLIST
-        ? 'Die Wunschliste ist leer. Füge Karten hinzu oder übernimm fehlende Karten aus einem Deck.'
-        : 'Noch keine Karten. Scanne eine Karte oder füge sie manuell hinzu.')
-      : 'Keine Treffer für diesen Filter.';
+        ? _t('Die Wunschliste ist leer. Füge Karten hinzu oder übernimm fehlende Karten aus einem Deck.')
+        : _t('Noch keine Karten. Scanne eine Karte oder füge sie manuell hinzu.'))
+      : _t('Keine Treffer für diesen Filter.');
     els.collectionList.append(el('li', empty, { class: 'empty' }));
     return;
   }
@@ -446,7 +447,7 @@ function appendCollectionItems(from, to) {
   const rest = list.length - to;
   if (rest <= 0) return;
   const more = el('li', null, { class: 'load-more' });
-  more.append(el('button', `Weitere ${Math.min(COLLECTION_PAGE, rest)} anzeigen (${rest} übrig)`, { type: 'button', 'data-action': 'more' }));
+  more.append(el('button', _t('Weitere {0} anzeigen ({1} übrig)', Math.min(COLLECTION_PAGE, rest), rest), { type: 'button', 'data-action': 'more' }));
   els.collectionList.append(more);
   if ('IntersectionObserver' in window) {
     collectionObserver?.disconnect();
@@ -481,8 +482,8 @@ function collectionItem(e, ace, gameProfile) {
   const tags = el('div', null, { class: 'entry-tags' });
   if (activeCollection === ALL) tags.append(el('span', collectionName(e.collectionId), { class: 'tag' }));
   if (e.mark) tags.append(el('span', MARKS[e.mark], { class: `tag tag-${e.mark}` }));
-  if (e.id === ace) tags.append(el('span', '👑 Ass', { class: 'tag tag-ace' }));
-  if (e.kind === 'sealed') tags.append(el('span', `📦 ${PRODUCTS[e.product] ?? 'Versiegelt'}`, { class: 'tag tag-sealed' }));
+  if (e.id === ace) tags.append(el('span', _t('👑 Ass'), { class: 'tag tag-ace' }));
+  if (e.kind === 'sealed') tags.append(el('span', `📦 ${PRODUCTS[e.product] ?? _t('Versiegelt')}`, { class: 'tag tag-sealed' }));
   if (e.gradeCompany) {
     const label = `🏅 ${e.gradeCompany}${e.grade ? ` ${e.grade}` : ''}`;
     if (e.gradeCompany === 'PSA' && e.cert) {
@@ -493,21 +494,21 @@ function collectionItem(e, ace, gameProfile) {
     }
   }
   const cardWins = gameProfile?.cardWins[e.id];
-  if (cardWins) tags.append(el('span', `⚔ ${cardWins} Sieg${cardWins === 1 ? '' : 'e'}`, { class: 'tag tag-wins' }));
+  if (cardWins) tags.append(el('span', _tn(cardWins, '⚔ {0} Sieg', '⚔ {0} Siege'), { class: 'tag tag-wins' }));
   if (tags.childElementCount) info.append(tags);
   if (e.auth) {
     const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
-    info.append(el('small', `Check: ${e.auth.verdict}${score}`, { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
+    info.append(el('small', _t('Check: {0}{1}', e.auth.verdict, score), { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
   }
   if (e.grading) {
     const g = e.grading;
     const lvl = g.ceiling >= 9 ? 'good' : g.ceiling >= 7 ? 'warn' : 'bad';
-    info.append(el('small', `Grading: max. PSA ${g.ceiling}${g.lr ? ` · ${g.lr}/${100 - g.lr}` : ''}`, { class: `auth-badge auth-${lvl}` }));
+    info.append(el('small', _t('Grading: max. PSA {0}{1}', g.ceiling, g.lr ? ` · ${g.lr}/${100 - g.lr}` : ''), { class: `auth-badge auth-${lvl}` }));
   }
   if (e.location) info.append(el('small', `📍 ${e.location}`, { class: 'location' }));
   if (e.purchase != null && e.collectionId !== WISHLIST) {
     const diff = e.price != null ? (e.price - e.purchase) * e.quantity : null;
-    info.append(el('small', `Gekauft für ${euro.format(e.purchase)}${diff != null ? ` · ${diff >= 0 ? '+' : '−'}${euro.format(Math.abs(diff))}` : ''}`,
+    info.append(el('small', _t('Gekauft für {0}{1}', euro.format(e.purchase), diff != null ? ` · ${diff >= 0 ? '+' : '−'}${euro.format(Math.abs(diff))}` : ''),
       { class: diff == null ? 'purchase' : diff >= 0 ? 'purchase up' : 'purchase down' }));
   }
   if (e.note) info.append(el('small', e.note, { class: 'note' }));
@@ -519,17 +520,17 @@ function collectionItem(e, ace, gameProfile) {
       el('small', `${e.quantity} × ${euro.format(e.price)}${e.priceManual ? ' (manuell)' : ''}`),
     );
   } else {
-    value.append(el('strong', '–'), el('small', `${e.quantity} × kein Preis`));
+    value.append(el('strong', '–'), el('small', _t('{0} × kein Preis', e.quantity)));
   }
 
   const actions = el('div', null, { class: 'card-actions' });
   actions.append(
-    el('button', '−', { type: 'button', 'data-action': 'dec', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} verringern` }),
-    el('span', String(e.quantity), { class: 'qty', 'aria-label': 'Anzahl' }),
-    el('button', '+', { type: 'button', 'data-action': 'inc', 'data-id': e.id, 'aria-label': `Anzahl von ${e.name} erhöhen` }),
-    el('button', 'Bearbeiten', { type: 'button', 'data-action': 'edit', 'data-id': e.id }),
-    el('button', e.collectionId === WISHLIST ? 'Habe ich ✓' : 'Verschieben', { type: 'button', 'data-action': 'move', 'data-id': e.id }),
-    el('button', 'Löschen', { type: 'button', 'data-action': 'delete', 'data-id': e.id, class: 'danger' }),
+    el('button', '−', { type: 'button', 'data-action': 'dec', 'data-id': e.id, 'aria-label': _t('Anzahl von {0} verringern', e.name) }),
+    el('span', String(e.quantity), { class: 'qty', 'aria-label': _t('Anzahl') }),
+    el('button', '+', { type: 'button', 'data-action': 'inc', 'data-id': e.id, 'aria-label': _t('Anzahl von {0} erhöhen', e.name) }),
+    el('button', _t('Bearbeiten'), { type: 'button', 'data-action': 'edit', 'data-id': e.id }),
+    el('button', e.collectionId === WISHLIST ? _t('Habe ich ✓') : _t('Verschieben'), { type: 'button', 'data-action': 'move', 'data-id': e.id }),
+    el('button', _t('Löschen'), { type: 'button', 'data-action': 'delete', 'data-id': e.id, class: 'danger' }),
   );
 
   li.append(info, value, actions);
@@ -557,9 +558,9 @@ function handleCollectionClick(event) {
       if (entry.quantity > 1) {
         entry.quantity -= 1;
         saveCollection(collection);
-      } else if (window.confirm(`„${entry.name}“ aus der Sammlung entfernen?`)) {
+      } else if (window.confirm(_t('„{0}“ aus der Sammlung entfernen?', entry.name))) {
         saveCollection(collection.filter((e) => e.id !== id));
-        setCollectionStatus(`„${entry.name}“ entfernt.`);
+        setCollectionStatus(_t('„{0}“ entfernt.', entry.name));
         PhotoDB.remove(id);
       }
       break;
@@ -570,9 +571,9 @@ function handleCollectionClick(event) {
       openMoveDialog(entry);
       break;
     case 'delete':
-      if (window.confirm(`„${entry.name}“ (${entry.quantity}×) aus der Sammlung löschen?`)) {
+      if (window.confirm(_t('„{0}“ ({1}×) aus der Sammlung löschen?', entry.name, entry.quantity))) {
         saveCollection(collection.filter((e) => e.id !== id));
-        setCollectionStatus(`„${entry.name}“ gelöscht.`);
+        setCollectionStatus(_t('„{0}“ gelöscht.', entry.name));
         PhotoDB.remove(id);
       }
       break;
@@ -586,7 +587,7 @@ let movingId = null;
 function openMoveDialog(entry) {
   movingId = entry.id;
   const fromWishlist = entry.collectionId === WISHLIST;
-  els.moveDialog.querySelector('h2').textContent = fromWishlist ? 'Karte bekommen – wohin?' : 'Verschieben';
+  els.moveDialog.querySelector('h2').textContent = fromWishlist ? _t('Karte bekommen – wohin?') : _t('Verschieben');
   els.moveCard.textContent = `${entry.name} · ${entry.quantity}× in „${collectionName(entry.collectionId)}“`;
   fillCollectionOptions(els.moveTarget, { exclude: entry.collectionId, includeWishlist: !fromWishlist, value: defaultTarget() });
   els.moveQty.max = entry.quantity;
@@ -615,7 +616,7 @@ let collDialogMode = 'new';
 
 function openCollDialog(mode) {
   collDialogMode = mode;
-  els.collDialogTitle.textContent = mode === 'new' ? 'Neue Sammlung' : 'Sammlung umbenennen';
+  els.collDialogTitle.textContent = mode === 'new' ? _t('Neue Sammlung') : _t('Sammlung umbenennen');
   els.collName.value = mode === 'new' ? '' : collectionName(activeCollection);
   els.collError.textContent = '';
   els.collectionMenuBox.hidden = true;
@@ -628,13 +629,13 @@ function handleCollSubmit(event) {
   const name = els.collName.value.trim().slice(0, 40);
   const list = getCollections();
   if (!name) {
-    els.collError.textContent = 'Bitte einen Namen eingeben.';
+    els.collError.textContent = _t('Bitte einen Namen eingeben.');
     return;
   }
   const clash = list.find((c) => c.name.toLowerCase() === name.toLowerCase()
     && (collDialogMode === 'new' || c.id !== activeCollection)); // beim Umbenennen darf der eigene Name bleiben
-  if (clash || name.toLowerCase() === 'wunschliste') {
-    els.collError.textContent = 'Diesen Namen gibt es schon.';
+  if (clash || [_t('Wunschliste'), 'wunschliste'].some((w) => w.toLowerCase() === name.toLowerCase())) {
+    els.collError.textContent = _t('Diesen Namen gibt es schon.');
     return;
   }
   if (collDialogMode === 'new') {
@@ -657,8 +658,8 @@ function deleteActiveCollection() {
   const name = collectionName(activeCollection);
   const count = getCollection().filter((e) => e.collectionId === activeCollection).length;
   const question = count
-    ? `Sammlung „${name}“ löschen? ${count === 1 ? 'Ihr Eintrag wird' : `Ihre ${count} Einträge werden`} nach „Meine Sammlung“ verschoben.`
-    : `Sammlung „${name}“ löschen?`;
+    ? _tn(count, 'Sammlung „{1}“ löschen? Ihr Eintrag wird nach „Meine Sammlung“ verschoben.', 'Sammlung „{1}“ löschen? Ihre {0} Einträge werden nach „Meine Sammlung“ verschoben.', name)
+    : _t('Sammlung „{0}“ löschen?', name);
   if (!window.confirm(question)) return;
   takeSnapshot('vor Löschen einer Sammlung');
   const collection = getCollection();
@@ -672,7 +673,7 @@ function deleteActiveCollection() {
   activeCollection = MAIN_COLLECTION;
   save(CONFIG.storage.activeCollection, activeCollection);
   saveCollection(rest);
-  setCollectionStatus(`Sammlung „${name}“ gelöscht.`);
+  setCollectionStatus(_t('Sammlung „{0}“ gelöscht.', name));
 }
 
 /* Liste als Text teilen (z. B. Tausch- oder Wunschliste per WhatsApp) */
@@ -682,13 +683,13 @@ async function shareList() {
   if (!list.length) return;
   const mark = els.filterMark.value;
   const title = activeCollection === WISHLIST
-    ? 'Suche (Wunschliste)'
+    ? _t('Suche (Wunschliste)')
     : MARKS[mark] ? `${MARKS[mark]} (${collectionName(activeCollection)})` : collectionName(activeCollection);
   const lines = [...list].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((e) => {
     const details = [e.code, LANG_NAMES[e.language], CONDITIONS[e.condition], EDITIONS[e.edition]].filter(Boolean).join(', ');
     return `${e.quantity}× ${e.name}${details ? ` (${details})` : ''}`;
   });
-  const text = [`${title}:`, ...lines, '', '– erstellt mit YGO Scanner'].join('\n');
+  const text = [`${title}:`, ...lines, '', _t('– erstellt mit YGO Scanner')].join('\n');
   await shareText(title, text);
 }
 
@@ -696,20 +697,20 @@ async function shareList() {
 async function shareText(title, text) {
   try {
     if (IS_NATIVE && nativePlugin('Share')?.share) {
-      await nativePlugin('Share').share({ title, text, dialogTitle: 'Liste teilen' });
+      await nativePlugin('Share').share({ title, text, dialogTitle: _t('Liste teilen') });
     } else if (navigator.share) {
       await navigator.share({ title, text });
     } else {
       await navigator.clipboard.writeText(text);
-      showToast('Liste in die Zwischenablage kopiert.');
+      showToast(_t('Liste in die Zwischenablage kopiert.'));
     }
   } catch (err) {
     if (err?.name !== 'AbortError' && !/cancel/i.test(err?.message ?? '')) {
       try {
         await navigator.clipboard.writeText(text);
-        showToast('Liste in die Zwischenablage kopiert.');
+        showToast(_t('Liste in die Zwischenablage kopiert.'));
       } catch {
-        setCollectionStatus('Teilen nicht möglich.');
+        setCollectionStatus(_t('Teilen nicht möglich.'));
       }
     }
   }
@@ -724,11 +725,11 @@ async function updateAllPrices() {
   // Gegradete Karten und versiegelte Produkte haben eigene Preise – nicht mit dem Kartenpreis überschreiben
   const targets = collection.filter((e) => !e.priceManual && !e.gradeCompany && e.kind !== 'sealed');
   if (!targets.length) {
-    setCollectionStatus('Alle Preise sind manuell gesetzt – nichts zu aktualisieren.');
+    setCollectionStatus(_t('Alle Preise sind manuell gesetzt – nichts zu aktualisieren.'));
     return;
   }
   if (!navigator.onLine) {
-    setCollectionStatus('Keine Internetverbindung.');
+    setCollectionStatus(_t('Keine Internetverbindung.'));
     return;
   }
 
@@ -748,7 +749,7 @@ async function updateAllPrices() {
 
   for (const entries of groups.values()) {
     done++;
-    setCollectionStatus(`Aktualisiere Preise… ${done}/${groups.size}`);
+    setCollectionStatus(_t('Aktualisiere Preise… {0}/{1}', done, groups.size));
     try {
       const { name, language } = entries[0];
       let cards = await fetchCards(name, language);
@@ -771,9 +772,9 @@ async function updateAllPrices() {
   saveCollection(collection);
   els.updatePrices.disabled = false;
   setCollectionStatus(
-    `${updated} Preis${updated === 1 ? '' : 'e'} aktualisiert` +
-    (failed ? `, ${failed} nicht gefunden` : '') +
-    '. Manuelle Preise wurden nicht verändert.',
+    _tn(updated, '{0} Preis aktualisiert', '{0} Preise aktualisiert') +
+    (failed ? _t(', {0} nicht gefunden', failed) : '') +
+    _t('. Manuelle Preise wurden nicht verändert.'),
   );
 }
 
@@ -783,13 +784,13 @@ async function updateAllPrices() {
 async function shareFileNative(filename, content) {
   const { Filesystem, Share } = window.Capacitor.Plugins;
   const file = await Filesystem.writeFile({ path: filename, data: content, directory: 'CACHE', encoding: 'utf8' });
-  await Share.share({ title: filename, files: [file.uri], dialogTitle: 'Datei speichern oder teilen' });
+  await Share.share({ title: filename, files: [file.uri], dialogTitle: _t('Datei speichern oder teilen') });
 }
 
 function downloadFile(filename, content, type) {
   if (IS_NATIVE) {
     shareFileNative(filename, content).catch((err) => {
-      if (!/cancel/i.test(err?.message ?? '')) setCollectionStatus(`Export fehlgeschlagen: ${err.message}`);
+      if (!/cancel/i.test(err?.message ?? '')) setCollectionStatus(_t('Export fehlgeschlagen: {0}', err.message));
     });
     return;
   }
@@ -817,19 +818,19 @@ function exportCsv() {
   };
   const num = (value) => (value == null ? '' : value.toFixed(2).replace('.', ','));
 
-  const header = ['Sammlung', 'Markierung', 'Name', 'Set-Code', 'Seltenheit', 'Sprache', 'Zustand', 'Auflage', 'Anzahl', 'Preis/Stück (€)', 'Gesamt (€)', 'Preis manuell', 'Preis vom', 'Echtheits-Check', 'Notiz', 'Hinzugefügt', 'Einkaufspreis/Stück (€)', 'Gekauft am', 'Lagerort'];
+  const header = [_t('Sammlung'), _t('Markierung'), _t('Name'), _t('Set-Code'), _t('Seltenheit'), _t('Sprache'), _t('Zustand'), _t('Auflage'), _t('Anzahl'), _t('Preis/Stück (€)'), _t('Gesamt (€)'), _t('Preis manuell'), _t('Preis vom'), _t('Echtheits-Check'), _t('Notiz'), _t('Hinzugefügt'), _t('Einkaufspreis/Stück (€)'), _t('Gekauft am'), _t('Lagerort')];
   const rows = collection.map((e) => [
     esc(collectionName(e.collectionId)), esc(MARKS[e.mark] ?? ''),
     esc(e.name), esc(e.code), esc(e.rarity), esc(LANG_NAMES[e.language]), esc(CONDITIONS[e.condition]),
     esc(EDITIONS[e.edition]), e.quantity, num(e.price), num(e.price == null ? null : entryValue(e)),
-    e.priceManual ? 'Ja' : 'Nein', e.priceUpdated ? e.priceUpdated.slice(0, 10) : '',
+    e.priceManual ? _t('Ja') : _t('Nein'), e.priceUpdated ? e.priceUpdated.slice(0, 10) : '',
     esc(e.auth ? `${e.auth.verdict}${e.auth.score != null ? ` (${e.auth.score} %)` : ''}` : ''), esc(e.note), e.added.slice(0, 10),
     num(e.purchase), e.purchased ?? '', esc(e.location),
   ].join(';'));
 
   // BOM + Semikolon, damit Excel (deutsch) Umlaute und Spalten richtig erkennt
   downloadFile(`ygo-sammlung-${today()}.csv`, `﻿${[header.join(';'), ...rows].join('\r\n')}`, 'text/csv;charset=utf-8');
-  setCollectionStatus('CSV exportiert.');
+  setCollectionStatus(_t('CSV exportiert.'));
 }
 
 // Vollständiges Backup (Sammlungen, Decks, Historie) – siehe js/backup.js
@@ -843,10 +844,10 @@ async function importBackup(event) {
   if (!file) return;
 
   try {
-    if (file.size > 80 * 1024 * 1024) throw new Error('Datei ist zu groß.');
+    if (file.size > 80 * 1024 * 1024) throw new Error(_t('Datei ist zu groß.'));
     importBackupData(JSON.parse(await file.text()));
   } catch (err) {
-    setCollectionStatus(`Import fehlgeschlagen: ${err instanceof SyntaxError ? 'Datei ist kein gültiges JSON.' : err.message}`);
+    setCollectionStatus(_t('Import fehlgeschlagen: {0}', err instanceof SyntaxError ? _t('Datei ist kein gültiges JSON.') : err.message));
   }
 }
 
@@ -855,10 +856,10 @@ function importBackupData(data) {
   {
     const incoming = Array.isArray(data) ? data : data?.collection;
     const incomingDecks = Array.isArray(data?.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : [];
-    if (!Array.isArray(incoming) && !incomingDecks.length) throw new Error('Keine gültige Backup-Datei.');
+    if (!Array.isArray(incoming) && !incomingDecks.length) throw new Error(_t('Keine gültige Backup-Datei.'));
 
     const entries = (incoming ?? []).map(sanitizeEntry).filter(Boolean);
-    if (!entries.length && !incomingDecks.length) throw new Error('Backup enthält keine Karten und keine Decks.');
+    if (!entries.length && !incomingDecks.length) throw new Error(_t('Backup enthält keine Karten und keine Decks.'));
     takeSnapshot('vor Import'); // falls der Import etwas durcheinanderbringt
 
     // Gleiche ID → überschreiben, neue ID → hinzufügen (mehrfacher Import erzeugt keine Duplikate)
@@ -904,7 +905,7 @@ function importBackupData(data) {
       data.collections
         .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && ![WISHLIST, ALL].includes(c.id))
         .forEach((c) => {
-          if (!known.some((k) => k.id === c.id)) known.push({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || 'Sammlung' });
+          if (!known.some((k) => k.id === c.id)) known.push({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || _t('Sammlung') });
         });
       saveCollections(known);
     }
@@ -929,7 +930,7 @@ function importBackupData(data) {
     }
 
     saveCollection([...byId.values()]);
-    const message = `Backup geladen: ${pl(added, 'Karte', 'Karten')} neu, ${replaced} aktualisiert`
+    const message = _t('Backup geladen: {0} neu, {1} aktualisiert', pl(added, 'Karte', 'Karten'), replaced)
       + (incomingDecks.length ? `, ${pl(incomingDecks.length, 'Deck', 'Decks')} (${decksAdded} neu)` : '') + '.';
     setCollectionStatus(message);
     showToast(message);

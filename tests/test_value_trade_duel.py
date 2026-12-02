@@ -22,7 +22,7 @@ def api(route):
 d=lambda n:(datetime.date.today()-datetime.timedelta(days=n)).isoformat()
 with sync_playwright() as p:
     b=p.chromium.launch(**LAUNCH)
-    pg=b.new_context(viewport={"width":390,"height":844},service_workers="block").new_page(); errs=[]
+    pg=b.new_context(locale="de-DE", viewport={"width":390,"height":844},service_workers="block").new_page(); errs=[]
     pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("dialog", lambda dd: dd.accept())
     pg.route("https://db.ygoprodeck.com/**", api); pg.route("**/data/card-index.json", lambda r: r.fulfill(status=404, body='')); pg.route("https://api.github.com/**", lambda r: r.fulfill(status=404, body=''))
     pg.goto(BASE + "/index.html")

@@ -14,28 +14,28 @@ const PROFILE_KEY = 'ygo.gameProfile';
 const MISSIONS_KEY = 'ygo.missions';
 
 const RANKS = [
-  { name: 'Neuling', xp: 0, icon: '🌱' },
-  { name: 'Lehrling', xp: 150, icon: '📘' },
-  { name: 'Duellant', xp: 300, icon: '⚔️' },
-  { name: 'Veteran', xp: 600, icon: '🗡️' },
+  { name: _t('Neuling'), xp: 0, icon: '🌱' },
+  { name: _t('Lehrling'), xp: 150, icon: '📘' },
+  { name: _t('Duellant'), xp: 300, icon: '⚔️' },
+  { name: _t('Veteran'), xp: 600, icon: '🗡️' },
   { name: 'Elite-Duellant', xp: 1000, icon: '🛡️' },
-  { name: 'Champion', xp: 1700, icon: '🏆' },
+  { name: _t('Champion'), xp: 1700, icon: '🏆' },
   { name: 'Duell-Meister', xp: 2500, icon: '🔥' },
-  { name: 'Großmeister', xp: 3700, icon: '💠' },
-  { name: 'König der Spiele', xp: 5000, icon: '👑' },
-  { name: 'Legende', xp: 7500, icon: '🌟' },
-  { name: 'Pharao', xp: 10000, icon: '☥' },
-];
-const rankAt = (name) => RANKS.findIndex((r) => r.name === name);
+  { name: _t('Großmeister'), xp: 3700, icon: '💠' },
+  { name: _t('König der Spiele'), xp: 5000, icon: '👑' },
+  { name: _t('Legende'), xp: 7500, icon: '🌟' },
+  { name: _t('Pharao'), xp: 10000, icon: '☥' },
+].map((r) => ({ ...r, key: r.name, name: _t(r.name) })); // key = deutscher Name, name = Anzeige
+const rankAt = (key) => RANKS.findIndex((r) => r.key === key);
 
 // Gegnerstufen: zufällige Wertwahl, „bessere“ Stapel, Punkte-Multiplikator, nötiger Rang
 const DIFFICULTY = [
-  { label: 'Leicht', randomStat: 0.4, steal: 0, xpMult: 1, minRank: 0 },
-  { label: 'Normal', randomStat: 0.2, steal: 0, xpMult: 1.2, minRank: rankAt('Duellant') },
-  { label: 'Stark', randomStat: 0.1, steal: 0.25, xpMult: 1.5, minRank: rankAt('Elite-Duellant') },
-  { label: 'Meister', randomStat: 0, steal: 0.4, xpMult: 2, minRank: rankAt('Duell-Meister') },
-  { label: 'König', randomStat: 0, steal: 0.55, xpMult: 2.5, minRank: rankAt('König der Spiele') },
-  { label: 'Pharao', randomStat: 0, steal: 0.7, xpMult: 3, minRank: rankAt('Pharao') },
+  { label: _t('Leicht'), randomStat: 0.4, steal: 0, xpMult: 1, minRank: 0 },
+  { label: _t('Normal'), randomStat: 0.2, steal: 0, xpMult: 1.2, minRank: rankAt('Duellant') },
+  { label: _t('Stark'), randomStat: 0.1, steal: 0.25, xpMult: 1.5, minRank: rankAt('Elite-Duellant') },
+  { label: _t('Meister'), randomStat: 0, steal: 0.4, xpMult: 2, minRank: rankAt('Duell-Meister') },
+  { label: _t('König'), randomStat: 0, steal: 0.55, xpMult: 2.5, minRank: rankAt('König der Spiele') },
+  { label: _t('Pharao'), randomStat: 0, steal: 0.7, xpMult: 3, minRank: rankAt('Pharao') },
 ];
 
 const ACE_MIN_WINS = 3;
@@ -77,9 +77,9 @@ function rankIndex(xp) {
 function rankProgress(xp) {
   const i = rankIndex(xp);
   const next = RANKS[i + 1];
-  if (!next) return { rank: RANKS[i], index: i, next: null, pct: 100, text: `${xp} Punkte – höchster Rang!` };
+  if (!next) return { rank: RANKS[i], index: i, next: null, pct: 100, text: _t('{0} Punkte – höchster Rang!', xp) };
   const pct = Math.round(((xp - RANKS[i].xp) / (next.xp - RANKS[i].xp)) * 100);
-  return { rank: RANKS[i], index: i, next, pct, text: `${xp} / ${next.xp} Punkte bis ${next.icon} ${next.name}` };
+  return { rank: RANKS[i], index: i, next, pct, text: _t('{0} / {1} Punkte bis {2} {3}', xp, next.xp, next.icon, next.name) };
 }
 
 // Ass = Karte mit den meisten Siegen (mindestens 3)
@@ -95,67 +95,67 @@ const stat = (name, n) => (p) => (p.statWins[name] ?? 0) >= n;
 /* ---------- Titel ---------- */
 
 const TITLES = [
-  { id: 'none', name: 'Kein Titel', need: 'immer verfügbar', ok: () => true },
-  { id: 'rookie', name: 'Frischling', need: 'erstes Spiel', ok: (p) => p.games >= 1 },
-  { id: 'dragon', name: 'Drachenbändiger', need: '20 Runden mit Drachen gewonnen', ok: race('Dragon', 20) },
-  { id: 'spellcaster', name: 'Hexenmeister', need: '20 Runden mit Hexern gewonnen', ok: race('Spellcaster', 20) },
-  { id: 'warrior', name: 'Kriegsherr', need: '20 Runden mit Kriegern gewonnen', ok: race('Warrior', 20) },
-  { id: 'fiend', name: 'Herr der Unterwelt', need: '20 Runden mit Unterweltlern gewonnen', ok: race('Fiend', 20) },
-  { id: 'machine', name: 'Maschinist', need: '20 Runden mit Maschinen gewonnen', ok: race('Machine', 20) },
-  { id: 'beast', name: 'Bestienzähmer', need: '20 Runden mit Ungeheuern gewonnen', ok: (p) => ['Beast', 'Beast-Warrior', 'Winged Beast'].reduce((s, r) => s + (p.raceWins[r] ?? 0), 0) >= 20 },
-  { id: 'spells', name: 'Zauberkundiger', need: '50 Zauber eingesetzt', ok: (p) => p.spellsUsed >= 50 },
-  { id: 'traps', name: 'Fallensteller', need: '10 Fallen ausgelöst', ok: (p) => p.trapsTriggered >= 10 },
-  { id: 'bargain', name: 'Schnäppchenjäger', need: '10 Runden mit Karten unter 1 € gewonnen', ok: (p) => p.cheapWins >= 10 },
-  { id: 'price', name: 'Preistreiber', need: '30 Runden über den Preis gewonnen', ok: stat('price', 30) },
-  { id: 'stars', name: 'Sternendeuter', need: '30 Runden über die Stufe gewonnen', ok: stat('lv', 30) },
-  { id: 'wall', name: 'Eiserne Mauer', need: '30 Runden über die DEF gewonnen', ok: stat('def', 30) },
-  { id: 'attack', name: 'Sturmangreifer', need: '50 Runden über die ATK gewonnen', ok: stat('atk', 50) },
-  { id: 'flawless', name: 'Unbesiegbar', need: '3 perfekte Spiele', ok: (p) => p.perfect >= 3 },
-  { id: 'streak', name: 'Seriensieger', need: '10 Siege in Folge', ok: (p) => p.bestStreak >= 10 },
-  { id: 'missions', name: 'Missionsprofi', need: '25 Missionen erfüllt', ok: (p) => p.missionsDone >= 25 },
-  { id: 'veteran', name: 'Altgedienter', need: '100 Spiele', ok: (p) => p.games >= 100 },
-  { id: 'pharaoh', name: 'Der Pharao', need: 'Rang Pharao', ok: atRank('Pharao') },
+  { id: 'none', name: _t('Kein Titel'), need: _t('immer verfügbar'), ok: () => true },
+  { id: 'rookie', name: _t('Frischling'), need: _t('erstes Spiel'), ok: (p) => p.games >= 1 },
+  { id: 'dragon', name: _t('Drachenbändiger'), need: _t('20 Runden mit Drachen gewonnen'), ok: race('Dragon', 20) },
+  { id: 'spellcaster', name: _t('Hexenmeister'), need: _t('20 Runden mit Hexern gewonnen'), ok: race('Spellcaster', 20) },
+  { id: 'warrior', name: _t('Kriegsherr'), need: _t('20 Runden mit Kriegern gewonnen'), ok: race('Warrior', 20) },
+  { id: 'fiend', name: _t('Herr der Unterwelt'), need: _t('20 Runden mit Unterweltlern gewonnen'), ok: race('Fiend', 20) },
+  { id: 'machine', name: _t('Maschinist'), need: _t('20 Runden mit Maschinen gewonnen'), ok: race('Machine', 20) },
+  { id: 'beast', name: _t('Bestienzähmer'), need: _t('20 Runden mit Ungeheuern gewonnen'), ok: (p) => ['Beast', 'Beast-Warrior', 'Winged Beast'].reduce((s, r) => s + (p.raceWins[r] ?? 0), 0) >= 20 },
+  { id: 'spells', name: _t('Zauberkundiger'), need: _t('50 Zauber eingesetzt'), ok: (p) => p.spellsUsed >= 50 },
+  { id: 'traps', name: _t('Fallensteller'), need: _t('10 Fallen ausgelöst'), ok: (p) => p.trapsTriggered >= 10 },
+  { id: 'bargain', name: _t('Schnäppchenjäger'), need: _t('10 Runden mit Karten unter 1 € gewonnen'), ok: (p) => p.cheapWins >= 10 },
+  { id: 'price', name: _t('Preistreiber'), need: _t('30 Runden über den Preis gewonnen'), ok: stat('price', 30) },
+  { id: 'stars', name: _t('Sternendeuter'), need: _t('30 Runden über die Stufe gewonnen'), ok: stat('lv', 30) },
+  { id: 'wall', name: _t('Eiserne Mauer'), need: _t('30 Runden über die DEF gewonnen'), ok: stat('def', 30) },
+  { id: 'attack', name: _t('Sturmangreifer'), need: _t('50 Runden über die ATK gewonnen'), ok: stat('atk', 50) },
+  { id: 'flawless', name: _t('Unbesiegbar'), need: _t('3 perfekte Spiele'), ok: (p) => p.perfect >= 3 },
+  { id: 'streak', name: _t('Seriensieger'), need: _t('10 Siege in Folge'), ok: (p) => p.bestStreak >= 10 },
+  { id: 'missions', name: _t('Missionsprofi'), need: _t('25 Missionen erfüllt'), ok: (p) => p.missionsDone >= 25 },
+  { id: 'veteran', name: _t('Altgedienter'), need: _t('100 Spiele'), ok: (p) => p.games >= 100 },
+  { id: 'pharaoh', name: _t('Der Pharao'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
 ];
 
 /* ---------- Freischaltbares ---------- */
 
 const FRAMES = [
-  { id: 'standard', label: 'Standard', need: 'immer verfügbar', ok: () => true },
-  { id: 'holo', label: 'Glanz', need: 'Rang Duellant', ok: atRank('Duellant') },
-  { id: 'ice', label: 'Eisblau', need: 'Rang Veteran', ok: atRank('Veteran') },
-  { id: 'gold', label: 'Gold', need: 'Rang Elite-Duellant', ok: atRank('Elite-Duellant') },
-  { id: 'shadow', label: 'Schatten', need: 'Rang Champion', ok: atRank('Champion') },
-  { id: 'millennium', label: 'Millennium', need: 'Rang Duell-Meister', ok: atRank('Duell-Meister') },
-  { id: 'scales', label: 'Drachenschuppe', need: 'Titel Drachenbändiger', ok: race('Dragon', 20) },
-  { id: 'arcane', label: 'Arkan', need: 'Titel Hexenmeister', ok: race('Spellcaster', 20) },
-  { id: 'royal', label: 'Königlich', need: 'Rang König der Spiele', ok: atRank('König der Spiele') },
-  { id: 'rainbow', label: 'Regenbogen', need: 'Rang Pharao', ok: atRank('Pharao') },
+  { id: 'standard', label: _t('Standard'), need: _t('immer verfügbar'), ok: () => true },
+  { id: 'holo', label: _t('Glanz'), need: _t('Rang Duellant'), ok: atRank('Duellant') },
+  { id: 'ice', label: _t('Eisblau'), need: _t('Rang Veteran'), ok: atRank('Veteran') },
+  { id: 'gold', label: _t('Gold'), need: _t('Rang Elite-Duellant'), ok: atRank('Elite-Duellant') },
+  { id: 'shadow', label: _t('Schatten'), need: _t('Rang Champion'), ok: atRank('Champion') },
+  { id: 'millennium', label: _t('Millennium'), need: _t('Rang Duell-Meister'), ok: atRank('Duell-Meister') },
+  { id: 'scales', label: _t('Drachenschuppe'), need: _t('Titel Drachenbändiger'), ok: race('Dragon', 20) },
+  { id: 'arcane', label: _t('Arkan'), need: _t('Titel Hexenmeister'), ok: race('Spellcaster', 20) },
+  { id: 'royal', label: _t('Königlich'), need: _t('Rang König der Spiele'), ok: atRank('König der Spiele') },
+  { id: 'rainbow', label: _t('Regenbogen'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
 ];
 const BACKS = [
-  { id: 'standard', label: 'Standard', need: 'immer verfügbar', ok: () => true },
-  { id: 'dragon', label: 'Drachenschuppen', need: 'erster Sieg', ok: (p) => p.wins >= 1 },
-  { id: 'stars', label: 'Sternenhimmel', need: '10 Siege', ok: (p) => p.wins >= 10 },
-  { id: 'eye', label: 'Millenniums-Auge', need: 'perfektes Spiel', ok: (p) => p.perfect >= 1 },
-  { id: 'flame', label: 'Flammen', need: '5 Siege in Folge', ok: (p) => p.bestStreak >= 5 },
-  { id: 'ocean', label: 'Tiefsee', need: 'erste Wochenmission', ok: (p) => p.weekliesDone >= 1 },
-  { id: 'stack', label: 'Kartenstapel', need: '100 Spiele', ok: (p) => p.games >= 100 },
-  { id: 'void', label: 'Leere', need: 'Rang Großmeister', ok: atRank('Großmeister') },
-  { id: 'sun', label: 'Sonnenscheibe', need: 'Rang Pharao', ok: atRank('Pharao') },
+  { id: 'standard', label: _t('Standard'), need: _t('immer verfügbar'), ok: () => true },
+  { id: 'dragon', label: _t('Drachenschuppen'), need: _t('erster Sieg'), ok: (p) => p.wins >= 1 },
+  { id: 'stars', label: _t('Sternenhimmel'), need: _t('10 Siege'), ok: (p) => p.wins >= 10 },
+  { id: 'eye', label: _t('Millenniums-Auge'), need: _t('perfektes Spiel'), ok: (p) => p.perfect >= 1 },
+  { id: 'flame', label: _t('Flammen'), need: _t('5 Siege in Folge'), ok: (p) => p.bestStreak >= 5 },
+  { id: 'ocean', label: _t('Tiefsee'), need: _t('erste Wochenmission'), ok: (p) => p.weekliesDone >= 1 },
+  { id: 'stack', label: _t('Kartenstapel'), need: _t('100 Spiele'), ok: (p) => p.games >= 100 },
+  { id: 'void', label: _t('Leere'), need: _t('Rang Großmeister'), ok: atRank('Großmeister') },
+  { id: 'sun', label: _t('Sonnenscheibe'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
 ];
 const FIELDS = [
-  { id: 'standard', label: 'Standard', need: 'immer verfügbar', ok: () => true },
-  { id: 'forest', label: 'Wald', need: '5 Missionen erfüllt', ok: (p) => p.missionsDone >= 5 },
-  { id: 'night', label: 'Sternennacht', need: '15 Missionen erfüllt', ok: (p) => p.missionsDone >= 15 },
-  { id: 'volcano', label: 'Vulkan', need: '30 Missionen erfüllt', ok: (p) => p.missionsDone >= 30 },
-  { id: 'shadows', label: 'Reich der Schatten', need: 'Titel Fallensteller', ok: (p) => p.trapsTriggered >= 10 },
-  { id: 'temple', label: 'Tempel', need: '60 Missionen erfüllt', ok: (p) => p.missionsDone >= 60 },
+  { id: 'standard', label: _t('Standard'), need: _t('immer verfügbar'), ok: () => true },
+  { id: 'forest', label: _t('Wald'), need: _t('5 Missionen erfüllt'), ok: (p) => p.missionsDone >= 5 },
+  { id: 'night', label: _t('Sternennacht'), need: _t('15 Missionen erfüllt'), ok: (p) => p.missionsDone >= 15 },
+  { id: 'volcano', label: _t('Vulkan'), need: _t('30 Missionen erfüllt'), ok: (p) => p.missionsDone >= 30 },
+  { id: 'shadows', label: _t('Reich der Schatten'), need: _t('Titel Fallensteller'), ok: (p) => p.trapsTriggered >= 10 },
+  { id: 'temple', label: _t('Tempel'), need: _t('60 Missionen erfüllt'), ok: (p) => p.missionsDone >= 60 },
 ];
 
 const UNLOCK_GROUPS = [
-  { key: 'title', label: 'Titel', list: TITLES.map((t) => ({ ...t, label: t.name })) },
-  { key: 'frame', label: 'Kartenrahmen', list: FRAMES },
-  { key: 'back', label: 'Rückseite', list: BACKS },
-  { key: 'field', label: 'Spielfeld', list: FIELDS },
+  { key: 'title', label: _t('Titel'), plural: _t('Titel'), list: TITLES.map((t) => ({ ...t, label: t.name })) },
+  { key: 'frame', label: _t('Kartenrahmen'), plural: _t('Kartenrahmen'), list: FRAMES },
+  { key: 'back', label: _t('Rückseite'), plural: _t('Rückseiten'), list: BACKS },
+  { key: 'field', label: _t('Spielfeld'), plural: _t('Spielfelder'), list: FIELDS },
 ];
 
 function cosmetics(profile = getProfile()) {
@@ -199,19 +199,19 @@ function unlockedSet(profile) {
 
 function gameBadges(profile = getProfile()) {
   return [
-    ['⚔️', 'Erster Sieg', profile.wins >= 1],
-    ['🏅', '10 Siege', profile.wins >= 10],
-    ['🎖️', '50 Siege', profile.wins >= 50],
-    ['💯', 'Perfektes Spiel', profile.perfect >= 1],
-    ['🪤', 'Rettung durch Konterfalle', profile.counterSaves >= 1],
-    ['🪙', 'Runde mit Karte unter 1 € gewonnen', profile.cheapWin || profile.cheapWins > 0],
-    ['🔥', '5 Siege in Folge', profile.bestStreak >= 5],
-    ['🃏', 'Ass gekürt', Boolean(aceEntryId(profile))],
-    ['🎯', '10 Missionen erfüllt', profile.missionsDone >= 10],
-    ['📅', 'Wochenmission erfüllt', profile.weekliesDone >= 1],
-    ['🏷️', '5 Titel gesammelt', TITLES.filter((t) => t.id !== 'none' && t.ok(profile)).length >= 5],
-    ['👑', 'König der Spiele', atRank('König der Spiele')(profile)],
-    ['☥', 'Pharao', atRank('Pharao')(profile)],
+    ['⚔️', _t('Erster Sieg'), profile.wins >= 1],
+    ['🏅', _t('10 Siege'), profile.wins >= 10],
+    ['🎖️', _t('50 Siege'), profile.wins >= 50],
+    ['💯', _t('Perfektes Spiel'), profile.perfect >= 1],
+    ['🪤', _t('Rettung durch Konterfalle'), profile.counterSaves >= 1],
+    ['🪙', _t('Runde mit Karte unter 1 € gewonnen'), profile.cheapWin || profile.cheapWins > 0],
+    ['🔥', _t('5 Siege in Folge'), profile.bestStreak >= 5],
+    ['🃏', _t('Ass gekürt'), Boolean(aceEntryId(profile))],
+    ['🎯', _t('10 Missionen erfüllt'), profile.missionsDone >= 10],
+    ['📅', _t('Wochenmission erfüllt'), profile.weekliesDone >= 1],
+    ['🏷️', _t('5 Titel gesammelt'), TITLES.filter((t) => t.id !== 'none' && t.ok(profile)).length >= 5],
+    ['👑', _t('König der Spiele'), atRank('König der Spiele')(profile)],
+    ['☥', _t('Pharao'), atRank('Pharao')(profile)],
   ];
 }
 
@@ -219,32 +219,32 @@ function gameBadges(profile = getProfile()) {
 
 // count(ctx) = Fortschritt, den ein Spiel bringt; ctx = { stats, outcome, difficulty, dailyDone }
 const DAILY_POOL = [
-  { id: 'win1', text: 'Gewinne ein Spiel', goal: 1, count: (c) => (c.outcome === 'win' ? 1 : 0) },
-  { id: 'play2', text: 'Spiele 2 Partien', goal: 2, count: () => 1 },
-  { id: 'rounds8', text: 'Gewinne 8 Runden', goal: 8, count: (c) => c.stats.roundsWon },
-  { id: 'atk5', text: 'Gewinne 5 Runden über die ATK', goal: 5, count: (c) => c.stats.byStat.atk },
-  { id: 'def3', text: 'Gewinne 3 Runden über die DEF', goal: 3, count: (c) => c.stats.byStat.def },
-  { id: 'lv3', text: 'Gewinne 3 Runden über die Stufe', goal: 3, count: (c) => c.stats.byStat.lv },
-  { id: 'price3', text: 'Gewinne 3 Runden über den Preis', goal: 3, count: (c) => c.stats.byStat.price },
-  { id: 'spells3', text: 'Setze 3 Zauber ein', goal: 3, count: (c) => c.stats.spellsUsed },
-  { id: 'fullhit', text: 'Gewinne eine Runde mit einem Volltreffer-Zauber', goal: 1, count: (c) => c.stats.fullHitWins },
-  { id: 'streak5', text: 'Gewinne in einem Spiel 5 Runden hintereinander', goal: 1, count: (c) => (c.stats.bestRoundStreak >= 5 ? 1 : 0) },
-  { id: 'cheap', text: 'Gewinne eine Runde mit einer Karte unter 1 €', goal: 1, count: (c) => c.stats.cheapWins },
-  { id: 'trap', text: 'Löse eine deiner Fallen aus', goal: 1, count: (c) => c.stats.trapsTriggered },
-  { id: 'close', text: 'Gewinne 2 knappe Runden (unter 10 % Abstand)', goal: 2, count: (c) => c.stats.closeWins },
-  { id: 'hard', text: 'Gewinne gegen „Normal“ oder stärker', goal: 1, minRank: rankAt('Duellant'), count: (c) => (c.outcome === 'win' && c.difficulty >= 1 ? 1 : 0) },
-  { id: 'perfect', text: 'Gewinne ein Spiel ohne verlorene Runde', goal: 1, minRank: rankAt('Duellant'), count: (c) => (c.outcome === 'win' && c.stats.roundsLost === 0 ? 1 : 0) },
+  { id: 'win1', text: _t('Gewinne ein Spiel'), goal: 1, count: (c) => (c.outcome === 'win' ? 1 : 0) },
+  { id: 'play2', text: _t('Spiele 2 Partien'), goal: 2, count: () => 1 },
+  { id: 'rounds8', text: _t('Gewinne 8 Runden'), goal: 8, count: (c) => c.stats.roundsWon },
+  { id: 'atk5', text: _t('Gewinne 5 Runden über die ATK'), goal: 5, count: (c) => c.stats.byStat.atk },
+  { id: 'def3', text: _t('Gewinne 3 Runden über die DEF'), goal: 3, count: (c) => c.stats.byStat.def },
+  { id: 'lv3', text: _t('Gewinne 3 Runden über die Stufe'), goal: 3, count: (c) => c.stats.byStat.lv },
+  { id: 'price3', text: _t('Gewinne 3 Runden über den Preis'), goal: 3, count: (c) => c.stats.byStat.price },
+  { id: 'spells3', text: _t('Setze 3 Zauber ein'), goal: 3, count: (c) => c.stats.spellsUsed },
+  { id: 'fullhit', text: _t('Gewinne eine Runde mit einem Volltreffer-Zauber'), goal: 1, count: (c) => c.stats.fullHitWins },
+  { id: 'streak5', text: _t('Gewinne in einem Spiel 5 Runden hintereinander'), goal: 1, count: (c) => (c.stats.bestRoundStreak >= 5 ? 1 : 0) },
+  { id: 'cheap', text: _t('Gewinne eine Runde mit einer Karte unter 1 €'), goal: 1, count: (c) => c.stats.cheapWins },
+  { id: 'trap', text: _t('Löse eine deiner Fallen aus'), goal: 1, count: (c) => c.stats.trapsTriggered },
+  { id: 'close', text: _t('Gewinne 2 knappe Runden (unter 10 % Abstand)'), goal: 2, count: (c) => c.stats.closeWins },
+  { id: 'hard', text: _t('Gewinne gegen „Normal“ oder stärker'), goal: 1, minRank: rankAt('Duellant'), count: (c) => (c.outcome === 'win' && c.difficulty >= 1 ? 1 : 0) },
+  { id: 'perfect', text: _t('Gewinne ein Spiel ohne verlorene Runde'), goal: 1, minRank: rankAt('Duellant'), count: (c) => (c.outcome === 'win' && c.stats.roundsLost === 0 ? 1 : 0) },
 ];
 const WEEKLY_POOL = [
-  { id: 'wins5', text: 'Gewinne 5 Spiele', goal: 5, count: (c) => (c.outcome === 'win' ? 1 : 0) },
-  { id: 'games10', text: 'Spiele 10 Partien', goal: 10, count: () => 1 },
-  { id: 'rounds40', text: 'Gewinne 40 Runden', goal: 40, count: (c) => c.stats.roundsWon },
-  { id: 'spells15', text: 'Setze 15 Zauber ein', goal: 15, count: (c) => c.stats.spellsUsed },
-  { id: 'traps5', text: 'Löse 5 Fallen aus', goal: 5, count: (c) => c.stats.trapsTriggered },
-  { id: 'fullhit3', text: 'Gewinne 3 Runden mit Volltreffer-Zaubern', goal: 3, count: (c) => c.stats.fullHitWins },
-  { id: 'cheap5', text: 'Gewinne 5 Runden mit Karten unter 1 €', goal: 5, count: (c) => c.stats.cheapWins },
-  { id: 'daily6', text: 'Erfülle 6 Tagesmissionen', goal: 6, count: (c) => c.dailyDone },
-  { id: 'hard3', text: 'Gewinne 3 Spiele gegen „Stark“ oder stärker', goal: 3, minRank: rankAt('Elite-Duellant'), count: (c) => (c.outcome === 'win' && c.difficulty >= 2 ? 1 : 0) },
+  { id: 'wins5', text: _t('Gewinne 5 Spiele'), goal: 5, count: (c) => (c.outcome === 'win' ? 1 : 0) },
+  { id: 'games10', text: _t('Spiele 10 Partien'), goal: 10, count: () => 1 },
+  { id: 'rounds40', text: _t('Gewinne 40 Runden'), goal: 40, count: (c) => c.stats.roundsWon },
+  { id: 'spells15', text: _t('Setze 15 Zauber ein'), goal: 15, count: (c) => c.stats.spellsUsed },
+  { id: 'traps5', text: _t('Löse 5 Fallen aus'), goal: 5, count: (c) => c.stats.trapsTriggered },
+  { id: 'fullhit3', text: _t('Gewinne 3 Runden mit Volltreffer-Zaubern'), goal: 3, count: (c) => c.stats.fullHitWins },
+  { id: 'cheap5', text: _t('Gewinne 5 Runden mit Karten unter 1 €'), goal: 5, count: (c) => c.stats.cheapWins },
+  { id: 'daily6', text: _t('Erfülle 6 Tagesmissionen'), goal: 6, count: (c) => c.dailyDone },
+  { id: 'hard3', text: _t('Gewinne 3 Spiele gegen „Stark“ oder stärker'), goal: 3, minRank: rankAt('Elite-Duellant'), count: (c) => (c.outcome === 'win' && c.difficulty >= 2 ? 1 : 0) },
 ];
 const DAILY_XP = 100;
 const DAILY_ALL_XP = 100;
@@ -300,7 +300,7 @@ function progressMissions(ctx, profile) {
   });
   if (!state.allBonus && daily.length && daily.every((m) => state.dailyClaimed.includes(m.id))) {
     state.allBonus = true;
-    done.push({ id: 'all', text: 'Alle Tagesmissionen erfüllt', kind: 'Bonus', xp: DAILY_ALL_XP });
+    done.push({ id: 'all', text: _t('Alle Tagesmissionen erfüllt'), kind: 'Bonus', xp: DAILY_ALL_XP });
   }
   const dailyDone = done.filter((m) => m.kind === 'Tagesmission').length;
   weekly.forEach((m) => {
@@ -333,7 +333,7 @@ function missionList(list, progress, claimed) {
       bar.append(fill);
       text.append(bar);
     }
-    li.append(text, el('small', m.goal > 1 ? `${value}/${m.goal}` : finished ? 'erfüllt' : 'offen'));
+    li.append(text, el('small', m.goal > 1 ? `${value}/${m.goal}` : finished ? _t('erfüllt') : _t('offen')));
     ul.append(li);
   });
   return ul;
@@ -344,9 +344,9 @@ function renderMissions() {
   const { state, daily, weekly } = missionState();
   const allDone = state.allBonus;
   els.gameDaily.replaceChildren(
-    el('strong', `🎯 Tagesmissionen (je +${DAILY_XP}, alle drei +${DAILY_ALL_XP} extra)`),
+    el('strong', _t('🎯 Tagesmissionen (je +{0}, alle drei +{1} extra)', DAILY_XP, DAILY_ALL_XP)),
     missionList(daily, state.daily, state.dailyClaimed),
-    el('strong', `📅 Wochenmissionen (je +${WEEKLY_XP}, neu ab Montag)`),
+    el('strong', _t('📅 Wochenmissionen (je +{0}, neu ab Montag)', WEEKLY_XP)),
     missionList(weekly, state.weekly, state.weeklyClaimed),
   );
   els.gameDaily.classList.toggle('done', allDone);
@@ -368,16 +368,16 @@ function awardGame(stats, outcome, difficulty) {
     profile.streak++;
     profile.bestStreak = Math.max(profile.bestStreak, profile.streak);
     xp += 100;
-    parts.push('Sieg +100');
+    parts.push(_t('Sieg +100'));
     if (stats.roundsLost === 0) {
       xp += 100;
       profile.perfect++;
-      parts.push('perfekt +100');
+      parts.push(_t('perfekt +100'));
     }
     if (profile.streak > 1) {
       const bonus = 25 * Math.min(profile.streak - 1, 4);
       xp += bonus;
-      parts.push(`Serie ${profile.streak} +${bonus}`);
+      parts.push(_t('Serie {0} +{1}', profile.streak, bonus));
     }
   } else if (outcome === 'draw') {
     profile.draws++;
@@ -389,7 +389,7 @@ function awardGame(stats, outcome, difficulty) {
   }
   const mult = DIFFICULTY[difficulty]?.xpMult ?? 1;
   xp = Math.round(xp * mult);
-  if (mult !== 1) parts.push(`Gegner ${DIFFICULTY[difficulty].label} ×${String(mult).replace('.', ',')}`);
+  if (mult !== 1) parts.push(_t('Gegner {0} ×{1}', DIFFICULTY[difficulty].label, String(mult).replace('.', ',')));
 
   // Zähler für Titel
   profile.roundsWon += stats.roundsWon;
@@ -407,7 +407,7 @@ function awardGame(stats, outcome, difficulty) {
   const missions = progressMissions({ stats, outcome, difficulty, dailyDone: 0 }, profile);
   missions.forEach((m) => {
     xp += m.xp;
-    parts.push(`${m.kind} +${m.xp}`);
+    parts.push(`${_t(m.kind)} +${m.xp}`);
   });
 
   profile.xp += xp;
@@ -441,7 +441,7 @@ function rankBlock(profile = getProfile()) {
   bar.append(fill);
   box.append(head, bar, el('small', p.text));
   if (profile.games) {
-    box.append(el('small', `${pl(profile.games, 'Spiel', 'Spiele')} · ${pl(profile.wins, 'Sieg', 'Siege')} · ${pl(profile.losses, 'Niederlage', 'Niederlagen')}${profile.streak > 1 ? ` · Serie ${profile.streak}` : ''}`));
+    box.append(el('small', `${pl(profile.games, 'Spiel', 'Spiele')} · ${pl(profile.wins, 'Sieg', 'Siege')} · ${pl(profile.losses, 'Niederlage', 'Niederlagen')}${profile.streak > 1 ? _t(' · Serie {0}', profile.streak) : ''}`));
   }
   return box;
 }
@@ -451,15 +451,15 @@ function renderUnlockOverview(profile) {
   if (!els.gameUnlocks) return;
   const total = UNLOCK_GROUPS.reduce((s, g) => s + g.list.length, 0);
   const have = UNLOCK_GROUPS.reduce((s, g) => s + g.list.filter((i) => i.ok(profile)).length, 0);
-  els.gameUnlocksSummary.textContent = `🏆 Alle Belohnungen (${have}/${total})`;
+  els.gameUnlocksSummary.textContent = _t('🏆 Alle Belohnungen ({0}/{1})', have, total);
   els.gameUnlocksBody.replaceChildren();
   const toggle = el('label', null, { class: 'series-toggle unlock-test' });
   const box = el('input', null, { type: 'checkbox', id: 'unlockAllToggle' });
   box.checked = unlockAllOn();
-  toggle.append(box, el('span', '🧪 Testmodus: alles freischalten – zum Ansehen und Ausprobieren. Dein echter Fortschritt bleibt, Partien im Testmodus geben keine Punkte.'));
+  toggle.append(box, el('span', _t('🧪 Testmodus: alles freischalten – zum Ansehen und Ausprobieren. Dein echter Fortschritt bleibt, Partien im Testmodus geben keine Punkte.')));
   els.gameUnlocksBody.append(toggle, previewGallery());
   UNLOCK_GROUPS.forEach((g) => {
-    els.gameUnlocksBody.append(el('h4', g.plural ?? (g.label === 'Rückseite' ? 'Rückseiten' : g.label === 'Spielfeld' ? 'Spielfelder' : g.label)));
+    els.gameUnlocksBody.append(el('h4', g.plural ?? g.label));
     const ul = el('ul', null, { class: 'unlock-list' });
     g.list.forEach((item) => {
       const ok = item.ok(profile);
@@ -472,10 +472,10 @@ function renderUnlockOverview(profile) {
   const ranks = el('ul', null, { class: 'unlock-list' });
   RANKS.forEach((r) => {
     const li = el('li', null, { class: profile.xp >= r.xp ? 'ok' : '' });
-    li.append(el('span', `${r.icon} ${r.name}`), el('small', `${r.xp} Punkte`));
+    li.append(el('span', `${r.icon} ${r.name}`), el('small', _t('{0} Punkte', r.xp)));
     ranks.append(li);
   });
-  els.gameUnlocksBody.append(el('h4', 'Ränge'), ranks);
+  els.gameUnlocksBody.append(el('h4', _t('Ränge')), ranks);
 }
 
 // Vorschau aller Rahmen, Rückseiten und Spielfelder (bewegt)
@@ -491,26 +491,26 @@ function previewGallery() {
     });
     wrap.append(grid);
   };
-  section('Kartenrahmen', FRAMES, (f) => {
+  section(_t('Kartenrahmen'), FRAMES, (f) => {
     const card = el('div', null, { class: `gcard monster attr-dark frame-${f.id}` });
     card.append(el('div', null, { class: 'gcard-body' }));
     return card;
   });
-  section('Rückseiten', BACKS, (b) => {
+  section(_t('Rückseiten'), BACKS, (b) => {
     const card = el('div', null, { class: `gcard back back-${b.id}` });
     card.append(el('span', '?', { class: 'gcard-back' }));
     return card;
   });
-  section('Spielfelder', FIELDS, (f) => el('div', null, { class: `field-swatch field-${f.id}` }));
+  section(_t('Spielfelder'), FIELDS, (f) => el('div', null, { class: `field-swatch field-${f.id}` }));
   if (typeof SLEEVES !== 'undefined') {
-    section('Hüllen (Ordner)', SLEEVES, (sl) => {
+    section(_t('Hüllen (Ordner)'), SLEEVES, (sl) => {
       const grid = el('div', null, { class: `binder-grid sleeve-${sl.id} sleeve-preview` });
       const pocket = el('div', null, { class: 'pocket' });
       pocket.append(el('div', null, { class: 'pocket-sample' }));
       grid.append(pocket);
       return grid;
     });
-    section('Einbände (Ordner)', COVERS, (c) => {
+    section(_t('Einbände (Ordner)'), COVERS, (c) => {
       const lid = el('div', null, { class: 'cover-swatch' });
       lid.dataset.cover = c.id;
       lid.append(el('span', 'YGO', { class: 'lid-title' }));
@@ -534,7 +534,7 @@ function renderGameProfile() {
   els.gameDifficulty.replaceChildren();
   DIFFICULTY.forEach((d, i) => {
     const open = unlockAllOn() || rank >= d.minRank;
-    const option = el('option', open ? `${d.label} (Punkte ×${String(d.xpMult).replace('.', ',')})` : `🔒 ${d.label} – ab ${RANKS[d.minRank].name}`, { value: String(i) });
+    const option = el('option', open ? _t('{0} (Punkte ×{1})', d.label, String(d.xpMult).replace('.', ',')) : `🔒 ${d.label} – ab ${RANKS[d.minRank].name}`, { value: String(i) });
     option.disabled = !open;
     els.gameDifficulty.append(option);
   });
@@ -563,7 +563,7 @@ function initRewards() {
     save(UNLOCK_ALL_KEY, event.target.checked);
     renderGameProfile();
     Events.emit('looks:changed');
-    showToast(event.target.checked ? '🧪 Testmodus an: alle Belohnungen auswählbar.' : 'Testmodus aus: wieder dein echter Stand.');
+    showToast(event.target.checked ? _t('🧪 Testmodus an: alle Belohnungen auswählbar.') : _t('Testmodus aus: wieder dein echter Stand.'));
   });
   [['title', els.gameTitle], ['frame', els.gameFrame], ['back', els.gameBack], ['field', els.gameField]].forEach(([kind, select]) => {
     select.addEventListener('change', () => setCosmetic(kind, select.value));

@@ -167,6 +167,6 @@ function initSounds() {
   els.soundPreview.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-sound]');
     if (!button) return;
-    if (!Sounds.play(button.dataset.sound)) showToast('Soundeffekte sind ausgeschaltet.');
+    if (!Sounds.play(button.dataset.sound)) showToast(_t('Soundeffekte sind ausgeschaltet.'));
   });
 }

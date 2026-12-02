@@ -46,7 +46,7 @@ public class YgoWidgetProvider extends AppWidgetProvider {
 
         if (value.isEmpty()) {
             views.setTextViewText(R.id.widget_value, "–");
-            views.setTextViewText(R.id.widget_cards, "App öffnen und erste Karte scannen");
+            views.setTextViewText(R.id.widget_cards, ctx.getString(R.string.ygo_widget_empty));
         } else {
             views.setTextViewText(R.id.widget_value, value);
             views.setTextViewText(R.id.widget_cards, cards);

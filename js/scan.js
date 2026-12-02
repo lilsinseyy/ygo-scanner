@@ -13,13 +13,13 @@ async function processCanvas(canvas, source) {
   setBusy(true);
   els.scoreCircle.textContent = '…';
   delete els.scoreCircle.dataset.level;
-  setStatus('Analysiere…', 'Bildqualität wird geprüft.');
+  setStatus(_t('Analysiere…'), _t('Bildqualität wird geprüft.'));
 
   try {
     const result = evaluate(analyzeImage(canvas));
     lastPhoto = result;
     resetAuth(); // neuer Scan = vermutlich neue Karte
-    showResult(result, ['Bild wird erkannt…']);
+    showResult(result, [_t('Bild wird erkannt…')]);
 
     // Bilderkennung zuerst: schnell, sprachunabhängig, unabhängig von glänzender Schrift
     let art = { status: 'skipped', candidates: [] };
@@ -34,40 +34,40 @@ async function processCanvas(canvas, source) {
     let ocrNote = '';
     try {
       card = await identifyCard(canvas, result.isCropped, art, (step) => showResult(result, [step]));
-      if (!card.name && !card.code && !card.passcodes.length) ocrNote = 'Kein Text erkannt – gib den Namen manuell ein.';
+      if (!card.name && !card.code && !card.passcodes.length) ocrNote = _t('Kein Text erkannt – gib den Namen manuell ein.');
     } catch (err) {
       console.warn(err);
-      ocrNote = 'Texterkennung nicht verfügbar (offline?). Gib den Namen manuell ein.';
-      if (art.status === 'strong') card = { ...card, name: art.best.name, nameSource: 'Bilderkennung' };
+      ocrNote = _t('Texterkennung nicht verfügbar (offline?). Gib den Namen manuell ein.');
+      if (art.status === 'strong') card = { ...card, name: art.best.name, nameSource: _t('Bilderkennung') };
     }
     lastSetCode = card.code;
     const nameSource = card.nameSource;
     if (card.name) els.cardName.value = card.name;
     scanHints = { partial: card.partial, extraText: card.extraText, imageCandidates: art.candidates, edition: card.edition ?? null };
 
-    const sure = ['Kartennummer', 'Set-Code', 'Bilderkennung'].includes(nameSource);
+    const sure = [_t('Kartennummer'), _t('Set-Code'), _t('Bilderkennung')].includes(nameSource);
     const artLine = {
-      strong: `Bilderkennung: ${art.best?.name}`,
-      candidates: `Bilderkennung: ${art.candidates.length} mögliche Karte${art.candidates.length === 1 ? '' : 'n'}`,
-      none: 'Bilderkennung: keine passende Karte gefunden',
-      unavailable: 'Bilderkennung: Datenbank noch nicht verfügbar',
+      strong: _t('Bilderkennung: {0}', art.best?.name),
+      candidates: _tn(art.candidates.length, 'Bilderkennung: {0} mögliche Karte', 'Bilderkennung: {0} mögliche Karten'),
+      none: _t('Bilderkennung: keine passende Karte gefunden'),
+      unavailable: _t('Bilderkennung: Datenbank noch nicht verfügbar'),
     }[art.status] ?? '';
     let tip = '';
     if (!result.isCropped) {
-      tip = 'Tipp: Schneide das Foto vorher so zu, dass nur die Karte zu sehen ist – oder nutze die Kamera mit dem Rahmen.';
+      tip = _t('Tipp: Schneide das Foto vorher so zu, dass nur die Karte zu sehen ist – oder nutze die Kamera mit dem Rahmen.');
     } else if (!sure) {
-      tip = 'Tipp: Karte formatfüllend in den Rahmen, Licht aus, leicht kippen, bis nichts spiegelt. Wichtig sind vor allem die Kartennummer unten links und der Set-Code rechts unter dem Bild.';
+      tip = _t('Tipp: Karte formatfüllend in den Rahmen, Licht aus, leicht kippen, bis nichts spiegelt. Wichtig sind vor allem die Kartennummer unten links und der Set-Code rechts unter dem Bild.');
     }
 
     showResult(result, [
-      card.name && `Erkannter Name: ${card.name} (über ${nameSource})`,
-      card.code && `Set-Code: ${card.code.full}`,
-      card.passcodes.length > 0 && `Kartennummer: ${card.passcodes.join(', ')}`,
-      card.edition && `Auflage: ${EDITIONS[card.edition]}`,
+      card.name && _t('Erkannter Name: {0} (über {1})', card.name, nameSource),
+      card.code && _t('Set-Code: {0}', card.code.full),
+      card.passcodes.length > 0 && _t('Kartennummer: {0}', card.passcodes.join(', ')),
+      card.edition && _t('Auflage: {0}', EDITIONS[card.edition]),
       artLine,
       ocrNote,
       tip,
-      lastCaptureInfo && `Aufnahme: ${lastCaptureInfo}`,
+      lastCaptureInfo && _t('Aufnahme: {0}', lastCaptureInfo),
     ]);
 
     rememberLastScan(canvas, card.name);
@@ -90,7 +90,7 @@ async function processCanvas(canvas, source) {
     els.resultLinks.hidden = !(card.name || art.candidates.length);
   } catch (err) {
     console.error(err);
-    setStatus('Fehler bei der Analyse', err.message);
+    setStatus(_t('Fehler bei der Analyse'), err.message);
   } finally {
     setBusy(false);
   }

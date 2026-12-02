@@ -27,7 +27,7 @@ CARDS = [
 
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
-    ctx = b.new_context(viewport={"width": 412, "height": 915}, device_scale_factor=2.625, service_workers="block", color_scheme="dark")
+    ctx = b.new_context(locale="de-DE", viewport={"width": 412, "height": 915}, device_scale_factor=2.625, service_workers="block", color_scheme="dark")
     pg = ctx.new_page()
     pg.route("https://**", lambda r: r.fulfill(status=404, body=""))
     pg.goto(f"http://localhost:{PORT}/index.html"); pg.wait_for_timeout(400)

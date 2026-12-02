@@ -13,34 +13,34 @@ const GAME = { maxDeck: 20, maxRounds: 15, zoneSize: 2, minMonsters: 6 };
 const STATS = {
   atk: { label: 'ATK', short: 'ATK' },
   def: { label: 'DEF', short: 'DEF' },
-  lv: { label: 'Stufe', short: 'Stufe' },
-  price: { label: 'Preis', short: 'Preis' },
+  lv: { label: _t('Stufe'), short: 'Stufe' },
+  price: { label: _t('Preis'), short: 'Preis' },
 };
 
 const RACE_DE = {
-  'Beast-Warrior': 'Ungeheuer-Krieger', 'Winged Beast': 'Geflügeltes Ungeheuer', 'Divine-Beast': 'Göttliches Ungeheuer',
-  'Sea Serpent': 'Seeschlange', Warrior: 'Krieger', Spellcaster: 'Hexer', Dragon: 'Drache', Zombie: 'Zombie',
-  Fiend: 'Unterweltler', Fairy: 'Fee', Beast: 'Ungeheuer', Machine: 'Maschine', Aqua: 'Aqua', Pyro: 'Pyro',
-  Rock: 'Fels', Plant: 'Pflanze', Insect: 'Insekt', Thunder: 'Donner', Fish: 'Fisch', Reptile: 'Reptil',
-  Psychic: 'Psi', Wyrm: 'Wyrm', Cyberse: 'Cyberse', Dinosaur: 'Dinosaurier', Illusion: 'Illusion',
+  'Beast-Warrior': _t('Ungeheuer-Krieger'), 'Winged Beast': _t('Geflügeltes Ungeheuer'), 'Divine-Beast': _t('Göttliches Ungeheuer'),
+  'Sea Serpent': _t('Seeschlange'), Warrior: _t('Krieger'), Spellcaster: _t('Hexer'), Dragon: _t('Drache'), Zombie: _t('Zombie'),
+  Fiend: _t('Unterweltler'), Fairy: _t('Fee'), Beast: _t('Ungeheuer'), Machine: _t('Maschine'), Aqua: _t('Aqua'), Pyro: _t('Pyro'),
+  Rock: _t('Fels'), Plant: _t('Pflanze'), Insect: _t('Insekt'), Thunder: _t('Donner'), Fish: _t('Fisch'), Reptile: _t('Reptil'),
+  Psychic: _t('Psi'), Wyrm: _t('Wyrm'), Cyberse: _t('Cyberse'), Dinosaur: _t('Dinosaurier'), Illusion: _t('Illusion'),
 };
-const ATTR_DE = { LIGHT: 'LICHT', DARK: 'FINSTERNIS', EARTH: 'ERDE', WATER: 'WASSER', FIRE: 'FEUER', WIND: 'WIND', DIVINE: 'GÖTTLICH' };
+const ATTR_DE = { LIGHT: 'LICHT', DARK: 'FINSTERNIS', EARTH: 'ERDE', WATER: 'WASSER', FIRE: 'FEUER', WIND: 'WIND', DIVINE: _t('GÖTTLICH') };
 // Längere Namen zuerst, damit „Winged Beast“ nicht auch als „Beast“ zählt
 const RACE_KEYS = Object.keys(RACE_DE).sort((a, b) => b.length - a.length);
 
 // Zauberarten: Bonus je Wert (ATK/DEF in Punkten, Stufe in Sternen, Wert in Prozent)
 const SPELL_TYPES = {
-  Normal: { label: 'Normal', atk: 500, def: 500, lv: 1, price: 20, text: '+500 einmalig' },
-  'Quick-Play': { label: 'Schnell', atk: 500, def: 500, lv: 1, price: 20, quick: true, text: '+500, auch nach dem Aufdecken' },
-  Equip: { label: 'Ausrüstung', atk: 1000, def: 1000, lv: 0, price: 0, text: '+1000 auf ATK oder DEF' },
-  Field: { label: 'Feld', atk: 300, def: 300, lv: 1, price: 10, rounds: 3, text: '+300 für 3 Runden' },
-  Continuous: { label: 'Permanent', atk: 200, def: 200, lv: 0, price: 5, rounds: Infinity, text: '+200 bis zum Spielende' },
-  Ritual: { label: 'Ritual', atk: 500, def: 500, lv: 0, price: 20, doubleLevel: true, text: 'verdoppelt die Stufe (sonst +500)' },
+  Normal: { label: _t('Normal'), atk: 500, def: 500, lv: 1, price: 20, text: _t('+500 einmalig') },
+  'Quick-Play': { label: _t('Schnell'), atk: 500, def: 500, lv: 1, price: 20, quick: true, text: _t('+500, auch nach dem Aufdecken') },
+  Equip: { label: _t('Ausrüstung'), atk: 1000, def: 1000, lv: 0, price: 0, text: _t('+1000 auf ATK oder DEF') },
+  Field: { label: _t('Feld'), atk: 300, def: 300, lv: 1, price: 10, rounds: 3, text: _t('+300 für 3 Runden') },
+  Continuous: { label: _t('Permanent'), atk: 200, def: 200, lv: 0, price: 5, rounds: Infinity, text: _t('+200 bis zum Spielende') },
+  Ritual: { label: _t('Ritual'), atk: 500, def: 500, lv: 0, price: 20, doubleLevel: true, text: _t('verdoppelt die Stufe (sonst +500)') },
 };
 const TRAP_TYPES = {
-  Normal: { label: 'Normal', uses: 1, effect: 'draw', text: 'Niederlage → Unentschieden' },
-  Continuous: { label: 'Permanent', uses: 2, effect: 'draw', text: 'Niederlage → Unentschieden (2×)' },
-  Counter: { label: 'Konter', uses: 1, effect: 'win', text: 'Niederlage → Sieg' },
+  Normal: { label: _t('Normal'), uses: 1, effect: 'draw', text: _t('Niederlage → Unentschieden') },
+  Continuous: { label: _t('Permanent'), uses: 2, effect: 'draw', text: _t('Niederlage → Unentschieden (2×)') },
+  Counter: { label: _t('Konter'), uses: 1, effect: 'win', text: _t('Niederlage → Sieg') },
 };
 
 let game = null;
@@ -95,7 +95,7 @@ async function resolveCardIds(entries, onStep) {
   const collection = getCollection();
   let i = 0;
   for (const e of missing) {
-    onStep(`Karten werden zugeordnet… ${++i}/${missing.length}`);
+    onStep(_t('Karten werden zugeordnet… {0}/{1}', ++i, missing.length));
     try {
       let cards = await fetchCards(e.name, e.language);
       if (!cards.length && API_LANG[e.language]) cards = await fetchCards(e.name, 'EN');
@@ -115,7 +115,7 @@ async function loadGameInfo(ids, onStep) {
   const cache = load(GAME_CARDS_KEY, {});
   const missing = ids.filter((id) => !cache[id]);
   for (let i = 0; i < missing.length; i += 50) {
-    onStep(`Kartenwerte werden geladen… ${Math.min(i + 50, missing.length)}/${missing.length}`);
+    onStep(_t('Kartenwerte werden geladen… {0}/{1}', Math.min(i + 50, missing.length), missing.length));
     const res = await apiGet('cardinfo.php', { id: missing.slice(i, i + 50).join(',') });
     (res?.data ?? []).forEach((card) => { cache[card.id] = compactInfo(card); });
   }
@@ -132,17 +132,17 @@ const attrLabel = (attr) => ATTR_DE[attr] ?? attr;
 function spellFit(spell, monster) {
   const t = spell.info.targets ?? { races: [], attrs: [], archetypes: [] };
   if (monster.info.arch && t.archetypes.some((a) => a.toLowerCase() === monster.info.arch.toLowerCase())) {
-    return { mult: 2, label: `Volltreffer (${monster.info.arch})` };
+    return { mult: 2, label: _t('Volltreffer ({0})', monster.info.arch) };
   }
   if (t.races.length || t.attrs.length) {
     if (t.races.includes(monster.info.race)) return { mult: 1, label: `passt (${raceLabel(monster.info.race)})` };
     if (t.attrs.includes(monster.info.attr)) return { mult: 1, label: `passt (${attrLabel(monster.info.attr)})` };
     const wanted = [...t.races.map(raceLabel), ...t.attrs.map(attrLabel)].slice(0, 2).join('/');
-    return { mult: 0, label: `passt nicht (nur ${wanted})` };
+    return { mult: 0, label: _t('passt nicht (nur {0})', wanted) };
   }
   // Zauber gehört zu einem Archetyp, das Monster aber nicht
-  if (spell.info.arch) return { mult: 0, label: `passt nicht (nur ${spell.info.arch})` };
-  return { mult: 0.5, label: 'allgemein (halber Bonus)' };
+  if (spell.info.arch) return { mult: 0, label: _t('passt nicht (nur {0})', spell.info.arch) };
+  return { mult: 0.5, label: _t('allgemein (halber Bonus)') };
 }
 
 const spellType = (spell) => SPELL_TYPES[spell.info.race] ?? SPELL_TYPES.Normal;
@@ -205,9 +205,9 @@ async function startGame() {
   try {
     const source = els.gameCollection.value;
     let entries = getCollection().filter((e) => e.collectionId !== WISHLIST && e.kind !== 'sealed' && (source === ALL || e.collectionId === source));
-    if (!entries.length) throw new Error('In dieser Sammlung sind noch keine Karten.');
+    if (!entries.length) throw new Error(_t('In dieser Sammlung sind noch keine Karten.'));
     if (!navigator.onLine && entries.some((e) => !load(GAME_CARDS_KEY, {})[e.cardId])) {
-      step('Offline – es werden nur Karten verwendet, deren Werte schon geladen sind.');
+      step(_t('Offline – es werden nur Karten verwendet, deren Werte schon geladen sind.'));
     } else {
       await resolveCardIds(entries, step);
       entries = entries.filter((e) => e.cardId != null);
@@ -234,7 +234,7 @@ async function startGame() {
     });
     const monsters = pool.filter((c) => c.kind === 'monster').length;
     if (monsters < GAME.minMonsters) {
-      throw new Error(`Für ein Spiel brauchst du mindestens ${GAME.minMonsters} Monster in der Sammlung (gefunden: ${monsters}).`);
+      throw new Error(_t('Für ein Spiel brauchst du mindestens {0} Monster in der Sammlung (gefunden: {1}).', GAME.minMonsters, monsters));
     }
 
     const shuffled = shuffle(pool);
@@ -288,7 +288,7 @@ function drawMonster(side) {
     p.zone.push(card);
     if (p.zone.length > GAME.zoneSize) {
       const dropped = p.zone.shift();
-      if (side === 'me') game.log.push(`Zone voll – „${dropped.name}“ abgelegt.`);
+      if (side === 'me') game.log.push(_t('Zone voll – „{0}“ abgelegt.', dropped.name));
     }
   }
   return null;
@@ -356,7 +356,7 @@ function activateSpell(side, spell) {
   const type = spellType(spell);
   if (type.rounds) p.active.push({ spell, rounds: type.rounds });
   else p.used.push(spell);
-  game.log.push(`${side === 'me' ? 'Du setzt' : 'Computer setzt'} „${spell.name}“ ein (${type.label}).`);
+  game.log.push(side === 'me' ? _t('Du setzt „{0}“ ein ({1}).', spell.name, type.label) : _t('Computer setzt „{0}“ ein ({1}).', spell.name, type.label));
   if (side === 'me' && game.stats) game.stats.spellsUsed++;
 }
 
@@ -403,7 +403,7 @@ function resolveRound() {
       const type = trapType(trap);
       trap.uses = (trap.uses ?? type.uses) - 1;
       if (trap.uses <= 0) game[loser].zone = game[loser].zone.filter((c) => c !== trap);
-      trapNote = `${loser === 'me' ? 'Deine' : 'Gegnerische'} Falle „${trap.name}“ (${type.label}) löst aus!`;
+      trapNote = loser === 'me' ? _t('Deine Falle „{0}“ ({1}) löst aus!', trap.name, type.label) : _t('Gegnerische Falle „{0}“ ({1}) löst aus!', trap.name, type.label);
       winner = type.effect === 'win' ? loser : 'draw';
       if (loser === 'me' && type.effect === 'win') savedBy = trap;
       if (loser === 'me') game.stats.trapsTriggered++;
@@ -492,24 +492,24 @@ function gameCardTile(card, { hidden = false, stat = null, total = null, own = f
 function zoneList(side, interactive) {
   const p = game[side];
   const ul = el('ul', null, { class: 'gzone' });
-  if (!p.zone.length && !p.active.length) ul.append(el('li', 'leer', { class: 'empty' }));
+  if (!p.zone.length && !p.active.length) ul.append(el('li', _t('leer'), { class: 'empty' }));
   p.active.forEach((a) => {
-    ul.append(el('li', `✦ ${a.spell.name} – aktiv${Number.isFinite(a.rounds) ? ` (${a.rounds} Rd.)` : ''}`, { class: 'active' }));
+    ul.append(el('li', _t('✦ {0} – aktiv{1}', a.spell.name, Number.isFinite(a.rounds) ? _t(' ({0} Rd.)', a.rounds) : ''), { class: 'active' }));
   });
   p.zone.forEach((c) => {
     if (side === 'cpu') {
-      ul.append(el('li', c.kind === 'trap' ? '▣ verdeckte Karte' : '▣ verdeckte Karte', { class: 'hidden-card' }));
+      ul.append(el('li', c.kind === 'trap' ? _t('▣ verdeckte Karte') : _t('▣ verdeckte Karte'), { class: 'hidden-card' }));
       return;
     }
     const li = el('li', null, { class: c.kind });
     const text = el('div');
     if (c.kind === 'trap') {
       const t = trapType(c);
-      text.append(el('strong', `⚠ ${c.name}`), el('small', `Falle · ${t.label}: ${t.text}${c.uses != null ? ` (noch ${c.uses}×)` : ''}`));
+      text.append(el('strong', `⚠ ${c.name}`), el('small', _t('Falle · {0}: {1}{2}', t.label, t.text, c.uses != null ? _t(' (noch {0}×)', c.uses) : '')));
       li.append(text);
     } else {
       const t = spellType(c);
-      text.append(el('strong', `✦ ${c.name}`), el('small', `Zauber · ${t.label}: ${t.text}`));
+      text.append(el('strong', `✦ ${c.name}`), el('small', _t('Zauber · {0}: {1}', t.label, t.text)));
       li.append(text);
       if (game.me.card) {
         const stat = game.stat;
@@ -517,7 +517,7 @@ function zoneList(side, interactive) {
         const b = stat ? spellBonus(c, game.me.card, stat) : null;
         const canNow = interactive && b?.usable && (game.phase === 'prepare' || (game.phase === 'revealed' && t.quick));
         text.append(el('small', `${fit.mult ? '✓' : '✗'} ${fit.label}${b?.usable ? ` · +${fmtStat(stat, b.value)} ${STATS[stat].short}` : ''}`, { class: fit.mult ? 'fit-ok' : 'fit-no' }));
-        if (canNow) li.append(el('button', 'Einsetzen', { type: 'button', 'data-spell': c.uid }));
+        if (canNow) li.append(el('button', _t('Einsetzen'), { type: 'button', 'data-spell': c.uid }));
       }
     }
     ul.append(li);
@@ -528,8 +528,8 @@ function zoneList(side, interactive) {
 function renderGame() {
   if (!game) return;
   const total = (side) => cardsLeft(side) + game[side].zone.length;
-  const me = (titleName() ? `Du („${titleName()}“)` : 'Du') + (unlockAllOn() ? ' 🧪' : '');
-  els.gameScore.textContent = `Runde ${Math.min(game.round, GAME.maxRounds)}/${GAME.maxRounds} · ${me} ${pl(total('me'), 'Karte', 'Karten')} · Computer ${pl(total('cpu'), 'Karte', 'Karten')}`;
+  const me = (titleName() ? _t('Du („{0}“)', titleName()) : _t('Du')) + (unlockAllOn() ? ' 🧪' : '');
+  els.gameScore.textContent = _t('Runde {0}/{1} · {2} {3} · Computer {4}', Math.min(game.round, GAME.maxRounds), GAME.maxRounds, me, pl(total('me'), 'Karte', 'Karten'), pl(total('cpu'), 'Karte', 'Karten'));
   els.gameMine.replaceChildren();
   els.gameTheirs.replaceChildren();
   els.gameActions.replaceChildren();
@@ -537,25 +537,25 @@ function renderGame() {
 
   if (game.phase === 'over') {
     const { mine, his } = game.final;
-    const outcome = { win: '🏆 Du gewinnst!', loss: 'Der Computer gewinnt.', draw: 'Unentschieden!' }[game.outcome];
+    const outcome = { win: _t('🏆 Du gewinnst!'), loss: _t('Der Computer gewinnt.'), draw: _t('Unentschieden!') }[game.outcome];
     els.gameInfo.append(el('strong', outcome, { class: 'game-outcome' }),
-      el('small', `Endstand: ${mine} zu ${pl(his, 'Karte', 'Karten')} · gewonnene Runden ${game.me.won}:${game.cpu.won}`));
+      el('small', _t('Endstand: {0} zu {1} · gewonnene Runden {2}:{3}', mine, pl(his, 'Karte', 'Karten'), game.me.won, game.cpu.won)));
     const r = game.reward;
-    if (!r) els.gameInfo.append(el('small', '🧪 Testmodus – diese Partie zählt nicht für Rang, Missionen und Titel.'));
+    if (!r) els.gameInfo.append(el('small', _t('🧪 Testmodus – diese Partie zählt nicht für Rang, Missionen und Titel.')));
     if (r) {
-      els.gameInfo.append(el('strong', `+${r.xp} Punkte`, { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
-      if (r.rankUp) els.gameInfo.append(el('strong', `Neuer Rang: ${r.rankUp.icon} ${r.rankUp.name}!`, { class: 'rank-up' }));
-      if (r.unlocked) els.gameInfo.append(el('small', `Freigeschaltet: Gegner „${r.unlocked.label}“`));
-      r.missions.forEach((m) => els.gameInfo.append(el('small', `🎯 ${m.kind} erfüllt: ${m.text} (+${m.xp})`, { class: 'new-badge' })));
-      r.newUnlocks.forEach((u) => els.gameInfo.append(el('small', `🔓 Freigeschaltet – ${u}`, { class: 'new-badge' })));
-      r.newBadges.forEach(([icon, label]) => els.gameInfo.append(el('small', `Neues Abzeichen: ${icon} ${label}`, { class: 'new-badge' })));
+      els.gameInfo.append(el('strong', _t('+{0} Punkte', r.xp), { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
+      if (r.rankUp) els.gameInfo.append(el('strong', _t('Neuer Rang: {0} {1}!', r.rankUp.icon, r.rankUp.name), { class: 'rank-up' }));
+      if (r.unlocked) els.gameInfo.append(el('small', _t('Freigeschaltet: Gegner „{0}“', r.unlocked.label)));
+      r.missions.forEach((m) => els.gameInfo.append(el('small', _t('🎯 {0} erfüllt: {1} (+{2})', _t(m.kind), m.text, m.xp), { class: 'new-badge' })));
+      r.newUnlocks.forEach((u) => els.gameInfo.append(el('small', _t('🔓 Freigeschaltet – {0}', u), { class: 'new-badge' })));
+      r.newBadges.forEach(([icon, label]) => els.gameInfo.append(el('small', _t('Neues Abzeichen: {0} {1}', icon, label), { class: 'new-badge' })));
       if (r.mvp) {
         const entry = getCollection().find((e) => e.id === r.mvp[0]);
-        if (entry) els.gameInfo.append(el('small', `⭐ Held der Partie: ${entry.name} (${r.mvp[1]} Runde${r.mvp[1] === 1 ? '' : 'n'} gewonnen)`));
+        if (entry) els.gameInfo.append(el('small', _tn(r.mvp[1], '⭐ Held der Partie: {1} ({0} Runde gewonnen)', '⭐ Held der Partie: {1} ({0} Runden gewonnen)', entry.name)));
       }
       els.gameInfo.append(rankBlock(r.profile));
     }
-    els.gameActions.append(el('button', 'Nochmal spielen', { type: 'button', 'data-game': 'restart', class: 'primary' }));
+    els.gameActions.append(el('button', _t('Nochmal spielen'), { type: 'button', 'data-game': 'restart', class: 'primary' }));
     els.gameZoneMine.replaceChildren();
     els.gameZoneTheirs.replaceChildren();
     return;
@@ -567,34 +567,34 @@ function renderGame() {
   const showHis = game.phase === 'revealed' || game.phase === 'result';
   const myTotal = game.stat && showHis ? (result ? result.mine.value : totalValue('me', game.stat).value) : null;
   const hisTotal = game.stat && showHis ? (result ? result.his.value : totalValue('cpu', game.stat).value) : null;
-  els.gameMine.append(el('small', 'Deine Karte'), gameCardTile(mineCard, { stat: game.stat, total: myTotal, own: true }));
-  els.gameTheirs.append(el('small', 'Computer'), gameCardTile(hisCard, { hidden: !showHis, stat: game.stat, total: hisTotal }));
-  els.gameZoneMine.replaceChildren(el('small', 'Deine Zauber & Fallen'), zoneList('me', !result));
-  els.gameZoneTheirs.replaceChildren(el('small', 'Zone Computer'), zoneList('cpu', false));
+  els.gameMine.append(el('small', _t('Deine Karte')), gameCardTile(mineCard, { stat: game.stat, total: myTotal, own: true }));
+  els.gameTheirs.append(el('small', _t('Computer')), gameCardTile(hisCard, { hidden: !showHis, stat: game.stat, total: hisTotal }));
+  els.gameZoneMine.replaceChildren(el('small', _t('Deine Zauber & Fallen')), zoneList('me', !result));
+  els.gameZoneTheirs.replaceChildren(el('small', _t('Zone Computer')), zoneList('cpu', false));
 
   if (game.phase === 'choose') {
-    els.gameInfo.append(el('strong', 'Du bist dran – wähle einen Wert:'));
+    els.gameInfo.append(el('strong', _t('Du bist dran – wähle einen Wert:')));
     Object.entries(STATS).forEach(([key, s]) => {
       const v = key === 'price' ? euro.format(game.me.card.info.price) : game.me.card.info[key];
       els.gameActions.append(el('button', `${s.label} ${v}`, { type: 'button', 'data-stat': key }));
     });
   } else if (game.phase === 'prepare') {
-    els.gameInfo.append(el('strong', game.chooser === 'cpu' ? `Computer wählt ${STATS[game.stat].label}.` : `Du vergleichst ${STATS[game.stat].label}.`),
-      el('small', 'Willst du vorher einen Zauber einsetzen? Dann tippe bei ihm auf „Einsetzen“.'));
+    els.gameInfo.append(el('strong', game.chooser === 'cpu' ? _t('Computer wählt {0}.', STATS[game.stat].label) : _t('Du vergleichst {0}.', STATS[game.stat].label)),
+      el('small', _t('Willst du vorher einen Zauber einsetzen? Dann tippe bei ihm auf „Einsetzen“.')));
     const mine = totalValue('me', game.stat);
-    if (mine.parts.length) els.gameInfo.append(el('small', `Dein Wert: ${fmtStat(game.stat, mine.value)} (${mine.parts.join(', ')})`));
-    els.gameActions.append(el('button', 'Aufdecken', { type: 'button', 'data-game': 'reveal', class: 'primary' }));
+    if (mine.parts.length) els.gameInfo.append(el('small', _t('Dein Wert: {0} ({1})', fmtStat(game.stat, mine.value), mine.parts.join(', '))));
+    els.gameActions.append(el('button', _t('Aufdecken'), { type: 'button', 'data-game': 'reveal', class: 'primary' }));
   } else if (game.phase === 'revealed') {
-    els.gameInfo.append(el('strong', 'Aufgedeckt! Du kannst noch einen Schnellzauber einsetzen.'));
-    els.gameActions.append(el('button', 'Auswerten', { type: 'button', 'data-game': 'resolve', class: 'primary' }));
+    els.gameInfo.append(el('strong', _t('Aufgedeckt! Du kannst noch einen Schnellzauber einsetzen.')));
+    els.gameActions.append(el('button', _t('Auswerten'), { type: 'button', 'data-game': 'resolve', class: 'primary' }));
   } else if (result) {
-    const text = result.winner === 'me' ? 'Runde gewonnen! Beide Karten gehören dir.'
-      : result.winner === 'cpu' ? 'Runde verloren – der Computer nimmt beide Karten.' : 'Unentschieden – jeder behält seine Karte.';
+    const text = result.winner === 'me' ? _t('Runde gewonnen! Beide Karten gehören dir.')
+      : result.winner === 'cpu' ? _t('Runde verloren – der Computer nimmt beide Karten.') : _t('Unentschieden – jeder behält seine Karte.');
     els.gameInfo.append(el('strong', text, { class: `round-${result.winner}` }));
     if (result.trapNote) els.gameInfo.append(el('small', result.trapNote, { class: 'trap-note' }));
     const detail = (label, t) => `${label}: ${fmtStat(game.stat, t.value)}${t.parts.length ? ` (${t.parts.join(', ')})` : ''}`;
-    els.gameInfo.append(el('small', `${STATS[game.stat].label} – ${detail('Du', result.mine)} · ${detail('Computer', result.his)}`));
-    els.gameActions.append(el('button', 'Nächste Runde', { type: 'button', 'data-game': 'next', class: 'primary' }));
+    els.gameInfo.append(el('small', `${STATS[game.stat].label} – ${detail(_t('Du'), result.mine)} · ${detail(_t('Computer'), result.his)}`));
+    els.gameActions.append(el('button', _t('Nächste Runde'), { type: 'button', 'data-game': 'next', class: 'primary' }));
   }
   const log = game.log.slice(-3);
   if (log.length) els.gameInfo.append(el('small', log.join(' '), { class: 'game-log' }));
@@ -636,14 +636,14 @@ function showGameSetup() {
   const known = owned.filter((e) => info[e.cardId]);
   const count = (kind) => known.filter((e) => info[e.cardId].kind === kind).reduce((s, e) => s + Math.min(e.quantity, 3), 0);
   els.gameSetupInfo.textContent = known.length
-    ? `Bekannt aus deiner Sammlung: ${count('monster')} Monster, ${count('spell')} Zauber, ${count('trap')} Fallen.`
-    : `${pl(owned.length, 'Karte', 'Karten')} in deinen Sammlungen – die Werte werden beim Start geladen.`;
+    ? _t('Bekannt aus deiner Sammlung: {0} Monster, {1} Zauber, {2} Fallen.', count('monster'), count('spell'), count('trap'))
+    : _t('{0} in deinen Sammlungen – die Werte werden beim Start geladen.', pl(owned.length, 'Karte', 'Karten'));
 }
 
 function initGame() {
   els.gameStart.addEventListener('click', startGame);
   els.gameBoard.addEventListener('click', handleGameClick);
   els.gameQuit.addEventListener('click', () => {
-    if (!game || game.over || window.confirm('Spiel abbrechen?')) showGameSetup();
+    if (!game || game.over || window.confirm(_t('Spiel abbrechen?'))) showGameSetup();
   });
 }

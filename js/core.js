@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.66.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.67.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -402,7 +402,8 @@ const CONFIG = {
   fetchTimeout: 10000,
   maxMatches: 20,              // max. angezeigte Treffer
   cardIndexUrl: 'data/card-index.json', // Bild-Datenbank (wird per GitHub Actions gebaut)         // ms – hängende Anfragen abbrechen
-  ocrLanguages: ['eng', 'deu'],  // jede weitere Sprache macht die Erkennung spürbar langsamer
+  // Englisch + App-Sprache – jede weitere Sprache macht die Erkennung spürbar langsamer
+  ocrLanguages: ['eng', { de: 'deu', fr: 'fra', it: 'ita', es: 'spa', pt: 'por' }[LANG]].filter(Boolean),
   cardRatio: 59 / 86,          // Kartenformat Breite/Höhe
   ratioTolerance: 0.05,
   maxImageSize: 1600,          // Uploads werden auf max. 1600 px verkleinert
@@ -410,10 +411,10 @@ const CONFIG = {
   storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection', camera: 'ygo.camera', exposure: 'ygo.exposure', series: 'ygo.series', updateDismissed: 'ygo.updateDismissed', decks: 'ygo.decks', banlist: 'ygo.banlist', collections: 'ygo.collections', activeCollection: 'ygo.activeCollection', target: 'ygo.target' },
 };
 
-const LANG_NAMES = { DE: 'Deutsch', EN: 'Englisch', FR: 'Französisch', IT: 'Italienisch', ES: 'Spanisch', PT: 'Portugiesisch' };
+const LANG_NAMES = { DE: _t('Deutsch'), EN: _t('Englisch'), FR: _t('Französisch'), IT: _t('Italienisch'), ES: _t('Spanisch'), PT: _t('Portugiesisch') };
 // Auflage: 1st Edition, Unlimited oder Limited Edition (steht links unter dem Kartenbild)
-const EDITIONS = { first: '1. Auflage', unlimited: 'Unlimited', limited: 'Limited Edition' };
-const CONDITIONS = { MT: 'Mint', NM: 'Near Mint', EX: 'Excellent', GD: 'Good', LP: 'Light Played', PL: 'Played', PO: 'Poor' };
+const EDITIONS = { first: _t('1. Auflage'), unlimited: _t('Unlimited'), limited: _t('Limited Edition') };
+const CONDITIONS = { MT: _t('Mint'), NM: _t('Near Mint'), EX: _t('Excellent'), GD: _t('Good'), LP: _t('Light Played'), PL: _t('Played'), PO: _t('Poor') };
 
 // YGOPRODeck unterstützt diese Sprachen; EN ist Standard, ES wird nicht unterstützt.
 const API_LANG = { DE: 'de', FR: 'fr', IT: 'it', PT: 'pt' };
@@ -757,7 +758,8 @@ window.addEventListener('error', (event) => {
 window.addEventListener('unhandledrejection', (event) => logError('Promise', event.reason));
 
 // Zahl mit passender Einzahl/Mehrzahl: pl(1, 'Karte', 'Karten') → „1 Karte“
-const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// „3 Karten“ – Schlüssel mit §1/§n, weil z. B. „Booster“ im Englischen eine Mehrzahl braucht
+const pl = (n, one, many) => `${n} ${_t(n === 1 ? `${one}§1` : `${many}§n`)}`;
 
 function el(tag, text, attrs = {}) {
   const node = document.createElement(tag);

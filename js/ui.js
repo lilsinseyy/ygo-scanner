@@ -31,7 +31,7 @@ async function checkForUpdate() {
     const latest = /v(\d+(?:\.\d+)+)/.exec((await res.json()).name ?? '')?.[1];
     if (!latest || compareVersions(latest, APP_VERSION) <= 0) return;
     if (load(CONFIG.storage.updateDismissed, null) === latest) return; // für diese Version weggeklickt
-    els.updateText.textContent = `Neue Version ${latest} verfügbar (du hast ${APP_VERSION})`;
+    els.updateText.textContent = _t('Neue Version {0} verfügbar (du hast {1})', latest, APP_VERSION);
     els.updateLink.href = APK_URL;
     els.updateBanner.hidden = false;
     els.updateDismiss.onclick = () => {
@@ -129,7 +129,7 @@ function seriesAdd() {
   updateSeriesInfo();
   markNews('sammlung');
   navigator.vibrate?.([30, 40, 30]);
-  showToast(`✓ ${lastLookup.name} → ${collectionName(els.seriesTarget.value)}${total > 1 ? ` (jetzt ${total}×)` : ''}`, () => {
+  showToast(`✓ ${lastLookup.name} → ${collectionName(els.seriesTarget.value)}${total > 1 ? _t(' (jetzt {0}×)', total) : ''}`, () => {
     undo();
     seriesCount = Math.max(0, seriesCount - 1);
     updateSeriesInfo();

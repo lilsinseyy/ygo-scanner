@@ -40,7 +40,7 @@ def google(route):
     return route.fulfill(status=400, headers=H, body="{}")
 
 def phone(b, errs, collection):
-    ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+    ctx = b.new_context(locale="de-DE", viewport={"width": 390, "height": 844}, service_workers="block")
     ctx.add_init_script(MOCK)
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("dialog", lambda d: d.accept())

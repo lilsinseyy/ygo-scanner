@@ -21,9 +21,9 @@ function widgetData() {
     const diff = Math.round((value - (Number(before?.[1]) || 0)) * 100) / 100;
     if (before && Math.abs(diff) >= 0.01) {
       trend = diff > 0 ? 'up' : 'down';
-      change = `${diff > 0 ? '▲ +' : '▼ −'}${euro.format(Math.abs(diff))} seit ${before[0] <= since ? '7 Tagen' : 'Beginn'}`;
+      change = _t('{0}{1} seit {2}', diff > 0 ? '▲ +' : '▼ −', euro.format(Math.abs(diff)), before[0] <= since ? _t('7 Tagen') : _t('Beginn'));
     } else {
-      change = 'unverändert seit 7 Tagen';
+      change = _t('unverändert seit 7 Tagen');
     }
   }
 
@@ -35,7 +35,7 @@ function widgetData() {
     const next = daily.find((m) => !state.dailyClaimed.includes(m.id));
     mission = next
       ? `🎯 ${done}/${daily.length} · ${next.text}`
-      : `🎯 Alle ${daily.length} Tagesmissionen erfüllt ✓`;
+      : _t('🎯 Alle {0} Tagesmissionen erfüllt ✓', daily.length);
   }
 
   return {

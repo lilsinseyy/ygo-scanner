@@ -69,7 +69,7 @@ def run():
     with sync_playwright() as p:
         b = p.chromium.launch(**LAUNCH)
         for theme in ["dark", "light"]:
-            ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", color_scheme=theme)
+            ctx = b.new_context(locale="de-DE", viewport={"width": 390, "height": 844}, service_workers="block", color_scheme=theme)
             pg = ctx.new_page()
             pg.route("https://**", lambda r: r.fulfill(status=404, body=""))
             pg.goto(f"http://localhost:{PORT}/index.html"); pg.wait_for_timeout(300)
@@ -117,7 +117,7 @@ def run():
             ctx.close()
 
             # Startanimation (Ruhezustand und laufend)
-            ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block", color_scheme=theme)
+            ctx = b.new_context(locale="de-DE", viewport={"width": 390, "height": 844}, service_workers="block", color_scheme=theme)
             ctx.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => false})")
             pg = ctx.new_page(); pg.route("https://**", lambda r: r.fulfill(status=404, body=""))
             pg.goto(f"http://localhost:{PORT}/index.html", wait_until="domcontentloaded")

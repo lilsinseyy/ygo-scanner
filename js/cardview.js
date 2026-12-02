@@ -69,7 +69,7 @@ const CardViewer = (() => {
     if (src) els.cardViewerImg.src = src;
     const both = pictures.official && pictures.own;
     els.cardViewerSwitch.hidden = !both;
-    if (both) els.cardViewerSwitch.textContent = src === pictures.own ? '🖼️ Offizielles Bild' : '📷 Mein Foto zeigen';
+    if (both) els.cardViewerSwitch.textContent = src === pictures.own ? _t('🖼️ Offizielles Bild') : _t('📷 Mein Foto zeigen');
   }
 
   async function open(e) {
@@ -88,7 +88,7 @@ const CardViewer = (() => {
     cur = { x: 0, y: 0 };
     base = null;
     sensor = false;
-    els.cardViewerHint.textContent = 'Neige dein Handy – oder ziehe mit dem Finger über die Karte.';
+    els.cardViewerHint.textContent = _t('Neige dein Handy – oder ziehe mit dem Finger über die Karte.');
     if (typeof els.cardViewer.showModal === 'function') els.cardViewer.showModal();
     else els.cardViewer.setAttribute('open', '');
     setTimeout(() => { if (!sensor && !dragging) target = { x: 0, y: 0 }; }, 450);

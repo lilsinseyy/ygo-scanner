@@ -32,7 +32,7 @@ function findPrint(card, code) {
 function formatPrice(value, currency) {
   const num = Number.parseFloat(value);
   if (!Number.isFinite(num) || num <= 0) return '–';
-  return new Intl.NumberFormat('de-LU', { style: 'currency', currency }).format(num);
+  return new Intl.NumberFormat(LOCALE, { style: 'currency', currency }).format(num);
 }
 
 // Sortiert Treffer: passender Set-Code > exakter Name > Name beginnt mit Suche > Rest (A–Z)
@@ -51,13 +51,13 @@ function rankCards(cards, query, code) {
 
 function cardMeta(card) {
   const stats = card.atk != null
-    ? (card.def != null ? `ATK ${card.atk} / DEF ${card.def}` : `ATK ${card.atk}`)
+    ? (card.def != null ? _t('ATK {0} / DEF {1}', card.atk, card.def) : _t('ATK {0}', card.atk))
     : null;
   return [
     card.type,
     card.attribute,
-    card.level != null && `Stufe ${card.level}`,
-    card.linkval != null && `Link ${card.linkval}`,
+    card.level != null && _t('Stufe {0}', card.level),
+    card.linkval != null && _t('Link {0}', card.linkval),
     stats,
   ].filter(Boolean).join(' · ');
 }
@@ -92,13 +92,13 @@ function showMatches() {
 
   els.priceResult.replaceChildren(
     el('strong', lastResults.image
-      ? 'Bilderkennung: mögliche Karten'
-      : lastResults.fuzzy ? `Unsicher erkannt: „${query}“` : `${cards.length} Treffer für „${query}“`),
-    el('p', lastResults.fuzzy ? 'Welche ist es? (wahrscheinlichste zuerst)' : 'Tippe die richtige Karte an:', { class: 'hint' }),
+      ? _t('Bilderkennung: mögliche Karten')
+      : lastResults.fuzzy ? _t('Unsicher erkannt: „{0}“', query) : _t('{0} Treffer für „{1}“', cards.length, query)),
+    el('p', lastResults.fuzzy ? _t('Welche ist es? (wahrscheinlichste zuerst)') : _t('Tippe die richtige Karte an:'), { class: 'hint' }),
     list,
   );
   if (cards.length > CONFIG.maxMatches) {
-    els.priceResult.append(el('p', `Nur die ersten ${CONFIG.maxMatches} werden angezeigt – gib den Namen genauer ein.`, { class: 'hint' }));
+    els.priceResult.append(el('p', _t('Nur die ersten {0} werden angezeigt – gib den Namen genauer ein.', CONFIG.maxMatches), { class: 'hint' }));
   }
   markNews('preis');
 }
@@ -111,7 +111,7 @@ function showCard(card) {
   const print = findPrint(card, code);
   setRefCard(card, print, lang);
 
-  const cmLink = el('a', 'Auf Cardmarket ansehen', {
+  const cmLink = el('a', _t('Auf Cardmarket ansehen'), {
     href: `https://www.cardmarket.com/de/YuGiOh/Products/Search?searchString=${encodeURIComponent(card.name)}`,
     target: '_blank',
     rel: 'noopener',
@@ -121,11 +121,11 @@ function showCard(card) {
   setLines(details, [
     el('strong', card.name),
     cardMeta(card),
-    `Cardmarket (Ø): ${formatPrice(prices.cardmarket_price, 'EUR')}`,
-    `TCGplayer (Ø): ${formatPrice(prices.tcgplayer_price, 'USD')}`,
-    print && `Ausgabe: ${print.set_name} · ${print.set_rarity} · ${formatPrice(print.set_price, 'USD')}`,
-    scanHints?.edition && `Auflage (Scan): ${EDITIONS[scanHints.edition]}`,
-    'Durchschnittspreis über alle Ausgaben – unabhängig von Sprache und Auflage (1. Auflage ist oft mehr wert).',
+    _t('Cardmarket (Ø): {0}', formatPrice(prices.cardmarket_price, 'EUR')),
+    _t('TCGplayer (Ø): {0}', formatPrice(prices.tcgplayer_price, 'USD')),
+    print && _t('Ausgabe: {0} · {1} · {2}', print.set_name, print.set_rarity, formatPrice(print.set_price, 'USD')),
+    scanHints?.edition && _t('Auflage (Scan): {0}', EDITIONS[scanHints.edition]),
+    _t('Durchschnittspreis über alle Ausgaben – unabhängig von Sprache und Auflage (1. Auflage ist oft mehr wert).'),
     cmLink,
   ]);
   els.priceResult.replaceChildren(details);
@@ -133,7 +133,7 @@ function showCard(card) {
   renderSetOverview(card, print);
 
   if (cards.length > 1) {
-    els.priceResult.append(el('button', `Andere Karte wählen (${cards.length} Treffer)`, { type: 'button', class: 'back-to-matches' }));
+    els.priceResult.append(el('button', _t('Andere Karte wählen ({0} Treffer)', cards.length), { type: 'button', class: 'back-to-matches' }));
   }
 
   const cmPrice = Number.parseFloat(prices.cardmarket_price);
@@ -167,9 +167,9 @@ function renderCardText(card, lang) {
   const box = el('details', null, { class: 'card-text' });
   const other = lang === 'EN' ? 'DE' : 'EN';
   box.append(
-    el('summary', `Kartentext (${LANG_NAMES[lang] ?? lang})`),
+    el('summary', _t('Kartentext ({0})', LANG_NAMES[lang] ?? lang)),
     el('p', card.desc, { class: 'card-desc' }),
-    el('button', `Auf ${LANG_NAMES[other]} anzeigen`, { type: 'button', class: 'text-lang', 'data-text-lang': other, 'data-card-id': String(card.id) }),
+    el('button', _t('Auf {0} anzeigen', LANG_NAMES[other]), { type: 'button', class: 'text-lang', 'data-text-lang': other, 'data-card-id': String(card.id) }),
   );
   els.priceResult.append(box);
 }
@@ -182,14 +182,14 @@ async function switchCardText(button) {
     const params = { id: button.dataset.cardId };
     if (API_LANG[target]) params.language = API_LANG[target];
     const card = (await apiGet('cardinfo.php', params))?.data?.[0];
-    if (!card?.desc) throw new Error('kein Text');
+    if (!card?.desc) throw new Error(_t('kein Text'));
     box.querySelector('.card-desc').textContent = card.desc;
-    box.querySelector('summary').textContent = `Kartentext (${LANG_NAMES[target]}) – ${card.name}`;
+    box.querySelector('summary').textContent = _t('Kartentext ({0}) – {1}', LANG_NAMES[target], card.name);
     const back = target === 'EN' ? 'DE' : 'EN';
     button.dataset.textLang = back;
-    button.textContent = `Auf ${LANG_NAMES[back]} anzeigen`;
+    button.textContent = _t('Auf {0} anzeigen', LANG_NAMES[back]);
   } catch {
-    showToast(`Kein Kartentext auf ${LANG_NAMES[target]} gefunden.`);
+    showToast(_t('Kein Kartentext auf {0} gefunden.', LANG_NAMES[target]));
   }
   button.disabled = false;
 }
@@ -290,24 +290,24 @@ async function fuzzySearch(query, lang) {
 }
 
 async function showArtCandidates(candidates, lang, code) {
-  showMessage('Lade mögliche Karten…');
+  showMessage(_t('Lade mögliche Karten…'));
   const cards = await cardsByIds(candidates.map((c) => c.id), lang);
   if (!cards.length) {
-    showMessage('Keine Karte sicher erkannt – gib den Namen manuell ein.');
+    showMessage(_t('Keine Karte sicher erkannt – gib den Namen manuell ein.'));
     return;
   }
-  lastResults = { cards, query: 'Bilderkennung', lang, code, fuzzy: true, image: true };
+  lastResults = { cards, query: _t('Bilderkennung'), lang, code, fuzzy: true, image: true };
   showMatches();
 }
 
 async function lookupPrice(name, lang, code = null) {
   name = name.trim();
   if (name.length < 2) {
-    showMessage('Bitte mindestens 2 Zeichen eingeben.');
+    showMessage(_t('Bitte mindestens 2 Zeichen eingeben.'));
     return;
   }
 
-  showMessage('Suche Preis…');
+  showMessage(_t('Suche Preis…'));
   lastResults = null;
 
   try {
@@ -316,13 +316,13 @@ async function lookupPrice(name, lang, code = null) {
 
     if (!cards.length) {
       // Fehlertolerant weitersuchen: mit Wortteilen, dann nach Ähnlichkeit sortieren
-      showMessage(`Keine exakte Karte zu „${name}“ – suche ähnliche…`);
+      showMessage(_t('Keine exakte Karte zu „{0}“ – suche ähnliche…', name));
       const similar = await fuzzySearch(name, lang);
       if (similar.length) {
         lastResults = { cards: similar, query: name, lang, code, fuzzy: true };
         showMatches();
       } else {
-        showMessage(`Keine Karte zu „${name}“ gefunden. Prüfe die Schreibweise oder wähle eine andere Sprache.`);
+        showMessage(_t('Keine Karte zu „{0}“ gefunden. Prüfe die Schreibweise oder wähle eine andere Sprache.', name));
       }
       return;
     }
@@ -341,8 +341,8 @@ async function lookupPrice(name, lang, code = null) {
   } catch (err) {
     console.error(err);
     showMessage(navigator.onLine
-      ? `Preisabfrage fehlgeschlagen: ${err.message}`
-      : 'Keine Internetverbindung.');
+      ? _t('Preisabfrage fehlgeschlagen: {0}', err.message)
+      : _t('Keine Internetverbindung.'));
   }
 }
 
@@ -385,13 +385,13 @@ function renderSetOverview(card, print) {
   if (!sets.length) return;
 
   const box = el('details', null, { class: 'set-overview' });
-  const summary = el('summary', `In ${sets.length} Ausgabe${sets.length === 1 ? '' : 'n'} erschienen`);
+  const summary = el('summary', _tn(sets.length, 'In {0} Ausgabe erschienen', 'In {0} Ausgaben erschienen'));
   const list = el('ul');
   box.append(summary, list,
-    el('p', 'Codes laut Datenbank auf Englisch (-EN); deutsche Karten tragen stattdessen -DE. Preise: TCGplayer je Ausgabe.', { class: 'hint' }));
+    el('p', _t('Codes laut Datenbank auf Englisch (-EN); deutsche Karten tragen stattdessen -DE. Preise: TCGplayer je Ausgabe.'), { class: 'hint' }));
   els.priceResult.append(box);
 
-  const fmt = new Intl.DateTimeFormat('de-LU', { month: 'short', year: 'numeric' });
+  const fmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric' });
   const render = (dates = {}) => {
     const rows = sets.map((s) => ({ ...s, date: dates[s.set_name] ?? null }))
       .sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || a.set_code.localeCompare(b.set_code));
@@ -401,14 +401,14 @@ function renderSetOverview(card, print) {
       const li = el('li', null, { class: isScanned ? 'scanned' : '' });
       const head = el('div', null, { class: 'set-head' });
       head.append(el('strong', s.set_name), el('span', formatPrice(s.set_price, 'USD'), { class: 'set-price' }));
-      const meta = [s.set_code, s.set_rarity, s.date && fmt.format(new Date(s.date)), isScanned && '← deine Ausgabe']
+      const meta = [s.set_code, s.set_rarity, s.date && fmt.format(new Date(s.date)), isScanned && _t('← deine Ausgabe')]
         .filter(Boolean).join(' · ');
       li.append(head, el('small', meta));
       list.append(li);
     });
     const first = rows.find((r) => r.date);
-    summary.textContent = `In ${sets.length} Ausgabe${sets.length === 1 ? '' : 'n'} erschienen`
-      + (first ? ` · erstmals ${new Date(first.date).getFullYear()} (${first.set_code.split('-')[0]})` : '');
+    summary.textContent = _tn(sets.length, 'In {0} Ausgabe erschienen', 'In {0} Ausgaben erschienen')
+      + (first ? _t(' · erstmals {0} ({1})', new Date(first.date).getFullYear(), first.set_code.split('-')[0]) : '');
   };
   render();
   loadSetDates().then(render);
@@ -420,10 +420,10 @@ function renderSetOverview(card, print) {
 
 function renderGradingLinks(card, print, lang) {
   const box = el('div', null, { class: 'grading-links' });
-  box.append(el('strong', 'Grading-Population'));
-  const psa = el('a', 'PSA-Population suchen ↗', { target: '_blank', rel: 'noopener' });
-  const pc = el('a', 'PSA & CGC bei PriceCharting ↗', { target: '_blank', rel: 'noopener' });
-  box.append(psa, pc, el('small', 'Wie oft die Karte schon mit PSA 1–10 bewertet wurde – öffnet im Browser.'));
+  box.append(el('strong', _t('Grading-Population')));
+  const psa = el('a', _t('PSA-Population suchen ↗'), { target: '_blank', rel: 'noopener' });
+  const pc = el('a', _t('PSA & CGC bei PriceCharting ↗'), { target: '_blank', rel: 'noopener' });
+  box.append(psa, pc, el('small', _t('Wie oft die Karte schon mit PSA 1–10 bewertet wurde – öffnet im Browser.')));
   els.priceResult.append(box);
 
   const setLinks = (englishName) => {

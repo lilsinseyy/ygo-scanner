@@ -17,7 +17,7 @@ const CLOUD = {
   keys: { internal: 'ygo.internalBackup', drive: 'ygo.drive', restoreAsked: 'ygo.restoreAsked' },
 };
 
-const formatWhen = (iso) => new Date(iso).toLocaleString('de-LU', { dateStyle: 'medium', timeStyle: 'short' });
+const formatWhen = (iso) => new Date(iso).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
 
 /* ---------- A) Android-Sicherung ---------- */
 
@@ -50,7 +50,7 @@ async function offerInternalRestore() {
     const cards = (data.collection ?? []).reduce((s, e) => s + (Number(e.quantity) || 1), 0);
     if (!cards) return;
     save(CLOUD.keys.restoreAsked, true);
-    if (window.confirm(`Sicherung vom ${formatWhen(data.exported)} gefunden (${pl(cards, 'Karte', 'Karten')}). Wiederherstellen?`)) {
+    if (window.confirm(_t('Sicherung vom {0} gefunden ({1}). Wiederherstellen?', formatWhen(data.exported), pl(cards, 'Karte', 'Karten')))) {
       importBackupData(data);
     }
   } catch {
@@ -66,20 +66,20 @@ function driveState() {
 }
 const saveDriveState = (patch) => save(CLOUD.keys.drive, { ...driveState(), ...patch });
 
-const SETUP_HINT = 'Google-Drive ist für diese App noch nicht eingerichtet (Google-Cloud-Projekt fehlt oder ist unvollständig).';
+const SETUP_HINT = _t('Google-Drive ist für diese App noch nicht eingerichtet (Google-Cloud-Projekt fehlt oder ist unvollständig).');
 
 async function driveToken(interactive) {
   const plugin = nativePlugin('DriveAuth');
-  if (!plugin?.authorize) throw new Error('Google Drive geht nur in der Android-App.');
+  if (!plugin?.authorize) throw new Error(_t('Google Drive geht nur in der Android-App.'));
   try {
     const res = await plugin.authorize({ interactive });
     return res.accessToken;
   } catch (err) {
     const code = err?.code ?? '';
     if (code === 'SETUP') throw new Error(SETUP_HINT);
-    if (code === 'CANCELLED') throw new Error('Anmeldung abgebrochen.');
-    if (code === 'NEEDS_CONSENT') throw Object.assign(new Error('Bitte einmal neu mit Google Drive verbinden.'), { consent: true });
-    throw new Error(err?.message || 'Google-Anmeldung fehlgeschlagen.');
+    if (code === 'CANCELLED') throw new Error(_t('Anmeldung abgebrochen.'));
+    if (code === 'NEEDS_CONSENT') throw Object.assign(new Error(_t('Bitte einmal neu mit Google Drive verbinden.')), { consent: true });
+    throw new Error(err?.message || _t('Google-Anmeldung fehlgeschlagen.'));
   }
 }
 
@@ -88,8 +88,8 @@ async function driveFetch(token, url, options = {}) {
   if (res.status === 401 || res.status === 403) {
     const text = await res.text().catch(() => '');
     throw Object.assign(new Error(/accessNotConfigured|has not been used|disabled/i.test(text)
-      ? 'Die Google-Drive-API ist im Cloud-Projekt noch nicht aktiviert.'
-      : `Google Drive verweigert den Zugriff (${res.status}).`), { status: res.status });
+      ? _t('Die Google-Drive-API ist im Cloud-Projekt noch nicht aktiviert.')
+      : _t('Google Drive verweigert den Zugriff ({0}).', res.status)), { status: res.status });
   }
   return res;
 }
@@ -97,7 +97,7 @@ async function driveFetch(token, url, options = {}) {
 async function findDriveFile(token) {
   const q = encodeURIComponent(`name='${CLOUD.driveName}' and trashed=false`);
   const res = await driveFetch(token, `https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,modifiedTime,size)&pageSize=1`);
-  if (!res.ok) throw new Error(`Suche in Drive fehlgeschlagen (${res.status}).`);
+  if (!res.ok) throw new Error(_t('Suche in Drive fehlgeschlagen ({0}).', res.status));
   return (await res.json()).files?.[0] ?? null;
 }
 
@@ -112,16 +112,16 @@ async function writeDriveFile(token, fileId) {
       const info = await res.json().catch(() => ({}));
       return { fileId, modifiedTime: info.modifiedTime ?? null };
     }
-    if (res.status !== 404) throw new Error(`Hochladen fehlgeschlagen (${res.status}).`);
+    if (res.status !== 404) throw new Error(_t('Hochladen fehlgeschlagen ({0}).', res.status));
     // Datei wurde in Drive gelöscht → neu anlegen
   }
   const boundary = `ygo${Date.now()}`;
-  const meta = JSON.stringify({ name: CLOUD.driveName, mimeType: 'application/json', description: 'Sicherung der YGO-Scanner-App (Sammlung, Decks, Fotos, Spielstand)' });
+  const meta = JSON.stringify({ name: CLOUD.driveName, mimeType: 'application/json', description: _t('Sicherung der YGO-Scanner-App (Sammlung, Decks, Fotos, Spielstand)') });
   const multipart = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
   const res = await driveFetch(token, 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime', {
     method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multipart,
   });
-  if (!res.ok) throw new Error(`Anlegen in Drive fehlgeschlagen (${res.status}).`);
+  if (!res.ok) throw new Error(_t('Anlegen in Drive fehlgeschlagen ({0}).', res.status));
   const info = await res.json();
   return { fileId: info.id, modifiedTime: info.modifiedTime ?? null };
 }
@@ -140,7 +140,7 @@ function syncWithDrive(interactive = false) {
     let needUpload = !file;
     if (file && (file.modifiedTime !== state.remoteModified || !state.remoteModified)) {
       const res = await driveFetch(token, `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
-      if (!res.ok) throw new Error(`Herunterladen fehlgeschlagen (${res.status}).`);
+      if (!res.ok) throw new Error(_t('Herunterladen fehlgeschlagen ({0}).', res.status));
       const remote = await res.json();
       report = applyRemoteBackup(remote);
       needUpload = localSyncHash() !== remoteHash(remote);
@@ -165,7 +165,7 @@ async function connectDrive() {
   els.driveConnect.disabled = true;
   try {
     const report = await syncWithDrive(true);
-    showToast(`☁️ Mit Google Drive verbunden. ${syncSummary(report)}`);
+    showToast(_t('☁️ Mit Google Drive verbunden. {0}', syncSummary(report)));
   } catch (err) {
     saveDriveState({ error: err.message });
     showToast(err.message);
@@ -179,7 +179,7 @@ async function backupToDriveNow() {
   els.driveBackup.disabled = true;
   try {
     const report = await syncWithDrive(true);
-    showToast(`☁️ Abgeglichen. ${syncSummary(report)}`);
+    showToast(_t('☁️ Abgeglichen. {0}', syncSummary(report)));
   } catch (err) {
     saveDriveState({ error: err.message });
     showToast(err.message);
@@ -194,10 +194,10 @@ async function restoreFromDrive() {
   try {
     const token = await driveToken(true);
     const file = await findDriveFile(token);
-    if (!file) throw new Error('In deinem Google Drive liegt noch keine Sicherung dieser App.');
-    if (!window.confirm(`Sicherung aus Google Drive vom ${formatWhen(file.modifiedTime)} laden? Karten werden ergänzt bzw. aktualisiert – vorher wird ein Schnappschuss angelegt.`)) return;
+    if (!file) throw new Error(_t('In deinem Google Drive liegt noch keine Sicherung dieser App.'));
+    if (!window.confirm(_t('Sicherung aus Google Drive vom {0} laden? Karten werden ergänzt bzw. aktualisiert – vorher wird ein Schnappschuss angelegt.', formatWhen(file.modifiedTime)))) return;
     const res = await driveFetch(token, `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`);
-    if (!res.ok) throw new Error(`Herunterladen fehlgeschlagen (${res.status}).`);
+    if (!res.ok) throw new Error(_t('Herunterladen fehlgeschlagen ({0}).', res.status));
     importBackupData(await res.json());
     saveDriveState({ connected: true, fileId: file.id });
   } catch (err) {
@@ -209,7 +209,7 @@ async function restoreFromDrive() {
 }
 
 function disconnectDrive() {
-  if (!window.confirm('Verbindung zu Google Drive trennen? Die Sicherung in deinem Drive bleibt erhalten.')) return;
+  if (!window.confirm(_t('Verbindung zu Google Drive trennen? Die Sicherung in deinem Drive bleibt erhalten.'))) return;
   save(CLOUD.keys.drive, { connected: false });
   renderCloudStatus();
 }
@@ -233,15 +233,15 @@ function renderCloudStatus() {
   if (!IS_NATIVE) return;
   const internal = load(CLOUD.keys.internal, null);
   els.internalStatus.textContent = internal?.date
-    ? `Android-Sicherung: Stand vom ${formatWhen(internal.date)}${internal.photos ? ` (mit ${pl(internal.photos, 'Foto', 'Fotos')})` : ''}. Android lädt ihn automatisch in dein Google-Konto hoch, sobald die Google-Sicherung auf dem Handy an ist.`
-    : 'Android-Sicherung: wird beim nächsten Speichern angelegt.';
+    ? _t('Android-Sicherung: Stand vom {0}{1}. Android lädt ihn automatisch in dein Google-Konto hoch, sobald die Google-Sicherung auf dem Handy an ist.', formatWhen(internal.date), internal.photos ? _t(' (mit {0})', pl(internal.photos, 'Foto', 'Fotos')) : '')
+    : _t('Android-Sicherung: wird beim nächsten Speichern angelegt.');
   const state = driveState();
   els.driveConnect.hidden = state.connected;
   els.driveBackup.hidden = !state.connected;
   els.driveDisconnect.hidden = !state.connected;
   els.driveStatus.textContent = state.connected
-    ? `Verbunden. Letzter Abgleich: ${state.last ? formatWhen(state.last) : 'noch keiner'} – danach automatisch beim Öffnen und Schließen der App.${state.report ? ` ${state.report}` : ''} Auf einem zweiten Handy mit demselben Google-Konto verbinden – dann bleiben beide gleich.`
-    : 'Nicht verbunden. Nach dem Verbinden liegt deine Sammlung als „YGO Scanner Backup.json“ in deinem Google Drive – und mehrere Handys mit demselben Google-Konto bleiben auf dem gleichen Stand.';
+    ? _t('Verbunden. Letzter Abgleich: {0} – danach automatisch beim Öffnen und Schließen der App.{1} Auf einem zweiten Handy mit demselben Google-Konto verbinden – dann bleiben beide gleich.', state.last ? formatWhen(state.last) : _t('noch keiner'), state.report ? ` ${state.report}` : '')
+    : _t('Nicht verbunden. Nach dem Verbinden liegt deine Sammlung als „YGO Scanner Backup.json“ in deinem Google Drive – und mehrere Handys mit demselben Google-Konto bleiben auf dem gleichen Stand.');
   els.driveError.textContent = state.error ?? '';
   els.driveError.hidden = !state.error;
 }

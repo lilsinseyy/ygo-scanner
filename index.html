@@ -37,6 +37,12 @@
   <link rel="stylesheet" href="css/08-karte-in-der-hand.css">
   <link rel="stylesheet" href="css/09-jahresrueckblick.css">
   <!-- Reihenfolge wichtig: jede Datei baut auf den vorherigen auf -->
+  <script src="js/i18n.js" defer></script>
+  <script src="js/lang-en.js" defer></script>
+  <script src="js/lang-fr.js" defer></script>
+  <script src="js/lang-it.js" defer></script>
+  <script src="js/lang-es.js" defer></script>
+  <script src="js/lang-pt.js" defer></script>
   <script src="js/core.js" defer></script>
   <script src="js/camera.js" defer></script>
   <script src="js/recognition.js" defer></script>
@@ -712,6 +718,13 @@
       </label>
       <p id="autoDocsStatus" class="hint" aria-live="polite"></p>
 
+      <h3 class="backup-sub">🌍 Sprache</h3>
+      <div class="sound-row">
+        <label for="appLanguage">App-Sprache</label>
+        <select id="appLanguage" data-no-i18n></select>
+      </div>
+      <p class="hint">Gilt für die App und die Kartensuche. Kartennamen gibt es auf Deutsch, Englisch, Französisch, Italienisch und Portugiesisch.</p>
+
       <h3 class="backup-sub">🔊 Soundeffekte</h3>
       <label class="series-toggle">
         <input type="checkbox" id="soundToggle">
@@ -785,7 +798,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p>YGO Scanner – Version 1.66</p>
+      <p data-no-i18n>YGO Scanner – Version 1.67</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

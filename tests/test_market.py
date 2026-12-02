@@ -17,7 +17,7 @@ def api(route):
 
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
-    ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+    ctx = b.new_context(locale="de-DE", viewport={"width": 390, "height": 844}, service_workers="block")
     ctx.add_init_script("window.__shared=[];window.Capacitor={isNativePlatform:()=>true,Plugins:{Share:{share:async(o)=>{window.__shared.push(o)}},Filesystem:{writeFile:async()=>({uri:'x'}),readFile:async()=>{throw new Error('x')}}}};")
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e))); pg.on("dialog", lambda d: d.accept())

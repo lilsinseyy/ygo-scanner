@@ -11,9 +11,9 @@
 
 const DECK_LIMITS = { main: [40, 60], extra: [0, 15], side: [0, 15] };
 const BAN_LIMIT = { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 };
-const BAN_LABEL = { Forbidden: 'Verboten', Limited: 'Limitiert', 'Semi-Limited': 'Semi-limitiert' };
+const BAN_LABEL = { Forbidden: _t('Verboten'), Limited: _t('Limitiert'), 'Semi-Limited': _t('Semi-limitiert') };
 const EXTRA_FRAMES = ['fusion', 'synchro', 'xyz', 'link', 'fusion_pendulum', 'synchro_pendulum', 'xyz_pendulum'];
-const PART_NAMES = { main: 'Main', extra: 'Extra', side: 'Side' };
+const PART_NAMES = { main: _t('Main'), extra: _t('Extra'), side: _t('Side') };
 
 let currentDeckId = null;
 let banlist = null; // { updated, dbDate, cards: { id: { name, status } } }
@@ -36,7 +36,7 @@ function sanitizeDeckCard(raw) {
   if (!raw || !Number.isInteger(raw.id)) return null;
   return {
     id: raw.id,
-    name: String(raw.name ?? `Karte ${raw.id}`).slice(0, 120),
+    name: String(raw.name ?? _t('Karte {0}', raw.id)).slice(0, 120),
     type: String(raw.type ?? '').slice(0, 60),
     extra: Boolean(raw.extra),
     price: toPrice(raw.price),
@@ -49,7 +49,7 @@ function sanitizeDeck(raw) {
   const part = (list) => (Array.isArray(list) ? list.map(sanitizeDeckCard).filter(Boolean) : []);
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 64) : newId(),
-    name: String(raw.name ?? 'Deck').trim().slice(0, 60) || 'Deck',
+    name: String(raw.name ?? _t('Deck')).trim().slice(0, 60) || _t('Deck'),
     main: part(raw.main),
     extra: part(raw.extra),
     side: part(raw.side),
@@ -119,14 +119,14 @@ async function loadBanlist(force = false) {
 
 function renderBanlist() {
   if (!banlist) {
-    els.banlistInfo.textContent = navigator.onLine ? 'Bannliste wird geladen…' : 'Keine Internetverbindung – Bannliste nicht verfügbar.';
+    els.banlistInfo.textContent = navigator.onLine ? _t('Bannliste wird geladen…') : _t('Keine Internetverbindung – Bannliste nicht verfügbar.');
     els.banlistGroups.replaceChildren();
     return;
   }
-  const fmt = new Intl.DateTimeFormat('de-LU', { dateStyle: 'medium' });
+  const fmt = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' });
   const date = banlist.dbDate ? fmt.format(new Date(banlist.dbDate.replace(' ', 'T'))) : null;
-  els.banlistInfo.textContent = `Offizielle TCG-Liste (gilt für Europa). ${Object.keys(banlist.cards).length} Karten`
-    + (date ? ` · Datenbank-Stand ${date}` : '') + '.';
+  els.banlistInfo.textContent = _t('Offizielle TCG-Liste (gilt für Europa). {0} Karten', Object.keys(banlist.cards).length)
+    + (date ? _t(' · Datenbank-Stand {0}', date) : '') + '.';
 
   const query = els.banlistSearch.value.trim().toLowerCase();
   els.banlistGroups.replaceChildren();
@@ -137,10 +137,10 @@ function renderBanlist() {
       .sort((a, b) => a.localeCompare(b, 'de'));
     const group = el('details', null, { class: `ban-group ban-${status.toLowerCase()}` });
     if (query || status === 'Forbidden') group.open = true;
-    group.append(el('summary', `${BAN_LABEL[status]} (max. ${BAN_LIMIT[status]}) – ${names.length}`));
+    group.append(el('summary', _t('{0} (max. {1}) – {2}', BAN_LABEL[status], BAN_LIMIT[status], names.length)));
     const list = el('ul');
     names.forEach((n) => list.append(el('li', n)));
-    if (!names.length) list.append(el('li', 'Keine Treffer.', { class: 'empty' }));
+    if (!names.length) list.append(el('li', _t('Keine Treffer.'), { class: 'empty' }));
     group.append(list);
     els.banlistGroups.append(group);
   });
@@ -154,10 +154,10 @@ function checkDeck(deck) {
   const main = partCount(deck.main);
   const extra = partCount(deck.extra);
   const side = partCount(deck.side);
-  if (main < minMain) warnings.push(`Main-Deck: ${pl(main, 'Karte', 'Karten')} – mindestens ${minMain} nötig.`);
-  if (main > maxMain) warnings.push(`Main-Deck: ${main} Karten – höchstens ${maxMain} erlaubt.`);
-  if (extra > DECK_LIMITS.extra[1]) warnings.push(`Extra-Deck: ${extra} Karten – höchstens 15 erlaubt.`);
-  if (side > DECK_LIMITS.side[1]) warnings.push(`Side-Deck: ${side} Karten – höchstens 15 erlaubt.`);
+  if (main < minMain) warnings.push(_t('Main-Deck: {0} – mindestens {1} nötig.', pl(main, 'Karte', 'Karten'), minMain));
+  if (main > maxMain) warnings.push(_t('Main-Deck: {0} Karten – höchstens {1} erlaubt.', main, maxMain));
+  if (extra > DECK_LIMITS.extra[1]) warnings.push(_t('Extra-Deck: {0} Karten – höchstens 15 erlaubt.', extra));
+  if (side > DECK_LIMITS.side[1]) warnings.push(_t('Side-Deck: {0} Karten – höchstens 15 erlaubt.', side));
 
   const totals = new Map();
   ['main', 'extra', 'side'].forEach((part) => deck[part].forEach((c) => {
@@ -170,12 +170,12 @@ function checkDeck(deck) {
     const limit = BAN_LIMIT[status] ?? 3;
     if (t.qty > limit) {
       warnings.push(status
-        ? `${t.name}: ${t.qty}× – ${BAN_LABEL[status]}, erlaubt ${limit}.`
-        : `${t.name}: ${t.qty}× – höchstens 3 pro Karte.`);
+        ? _t('{0}: {1}× – {2}, erlaubt {3}.', t.name, t.qty, BAN_LABEL[status], limit)
+        : _t('{0}: {1}× – höchstens 3 pro Karte.', t.name, t.qty));
     }
   });
-  deck.main.filter((c) => c.extra).forEach((c) => warnings.push(`${c.name} gehört ins Extra-Deck.`));
-  deck.extra.filter((c) => !c.extra).forEach((c) => warnings.push(`${c.name} gehört nicht ins Extra-Deck.`));
+  deck.main.filter((c) => c.extra).forEach((c) => warnings.push(_t('{0} gehört ins Extra-Deck.', c.name)));
+  deck.extra.filter((c) => !c.extra).forEach((c) => warnings.push(_t('{0} gehört nicht ins Extra-Deck.', c.name)));
   return { warnings, main, extra, side, legal: warnings.length === 0 };
 }
 
@@ -218,12 +218,12 @@ function addMissingToWishlist() {
     if (qty <= 0) return;
     mergeInto(collection, sanitizeEntry({
       id: newId(), name: c.name, cardId: c.id, quantity: qty, price: c.price,
-      language: els.language.value, condition: 'NM', collectionId: WISHLIST, note: `für Deck „${deck.name}“`,
+      language: els.language.value, condition: 'NM', collectionId: WISHLIST, note: _t('für Deck „{0}“', deck.name),
     }));
     added += qty;
   });
   saveCollection(collection);
-  showToast(added ? `★ ${added} Karte${added === 1 ? '' : 'n'} auf die Wunschliste gesetzt` : 'Alles schon auf der Wunschliste.');
+  showToast(added ? _tn(added, '★ {0} Karte auf die Wunschliste gesetzt', '★ {0} Karten auf die Wunschliste gesetzt') : _t('Alles schon auf der Wunschliste.'));
   if (added) markNews('sammlung');
 }
 
@@ -246,7 +246,7 @@ function renderDeckList() {
   const decks = getDecks().sort((a, b) => b.updated.localeCompare(a.updated));
   els.deckList.replaceChildren();
   if (!decks.length) {
-    els.deckList.append(el('li', 'Noch keine Decks. Lege eins an oder importiere eine .ydk-Datei.', { class: 'empty' }));
+    els.deckList.append(el('li', _t('Noch keine Decks. Lege eins an oder importiere eine .ydk-Datei.'), { class: 'empty' }));
     return;
   }
   decks.forEach((deck) => {
@@ -255,10 +255,10 @@ function renderDeckList() {
     const button = el('button', null, { type: 'button', class: 'deck-item', 'data-deck': deck.id });
     button.append(
       el('strong', deck.name),
-      el('small', `Main ${check.main} · Extra ${check.extra} · Side ${check.side}`),
-      el('span', check.legal ? '✓ regelkonform' : `⚠ ${check.warnings.length} Hinweis${check.warnings.length === 1 ? '' : 'e'}`,
+      el('small', _t('Main {0} · Extra {1} · Side {2}', check.main, check.extra, check.side)),
+      el('span', check.legal ? _t('✓ regelkonform') : _tn(check.warnings.length, '⚠ {0} Hinweis', '⚠ {0} Hinweise'),
         { class: check.legal ? 'ok' : 'warn' }),
-      el('small', missing ? `${missing} Karte${missing === 1 ? '' : 'n'} fehlen dir noch` : 'Alle Karten in deiner Sammlung'),
+      el('small', missing ? _tn(missing, '{0} Karte fehlt dir noch', '{0} Karten fehlen dir noch') : _t('Alle Karten in deiner Sammlung')),
     );
     const li = el('li');
     li.append(button);
@@ -270,7 +270,7 @@ function renderDeckPart(list, part, deck, collection) {
   const target = { main: els.deckMain, extra: els.deckExtra, side: els.deckSide }[part];
   target.replaceChildren();
   if (!list.length) {
-    target.append(el('li', 'Leer', { class: 'empty' }));
+    target.append(el('li', _t('Leer'), { class: 'empty' }));
     return;
   }
   [...list].sort((a, b) => a.name.localeCompare(b.name, 'de')).forEach((c) => {
@@ -279,7 +279,7 @@ function renderDeckPart(list, part, deck, collection) {
     info.append(el('strong', c.name));
     const status = banStatus(c.id);
     const owned = ownedCount(c, collection);
-    const meta = [c.type, `${owned}× in Sammlung`].filter(Boolean).join(' · ');
+    const meta = [c.type, _t('{0}× in Sammlung', owned)].filter(Boolean).join(' · ');
     info.append(el('small', meta));
     if (status) info.append(el('span', BAN_LABEL[status], { class: `ban-badge ban-${status.toLowerCase()}` }));
 
@@ -288,14 +288,14 @@ function renderDeckPart(list, part, deck, collection) {
     actions.append(
       el('button', '−', { type: 'button', 'data-act': 'dec', 'data-part': part, 'data-id': String(c.id), 'aria-label': `${c.name} entfernen` }),
       el('span', `${c.qty}×`, { class: 'qty' }),
-      el('button', '+', { type: 'button', 'data-act': 'inc', 'data-part': part, 'data-id': String(c.id), 'aria-label': `${c.name} hinzufügen` }),
+      el('button', '+', { type: 'button', 'data-act': 'inc', 'data-part': part, 'data-id': String(c.id), 'aria-label': _t('{0} hinzufügen', c.name) }),
       el('button', `→ ${PART_NAMES[move]}`, { type: 'button', 'data-act': 'move', 'data-part': part, 'data-to': move, 'data-id': String(c.id) }),
     );
     if (part === 'main') {
       const on = deck.starters.includes(c.id);
       actions.prepend(el('button', on ? '★' : '☆', {
         type: 'button', class: `starter-toggle${on ? ' on' : ''}`, 'data-act': 'starter', 'data-part': part, 'data-id': String(c.id),
-        'aria-pressed': String(on), 'aria-label': `${c.name} als Starter markieren`, title: 'Starter',
+        'aria-pressed': String(on), 'aria-label': _t('{0} als Starter markieren', c.name), title: _t('Starter'),
       }));
     }
     li.append(info, actions);
@@ -317,8 +317,8 @@ function renderDeckEditor() {
   els.countExtra.textContent = check.extra;
   els.countSide.textContent = check.side;
   els.deckStats.replaceChildren(
-    el('span', check.legal ? '✓ Regelkonform (TCG)' : '⚠ Noch nicht regelkonform', { class: check.legal ? 'ok' : 'warn' }),
-    el('small', `Main ${check.main}/40–60 · Extra ${check.extra}/15 · Side ${check.side}/15`),
+    el('span', check.legal ? _t('✓ Regelkonform (TCG)') : _t('⚠ Noch nicht regelkonform'), { class: check.legal ? 'ok' : 'warn' }),
+    el('small', _t('Main {0}/40–60 · Extra {1}/15 · Side {2}/15', check.main, check.extra, check.side)),
   );
   els.deckWarnings.replaceChildren(...check.warnings.map((w) => el('li', w)));
 
@@ -333,17 +333,17 @@ function renderDeckEditor() {
   const missing = missingCards(deck);
   els.deckMissing.replaceChildren();
   if (!missing.length) {
-    els.deckMissing.append(el('p', 'Du besitzt alle Karten für dieses Deck. 🎉', { class: 'ok' }));
+    els.deckMissing.append(el('p', _t('Du besitzt alle Karten für dieses Deck. 🎉'), { class: 'ok' }));
   } else {
     const cost = missing.reduce((sum, c) => sum + (c.price ?? 0) * c.missing, 0);
     const unknown = missing.some((c) => c.price == null);
     const details = el('details');
-    details.append(el('summary', `Dir fehlen ${missing.reduce((s, c) => s + c.missing, 0)} Karten · ca. ${euro.format(cost)}${unknown ? '+' : ''}`));
+    details.append(el('summary', _t('Dir fehlen {0} Karten · ca. {1}{2}', missing.reduce((s, c) => s + c.missing, 0), euro.format(cost), unknown ? '+' : '')));
     const list = el('ul');
     missing.sort((a, b) => a.name.localeCompare(b.name, 'de')).forEach((c) => {
-      list.append(el('li', `${c.missing}× ${c.name} – ${c.price != null ? euro.format(c.price * c.missing) : 'Preis unbekannt'} (hast ${c.owned})`));
+      list.append(el('li', _t('{0}× {1} – {2} (hast {3})', c.missing, c.name, c.price != null ? euro.format(c.price * c.missing) : _t('Preis unbekannt'), c.owned)));
     });
-    details.append(list, el('p', 'Cardmarket-Durchschnittspreise beim Hinzufügen; tatsächliche Preise je nach Ausgabe und Zustand.', { class: 'hint' }));
+    details.append(list, el('p', _t('Cardmarket-Durchschnittspreise beim Hinzufügen; tatsächliche Preise je nach Ausgabe und Zustand.'), { class: 'hint' }));
     els.deckMissing.append(details);
   }
 }
@@ -389,11 +389,11 @@ function renderDeckOdds(deck) {
   const n = deck.going === 'second' ? 6 : 5;
   box.replaceChildren();
   if (N < n) {
-    box.append(el('p', 'Füge mindestens 6 Karten ins Main-Deck ein, dann rechnet die App deine Starthand aus.', { class: 'hint' }));
+    box.append(el('p', _t('Füge mindestens 6 Karten ins Main-Deck ein, dann rechnet die App deine Starthand aus.'), { class: 'hint' }));
     return;
   }
-  const seg = el('div', null, { class: 'segmented odds-switch', role: 'group', 'aria-label': 'Reihenfolge' });
-  [['first', 'Ich beginne (5)'], ['second', 'Als Zweiter (6)']].forEach(([id, label]) => {
+  const seg = el('div', null, { class: 'segmented odds-switch', role: 'group', 'aria-label': _t('Reihenfolge') });
+  [['first', _t('Ich beginne (5)')], ['second', _t('Als Zweiter (6)')]].forEach(([id, label]) => {
     seg.append(el('button', label, { type: 'button', 'data-going': id, 'aria-pressed': String(deck.going === id) }));
   });
   box.append(seg);
@@ -404,27 +404,27 @@ function renderDeckOdds(deck) {
     const brick = hyper(N, K, n, 0);
     const group = el('div', null, { class: 'odds-group' });
     group.append(
-      el('h4', `Starter: ${pl(K, 'Karte', 'Karten')} von ${N}`),
-      oddsBar('mind. 1 Starter', 1 - brick, 'good'),
-      oddsBar('mind. 2 Starter', atLeast(N, K, n, 2)),
-      oddsBar('kein Starter', brick, 'bad'),
+      el('h4', _t('Starter: {0} von {1}', pl(K, 'Karte', 'Karten'), N)),
+      oddsBar(_t('mind. 1 Starter'), 1 - brick, 'good'),
+      oddsBar(_t('mind. 2 Starter'), atLeast(N, K, n, 2)),
+      oddsBar(_t('kein Starter'), brick, 'bad'),
     );
-    const tip = 1 - brick >= 0.85 ? 'Sehr konstant. 💪'
-      : 1 - brick >= 0.7 ? 'Solide – mehr Starter machen das Deck noch konstanter.'
-        : 'Recht oft ohne Starter – mehr Starter oder Suchkarten helfen.';
+    const tip = 1 - brick >= 0.85 ? _t('Sehr konstant. 💪')
+      : 1 - brick >= 0.7 ? _t('Solide – mehr Starter machen das Deck noch konstanter.')
+        : _t('Recht oft ohne Starter – mehr Starter oder Suchkarten helfen.');
     group.append(el('p', tip, { class: 'hint' }));
     box.append(group);
   } else {
-    box.append(el('p', 'Tipp: Markiere im Main-Deck deine Starter mit ☆ – dann siehst du, wie oft du mit einem Starter beginnst.', { class: 'hint' }));
+    box.append(el('p', _t('Tipp: Markiere im Main-Deck deine Starter mit ☆ – dann siehst du, wie oft du mit einem Starter beginnst.'), { class: 'hint' }));
   }
 
   const single = el('div', null, { class: 'odds-group' });
-  single.append(el('h4', 'Einzelne Karten (mind. 1 auf der Hand)'));
+  single.append(el('h4', _t('Einzelne Karten (mind. 1 auf der Hand)')));
   [...deck.main]
     .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name, 'de'))
     .slice(0, 12)
     .forEach((c) => single.append(oddsBar(`${c.qty}× ${c.name}`, atLeast(N, c.qty, n, 1))));
-  if (deck.main.length > 12) single.append(el('p', `Für die übrigen ${deck.main.length - 12} Karten gilt je nach Anzahl: 1 Kopie ${pct(atLeast(N, 1, n, 1))}, 2 Kopien ${pct(atLeast(N, 2, n, 1))}, 3 Kopien ${pct(atLeast(N, 3, n, 1))}.`, { class: 'hint' }));
+  if (deck.main.length > 12) single.append(el('p', _t('Für die übrigen {0} Karten gilt je nach Anzahl: 1 Kopie {1}, 2 Kopien {2}, 3 Kopien {3}.', deck.main.length - 12, pct(atLeast(N, 1, n, 1)), pct(atLeast(N, 2, n, 1)), pct(atLeast(N, 3, n, 1))), { class: 'hint' }));
   box.append(single);
 }
 
@@ -443,7 +443,7 @@ function closeDeck() {
   renderDeckList();
 }
 
-function createDeck(name = 'Neues Deck') {
+function createDeck(name = _t('Neues Deck')) {
   const deck = sanitizeDeck({ id: newId(), name, main: [], extra: [], side: [] });
   saveDecks([deck, ...getDecks()]);
   return deck;
@@ -459,13 +459,13 @@ function addCardToDeck(deckId, card, part = null) {
     const total = ['main', 'extra', 'side'].reduce((s, p) => s + (deck[p].find((c) => c.id === item.id)?.qty ?? 0), 0);
     const limit = BAN_LIMIT[banStatus(item.id)] ?? 3;
     if (total >= 3) {
-      message = `${item.name}: schon 3× im Deck.`;
+      message = _t('{0}: schon 3× im Deck.', item.name);
       return;
     }
     if (existing) existing.qty += 1;
     else deck[target].push({ ...item, qty: 1 });
-    message = `${item.name} → ${PART_NAMES[target]}-Deck`
-      + (total + 1 > limit ? ` (⚠ ${BAN_LABEL[banStatus(item.id)]}: max. ${limit})` : '');
+    message = _t('{0} → {1}-Deck', item.name, PART_NAMES[target])
+      + (total + 1 > limit ? _t(' (⚠ {0}: max. {1})', BAN_LABEL[banStatus(item.id)], limit) : '');
   });
   return message;
 }
@@ -477,7 +477,7 @@ function changeDeckCard(part, id, action, to) {
     if (action === 'inc') {
       const total = ['main', 'extra', 'side'].reduce((s, p) => s + (deck[p].find((c) => c.id === id)?.qty ?? 0), 0);
       if (total < 3) card.qty += 1;
-      else showToast(`${card.name}: höchstens 3 pro Deck.`);
+      else showToast(_t('{0}: höchstens 3 pro Deck.', card.name));
     } else if (action === 'dec') {
       card.qty -= 1;
       if (card.qty < 1) deck[part] = deck[part].filter((c) => c.id !== id);
@@ -498,7 +498,7 @@ async function searchDeckCards(event) {
   event.preventDefault();
   const query = els.deckSearch.value.trim();
   if (query.length < 2) return;
-  els.deckSearchResults.replaceChildren(el('li', 'Suche…', { class: 'empty' }));
+  els.deckSearchResults.replaceChildren(el('li', _t('Suche…'), { class: 'empty' }));
   try {
     const lang = els.language.value;
     let cards = await fetchCards(query, lang);
@@ -506,7 +506,7 @@ async function searchDeckCards(event) {
     cards = rankCards(cards, query, null).slice(0, 15);
     els.deckSearchResults.replaceChildren();
     if (!cards.length) {
-      els.deckSearchResults.append(el('li', `Keine Karte zu „${query}“ gefunden.`, { class: 'empty' }));
+      els.deckSearchResults.append(el('li', _t('Keine Karte zu „{0}“ gefunden.', query), { class: 'empty' }));
       return;
     }
     cards.forEach((card) => {
@@ -518,7 +518,7 @@ async function searchDeckCards(event) {
       if (status) info.append(el('span', BAN_LABEL[status], { class: `ban-badge ban-${status.toLowerCase()}` }));
       const actions = el('div', null, { class: 'deck-card-actions' });
       const mainPart = item.extra ? 'extra' : 'main';
-      [[mainPart, `+ ${PART_NAMES[mainPart]}`], ['side', '+ Side']].forEach(([part, label]) => {
+      [[mainPart, `+ ${PART_NAMES[mainPart]}`], ['side', _t('+ Side')]].forEach(([part, label]) => {
         const button = el('button', label, { type: 'button' });
         button.addEventListener('click', () => {
           showToast(addCardToDeck(currentDeckId, item, part));
@@ -530,7 +530,7 @@ async function searchDeckCards(event) {
       els.deckSearchResults.append(li);
     });
   } catch (err) {
-    els.deckSearchResults.replaceChildren(el('li', `Suche fehlgeschlagen: ${err.message}`, { class: 'empty' }));
+    els.deckSearchResults.replaceChildren(el('li', _t('Suche fehlgeschlagen: {0}', err.message), { class: 'empty' }));
   }
 }
 
@@ -563,10 +563,10 @@ async function importYdk(event) {
   event.target.value = '';
   if (!file) return;
   try {
-    if (file.size > 200 * 1024) throw new Error('Datei ist zu groß.');
+    if (file.size > 200 * 1024) throw new Error(_t('Datei ist zu groß.'));
     await importYdkText(await file.text(), file.name.replace(/\.ydk$/i, ''));
   } catch (err) {
-    els.deckListStatus.textContent = `Import fehlgeschlagen: ${err.message}`;
+    els.deckListStatus.textContent = _t('Import fehlgeschlagen: {0}', err.message);
   }
 }
 
@@ -583,16 +583,16 @@ async function importYdkText(text, name) {
       else if (/^\d{1,10}$/.test(line)) parts[part].push(Number(line));
     });
     const all = [...new Set([...parts.main, ...parts.extra, ...parts.side])];
-    if (!all.length) throw new Error('Keine Karten in der Datei gefunden.');
+    if (!all.length) throw new Error(_t('Keine Karten in der Datei gefunden.'));
 
     const cards = await cardsByIdsThrottled(all, els.language.value, (done, total) => {
-      els.deckListStatus.textContent = `Lade Karten… ${done}/${total}`;
+      els.deckListStatus.textContent = _t('Lade Karten… {0}/{1}', done, total);
     });
     const build = (ids) => {
       const map = new Map();
       ids.forEach((id) => {
         const card = cards.get(id);
-        const item = map.get(id) ?? (card ? deckCardFromApi(card) : { id, name: `Unbekannte Karte ${id}`, type: '', extra: false, price: null });
+        const item = map.get(id) ?? (card ? deckCardFromApi(card) : { id, name: _t('Unbekannte Karte {0}', id), type: '', extra: false, price: null });
         item.qty = (item.qty ?? 0) + 1;
         map.set(id, item);
       });
@@ -600,14 +600,14 @@ async function importYdkText(text, name) {
     };
     const deck = sanitizeDeck({
       id: newId(),
-      name: String(name ?? '').slice(0, 60) || 'Importiertes Deck',
+      name: String(name ?? '').slice(0, 60) || _t('Importiertes Deck'),
       main: build(parts.main),
       extra: build(parts.extra),
       side: build(parts.side),
     });
     saveDecks([deck, ...getDecks()]);
     const unknown = all.filter((id) => !cards.has(id)).length;
-    els.deckListStatus.textContent = `„${deck.name}“ importiert${unknown ? ` – ${unknown} Karte(n) unbekannt` : ''}.`;
+    els.deckListStatus.textContent = _t('„{0}“ importiert{1}.', deck.name, unknown ? _t(' – {0} Karte(n) unbekannt', unknown) : '');
     renderDeckList();
     return deck;
   }
@@ -621,9 +621,9 @@ function openDeckPicker() {
   els.deckPickCard.textContent = item.name;
   els.deckPickList.replaceChildren();
   const decks = getDecks().sort((a, b) => b.updated.localeCompare(a.updated));
-  if (!decks.length) els.deckPickList.append(el('li', 'Noch keine Decks – lege unten eins an.', { class: 'empty' }));
+  if (!decks.length) els.deckPickList.append(el('li', _t('Noch keine Decks – lege unten eins an.'), { class: 'empty' }));
   decks.forEach((deck) => {
-    const button = el('button', `${deck.name} (Main ${partCount(deck.main)})`, { type: 'button' });
+    const button = el('button', _t('{0} (Main {1})', deck.name, partCount(deck.main)), { type: 'button' });
     button.addEventListener('click', () => {
       showToast(addCardToDeck(deck.id, item));
       els.deckPickDialog.close();
@@ -658,7 +658,7 @@ function initDecks() {
   });
   els.deckBack.addEventListener('click', closeDeck);
   els.deckName.addEventListener('change', () => {
-    updateDeck(currentDeckId, (deck) => { deck.name = els.deckName.value.trim().slice(0, 60) || 'Deck'; });
+    updateDeck(currentDeckId, (deck) => { deck.name = els.deckName.value.trim().slice(0, 60) || _t('Deck'); });
   });
   els.deckSearchForm.addEventListener('submit', searchDeckCards);
   [els.deckMain, els.deckExtra, els.deckSide].forEach((list) => list.addEventListener('click', (event) => {
@@ -675,7 +675,7 @@ function initDecks() {
   els.missingToWishlist.addEventListener('click', addMissingToWishlist);
   els.deleteDeck.addEventListener('click', () => {
     const deck = getDecks().find((d) => d.id === currentDeckId);
-    if (!deck || !window.confirm(`Deck „${deck.name}“ löschen?`)) return;
+    if (!deck || !window.confirm(_t('Deck „{0}“ löschen?', deck.name))) return;
     takeSnapshot('vor Löschen eines Decks');
     saveDecks(getDecks().filter((d) => d.id !== deck.id));
     closeDeck();

@@ -33,7 +33,7 @@ function openSellDialog() {
   if (!entry) return;
   els.moveDialog.close();
   sellingId = entry.id;
-  els.sellCard.textContent = `${entry.name} · ${entry.quantity}× vorhanden${entry.purchase != null ? ` · gekauft für ${euro.format(entry.purchase)}` : ''}`;
+  els.sellCard.textContent = _t('{0} · {1}× vorhanden{2}', entry.name, entry.quantity, entry.purchase != null ? _t(' · gekauft für {0}', euro.format(entry.purchase)) : '');
   els.sellQty.max = entry.quantity;
   els.sellQty.value = 1;
   els.sellPrice.value = entry.price != null ? entry.price.toFixed(2) : '';
@@ -50,11 +50,11 @@ function handleSell(event) {
   const qty = clamp(Number.parseInt(els.sellQty.value, 10) || 0, 0, entry.quantity);
   const price = toPrice(els.sellPrice.value);
   if (!qty) {
-    els.sellError.textContent = `Anzahl zwischen 1 und ${entry.quantity}.`;
+    els.sellError.textContent = _t('Anzahl zwischen 1 und {0}.', entry.quantity);
     return;
   }
   if (price == null) {
-    els.sellError.textContent = 'Bitte den Verkaufspreis pro Stück eingeben.';
+    els.sellError.textContent = _t('Bitte den Verkaufspreis pro Stück eingeben.');
     return;
   }
   const sales = getSales();
@@ -65,7 +65,7 @@ function handleSell(event) {
   saveCollection(collection.filter((e) => e.quantity > 0));
   els.sellDialog.close();
   const profit = entry.purchase != null ? (price - entry.purchase) * qty : null;
-  showToast(`💶 ${qty}× ${entry.name} für ${euro.format(price * qty)} verkauft${profit != null ? ` (${profit >= 0 ? '+' : '−'}${euro.format(Math.abs(profit))})` : ''}.`);
+  showToast(_t('💶 {0}× {1} für {2} verkauft{3}.', qty, entry.name, euro.format(price * qty), profit != null ? ` (${profit >= 0 ? '+' : '−'}${euro.format(Math.abs(profit))})` : ''));
 }
 
 /* ---------- Bilanz (Ansicht „Wert“) ---------- */
@@ -95,18 +95,18 @@ function renderBalance() {
   const ul = el('ul', null, { class: 'balance-list' });
   if (bought.length) {
     ul.append(
-      row(`Bezahlt (${pl(bought.reduce((s, e) => s + e.quantity, 0), 'Karte', 'Karten')} mit Einkaufspreis)`, euro.format(paid)),
-      row('Heute wert', euro.format(worth)),
-      row('Gewinn auf dem Papier', signed(worth - paid), worth - paid >= 0 ? 'up' : 'down'),
+      row(_t('Bezahlt ({0} mit Einkaufspreis)', pl(bought.reduce((s, e) => s + e.quantity, 0), 'Karte', 'Karten')), euro.format(paid)),
+      row(_t('Heute wert'), euro.format(worth)),
+      row(_t('Gewinn auf dem Papier'), signed(worth - paid), worth - paid >= 0 ? 'up' : 'down'),
     );
   }
   if (sales.length) {
     ul.append(
-      row(`Verkauft (${pl(sales.reduce((s, x) => s + x.qty, 0), 'Karte', 'Karten')})`, euro.format(revenue)),
-      row('Echter Gewinn aus Verkäufen', signed(realised), realised >= 0 ? 'up' : 'down'),
+      row(_t('Verkauft ({0})', pl(sales.reduce((s, x) => s + x.qty, 0), 'Karte', 'Karten')), euro.format(revenue)),
+      row(_t('Echter Gewinn aus Verkäufen'), signed(realised), realised >= 0 ? 'up' : 'down'),
     );
   }
-  ul.append(row(`Ausgaben im ${new Date().toLocaleDateString('de-LU', { month: 'long' })}`, euro.format(spentMonth)));
+  ul.append(row(_t('Ausgaben im {0}', new Date().toLocaleDateString(LOCALE, { month: 'long' })), euro.format(spentMonth)));
   els.balanceBox.replaceChildren(ul);
 
   if (budget) {
@@ -116,22 +116,22 @@ function renderBalance() {
     fill.style.width = `${Math.min(100, pct)}%`;
     bar.append(fill);
     els.balanceBox.append(bar, el('small', pct > 100
-      ? `⚠ Budget von ${euro.format(budget)} um ${euro.format(spentMonth - budget)} überschritten.`
-      : `${pct} % vom Monatsbudget (${euro.format(budget)}) – noch ${euro.format(budget - spentMonth)} übrig.`, { class: pct > 100 ? 'down' : 'hint' }));
+      ? _t('⚠ Budget von {0} um {1} überschritten.', euro.format(budget), euro.format(spentMonth - budget))
+      : _t('{0} % vom Monatsbudget ({1}) – noch {2} übrig.', pct, euro.format(budget), euro.format(budget - spentMonth)), { class: pct > 100 ? 'down' : 'hint' }));
   }
   els.budgetInput.value = budget != null ? budget.toFixed(2) : '';
   if (!bought.length && !sales.length) {
-    els.balanceBox.append(el('p', 'Trage beim Hinzufügen oder Bearbeiten einer Karte den Einkaufspreis ein – dann siehst du hier, ob du im Plus bist. Verkäufe erfasst du über „Verschieben“ → „Verkauft“.', { class: 'hint' }));
+    els.balanceBox.append(el('p', _t('Trage beim Hinzufügen oder Bearbeiten einer Karte den Einkaufspreis ein – dann siehst du hier, ob du im Plus bist. Verkäufe erfasst du über „Verschieben“ → „Verkauft“.'), { class: 'hint' }));
   }
 
   els.salesList.replaceChildren();
   [...sales].reverse().slice(0, 8).forEach((x) => {
     const li = el('li');
     const text = el('div');
-    text.append(el('strong', `${x.qty}× ${x.name}`), el('small', `${new Date(`${x.date}T12:00:00`).toLocaleDateString('de-LU')} · ${euro.format(x.price)}/Stück`));
+    text.append(el('strong', `${x.qty}× ${x.name}`), el('small', _t('{0} · {1}/Stück', new Date(`${x.date}T12:00:00`).toLocaleDateString(LOCALE), euro.format(x.price))));
     const profit = x.purchase != null ? (x.price - x.purchase) * x.qty : null;
     li.append(text, el('span', profit != null ? signed(profit) : euro.format(x.price * x.qty), { class: profit == null ? '' : profit >= 0 ? 'up' : 'down' }),
-      el('button', '✕', { type: 'button', 'data-sale': x.id, 'aria-label': `Verkauf von ${x.name} löschen` }));
+      el('button', '✕', { type: 'button', 'data-sale': x.id, 'aria-label': _t('Verkauf von {0} löschen', x.name) }));
     els.salesList.append(li);
   });
   els.salesTitle.hidden = !sales.length;
@@ -169,7 +169,7 @@ async function setNameFor(code) {
 async function exportWantlist() {
   const wants = getCollection().filter((e) => e.collectionId === WISHLIST);
   if (!wants.length) {
-    showToast('Die Wunschliste ist leer.');
+    showToast(_t('Die Wunschliste ist leer.'));
     return;
   }
   els.cmWantlist.disabled = true;
@@ -182,7 +182,7 @@ async function exportWantlist() {
     }
     const unknown = wants.filter((e) => e.cardId == null).length;
     await shareText('Cardmarket-Wantlist', lines.join('\n'));
-    if (unknown) showToast(`${pl(unknown, 'Karte hat', 'Karten haben')} keinen englischen Namen gefunden – bitte auf Cardmarket prüfen.`);
+    if (unknown) showToast(_tn(unknown, 'Für {0} Karte wurde kein englischer Name gefunden – bitte auf Cardmarket prüfen.', 'Für {0} Karten wurde kein englischer Name gefunden – bitte auf Cardmarket prüfen.'));
   } finally {
     els.cmWantlist.disabled = false;
   }
@@ -191,7 +191,7 @@ async function exportWantlist() {
 async function exportSellList() {
   const sell = getCollection().filter((e) => e.mark === 'sell' && e.collectionId !== WISHLIST);
   if (!sell.length) {
-    showToast('Keine Karten mit der Markierung „Zu verkaufen“.');
+    showToast(_t('Keine Karten mit der Markierung „Zu verkaufen“.'));
     return;
   }
   els.cmSell.disabled = true;
@@ -204,7 +204,7 @@ async function exportSellList() {
       lines.push(`${e.quantity}x ${en[e.cardId] ?? e.name}${set ? ` (${set})` : ''} – ${details}${e.price != null ? ` – ca. ${euro.format(e.price)}` : ''}`);
     }
     const total = sell.reduce((s, e) => s + entryValue(e), 0);
-    await shareText('Verkaufsliste', [`Zu verkaufen (${pl(sell.reduce((s, e) => s + e.quantity, 0), 'Karte', 'Karten')}, ca. ${euro.format(total)}):`, ...lines, '', '– erstellt mit YGO Scanner'].join('\n'));
+    await shareText(_t('Verkaufsliste'), [_t('Zu verkaufen ({0}, ca. {1}):', pl(sell.reduce((s, e) => s + e.quantity, 0), 'Karte', 'Karten'), euro.format(total)), ...lines, '', _t('– erstellt mit YGO Scanner')].join('\n'));
   } finally {
     els.cmSell.disabled = false;
   }
@@ -221,7 +221,7 @@ function initMarket() {
   });
   els.salesList.addEventListener('click', (event) => {
     const button = event.target.closest('[data-sale]');
-    if (!button || !window.confirm('Diesen Verkauf aus der Liste löschen? (Die Karte kommt nicht zurück in die Sammlung.)')) return;
+    if (!button || !window.confirm(_t('Diesen Verkauf aus der Liste löschen? (Die Karte kommt nicht zurück in die Sammlung.)'))) return;
     saveSales(getSales().filter((s) => s.id !== button.dataset.sale));
     renderBalance();
   });
