@@ -174,6 +174,9 @@ def variants(sel):
     for m in re.finditer(EXCLUSIVE, sel):
         if m.group(3):
             out["cover"] = m.group(3)
+        elif m.group(1) in ("frame", "back"):
+            # eine Spielkarte hat entweder einen Rahmen (offen) oder eine Rückseite (verdeckt)
+            out["look"] = f"{m.group(1)}-{m.group(2)}"
         else:
             out[m.group(1)] = m.group(2)
     return out

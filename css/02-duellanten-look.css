@@ -1,7 +1,6 @@
 /* YGO Scanner – 02-duellanten-look.css
    Duellanten-Look und alle Bereiche: Sicherung, Kamera, Grading, Ordner, Wert/Tausch/Duell, Quartett, Belohnungen
    Reihenfolge der Dateien = Reihenfolge in index.html (spätere überschreiben frühere). */
-
 /* =========================================================
    Duellanten-Look – Feinschliff über allen Bereichen
    ========================================================= */
@@ -1187,10 +1186,7 @@ dialog::backdrop {
 }
 
 .gquad,
-.gcorner {
-  display: none;
-}
-
+.gcorner,
 .grading-stage.corner-mode .gline {
   display: none;
 }
@@ -2119,24 +2115,6 @@ dialog::backdrop {
 }
 
 @keyframes holo { from { background-position: 100% 0; } to { background-position: -150% 0; } }
-.gcard.frame-millennium {
-  border: 3px double #e0b24f;
-}
-
-.gcard.frame-millennium::before {
-  position: absolute;
-  z-index: 3;
-  color: #f3d27a;
-  width: 34%;
-  max-width: 54px;
-  aspect-ratio: 44 / 38;
-  transform: translateX(-50%);
-  text-shadow: none;
-  font-size: 0;
-  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 6px #f3d27a) drop-shadow(0 0 12px rgb(224 178 79 / 0.7));
-  will-change: transform, opacity;
-}
-
 /* ---------- Rückseiten ---------- */
 .gcard.back-dragon {
   background: radial-gradient(circle at 50% 120%, #7a1d12 0 20%, transparent 21%) 0 0 / 22px 16px, #3b0d08;
@@ -2151,7 +2129,6 @@ dialog::backdrop {
   background: radial-gradient(circle, #e0b24f 0 12%, #2a1d0b 13% 20%, #e0b24f 21% 23%, transparent 24%), repeating-conic-gradient(from 0deg, #3a2a12 0 15deg, #2a1d0b 15deg 30deg);
 }
 
-.gcard.back-eye .gcard-back,
 .gcard.back-stars .gcard-back {
   opacity: 0.25;
 }
@@ -2256,10 +2233,6 @@ dialog::backdrop {
 }
 
 /* weitere Kartenrahmen */
-.gcard.frame-shadow {
-  border: 3px solid #2a1840;
-}
-
 .gcard.frame-scales {
   box-shadow: 0 0 0 2px #0f3d22, 0 0 12px rgb(47 143 91 / 0.6);
 }

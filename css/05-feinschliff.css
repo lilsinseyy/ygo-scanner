@@ -1,7 +1,6 @@
 /* YGO Scanner – 05-feinschliff.css
    Rückseiten, Holo/Regenbogen/Königlich, einheitliche Eingabefelder, Umblättern
    Reihenfolge der Dateien = Reihenfolge in index.html (spätere überschreiben frühere). */
-
 /* =========================================================
    Rückseiten wieder sichtbar (verdeckte Karten haben
    keine Attribut-Farbe mehr) + aufgewertete Effekte
@@ -80,6 +79,7 @@
 
 /* Regenbogen: breiterer Farbring + Prismenlicht, das über die Karte zieht */
 .gcard.frame-rainbow {
+  animation: none;
   box-shadow: 0 0 18px rgb(255 120 200 / 0.45), 0 0 30px rgb(90 180 255 / 0.35);
 }
 

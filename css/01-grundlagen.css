@@ -1,7 +1,6 @@
 /* YGO Scanner – 01-grundlagen.css
    Grundlagen: Farben, Schrift, Buttons, Scanner, Preis, Prüfen, Sammlung, Decks, Menü
    Reihenfolge der Dateien = Reihenfolge in index.html (spätere überschreiben frühere). */
-
 /* =========================================================
    YGO Scanner – style.css
    Mobile-first · Dark (Standard) & Light Theme
@@ -292,10 +291,7 @@ input:disabled + .upload,
   font-size: 0.8rem;
 }
 
-.camera-select[hidden] {
-  display: none;
-}
-
+.camera-select[hidden],
 .torch[hidden] {
   display: none;
 }
