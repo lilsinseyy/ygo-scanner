@@ -185,7 +185,10 @@ async function turnBinderPage(dir) {
   leaf.querySelector('.leaf-shade').animate([{ opacity: 0 }, { opacity: 0.5, offset: 0.5 }, { opacity: 0 }], timing);
   grid.animate([{ filter: 'brightness(0.55)' }, { filter: 'brightness(1)' }], { duration: 700, easing: 'ease-out' });
   // am Ende sanft ausblenden statt hart verschwinden
-  leaf.querySelector('.leaf-back').animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], timing);
+  // Vorder- und Rückseite selbst umschalten, statt sich nur auf „backface-visibility“ zu
+  // verlassen: manche Handys zeigen sonst Text der Vorderseite gespiegelt am Rand
+  front.animate([{ opacity: 1 }, { opacity: 1, offset: 0.48 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], timing);
+  leaf.querySelector('.leaf-back').animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.52 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], timing);
   try {
     await turn.finished;
   } catch {

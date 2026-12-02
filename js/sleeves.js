@@ -183,7 +183,9 @@ function playCoverOpen() {
     { transform: 'perspective(1800px) rotateY(0deg)' },
     { transform: 'perspective(1800px) rotateY(-178deg)' },
   ], timing);
-  lid.querySelector('.lid-inside').animate([{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], timing);
+  // Seiten selbst umschalten (siehe Umblättern): kein gespiegelter Titel am Rand
+  lid.querySelector('.lid-front').animate([{ opacity: 1 }, { opacity: 1, offset: 0.48 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], timing);
+  lid.querySelector('.lid-inside').animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.52 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], timing);
   anim.finished.catch(() => {}).finally(() => lid.remove());
 }
 

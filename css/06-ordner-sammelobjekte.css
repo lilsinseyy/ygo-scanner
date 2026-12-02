@@ -374,3 +374,8 @@
     animation: none;
   }
 }
+
+/* Umgeklappte Seiten und Deckel bleiben im Ordner (ragen nicht über den Bildschirmrand) */
+#binderView {
+  overflow: hidden;
+}
