@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.64.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.65.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -332,6 +332,28 @@ const els = {
   collectionFilters: $('collectionFilters'),
   binderView: $('binderView'),
   binderImageSwitch: $('binderImageSwitch'),
+  recap: $('recap'),
+  recapProgress: $('recapProgress'),
+  recapClose: $('recapClose'),
+  recapBody: $('recapBody'),
+  recapOpen: $('recapOpen'),
+  recapBanner: $('recapBanner'),
+  recapBannerOpen: $('recapBannerOpen'),
+  recapBannerClose: $('recapBannerClose'),
+  recapBannerTitle: $('recapBannerTitle'),
+  cardViewer: $('cardViewer'),
+  cardViewerClose: $('cardViewerClose'),
+  cardViewerStage: $('cardViewerStage'),
+  cardViewerCard: $('cardViewerCard'),
+  cardViewerImg: $('cardViewerImg'),
+  cardViewerEmpty: $('cardViewerEmpty'),
+  cardViewerHolo: $('cardViewerHolo'),
+  cardViewerGlare: $('cardViewerGlare'),
+  cardViewerName: $('cardViewerName'),
+  cardViewerMeta: $('cardViewerMeta'),
+  cardViewerSwitch: $('cardViewerSwitch'),
+  cardViewerPhoto: $('cardViewerPhoto'),
+  cardViewerHint: $('cardViewerHint'),
   binderStyleBox: $('binderStyleBox'),
   binderSleeve: $('binderSleeve'),
   binderCover: $('binderCover'),

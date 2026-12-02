@@ -34,6 +34,8 @@
   <link rel="stylesheet" href="css/05-feinschliff.css">
   <link rel="stylesheet" href="css/06-ordner-sammelobjekte.css">
   <link rel="stylesheet" href="css/07-startanimation.css">
+  <link rel="stylesheet" href="css/08-karte-in-der-hand.css">
+  <link rel="stylesheet" href="css/09-jahresrueckblick.css">
   <!-- Reihenfolge wichtig: jede Datei baut auf den vorherigen auf -->
   <script src="js/core.js" defer></script>
   <script src="js/camera.js" defer></script>
@@ -48,6 +50,7 @@
   <script src="js/backup.js" defer></script>
   <script src="js/photos.js" defer></script>
   <script src="js/cardimages.js" defer></script>
+  <script src="js/cardview.js" defer></script>
   <script src="js/grading.js" defer></script>
   <script src="js/binder.js" defer></script>
   <script src="js/values.js" defer></script>
@@ -57,6 +60,7 @@
   <script src="js/game.js" defer></script>
   <script src="js/rewards.js" defer></script>
   <script src="js/sleeves.js" defer></script>
+  <script src="js/recap.js" defer></script>
   <script src="js/cloud.js" defer></script>
   <script src="js/market.js" defer></script>
   <script src="js/boosters.js" defer></script>
@@ -330,6 +334,11 @@
         <button type="button" id="viewValue" aria-pressed="false">Wert</button>
       </div>
 
+      <div id="recapBanner" class="recap-banner" hidden>
+        <button type="button" id="recapBannerOpen" class="recap-banner-open"><strong id="recapBannerTitle">✨ Dein Sammeljahr</strong><span>Jetzt ansehen →</span></button>
+        <button type="button" id="recapBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
+      </div>
+
       <div class="filters" id="collectionFilters">
         <label for="collectionSearch" class="visually-hidden">Sammlung durchsuchen</label>
         <input type="search" id="collectionSearch" placeholder="Suchen: Name, Set-Code, Seltenheit" autocomplete="off">
@@ -395,11 +404,12 @@
           <span id="binderPageLabel">Seite 1 / 1</span>
           <button type="button" id="binderNext" aria-label="Nächste Seite">›</button>
         </div>
-        <p class="hint">Tippe auf eine Hülle, um ein eigenes Foto der Karte aufzunehmen. Neue Scans landen automatisch mit Foto im Ordner.</p>
+        <p class="hint">Tippe auf eine Karte, um sie groß anzusehen – neige dann dein Handy. Dort kannst du auch ein eigenes Foto aufnehmen. Neue Scans landen automatisch mit Foto im Ordner.</p>
         <input type="file" id="binderPhoto" class="visually-hidden" accept="image/*" capture="environment" aria-label="Foto der Karte aufnehmen">
       </div>
 
       <div id="valueView" class="value-view" hidden>
+        <button type="button" id="recapOpen" class="recap-open">✨ Jahresrückblick</button>
         <div id="valueSummary" class="value-summary"></div>
         <div id="valueChart" class="value-chart"></div>
         <h3>Gewinner (7 Tage)</h3>
@@ -775,12 +785,39 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p>YGO Scanner – Version 1.64</p>
+      <p>YGO Scanner – Version 1.65</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
     </div>
   </main>
+
+  <dialog id="recap" class="recap" aria-label="Jahresrückblick">
+    <div id="recapProgress" class="rc-progress"></div>
+    <button type="button" id="recapClose" class="rc-close" aria-label="Schließen">✕</button>
+    <div id="recapBody" class="rc-body"></div>
+  </dialog>
+
+  <dialog id="cardViewer" class="card-viewer" aria-label="Karte ansehen">
+    <button type="button" id="cardViewerClose" class="cv-close" aria-label="Schließen">✕</button>
+    <div id="cardViewerStage" class="cv-stage">
+      <div id="cardViewerCard" class="cv-card" data-foil="plain">
+        <img id="cardViewerImg" alt="" draggable="false">
+        <div id="cardViewerEmpty" class="cv-empty" hidden></div>
+        <div class="cv-foil-clip"><div id="cardViewerHolo" class="cv-holo"></div></div>
+        <div id="cardViewerGlare" class="cv-glare"></div>
+      </div>
+    </div>
+    <div class="cv-info">
+      <h2 id="cardViewerName"></h2>
+      <p id="cardViewerMeta"></p>
+    </div>
+    <div class="cv-actions">
+      <button type="button" id="cardViewerSwitch" hidden>📷 Mein Foto zeigen</button>
+      <button type="button" id="cardViewerPhoto">📷 Eigenes Foto aufnehmen</button>
+    </div>
+    <p id="cardViewerHint" class="hint cv-hint"></p>
+  </dialog>
 
   <dialog id="tourDialog" class="tour" aria-labelledby="tourTitle">
     <div id="tourSlide" class="tour-slide" aria-live="polite"></div>

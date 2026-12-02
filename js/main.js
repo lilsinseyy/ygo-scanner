@@ -115,6 +115,8 @@ async function init() {
   initGrading();
   initBinder();
   initCardImages();
+  CardViewer.init();
+  Recap.init();
   initSleeves();
   initValues();
   initTrade();

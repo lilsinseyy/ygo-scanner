@@ -205,10 +205,16 @@ async function turnBinderPage(dir) {
 
 // Antippen einer Hülle: eigenes Foto aufnehmen/auswählen oder ersetzen
 let photoTarget = null;
+// Antippen einer Hülle: Karte groß ansehen („Karte in der Hand“), dort auch eigenes Foto
 function handleBinderClick(event) {
   const pocket = event.target.closest('.pocket[data-id]');
   if (!pocket) return;
-  photoTarget = pocket.dataset.id;
+  const entry = getCollection().find((e) => e.id === pocket.dataset.id);
+  if (entry) CardViewer.open(entry);
+}
+
+function startBinderPhoto(id) {
+  photoTarget = id;
   els.binderPhoto.click();
 }
 
