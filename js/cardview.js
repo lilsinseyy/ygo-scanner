@@ -17,7 +17,7 @@ function foilOf(rarity = '') {
 }
 
 const CardViewer = (() => {
-  const MAX = 16; // maximale Neigung in Grad
+  const MAX = 12; // maximale Neigung in Grad
   let entry = null;
   let pictures = { official: null, own: null, showing: null };
   let target = { x: 0, y: 0 };
@@ -31,12 +31,12 @@ const CardViewer = (() => {
     cur.x += (target.x - cur.x) * 0.14;
     cur.y += (target.y - cur.y) * 0.14;
     const { x, y } = cur;
-    els.cardViewerCard.style.transform = `perspective(900px) rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
+    els.cardViewerCard.style.transform = `perspective(1600px) rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
     const tilt = Math.min(1, Math.hypot(x, y) / MAX);
-    els.cardViewerHolo.style.transform = `translate3d(${(y * 2.4).toFixed(1)}%, ${(-x * 2.4).toFixed(1)}%, 0)`;
-    els.cardViewerHolo.style.opacity = (0.25 + tilt * 0.75).toFixed(3);
-    els.cardViewerGlare.style.transform = `translate3d(${(-y * 3.2).toFixed(1)}%, ${(x * 3.2).toFixed(1)}%, 0)`;
-    els.cardViewerGlare.style.opacity = (0.35 + tilt * 0.5).toFixed(3);
+    els.cardViewerHolo.style.transform = `translate3d(${(y * 1.6).toFixed(1)}%, ${(-x * 1.6).toFixed(1)}%, 0)`;
+    els.cardViewerHolo.style.opacity = (0.2 + tilt * 0.6).toFixed(3);
+    els.cardViewerGlare.style.transform = `translate3d(${(-y * 2.4).toFixed(1)}%, ${(x * 2.4).toFixed(1)}%, 0)`;
+    els.cardViewerGlare.style.opacity = (0.25 + tilt * 0.45).toFixed(3);
     frame = requestAnimationFrame(apply);
   }
 
@@ -44,8 +44,13 @@ const CardViewer = (() => {
     if (dragging || event.beta == null || event.gamma == null) return;
     if (!base) base = { beta: event.beta, gamma: event.gamma };
     sensor = true;
-    target.x = clamp((base.beta - event.beta) * 0.7, -MAX, MAX);
-    target.y = clamp((event.gamma - base.gamma) * 0.7, -MAX, MAX);
+    // Gamma springt bei ±90° um – solche Sprünge ignorieren statt die Karte umklappen zu lassen
+    if (Math.abs(event.gamma - base.gamma) > 60) { base = { beta: event.beta, gamma: event.gamma }; return; }
+    const tx = clamp((base.beta - event.beta) * 0.6, -MAX, MAX);
+    const ty = clamp((event.gamma - base.gamma) * 0.6, -MAX, MAX);
+    // Sensorrauschen glätten
+    target.x += (tx - target.x) * 0.35;
+    target.y += (ty - target.y) * 0.35;
   }
 
   function onPointer(event) {

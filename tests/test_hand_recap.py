@@ -29,10 +29,10 @@ with sync_playwright() as p:
     print("Ansicht:", pg.evaluate("[cardViewer.open, cardViewerName.textContent, cardViewerCard.dataset.foil, cardViewerMeta.textContent]"))
     # Lagesensor simulieren: erste Haltung = Mitte, dann kippen
     pg.evaluate("window.dispatchEvent(Object.assign(new Event('deviceorientation'), {beta: 40, gamma: 0}))")
-    pg.evaluate("window.dispatchEvent(Object.assign(new Event('deviceorientation'), {beta: 30, gamma: 20}))")
-    pg.wait_for_timeout(700)
-    t = pg.evaluate("cardViewerCard.style.transform")
-    print("Neigung:", "rotateX(7" in t or "rotateX(6" in t, "rotateY(1" in t, "| Folie sichtbar:", pg.evaluate("Number(cardViewerHolo.style.opacity) > 0.5"))
+    pg.evaluate("for (let i = 0; i < 15; i++) window.dispatchEvent(Object.assign(new Event('deviceorientation'), {beta: 30, gamma: 20}))")
+    pg.wait_for_timeout(900)
+    rx, ry = pg.evaluate("[1, 2].map(i => parseFloat(cardViewerCard.style.transform.split('(')[i + 1]))")
+    print("Neigung:", 5 < rx < 7, 11 < ry <= 12, "| Folie sichtbar:", pg.evaluate("Number(cardViewerHolo.style.opacity) > 0.5"))
     # Finger ziehen
     pg.evaluate("window.dispatchEvent(Object.assign(new Event('deviceorientation'), {beta: null, gamma: null}))")
     box = pg.locator("#cardViewerStage").bounding_box()
