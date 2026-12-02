@@ -114,5 +114,6 @@ function initTour() {
 
   // Nur beim allerersten Start (ohne Daten) – und nicht in automatischen Tests
   const fresh = !load(TOUR_KEY, false) && !getCollection().length && !load(CONFIG.storage.history, []).length;
-  if (fresh && !navigator.webdriver && !location.hash.startsWith('#s=')) setTimeout(showTour, 400);
+  // erst nach der Startanimation (die Einführung liegt sonst darüber)
+  if (fresh && !navigator.webdriver && !location.hash.startsWith('#s=')) setTimeout(showTour, document.getElementById('intro') ? 2500 : 400);
 }

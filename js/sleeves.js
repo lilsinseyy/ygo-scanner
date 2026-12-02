@@ -115,6 +115,16 @@ function setBinderStyle(kind, id) {
   const current = all[activeCollection] ?? {};
   all[activeCollection] = { ...current, [kind]: id };
   save(BINDER_STYLE_KEY, all);
+  rememberIntroCover();
+}
+
+// Startanimation zeigt den Einband der Hauptsammlung (muss vor dem Laden der Daten bekannt sein)
+function rememberIntroCover() {
+  try {
+    localStorage.setItem(INTRO_COVER_KEY, binderStyle(MAIN_COLLECTION).cover);
+  } catch {
+    /* egal */
+  }
 }
 
 function folderName(id = activeCollection) {
@@ -178,6 +188,11 @@ function playCoverOpen() {
 }
 
 function initSleeves() {
+  if (els.introToggle) {
+    els.introToggle.checked = localStorage.getItem(INTRO_KEY) !== 'false';
+    els.introToggle.addEventListener('change', () => localStorage.setItem(INTRO_KEY, String(els.introToggle.checked)));
+  }
+  rememberIntroCover();
   if (!els.binderSleeve) return;
   els.binderSleeve.addEventListener('change', () => {
     setBinderStyle('sleeve', els.binderSleeve.value);

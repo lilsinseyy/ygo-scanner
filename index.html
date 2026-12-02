@@ -63,6 +63,24 @@
   <script src="js/main.js" defer></script>
 </head>
 <body>
+  <!-- Startanimation: vibrierender Ordner, der aufspringt (reines CSS, läuft sofort) -->
+  <div id="intro" class="intro" data-cover="standard" aria-hidden="true">
+    <div class="intro-rays"></div>
+    <div class="intro-stage">
+      <div class="intro-binder">
+        <div class="intro-pages">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="intro-lid">
+          <div class="intro-lid-front"><span>YGO</span></div>
+          <div class="intro-lid-inside"></div>
+        </div>
+        <div class="intro-leak"></div>
+      </div>
+    </div>
+    <div class="intro-title">YGO SCANNER</div>
+  </div>
+
   <main class="app">
     <div id="saveWarning" class="save-warning" role="alert" hidden>
       <p><strong>⚠️ Speichern fehlgeschlagen.</strong> Der Gerätespeicher ist vermutlich voll. Deine letzten Änderungen sind nur bis zum Schließen der App sicher – bitte jetzt eine Sicherung machen und Platz schaffen.</p>
@@ -677,6 +695,12 @@
       </label>
       <p id="autoDocsStatus" class="hint" aria-live="polite"></p>
 
+      <h3 class="backup-sub">✨ Startanimation</h3>
+      <label class="series-toggle">
+        <input type="checkbox" id="introToggle">
+        <span>Beim Öffnen der App den Ordner aufspringen lassen (antippen überspringt)</span>
+      </label>
+
       <h3 class="backup-sub">📷 Fotoqualität</h3>
       <label for="photoQuality" class="visually-hidden">Fotoqualität</label>
       <select id="photoQuality"></select>
@@ -726,7 +750,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p>YGO Scanner – Version 1.51</p>
+      <p>YGO Scanner – Version 1.52</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

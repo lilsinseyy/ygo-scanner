@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.51.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.52.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -51,6 +51,7 @@ const els = {
   addToDeck: $('addToDeck'),
   backupStatus: $('backupStatus'),
   backupNow: $('backupNow'),
+  introToggle: $('introToggle'),
   saveWarning: $('saveWarning'),
   saveWarningBackup: $('saveWarningBackup'),
   saveWarningClose: $('saveWarningClose'),
@@ -431,7 +432,9 @@ let dialogApiPrice = null; // vorbefüllter API-Preis, um manuelle Änderungen z
 
 const ERROR_LOG_KEY = 'ygo.errorLog';
 // bleiben bewusst in localStorage (klein, müssen auch vor dem Start funktionieren)
-const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test']);
+const INTRO_KEY = 'ygo.intro';
+const INTRO_COVER_KEY = 'ygo.introCover';
+const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test', INTRO_KEY, INTRO_COVER_KEY]);
 
 const Store = (() => {
   const DB_NAME = 'ygo-data';
@@ -695,3 +698,29 @@ function loadScript(src) {
     document.head.append(script);
   });
 }
+
+/* ---------- Startanimation ----------
+   Läuft per CSS sofort beim Laden. Hier nur: Einband übernehmen,
+   abschalten/überspringen und danach entfernen. */
+(function runIntro() {
+  const intro = document.getElementById('intro');
+  if (!intro) return;
+  let off = false;
+  try {
+    off = localStorage.getItem(INTRO_KEY) === 'false';
+    const cover = localStorage.getItem(INTRO_COVER_KEY);
+    if (cover && /^[a-z]+$/.test(cover)) intro.dataset.cover = cover;
+  } catch {
+    /* ohne Speicher einfach Standard */
+  }
+  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (off || calm || navigator.webdriver || location.hash.startsWith('#s=')) {
+    intro.remove();
+    return;
+  }
+  const done = () => intro.remove();
+  intro.addEventListener('animationend', (event) => { if (event.animationName === 'intro-out') done(); });
+  // Antippen überspringt
+  window.addEventListener('pointerdown', () => intro.classList.add('skip'), { once: true, capture: true });
+  setTimeout(done, 4000); // Sicherheitsnetz
+})();

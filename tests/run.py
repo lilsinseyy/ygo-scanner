@@ -205,6 +205,10 @@ EXPECT = {
         r"Wunschliste: \['binder-grid sleeve-standard', 'standard'\]",
         r"Zurück: binder-grid sleeve-matte",
         r"Übersicht: \['Hüllen \(Ordner\)', 'Einbände \(Ordner\)'",
+        r"Intro da: True",
+        r"Intro weg: True \| Tour danach: True",
+        r"Antippen überspringt: True",
+        r"Abgeschaltet: True",
     ],
     "test_cardimages.py": [
         r"Modus: official \| Knopf: true",

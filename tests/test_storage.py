@@ -96,7 +96,7 @@ with sync_playwright() as p:
     fresh.on("pageerror", lambda e: errs.append(str(e)))
     fresh.add_init_script("Object.defineProperty(navigator, 'webdriver', {get: () => false})")
     fresh.route("https://**", lambda r: r.fulfill(status=404, body=""))
-    fresh.goto(BASE + "/index.html"); fresh.wait_for_timeout(1200)
+    fresh.goto(BASE + "/index.html"); fresh.wait_for_timeout(3200)  # nach der Startanimation
     print("Erster Start Tour:", fresh.evaluate("tourDialog.open"))
     fresh.screenshot(path="/tmp/tour.png")
     print("errors:", errs)
