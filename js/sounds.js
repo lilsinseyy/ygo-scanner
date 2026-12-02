@@ -13,83 +13,78 @@ const SOUND_KEY = 'ygo.sound';           // an/aus
 const SOUND_VOLUME_KEY = 'ygo.soundVolume';
 const SOUND_LEVELS = { leise: 0.35, mittel: 0.7, laut: 1 };
 
-/* Umblätter-Geräusch Sample für Sample berechnen:
-   1. Anheben – dichtes Knistern (Papier/Plastikhülle biegt sich)
-   2. Schwung – Luftzug, Tonhöhe steigt beim Drehen und fällt wieder
-   3. Biegen kurz vor dem Landen – noch einmal Knistern
-   4. Landen – leises, dumpfes Klatschen */
+/* Umblätter-Geräusch Sample für Sample berechnen.
+   Ein echtes Umblättern ist kein „Wusch“, sondern Reibung: tausende winzige
+   Knister-Körnchen, deren Dichte weich anschwillt, unregelmäßig schwankt und
+   wieder abklingt – dazu ein ganz leiser Luftzug. Kein harter Anfang, kein Schlag. */
 function pageTurnSamples(sr, seed = 1) {
   let r = seed * 9301 + 49297;
   const rand = () => {
     r = (Math.imul(r, 1103515245) + 12345) >>> 0;
     return r / 4294967296;
   };
-  const len = Math.round(sr * 0.56);
+  const dur = 0.68;
+  const len = Math.round(sr * dur);
   const out = new Float32Array(len);
 
-  // 2. Schwung: Rauschen durch ein mitlaufendes Bandpass-Filter (State-Variable-Filter)
-  // zwei Filterstufen hintereinander → steilere Flanken, kein Zischen
-  let low = 0;
-  let band = 0;
-  let low2 = 0;
-  let band2 = 0;
+  // Hüllkurve der Reibung: weich rein (80 ms), Hauptteil mit Schwankungen, langsam raus
+  const bumps = Array.from({ length: 7 }, () => [0.08 + rand() * 0.42, 0.03 + rand() * 0.05, 0.35 + rand() * 0.65]);
+  const density = (t) => {
+    const rise = Math.min(1, t / 0.09) ** 2;
+    const fall = t < 0.36 ? 1 : Math.max(0, 1 - (t - 0.36) / 0.3) ** 1.6;
+    let wobble = 0.45;
+    bumps.forEach(([at, width, h]) => { wobble += h * Math.exp(-(((t - at) / width) ** 2)); });
+    return rise * fall * Math.min(1.6, wobble);
+  };
+
+  // 1. Reibung: viele kleine Körnchen, Dichte folgt der Hüllkurve
+  const fric = new Float32Array(len);
   for (let i = 0; i < len; i++) {
     const t = i / sr;
-    if (t < 0.05 || t > 0.47) continue;
-    const fc = t < 0.23 ? 700 * (2800 / 700) ** ((t - 0.05) / 0.18) : 2800 * (900 / 2800) ** Math.min(1, (t - 0.23) / 0.22);
-    const f = 2 * Math.sin((Math.PI * Math.min(fc, sr / 6)) / sr);
-    const x = rand() * 2 - 1;
-    low += f * band;
-    band += f * (x - low - 1.2 * band);
-    low2 += f * band2;
-    band2 += f * (band - low2 - 1.2 * band2);
-    const out1 = band2 * 2.2;
-    const w = Math.sin((Math.PI * (t - 0.05)) / 0.42) ** 2; // weicher Bogen
-    out[i] += out1 * w;
-  }
-
-  // 1. + 3. Knistern: viele kurze, hochfrequente Körnchen
-  const grains = new Float32Array(len);
-  const addGrains = (from, to, count, strength) => {
-    for (let n = 0; n < count; n++) {
-      const start = Math.floor(sr * (from + (to - from) * rand() ** 1.4));
-      const amp = strength * (0.25 + rand() * 0.75);
-      const dur = Math.floor(sr * (0.0008 + rand() * 0.0035));
-      for (let j = 0; j < dur && start + j < len; j++) grains[start + j] += (rand() * 2 - 1) * amp * Math.exp(-j / (dur / 3));
+    if (rand() < density(t) * 0.035) {
+      const amp = 0.3 + rand() * 0.7;
+      const g = Math.floor(sr * (0.0004 + rand() * 0.0025));
+      for (let j = 0; j < g && i + j < len; j++) fric[i + j] += (rand() * 2 - 1) * amp * Math.exp(-j / (g / 2.5));
     }
-  };
-  addGrains(0.0, 0.13, 80, 1.4);
-  addGrains(0.1, 0.33, 18, 0.5);
-  addGrains(0.33, 0.43, 30, 0.9);
-  // Knistern auf den Papier-Bereich begrenzen (ca. 1,5–5 kHz): Hochpass + Tiefpass
-  let prevIn = 0;
-  let prevOut = 0;
-  let smooth = 0;
+  }
+  // feines Grundrauschen der Reibung (füllt die Lücken zwischen den Körnchen)
+  for (let i = 0; i < len; i++) fric[i] += (rand() * 2 - 1) * 0.12 * density(i / sr);
+
+  // auf den Papier-Bereich formen: Hochpass ~1 kHz, zweistufiger Tiefpass ~5 kHz
+  const hpK = Math.exp((-2 * Math.PI * 1000) / sr);
   const lpK = 1 - Math.exp((-2 * Math.PI * 5000) / sr);
-  for (let i = 0; i < len; i++) {
-    const y = 0.8 * (prevOut + grains[i] - prevIn);
-    prevIn = grains[i];
-    prevOut = y;
-    smooth += lpK * (y - smooth);
-    out[i] += smooth * 0.9;
-  }
-
-  // 4. Landen: tiefes, kurzes Rauschen + ganz leiser Grundton
-  const land = Math.floor(sr * 0.43);
+  let pi = 0;
+  let po = 0;
   let lp = 0;
-  for (let j = 0; j < sr * 0.08 && land + j < len; j++) {
-    const e = Math.exp(-j / (sr * 0.014));
-    lp += 0.08 * ((rand() * 2 - 1) - lp);
-    out[land + j] += lp * 3.4 * e + Math.sin((2 * Math.PI * 140 * j) / sr) * 0.09 * e;
+  let lp2 = 0;
+  for (let i = 0; i < len; i++) {
+    const hp = hpK * (po + fric[i] - pi);
+    pi = fric[i];
+    po = hp;
+    lp += lpK * (hp - lp);
+    lp2 += lpK * (lp - lp2);
+    out[i] += lp2;
   }
 
-  // auf eine angenehme Spitze bringen, Anfang/Ende weich
-  let peak = 0;
-  for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(out[i]));
-  const k = peak ? 0.8 / peak : 1;
+  // 2. Luftzug: ganz leise, tiefer, langsam an- und abschwellend
+  let air = 0;
+  let air2 = 0;
+  const airK = 1 - Math.exp((-2 * Math.PI * 900) / sr);
   for (let i = 0; i < len; i++) {
-    const fade = Math.min(1, i / (sr * 0.003), (len - i) / (sr * 0.02));
-    out[i] *= k * fade;
+    const t = i / sr;
+    air += airK * ((rand() * 2 - 1) - air);
+    air2 += airK * (air - air2);
+    const w = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.12) / 0.45))) ** 2;
+    out[i] += air2 * 0.9 * w;
+  }
+
+  // Lautstärke über den Effektivwert angleichen (nicht über Spitzen) und weich ein-/ausblenden
+  let sum = 0;
+  for (let i = 0; i < len; i++) sum += out[i] * out[i];
+  const k = 0.16 / Math.sqrt(sum / len || 1);
+  for (let i = 0; i < len; i++) {
+    const fade = Math.min(1, i / (sr * 0.04), (len - i) / (sr * 0.06));
+    out[i] = Math.max(-0.95, Math.min(0.95, out[i] * k * fade));
   }
   return out;
 }
