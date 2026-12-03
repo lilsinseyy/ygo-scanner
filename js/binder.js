@@ -19,10 +19,11 @@ let openSetCode = null;
 
 /* Hilfen */
 
-// LOB-DE005 → { prefix: 'LOB', num: '005' }
+// LOB-DE005 → { prefix: 'LOB', num: '005' }; Speed Duel: SGX1-DEA01 → { prefix: 'SGX1', num: 'A01' }
 function splitCode(code) {
-  const m = /^([A-Z0-9]+)-[A-Z]{0,2}(\d{2,4})$/.exec(String(code ?? '').toUpperCase());
-  return m ? { prefix: m[1], num: m[2].padStart(3, '0') } : null;
+  const m = /^([A-Z0-9]+)-[A-Z]{0,2}([A-Z]?\d{2,4})$/.exec(String(code ?? '').toUpperCase());
+  if (!m) return null;
+  return { prefix: m[1], num: /^\d/.test(m[2]) ? m[2].padStart(3, '0') : m[2] };
 }
 
 const ownedEntries = () => getCollection().filter((e) => e.collectionId !== WISHLIST);

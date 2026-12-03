@@ -25,7 +25,7 @@ function findPrint(card, code) {
   if (!code || !card.card_sets) return null;
   return card.card_sets.find((s) => {
     const parsed = extractSetCode(s.set_code);
-    return parsed && parsed.set === code.set && parsed.num === code.num;
+    return parsed && sameSetNum(code, parsed);
   }) ?? null;
 }
 

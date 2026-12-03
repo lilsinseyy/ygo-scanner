@@ -150,17 +150,37 @@ const DIGIT_FIX = { O: '0', D: '0', Q: '0', I: '1', L: '1', Z: '2', S: '5', B: '
 
 const fixDigits = (text) => text.replace(/[ODQILZSBG]/g, (c) => DIGIT_FIX[c]);
 
+// Nummernteil: drei Ziffern (LOB-DE005) oder – bei Speed Duel – Buchstabe + zwei Ziffern
+// (SGX1-DEA01 aus Box A, SGX1-DES01 = Skill-Karte, SS01-DEB12 aus Starter-Deck B)
+const SET_NUM = '([0-9ODQILZSBG]{3}|[A-Z][0-9ODQILZSBG]{2})';
+
 function extractSetCode(text) {
   const t = text.toUpperCase().replace(/[–—_~]/g, '-');
-  // Normalfall mit Bindestrich: MAMS-EN122, LOB-DE005, LOB-005
-  let match = t.match(/\b([A-Z0-9]{2,5}) ?- ?([A-Z]{0,2})([0-9ODQILZSBG]{3})\b/);
+  // Normalfall mit Bindestrich: MAMS-EN122, LOB-DE005, LOB-005, SGX1-DEA01
+  let match = t.match(new RegExp(`\\b([A-Z0-9]{2,5}) ?- ?([A-Z]{0,2})${SET_NUM}\\b`));
   // OCR hat den Bindestrich verschluckt, aber ein Sprachkürzel ist da: MAMSEN122
-  if (!match) match = t.match(/\b([A-Z0-9]{3,4})(EN|DE|FR|IT|SP|PT)([0-9ODQILZSBG]{3})\b/);
+  if (!match) match = t.match(new RegExp(`\\b([A-Z0-9]{3,4})(EN|DE|FR|IT|SP|PT)${SET_NUM}\\b`));
   if (!match) return null;
-  const [, set, lang] = match;
-  const num = fixDigits(match[3]);
-  return { full: `${set}-${lang}${num}`, set, lang, num };
+  const [, set, lang, raw] = match;
+  const lead = raw[0];
+  let num;
+  let alt = null;
+  if (/[0-9]/.test(lead)) {
+    num = fixDigits(raw);
+  } else if (DIGIT_FIX[lead] && /^[0-9ODQILZSBG]{3}$/.test(raw)) {
+    // „S01“ kann eine Skill-Karte sein oder ein verlesenes „501“ – beides merken, die Datenbank entscheidet.
+    // Nummern ab 500 gibt es praktisch nicht: S/B/G vorn ist also eher der Speed-Duel-Buchstabe.
+    const digits = fixDigits(raw);
+    const letter = lead + fixDigits(raw.slice(1));
+    [num, alt] = 'SBG'.includes(lead) ? [letter, digits] : [digits, letter];
+  } else {
+    num = lead + fixDigits(raw.slice(1)); // Speed-Duel-Nummer mit Buchstabe
+  }
+  return { full: `${set}-${lang}${num}`, set, lang, num, alt };
 }
+
+// Gleiche Karte? (Nummer oder – bei Speed Duel – die Buchstaben-Variante)
+const sameSetNum = (code, parsed) => parsed.set === code.set && (parsed.num === code.num || (code.alt != null && parsed.num === code.alt));
 
 // Kartennummer (Passcode): 8 Ziffern unten links auf der Karte, eindeutig pro Karte
 function extractPasscodes(text) {
@@ -768,7 +788,8 @@ async function apiGet(endpoint, params) {
 
 async function nameFromSetCode(code, lang) {
   // Datenbank führt Codes auf Englisch: LOB-DE005 → LOB-EN005 (alte Karten: LOB-005)
-  const candidates = [...new Set([`${code.set}-EN${code.num}`, `${code.set}-${code.num}`, `${code.set}-E${code.num}`])];
+  const nums = [code.num, code.alt].filter(Boolean);
+  const candidates = [...new Set(nums.flatMap((num) => [`${code.set}-EN${num}`, `${code.set}-${num}`, `${code.set}-E${num}`]))];
   for (const setcode of candidates) {
     const info = await apiGet('cardsetsinfo.php', { setcode });
     if (!info?.id) continue;
