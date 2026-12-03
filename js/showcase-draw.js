@@ -332,25 +332,36 @@ function drawPlaque(g, title) {
 
 /* ---------- Anordnung ---------- */
 
-// Plätze je Anordnung im Innenraum: [x, y, Breite] im Kartenformat 59 × 86
-function layoutSlots(id, inner) {
+// Raster passend zur Kartenzahl: 1–3 in einer Reihe, 4 als 2 × 2, bis 6 als 3 × 2, bis 9 als 3 × 3, sonst 4 Spalten
+function gridShape(count) {
+  const cols = count <= 3 ? Math.max(1, count) : count === 4 ? 2 : count <= 9 ? 3 : 4;
+  return { cols, rows: Math.ceil(Math.max(1, count) / cols) };
+}
+
+// Plätze im Innenraum: [x, y, Breite] im Kartenformat 59 × 86.
+// Hat die Sammlung weniger Karten als die Anordnung Plätze, rücken sie zusammen und werden größer.
+function layoutSlots(id, inner, count = SHOWCASE_LAYOUTS.find((l) => l.id === id)?.count ?? 9) {
   const pad = 36;
   const left = inner.left + pad;
   const width = inner.right - inner.left - pad * 2;
   const top = inner.top + 40;
   const bottom = inner.bottom - 40;
-  const grid = (cols, rows, gapX, gapY) => {
-    const w = Math.min((width - gapX * (cols - 1)) / cols, (bottom - top - gapY * (rows - 1)) / rows / CARD_RATIO);
+  const maxWidth = 330; // eine einzelne Karte soll nicht riesig werden
+  const grid = (n, gapX, gapY) => {
+    const { cols, rows } = gridShape(n);
+    const w = Math.min(maxWidth, (width - gapX * (cols - 1)) / cols, (bottom - top - gapY * (rows - 1)) / rows / CARD_RATIO);
     const h = w * CARD_RATIO;
-    const x0 = left + (width - (cols * w + (cols - 1) * gapX)) / 2;
     const y0 = top + (bottom - top - (rows * h + (rows - 1) * gapY)) / 2;
     const out = [];
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out.push([x0 + c * (w + gapX), y0 + r * (h + gapY), w]);
+    for (let r = 0; r < rows; r++) {
+      const inRow = Math.min(cols, n - r * cols); // letzte Reihe mittig
+      const x0 = left + (width - (inRow * w + (inRow - 1) * gapX)) / 2;
+      for (let c = 0; c < inRow; c++) out.push([x0 + c * (w + gapX), y0 + r * (h + gapY), w]);
+    }
     return out;
   };
-  if (id === 'grid4') return grid(2, 2, 70, 70);
-  if (id === 'grid12') return grid(4, 3, 30, 52);
-  if (id === 'hero') {
+  const gaps = gridShape(count).cols === 4 ? [30, 52] : [44, 56];
+  if (id === 'hero' && count >= 5) {
     const gap = 30;
     const small = Math.min((width - 4 * gap) / 4, (bottom - top - gap) / 2 / CARD_RATIO);
     const big = small * 2;
@@ -367,9 +378,9 @@ function layoutSlots(id, inner) {
     const base = inner.bottom;
     const gap = (width - 3 * w) / 2;
     // Mitte Platz 1 (am höchsten), links 2, rechts 3
-    return [[left + w + gap, base - h - 230, w], [left, base - h - 150, w], [left + 2 * (w + gap), base - h - 90, w]];
+    return [[left + w + gap, base - h - 230, w], [left, base - h - 150, w], [left + 2 * (w + gap), base - h - 90, w]].slice(0, count);
   }
-  return grid(3, 3, 40, 52);
+  return grid(count, ...gaps);
 }
 
 // Glasböden unter jeder Kartenreihe (Raster) bzw. Ständer/Treppchen
@@ -474,7 +485,7 @@ async function renderShowcaseCanvas(settings = showcaseSettings()) {
   const material = CASE_MATERIALS[settings.cabinet] ?? CASE_MATERIALS.oak;
   const inner = caseInner();
   const cards = showcaseCards(settings);
-  const slots = layoutSlots(settings.layout, inner);
+  const slots = layoutSlots(settings.layout, inner, Math.max(1, cards.length));
 
   paintBackground(g, settings.bg);
   drawCaseBack(g, inner, settings.bg);
