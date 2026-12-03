@@ -62,6 +62,7 @@
   <script src="js/cardview.js" defer></script>
   <script src="js/grading.js" defer></script>
   <script src="js/binder.js" defer></script>
+  <script src="js/goals.js" defer></script>
   <script src="js/values.js" defer></script>
   <script src="js/weekly.js" defer></script>
   <script src="js/trade.js" defer></script>
@@ -453,6 +454,23 @@
       </div>
 
       <div id="progressView" class="progress-view" hidden>
+        <div id="goalSection" class="goal-section">
+          <div class="goal-top">
+            <h3>🎯 Sammelziele</h3>
+            <button type="button" id="goalNew">+ Neues Ziel</button>
+          </div>
+          <form id="goalForm" class="goal-form" hidden>
+            <select id="goalType" aria-label="Art des Ziels"></select>
+            <input type="text" id="goalRef" list="goalOptions" autocomplete="off" aria-label="Ziel">
+            <datalist id="goalOptions"></datalist>
+            <select id="goalDeck" aria-label="Deck" hidden></select>
+            <button type="submit" id="goalAdd" class="primary">Ziel anlegen</button>
+            <p id="goalError" class="form-error" aria-live="polite"></p>
+          </form>
+          <p id="goalEmpty" class="hint">Setz dir eigene Ziele – ein Set komplett, alle Karten eines Archetyps, ein Deck oder einen Sammlungswert. Die App zeigt, was fehlt und was davon gerade günstig ist.</p>
+          <div id="goalSuggest" class="goal-suggest"></div>
+          <ul id="goalList" class="progress-list goal-list"></ul>
+        </div>
         <h3>Abzeichen</h3>
         <ul id="badges" class="badges"></ul>
         <h3>Sets</h3>
@@ -874,7 +892,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.75</p>
+      <p data-no-i18n>YGO Scanner – Version 1.76</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

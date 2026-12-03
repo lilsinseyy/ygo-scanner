@@ -9,7 +9,7 @@
 
 const BINDER_PAGE = 9;
 const SETS_INFO_KEY = 'ygo.setsInfo';
-const ARCH_TOTALS_KEY = 'ygo.archetypeTotals';
+const ARCH_CARDS_KEY = 'ygo.archetypeCards';
 const WEEK = 7 * 86_400_000;
 
 let collectionView = 'list';
@@ -237,6 +237,7 @@ async function handleBinderPhoto(event) {
 
 async function renderProgress() {
   const owned = ownedEntries();
+  renderGoals();
   renderBadges(owned);
 
   // Sets
@@ -276,26 +277,36 @@ async function renderProgress() {
 }
 
 const setCardsCache = new Map();
+const apiPrice = (card) => toPrice(card.card_prices?.[0]?.cardmarket_price) || null;
+
+// Alle Karten eines Sets (je Nummer einmal), für Stempelkarte und Sammelziele
+async function loadSetCards(prefix, info) {
+  if (setCardsCache.has(prefix)) return setCardsCache.get(prefix);
+  const res = await apiGet('cardinfo.php', { cardset: info.name });
+  const cards = [];
+  (res?.data ?? []).forEach((card) => {
+    (card.card_sets ?? []).filter((s) => s.set_name === info.name).forEach((s) => {
+      const c = splitCode(s.set_code);
+      if (!c || cards.some((x) => x.num === c.num)) return;
+      cards.push({ num: c.num, code: s.set_code, name: card.name, id: card.id, rarity: s.set_rarity ?? '', archetype: card.archetype ?? '', price: apiPrice(card) });
+    });
+  });
+  cards.sort((a, b) => a.num.localeCompare(b.num));
+  setCardsCache.set(prefix, cards);
+  return cards;
+}
+
+// Nummern eines Sets, die du besitzt
+function ownedSetNums(prefix, owned = ownedEntries()) {
+  return new Set(owned.map((e) => splitCode(e.code)).filter((c) => c?.prefix === prefix).map((c) => c.num));
+}
 
 async function renderMissing(prefix, info, ownedNums) {
   const box = document.getElementById('missingBox');
   if (!box) return;
-  let cards = setCardsCache.get(prefix);
+  let cards;
   try {
-    if (!cards) {
-      const res = await apiGet('cardinfo.php', { cardset: info.name });
-      cards = [];
-      (res?.data ?? []).forEach((card) => {
-        (card.card_sets ?? []).filter((s) => s.set_name === info.name).forEach((s) => {
-          const c = splitCode(s.set_code);
-          if (!c || cards.some((x) => x.num === c.num)) return;
-          const price = Number.parseFloat(card.card_prices?.[0]?.cardmarket_price);
-          cards.push({ num: c.num, code: s.set_code, name: card.name, id: card.id, rarity: s.set_rarity ?? '', archetype: card.archetype ?? '', price: price > 0 ? price : null });
-        });
-      });
-      cards.sort((a, b) => a.num.localeCompare(b.num));
-      setCardsCache.set(prefix, cards);
-    }
+    cards = await loadSetCards(prefix, info);
   } catch {
     box.textContent = _t('Fehlende Karten konnten nicht geladen werden.');
     return;
@@ -419,7 +430,7 @@ function handleProgressClick(event) {
     return;
   }
   if (event.target.closest('[data-wish-all]')) {
-    const ownedNums = new Set(ownedEntries().map((e) => splitCode(e.code)).filter((c) => c?.prefix === openSetCode).map((c) => c.num));
+    const ownedNums = ownedSetNums(openSetCode);
     wishCards(cards.filter((c) => !ownedNums.has(c.num)));
   }
 }
@@ -444,17 +455,23 @@ async function fillArchetypes() {
   return true;
 }
 
-async function archetypeTotal(name) {
-  const cache = load(ARCH_TOTALS_KEY, {});
+// Alle Karten eines Archetyps (eine Woche zwischengespeichert), für Fortschritt und Sammelziele
+async function loadArchetypeCards(name) {
+  const cache = load(ARCH_CARDS_KEY, {}) ?? {};
   const hit = cache[name];
-  if (hit && Date.now() - Date.parse(hit.updated) < WEEK) return hit.total;
-  const res = await apiGet('cardinfo.php', { archetype: name }).catch(() => null);
-  const total = res?.data?.length ?? null;
-  if (total) {
-    cache[name] = { total, updated: new Date().toISOString() };
-    save(ARCH_TOTALS_KEY, cache);
+  if (hit && Array.isArray(hit.cards) && Date.now() - Date.parse(hit.updated) < WEEK) return hit.cards;
+  const res = await apiGet('cardinfo.php', { archetype: name });
+  const cards = (res?.data ?? []).map((card) => ({ id: card.id, name: card.name, archetype: name, price: apiPrice(card) }));
+  if (cards.length) {
+    cache[name] = { cards, updated: new Date().toISOString() };
+    save(ARCH_CARDS_KEY, cache);
   }
-  return total;
+  return cards;
+}
+
+async function archetypeTotal(name) {
+  const cards = await loadArchetypeCards(name).catch(() => []);
+  return cards.length || null;
 }
 
 async function renderArchetypes(owned) {
@@ -514,6 +531,7 @@ function renderBadges(owned) {
     ['🔍', _t('5 Karten geprüft'), graded >= 5],
     ['👑', _t('Kandidat für PSA 10'), top >= 1],
     ['🌍', _t('3 Sprachen'), langs >= 3],
+    ['🎯', _t('Erstes Sammelziel erreicht'), getGoals().some((g) => g.done)],
     ...gameBadges(),
   ];
   els.badges.replaceChildren();
@@ -523,6 +541,7 @@ function renderBadges(owned) {
 }
 
 function initBinder() {
+  localStorage.removeItem('ygo.archetypeTotals'); // alter Zwischenspeicher, ersetzt durch ygo.archetypeCards
   Events.on('looks:changed', refreshBinder);
   els.viewList.addEventListener('click', () => showCollectionView('list'));
   els.viewBinder.addEventListener('click', () => showCollectionView('binder'));
