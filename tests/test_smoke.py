@@ -47,12 +47,14 @@ def walk(pg, label, width):
     views = [
         ("scan", []), ("preis", []), ("echtheit", ["#viewAuth", "#viewGrading"]),
         ("sammlung", ["#viewList", "#viewBinder", "#viewProgress", "#viewValue"]),
-        ("decks", ["#viewDecks", "#viewBanlist"]), ("mehr", ["#viewTrade", "#viewDuel", "#viewGame", "#viewData"]),
+        ("decks", ["#viewDecks", "#viewBanlist"]), ("mehr", ["#viewTrade", "#viewShop", "#viewDuel", "#viewGame", "#viewBooster", "#viewData"]),
     ]
     for tab, subs in views:
         pg.click(f"#tab-{tab}"); pg.wait_for_timeout(150)
         for sub in subs or [None]:
             if sub: pg.click(sub); pg.wait_for_timeout(250)
+            # aufklappbare Bereiche (z. B. „Alle Belohnungen“) mitprüfen
+            pg.evaluate("document.querySelectorAll('main details:not([open])').forEach(d => { if (d.offsetParent) d.open = true })"); pg.wait_for_timeout(250)
             over = pg.evaluate("document.documentElement.scrollWidth - window.innerWidth")
             if over > 1:
                 wide = pg.evaluate("""(()=>{const w=innerWidth;return [...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>w+1&&getComputedStyle(e).position!=='fixed'}).slice(0,3).map(e=>e.tagName+(e.id?'#'+e.id:'')+'.'+[...e.classList].join('.'))})()""")

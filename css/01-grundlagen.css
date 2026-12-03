@@ -313,7 +313,7 @@ input:disabled + .upload,
 
 .controls {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 12px;
 }
@@ -952,7 +952,7 @@ dialog {
 
 .dialog-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 4px;
 }
@@ -1023,7 +1023,7 @@ dialog {
     aspect-ratio: 4 / 3;
   }
   .controls {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .controls .upload {
     grid-column: auto;
@@ -1111,7 +1111,7 @@ dialog {
 
 .result-links {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-top: 14px;
 }
@@ -1243,7 +1243,7 @@ dialog {
 /* ---------- Decks ---------- */
 .segmented {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   margin-bottom: 14px;
@@ -1264,7 +1264,7 @@ dialog {
 
 .deck-toolbar {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 12px 0;
 }

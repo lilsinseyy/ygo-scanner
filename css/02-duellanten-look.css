@@ -373,7 +373,7 @@ dialog::backdrop {
 
 .backup-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 12px 0 4px;
 }
@@ -778,7 +778,7 @@ dialog::backdrop {
 
 .grading-source {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -863,7 +863,7 @@ dialog::backdrop {
 
 .corner-zoom {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -890,9 +890,11 @@ dialog::backdrop {
   gap: 8px;
 }
 
+.grading-conditions select { min-width: 0; width: 100%; }
+
 .grading-conditions label {
   display: grid;
-  grid-template-columns: 6.5em 1fr;
+  grid-template-columns: 6.5em minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
@@ -932,7 +934,7 @@ dialog::backdrop {
 .binder-grid {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   padding: 10px;
   border-radius: 12px;
@@ -1285,7 +1287,7 @@ dialog::backdrop {
 
 /* ---------- Wert, Tausch, Duell ---------- */
 .coll-views {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .coll-views button {
@@ -1294,7 +1296,7 @@ dialog::backdrop {
 }
 
 .more-switch {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .more-switch button {
@@ -1553,7 +1555,7 @@ dialog::backdrop {
 
 .lp-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1583,7 +1585,7 @@ dialog::backdrop {
 
 .lp-buttons {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
   margin-top: 6px;
 }
@@ -1618,7 +1620,7 @@ dialog::backdrop {
 
 .duel-tools {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -1793,7 +1795,7 @@ dialog::backdrop {
 
 .game-table {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1852,7 +1854,7 @@ dialog::backdrop {
 
 .gcard-stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 2px;
   font-size: 0.62rem;
 }
@@ -2101,7 +2103,7 @@ dialog::backdrop {
 
 #gameSetup .row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
