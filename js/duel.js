@@ -16,8 +16,22 @@ function loadDuel() {
   const data = load(DUEL_KEY, null);
   if (data && Array.isArray(data.lp) && data.lp.length === 2 && data.lp.every(Number.isFinite)) {
     duel = { lp: data.lp, log: Array.isArray(data.log) ? data.log.slice(-30) : [] };
+    if (Array.isArray(data.names) && data.names.length === 2) duel.names = data.names.map((n) => String(n).slice(0, 24));
+    if (data.match && Number.isInteger(data.match.round) && Number.isInteger(data.match.match)) duel.match = data.match;
   }
 }
+
+// Neues Duell, optional mit Namen und Turnierspiel (siehe tournament.js)
+function startDuel(names = null, match = null) {
+  duel = { lp: [START_LP, START_LP], log: [] };
+  if (names) duel.names = names;
+  if (match) duel.match = match;
+  save(DUEL_KEY, duel);
+  els.duelRandom.textContent = '';
+  renderDuel();
+}
+
+const duelName = (player) => duel.names?.[player] ?? _t('Spieler {0}', player + 1);
 
 function changeLp(player, delta) {
   if (!delta) return;
@@ -28,7 +42,16 @@ function changeLp(player, delta) {
   save(DUEL_KEY, duel);
   navigator.vibrate?.(20);
   renderDuel();
-  if (duel.lp[player] === 0) showToast(_t('Spieler {0} hat keine Lebenspunkte mehr – Spieler {1} gewinnt!', player + 1, 2 - player));
+  if (duel.lp[player] !== 0) return;
+  if (duel.match && tourneyDuelLost(duel.match, player)) {
+    showToast(_t('{0} gewinnt – im Turnier eingetragen.', duelName(1 - player)));
+    delete duel.match;
+    save(DUEL_KEY, duel);
+    return;
+  }
+  showToast(duel.names
+    ? _t('{0} hat keine Lebenspunkte mehr – {1} gewinnt!', duelName(player), duelName(1 - player))
+    : _t('Spieler {0} hat keine Lebenspunkte mehr – Spieler {1} gewinnt!', player + 1, 2 - player));
 }
 
 function renderDuel() {
@@ -38,6 +61,8 @@ function renderDuel() {
   els.lp1.classList.toggle('low', duel.lp[0] <= 2000);
   els.lp2.classList.toggle('low', duel.lp[1] <= 2000);
   els.duelLog.textContent = duel.log.slice(-4).reverse().join(' · ');
+  els.lpName1.textContent = duelName(0);
+  els.lpName2.textContent = duelName(1);
 }
 
 function handleDuelClick(event) {
@@ -117,12 +142,7 @@ function drawHand(count) {
 function initDuel() {
   loadDuel();
   els.duelSection.addEventListener('click', handleDuelClick);
-  els.duelReset.addEventListener('click', () => {
-    duel = { lp: [START_LP, START_LP], log: [] };
-    save(DUEL_KEY, duel);
-    els.duelRandom.textContent = '';
-    renderDuel();
-  });
+  els.duelReset.addEventListener('click', () => startDuel());
   els.duelDie.addEventListener('click', rollDie);
   els.duelCoin.addEventListener('click', flipCoin);
   els.handNew.addEventListener('click', () => drawHand('new'));

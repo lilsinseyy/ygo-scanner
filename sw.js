@@ -7,7 +7,7 @@
    OCR (CDN):   nach erstem Laden gecacht
    ========================================================= */
 
-const VERSION = 'v1.70.0';            // bei jeder Änderung der App-Dateien erhöhen
+const VERSION = 'v1.71.0';            // bei jeder Änderung der App-Dateien erhöhen
 const APP_CACHE = `ygo-app-${VERSION}`;
 const RUNTIME_CACHE = 'ygo-runtime';
 
@@ -23,6 +23,7 @@ const APP_FILES = [
   './css/07-startanimation.css',
   './css/08-karte-in-der-hand.css',
   './css/09-jahresrueckblick.css',
+  './css/10-turnier-quiz-woche.css',
   './js/i18n.js',
   './js/lang-en.js',
   './js/lang-fr.js',
@@ -47,11 +48,14 @@ const APP_FILES = [
   './js/grading.js',
   './js/binder.js',
   './js/values.js',
+  './js/weekly.js',
   './js/trade.js',
   './js/spares.js',
   './js/duel.js',
+  './js/tournament.js',
   './js/pagescan.js',
   './js/game.js',
+  './js/quiz.js',
   './js/rewards.js',
   './js/sleeves.js',
   './js/recap.js',

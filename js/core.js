@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.70.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.71.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -55,6 +55,25 @@ const els = {
   soundToggle: $('soundToggle'),
   soundVolume: $('soundVolume'),
   spareKeep: $('spareKeep'),
+  lpName1: $('lpName1'),
+  lpName2: $('lpName2'),
+  tourney: $('tourney'),
+  quizOpen: $('quizOpen'),
+  quizInfo: $('quizInfo'),
+  quizDialog: $('quizDialog'),
+  quizClose: $('quizClose'),
+  quizProgress: $('quizProgress'),
+  quizStage: $('quizStage'),
+  quizPoints: $('quizPoints'),
+  quizOptions: $('quizOptions'),
+  weeklyBanner: $('weeklyBanner'),
+  weeklyBannerOpen: $('weeklyBannerOpen'),
+  weeklyBannerClose: $('weeklyBannerClose'),
+  weeklyOpen: $('weeklyOpen'),
+  weeklyDialog: $('weeklyDialog'),
+  weeklyClose: $('weeklyClose'),
+  weeklyRange: $('weeklyRange'),
+  weeklyBody: $('weeklyBody'),
   spareSummary: $('spareSummary'),
   spareActions: $('spareActions'),
   spareMarkTrade: $('spareMarkTrade'),

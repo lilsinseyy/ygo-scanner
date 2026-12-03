@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="css/07-startanimation.css">
   <link rel="stylesheet" href="css/08-karte-in-der-hand.css">
   <link rel="stylesheet" href="css/09-jahresrueckblick.css">
+  <link rel="stylesheet" href="css/10-turnier-quiz-woche.css">
   <!-- Reihenfolge wichtig: jede Datei baut auf den vorherigen auf -->
   <script src="js/i18n.js" defer></script>
   <script src="js/lang-en.js" defer></script>
@@ -61,11 +62,14 @@
   <script src="js/grading.js" defer></script>
   <script src="js/binder.js" defer></script>
   <script src="js/values.js" defer></script>
+  <script src="js/weekly.js" defer></script>
   <script src="js/trade.js" defer></script>
   <script src="js/spares.js" defer></script>
   <script src="js/duel.js" defer></script>
+  <script src="js/tournament.js" defer></script>
   <script src="js/pagescan.js" defer></script>
   <script src="js/game.js" defer></script>
+  <script src="js/quiz.js" defer></script>
   <script src="js/rewards.js" defer></script>
   <script src="js/sleeves.js" defer></script>
   <script src="js/recap.js" defer></script>
@@ -347,6 +351,11 @@
         <button type="button" id="recapBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
       </div>
 
+      <div id="weeklyBanner" class="recap-banner weekly-banner" hidden>
+        <button type="button" id="weeklyBannerOpen" class="recap-banner-open"><strong>📰 Dein Wochenbericht ist da</strong><span>Jetzt ansehen →</span></button>
+        <button type="button" id="weeklyBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
+      </div>
+
       <div class="filters" id="collectionFilters">
         <label for="collectionSearch" class="visually-hidden">Sammlung durchsuchen</label>
         <input type="search" id="collectionSearch" placeholder="Suchen: Name, Set-Code, Seltenheit" autocomplete="off">
@@ -417,7 +426,10 @@
       </div>
 
       <div id="valueView" class="value-view" hidden>
-        <button type="button" id="recapOpen" class="recap-open">✨ Jahresrückblick</button>
+        <div class="value-reports">
+          <button type="button" id="weeklyOpen">📰 Wochenbericht</button>
+          <button type="button" id="recapOpen" class="recap-open">✨ Jahresrückblick</button>
+        </div>
         <div id="valueSummary" class="value-summary"></div>
         <div id="valueChart" class="value-chart"></div>
         <h3>Gewinner (7 Tage)</h3>
@@ -601,7 +613,7 @@
       <h2 id="duelTitle">Duell</h2>
       <div class="lp-grid">
         <div class="lp-player">
-          <small>Spieler 1</small>
+          <small id="lpName1">Spieler 1</small>
           <strong id="lp1" class="lp" aria-live="polite">8000</strong>
           <div class="lp-buttons">
             <button type="button" data-lp="-1000" data-player="0">−1000</button><button type="button" data-lp="-500" data-player="0">−500</button><button type="button" data-lp="-100" data-player="0">−100</button>
@@ -610,7 +622,7 @@
           </div>
         </div>
         <div class="lp-player">
-          <small>Spieler 2</small>
+          <small id="lpName2">Spieler 2</small>
           <strong id="lp2" class="lp" aria-live="polite">8000</strong>
           <div class="lp-buttons">
             <button type="button" data-lp="-1000" data-player="1">−1000</button><button type="button" data-lp="-500" data-player="1">−500</button><button type="button" data-lp="-100" data-player="1">−100</button>
@@ -628,6 +640,9 @@
         <button type="button" id="duelReset">Neues Duell</button>
       </div>
       <p id="duelRandom" class="duel-random" aria-live="polite"></p>
+
+      <h3>🏆 Turnier</h3>
+      <div id="tourney" class="tourney"></div>
 
       <h3>Probehand</h3>
       <div class="hand-controls">
@@ -669,6 +684,10 @@
     <section class="game" id="gameSection" aria-labelledby="gameTitle" hidden>
       <h2 id="gameTitle">Kartenduell</h2>
       <div id="gameSetup">
+        <div class="quiz-teaser">
+          <button type="button" id="quizOpen">🧩 Karten-Quiz</button>
+          <small id="quizInfo" class="hint"></small>
+        </div>
         <p class="hint">Quartett mit deinen eigenen Karten gegen den Computer. Wer den höheren Wert hat, gewinnt die Runde und bekommt beide Karten.</p>
         <details class="game-rules">
           <summary>Regeln</summary>
@@ -817,7 +836,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.70</p>
+      <p data-no-i18n>YGO Scanner – Version 1.71</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -966,6 +985,28 @@
       <ul id="importList" class="import-list"></ul>
       <div id="importActions" class="import-actions"></div>
       <button type="button" id="importClose">Schließen</button>
+    </div>
+  </dialog>
+
+  <dialog id="quizDialog" class="quiz" aria-labelledby="quizTitle">
+    <div class="quiz-head">
+      <h2 id="quizTitle">🧩 Karten-Quiz</h2>
+      <button type="button" id="quizClose" aria-label="Schließen">✕</button>
+    </div>
+    <p id="quizProgress" class="quiz-progress" aria-live="polite"></p>
+    <div id="quizStage" class="quiz-stage"></div>
+    <p id="quizPoints" class="quiz-points"></p>
+    <div id="quizOptions" class="quiz-options"></div>
+  </dialog>
+
+  <dialog id="weeklyDialog" class="weekly" aria-labelledby="weeklyTitle">
+    <div class="dialog-body">
+      <div class="quiz-head">
+        <h2 id="weeklyTitle">📰 Wochenbericht</h2>
+        <button type="button" id="weeklyClose" aria-label="Schließen">✕</button>
+      </div>
+      <p id="weeklyRange" class="hint"></p>
+      <div id="weeklyBody" aria-live="polite"></div>
     </div>
   </dialog>
 

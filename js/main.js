@@ -121,11 +121,14 @@ async function init() {
   Recap.init();
   initSleeves();
   initValues();
+  initWeekly();
   initTrade();
   initSpares();
   initDuel();
+  initTourney();
   initPageScan();
   initGame();
+  initQuiz();
   initRewards();
   initCloud();
   initPhotoQuality();
