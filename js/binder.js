@@ -134,7 +134,15 @@ async function renderBinder() {
     frag.append(pocket);
   }
   if (!list.length) frag.append(el('p', _t('Noch keine Karten in dieser Ansicht.'), { class: 'hint binder-empty' }));
+  frag.append(binderRings());
   grid.replaceChildren(frag);
+}
+
+// Ordnerringe am linken Rand (die Seite hängt darin; beim Umblättern bleiben sie stehen)
+function binderRings() {
+  const rings = el('div', null, { class: 'binder-rings', 'aria-hidden': 'true' });
+  for (let i = 0; i < 3; i++) rings.append(el('span'));
+  return rings;
 }
 
 // Nachgeladene offizielle Bilder: Seite einmal gesammelt neu zeichnen
@@ -169,6 +177,7 @@ async function turnBinderPage(dir) {
   const leaf = el('div', null, { class: 'binder-leaf', 'aria-hidden': 'true' });
   const front = grid.cloneNode(true);
   front.removeAttribute('id');
+  front.querySelector('.binder-rings')?.remove();
   front.classList.add('leaf-front');
   front.append(el('div', null, { class: 'leaf-shade' }));
   leaf.append(front, el('div', null, { class: 'leaf-back' }));
@@ -182,10 +191,14 @@ async function turnBinderPage(dir) {
   await renderBinder();
 
   const timing = { duration: 700, easing: 'cubic-bezier(.4,.05,.25,1)', fill: 'forwards' };
+  // Das Blatt hebt sich zuerst an der freien Kante, wölbt sich in der Mitte (leicht schräg) und legt sich ab
+  const s = forward ? -1 : 1;
   const turn = leaf.animate([
     { transform: 'perspective(1600px) rotateY(0deg)' },
-    { transform: `perspective(1600px) rotateY(${forward ? -100 : 100}deg) translateZ(1px)`, offset: 0.55 },
-    { transform: `perspective(1600px) rotateY(${forward ? -180 : 180}deg)` },
+    { transform: `perspective(1600px) rotateY(${s * 25}deg) skewY(${s * -2}deg) translateZ(8px)`, offset: 0.2 },
+    { transform: `perspective(1600px) rotateY(${s * 95}deg) skewY(${s * -4}deg) translateZ(20px)`, offset: 0.55 },
+    { transform: `perspective(1600px) rotateY(${s * 160}deg) skewY(${s * -1.5}deg) translateZ(6px)`, offset: 0.85 },
+    { transform: `perspective(1600px) rotateY(${s * 180}deg)` },
   ], timing);
   leaf.querySelector('.leaf-shade').animate([{ opacity: 0 }, { opacity: 0.5, offset: 0.5 }, { opacity: 0 }], timing);
   grid.animate([{ filter: 'brightness(0.55)' }, { filter: 'brightness(1)' }], { duration: 700, easing: 'ease-out' });

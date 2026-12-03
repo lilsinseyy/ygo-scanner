@@ -87,9 +87,34 @@ function materialFill(g, material, x0, y0, x1, y1) {
   return grad;
 }
 
-// Rückwand: der gewählte Hintergrund, abgedunkelt und mit Schatten an den Rändern (wirkt vertieft)
-function drawCaseBack(g, inner, bg) {
-  const { left, top, right, bottom } = inner;
+/* Räumliche Tiefe: der Innenraum als Kasten mit Fluchtpunkt etwas über der Mitte.
+   caseDepth(inner, t) = Querschnitt in der Tiefe t (0 = Glasscheibe vorn, 1 = Rückwand). */
+const CASE_DEPTH = 0.74; // Rückwand im Verhältnis zur Öffnung vorn
+const CARD_DEPTH = 0.45; // Karten stehen etwa in der Mitte
+
+function caseDepth(inner, t) {
+  const vx = (inner.left + inner.right) / 2;
+  const vy = inner.top + (inner.bottom - inner.top) * 0.42;
+  const k = 1 - (1 - CASE_DEPTH) * t;
+  const left = vx + (inner.left - vx) * k;
+  const top = vy + (inner.top - vy) * k;
+  const right = vx + (inner.right - vx) * k;
+  const bottom = vy + (inner.bottom - vy) * k;
+  return { left, top, right, bottom, w: right - left, h: bottom - top };
+}
+
+function fillPolygon(g, points, style) {
+  g.beginPath();
+  points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+  g.fillStyle = style;
+  g.fill();
+}
+
+// Innenraum: Rückwand (Hintergrund), Seitenwände und Decke dunkler, Boden im Holz/Metall des Gehäuses
+function drawCaseBack(g, inner, bg, material) {
+  const front = caseDepth(inner, 0);
+  const back = caseDepth(inner, 1);
   g.save();
   g.shadowColor = 'rgba(0,0,0,0.6)';
   g.shadowBlur = 50;
@@ -99,99 +124,139 @@ function drawCaseBack(g, inner, bg) {
   g.restore();
   g.save();
   g.beginPath();
-  g.rect(left, top, right - left, bottom - top);
+  g.rect(front.left, front.top, front.w, front.h);
   g.clip();
   paintBackground(g, bg);
-  g.fillStyle = 'rgba(0,0,0,0.38)';
-  g.fillRect(left, top, right - left, bottom - top);
-  const edge = (x0, y0, x1, y1, alpha) => {
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  g.fillRect(back.left, back.top, back.w, back.h);
+  const wall = (points, x0, y0, x1, y1, near, far) => {
     const grad = g.createLinearGradient(x0, y0, x1, y1);
-    grad.addColorStop(0, `rgba(0,0,0,${alpha})`);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grad;
-    g.fillRect(left, top, right - left, bottom - top);
+    grad.addColorStop(0, `rgba(0,0,0,${near})`);
+    grad.addColorStop(1, `rgba(0,0,0,${far})`);
+    fillPolygon(g, points, grad);
   };
-  edge(left, top, left, top + 90, 0.7); // Deckel wirft Schatten
-  edge(left, top, left + 50, top, 0.5);
-  edge(right, top, right - 50, top, 0.5);
-  edge(left, bottom, left, bottom - 40, 0.45);
+  const tl = (r) => [r.left, r.top];
+  const tr = (r) => [r.right, r.top];
+  const bl = (r) => [r.left, r.bottom];
+  const br = (r) => [r.right, r.bottom];
+  wall([tl(front), tl(back), bl(back), bl(front)], front.left, 0, back.left, 0, 0.72, 0.5); // links
+  wall([tr(front), tr(back), br(back), br(front)], front.right, 0, back.right, 0, 0.72, 0.5); // rechts
+  wall([tl(front), tr(front), tr(back), tl(back)], 0, front.top, 0, back.top, 0.85, 0.6); // Decke
+  // Boden aus dem Material des Gehäuses
+  fillPolygon(g, [bl(front), br(front), br(back), bl(back)], materialFill(g, material, front.left, back.bottom, front.right, front.bottom));
+  wall([bl(front), br(front), br(back), bl(back)], 0, back.bottom, 0, front.bottom, 0.55, 0.2);
+  // Kanten, an denen die Wände zusammenstoßen
+  g.strokeStyle = 'rgba(255,255,255,0.08)';
+  g.lineWidth = 2;
+  [[tl, tl], [tr, tr], [bl, bl], [br, br]].forEach(([a]) => {
+    g.beginPath();
+    g.moveTo(...a(front));
+    g.lineTo(...a(back));
+    g.stroke();
+  });
+  g.strokeRect(back.left, back.top, back.w, back.h);
   g.restore();
 }
 
-// Licht von oben: Leiste unter dem Deckel und warme Lichtkegel
+// Licht von oben: Leiste vorn unter der Decke und warme Lichtkegel auf die Rückwand
 function drawCaseLights(g, inner, columns) {
-  const { left, top, right, bottom } = inner;
+  const front = caseDepth(inner, 0);
+  const back = caseDepth(inner, 1);
   g.save();
   g.beginPath();
-  g.rect(left, top, right - left, bottom - top);
+  g.rect(front.left, front.top, front.w, front.h);
   g.clip();
   g.globalCompositeOperation = 'screen';
   columns.forEach((x) => {
-    const cone = g.createRadialGradient(x, top, 10, x, top + 160, 520);
+    const cone = g.createRadialGradient(x, back.top, 10, x, back.top + 160, 520);
     cone.addColorStop(0, 'rgba(255,236,190,0.42)');
     cone.addColorStop(0.5, 'rgba(255,230,180,0.12)');
     cone.addColorStop(1, 'rgba(255,230,180,0)');
     g.fillStyle = cone;
-    g.fillRect(left, top, right - left, bottom - top);
+    g.fillRect(front.left, front.top, front.w, front.h);
   });
   g.globalCompositeOperation = 'source-over';
-  const strip = g.createLinearGradient(0, top, 0, top + 10);
+  const led = caseDepth(inner, 0.08);
+  const strip = g.createLinearGradient(0, led.top, 0, led.top + 12);
   strip.addColorStop(0, 'rgba(255,250,235,0.95)');
   strip.addColorStop(1, 'rgba(255,240,200,0)');
   g.fillStyle = strip;
-  g.fillRect(left + 20, top, right - left - 40, 10);
+  g.fillRect(led.left + 20, led.top, led.w - 40, 12);
   g.restore();
 }
 
-// Glasboden unter einer Reihe: helle Vorderkante, durchscheinende Fläche, Schatten darunter
-function drawGlassShelf(g, inner, y) {
-  const { left, right } = inner;
+// Glasboden in Höhe v (0 = oben, 1 = unten). Zwei Schritte: die Fläche vor den Karten zeichnen,
+// die vordere Glaskante danach – sie liegt vor den Karten.
+function drawGlassShelf(g, inner, v, pass) {
+  const front = caseDepth(inner, 0.02);
+  const back = caseDepth(inner, 0.98);
+  const fy = front.top + v * front.h;
+  const by = back.top + v * back.h;
   g.save();
-  const shade = g.createLinearGradient(0, y + 12, 0, y + 46);
-  shade.addColorStop(0, 'rgba(0,0,0,0.35)');
-  shade.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = shade;
-  g.fillRect(left, y + 12, right - left, 34);
-  g.fillStyle = 'rgba(200,235,255,0.18)';
-  g.fillRect(left, y, right - left, 12);
-  g.fillStyle = 'rgba(235,250,255,0.75)';
-  g.fillRect(left, y + 10, right - left, 3);
+  if (pass === 'plane') {
+    fillPolygon(g, [[front.left, fy], [front.right, fy], [back.right, by], [back.left, by]], 'rgba(200,235,255,0.16)');
+    const shade = g.createLinearGradient(0, Math.max(fy, by) + 4, 0, Math.max(fy, by) + 44);
+    shade.addColorStop(0, 'rgba(0,0,0,0.3)');
+    shade.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = shade;
+    g.fillRect(front.left, Math.max(fy, by) + 4, front.w, 40);
+  } else {
+    g.fillStyle = 'rgba(210,240,255,0.28)';
+    g.fillRect(front.left, fy, front.w, 8); // Glaskante
+    g.fillStyle = 'rgba(240,252,255,0.8)';
+    g.fillRect(front.left, fy, front.w, 2);
+  }
   g.restore();
 }
 
 // Kleiner Acryl-Ständer unter einer Karte
 function drawStand(g, x, y, w) {
   g.save();
-  g.fillStyle = 'rgba(210,240,255,0.22)';
-  g.beginPath();
-  g.moveTo(x + w * 0.12, y);
-  g.lineTo(x + w * 0.88, y);
-  g.lineTo(x + w * 0.96, y + 16);
-  g.lineTo(x + w * 0.04, y + 16);
-  g.closePath();
-  g.fill();
+  fillPolygon(g, [[x + w * 0.12, y - 10], [x + w * 0.88, y - 10], [x + w * 0.96, y + 8], [x + w * 0.04, y + 8]], 'rgba(210,240,255,0.22)');
   g.fillStyle = 'rgba(240,252,255,0.8)';
-  g.fillRect(x + w * 0.04, y + 14, w * 0.92, 3);
+  g.fillRect(x + w * 0.04, y + 6, w * 0.92, 3);
   g.restore();
 }
 
-// Siegertreppchen: Stufen vom Kartenfuß bis zum Boden, mit Platzziffer
-function drawPodiumStep(g, x, y, w, bottom, rank, material) {
-  const h = bottom - y;
+// Siegertreppchen als Klötze: Vorderseite, Oberseite nach hinten, sichtbare Seite, Platzziffer
+function drawPodiumStep(g, inner, x, y, w, rank, material) {
+  const mid = caseDepth(inner, CARD_DEPTH);
+  const near = caseDepth(inner, 0.28);
+  const far = caseDepth(inner, 0.62);
+  const u0 = (x - 16 - mid.left) / mid.w;
+  const u1 = (x + w + 16 - mid.left) / mid.w;
+  const v = (y - mid.top) / mid.h;
+  const at = (r, u, vv) => [r.left + u * r.w, r.top + vv * r.h];
+  const [fx0, fy] = at(near, u0, v);
+  const [fx1] = at(near, u1, v);
+  const fyb = near.bottom;
+  const [bx0, by] = at(far, u0, v);
+  const [bx1] = at(far, u1, v);
+  const [, byb] = at(far, u0, 1);
   g.save();
-  g.fillStyle = materialFill(g, material, x, y, x + w, y);
-  g.fillRect(x - 10, y, w + 20, h);
+  // Seitenfläche, die zur Mitte zeigt (links stehende Klötze zeigen ihre rechte Seite), etwas dunkler
+  const vx = (inner.left + inner.right) / 2;
+  const side = fx1 < vx ? [[fx1, fy], [bx1, by], [bx1, byb], [fx1, fyb]] : fx0 > vx ? [[fx0, fy], [bx0, by], [bx0, byb], [fx0, fyb]] : null;
+  if (side) {
+    fillPolygon(g, side, materialFill(g, material, side[0][0], fy, side[1][0], fyb));
+    fillPolygon(g, side, 'rgba(0,0,0,0.32)');
+  }
+  // Oberseite heller, Vorderseite im Material
+  const top = [[fx0, fy], [fx1, fy], [bx1, by], [bx0, by]];
+  fillPolygon(g, top, materialFill(g, material, fx0, by, fx1, fy));
+  fillPolygon(g, top, 'rgba(255,255,255,0.18)');
+  g.fillStyle = materialFill(g, material, fx0, fy, fx1, fy);
+  g.fillRect(fx0, fy, fx1 - fx0, fyb - fy);
   g.fillStyle = material.shine;
-  g.fillRect(x - 10, y, w + 20, 4);
-  g.fillStyle = 'rgba(0,0,0,0.25)';
-  g.fillRect(x - 10, y + h - 6, w + 20, 6);
+  g.fillRect(fx0, fy, fx1 - fx0, 3);
+  const h = fyb - fy;
   g.font = `700 ${Math.min(90, h * 0.6)}px Georgia, serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillStyle = 'rgba(0,0,0,0.35)';
-  g.fillText(String(rank), x + w / 2, y + h / 2 + 3);
+  g.fillText(String(rank), (fx0 + fx1) / 2, fy + h / 2 + 3);
   g.fillStyle = material.shine;
-  g.fillText(String(rank), x + w / 2, y + h / 2);
+  g.fillText(String(rank), (fx0 + fx1) / 2, fy + h / 2);
   g.restore();
 }
 
@@ -341,11 +406,11 @@ function gridShape(count) {
 // Plätze im Innenraum: [x, y, Breite] im Kartenformat 59 × 86.
 // Hat die Sammlung weniger Karten als die Anordnung Plätze, rücken sie zusammen und werden größer.
 function layoutSlots(id, inner, count = SHOWCASE_LAYOUTS.find((l) => l.id === id)?.count ?? 9) {
-  const pad = 36;
+  const pad = 20;
   const left = inner.left + pad;
   const width = inner.right - inner.left - pad * 2;
-  const top = inner.top + 40;
-  const bottom = inner.bottom - 40;
+  const top = inner.top + 34;
+  const bottom = inner.bottom - 30;
   const maxWidth = 330; // eine einzelne Karte soll nicht riesig werden
   const grid = (n, gapX, gapY) => {
     const { cols, rows } = gridShape(n);
@@ -386,15 +451,19 @@ function layoutSlots(id, inner, count = SHOWCASE_LAYOUTS.find((l) => l.id === id
 // Glasböden unter jeder Kartenreihe (Raster) bzw. Ständer/Treppchen
 function drawFixtures(g, settings, slots, inner, material) {
   if (settings.layout === 'podium') {
-    slots.forEach(([x, y, w], i) => drawPodiumStep(g, x, y + w * CARD_RATIO, w, inner.bottom, i + 1, material));
+    // hintere Klötze zuerst (die Seiten der äußeren Klötze liegen hinter dem mittleren)
+    slots.map((slot, i) => ({ slot, i })).sort((a, b) => Math.abs(b.slot[0] + b.slot[2] / 2 - SC_W / 2) - Math.abs(a.slot[0] + a.slot[2] / 2 - SC_W / 2))
+      .forEach(({ slot: [x, y, w], i }) => drawPodiumStep(g, inner, x, y + w * CARD_RATIO, w, i + 1, material));
     return;
   }
-  if (settings.layout === 'hero') {
-    slots.forEach(([x, y, w]) => drawStand(g, x, y + w * CARD_RATIO - 4, w));
-    return;
-  }
-  const rows = [...new Set(slots.map(([, y, w]) => Math.round(y + w * CARD_RATIO)))];
-  rows.forEach((y) => drawGlassShelf(g, inner, y));
+  if (settings.layout === 'hero') return; // Ständer kommen nach den Karten (sie stehen davor)
+  shelfLevels(slots, inner).forEach((v) => drawGlassShelf(g, inner, v, 'plane'));
+}
+
+// Höhen der Glasböden: unter jeder Kartenreihe (nur bei Rastern)
+function shelfLevels(slots, inner) {
+  const mid = caseDepth(inner, CARD_DEPTH);
+  return [...new Set(slots.map(([, y, w]) => Math.round(y + w * CARD_RATIO)))].map((y) => (y - mid.top) / mid.h);
 }
 
 /* ---------- Karten ---------- */
@@ -485,13 +554,16 @@ async function renderShowcaseCanvas(settings = showcaseSettings()) {
   const material = CASE_MATERIALS[settings.cabinet] ?? CASE_MATERIALS.oak;
   const inner = caseInner();
   const cards = showcaseCards(settings);
-  const slots = layoutSlots(settings.layout, inner, Math.max(1, cards.length));
+  // Karten stehen in mittlerer Tiefe: ihre Plätze werden in diesem Querschnitt verteilt
+  const slots = layoutSlots(settings.layout, caseDepth(inner, CARD_DEPTH), Math.max(1, cards.length));
 
   paintBackground(g, settings.bg);
-  drawCaseBack(g, inner, settings.bg);
+  drawCaseBack(g, inner, settings.bg, material);
   drawCaseLights(g, inner, [...new Set(slots.slice(0, Math.max(1, cards.length)).map(([x, , w]) => Math.round(x + w / 2)))]);
   drawFixtures(g, settings, slots.slice(0, cards.length), inner, material);
   for (let i = 0; i < cards.length; i++) await drawShowcaseCard(g, cards[i], slots[i], settings, i);
+  if (settings.layout === 'hero') slots.slice(0, cards.length).forEach(([x, y, w]) => drawStand(g, x, y + w * CARD_RATIO, w));
+  else if (settings.layout !== 'podium') shelfLevels(slots.slice(0, cards.length), inner).forEach((v) => drawGlassShelf(g, inner, v, 'edge'));
   if (!cards.length) {
     g.fillStyle = 'rgba(255,248,230,0.8)';
     g.font = '500 40px system-ui, sans-serif';

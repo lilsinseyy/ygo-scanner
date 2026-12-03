@@ -379,3 +379,61 @@
 #binderView {
   overflow: hidden;
 }
+
+/* ---------- Ordner in 3D: Ringe, Seitenstapel, Taschen mit Tiefe ---------- */
+#binderView > .binder-grid { padding-left: 24px; }
+.binder-rings {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -16px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  pointer-events: none;
+}
+/* Ring: Metallbügel, der durch das Loch in der Seite läuft */
+.binder-rings span {
+  position: relative;
+  width: 34px;
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f4f6f8 0%, #9aa0a8 45%, #5a6068 55%, #d9dde2 100%);
+  box-shadow: 0 3px 5px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.8);
+}
+.binder-rings span::before {
+  /* Loch in der Seite, in dem der Ring steckt */
+  content: "";
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #000, #2a2a2a);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+.binder-rings span::after {
+  /* vorderer Teil des Bügels liegt über dem Loch */
+  content: "";
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 22px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ffffff, #8d939b);
+}
+/* darunterliegende Seiten: als Stapel rechts unten sichtbar */
+#binderView[data-cover] > .binder-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 12px;
+  box-shadow: 2px 2px 0 -1px #d9d2c0, 4px 4px 0 -1px #bfb7a2, 6px 6px 0 -1px #a59d88, 8px 8px 0 -1px #8c8470, 9px 10px 14px rgb(0 0 0 / 0.5);
+}
+/* Taschen: Karte liegt etwas tiefer, oben die Kante der Folie */
+.binder-grid .pocket:not(.empty) img { filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.45)); }
+.binder-grid .pocket { box-shadow: inset 0 3px 3px -2px rgb(255 255 255 / 0.45), inset 0 -3px 5px -2px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.35); }

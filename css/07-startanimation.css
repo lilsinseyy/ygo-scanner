@@ -15,7 +15,7 @@
   gap: 28px;
   pointer-events: none;
   background: radial-gradient(ellipse at 50% 42%, #2a1d0b 0%, #120c05 55%, #050302 100%);
-  animation: intro-out 0.4s ease-in 1.9s forwards;
+  animation: intro-out 0.4s ease-in 2s forwards;
 }
 
 /* Bis die App fertig geladen ist, steht der Ordner still da (sonst läuft die
@@ -217,6 +217,92 @@
 @keyframes intro-title {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }
+}
+
+/* ---------- Startanimation in 3D ----------
+   Der Ordner schwebt schräg heran (man sieht Rücken, Seitenschnitt und Deckel),
+   dreht sich zum Betrachter, springt auf – und Karten fliegen auf einen zu. */
+.intro-stage { position: relative; transform-style: preserve-3d; }
+.intro-orbit {
+  transform-style: preserve-3d;
+  animation: intro-orbit 1.15s cubic-bezier(.25,.7,.3,1) 0.05s both;
+}
+@keyframes intro-orbit {
+  from { transform: rotateX(32deg) rotateY(-42deg) rotateZ(6deg) translateZ(-120px); }
+  70% { transform: rotateX(12deg) rotateY(-14deg) rotateZ(1deg); }
+  to { transform: rotateX(8deg) rotateY(-10deg); }
+}
+.intro-back {
+  position: absolute;
+  inset: -6px;
+  border-radius: 12px;
+  background: var(--cv-bg);
+  border: 2px solid var(--cv-edge);
+  transform: translateZ(-24px);
+  box-shadow: 0 30px 50px rgb(0 0 0 / 0.75);
+}
+.intro-side { position: absolute; }
+/* Rücken links mit Ringmechanik-Kante */
+.intro-spine {
+  left: -6px;
+  top: -6px;
+  bottom: -6px;
+  width: 24px;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.15) 40%, rgb(0 0 0 / 0.5)), var(--cv-bg);
+  border: 1px solid var(--cv-edge);
+}
+/* Seitenschnitt: viele Seiten übereinander */
+.intro-edge-r,
+.intro-edge-t,
+.intro-edge-b {
+  background: repeating-linear-gradient(var(--pages-dir, 90deg), #f1e9d6 0 2px, #b8ad94 2px 3px), #e8dfc8;
+}
+.intro-edge-r {
+  right: -2px;
+  top: -2px;
+  bottom: -2px;
+  width: 20px;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+}
+.intro-edge-t,
+.intro-edge-b {
+  --pages-dir: 0deg;
+  left: -2px;
+  right: -2px;
+  height: 20px;
+}
+.intro-edge-t { top: -2px; transform-origin: center top; transform: rotateX(-90deg); }
+.intro-edge-b { bottom: -2px; transform-origin: center bottom; transform: rotateX(90deg); }
+/* Karten, die beim Aufspringen herausfliegen */
+.intro-fly {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 66px;
+  margin: -33px 0 0 -23px;
+  border-radius: 4px;
+  background: linear-gradient(160deg, #fff1b8, #e0b24f 45%, #8a6420);
+  box-shadow: 0 0 14px rgb(255 215 107 / 0.7), inset 0 0 0 2px rgb(255 255 255 / 0.4);
+  opacity: 0;
+  transform-style: preserve-3d;
+  animation: intro-fly 0.85s cubic-bezier(.15,.7,.3,1) 1.2s both;
+  will-change: transform, opacity;
+}
+/* Flugbahnen (Inline-Styles verbietet die Sicherheitsregel, deshalb hier) */
+.intro-fly:nth-of-type(1) { --tx: -130px; --ty: -150px; --rz: -25deg; }
+.intro-fly:nth-of-type(2) { --tx: 120px; --ty: -170px; --rz: 20deg; animation-delay: 1.26s; }
+.intro-fly:nth-of-type(3) { --tx: -160px; --ty: 40px; --rz: -40deg; animation-delay: 1.31s; }
+.intro-fly:nth-of-type(4) { --tx: 150px; --ty: 60px; --rz: 35deg; animation-delay: 1.36s; }
+.intro-fly:nth-of-type(5) { --tx: 10px; --ty: -210px; --rz: 6deg; animation-delay: 1.22s; }
+@keyframes intro-fly {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotateY(0deg) scale(0.5); }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--tx), var(--ty), 320px) rotateY(540deg) rotateZ(var(--rz)) scale(1.1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

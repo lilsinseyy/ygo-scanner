@@ -32,6 +32,9 @@ const CardViewer = (() => {
     cur.y += (target.y - cur.y) * 0.14;
     const { x, y } = cur;
     els.cardViewerCard.style.transform = `perspective(1600px) rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
+    // Kartenkante: auf der Seite sichtbar, die sich vom Betrachter wegdreht (Pappe ist ~0,3 mm dick)
+    els.cardViewerCard.style.setProperty('--edge-x', (-y / MAX * 3).toFixed(2));
+    els.cardViewerCard.style.setProperty('--edge-y', (x / MAX * 3).toFixed(2));
     const tilt = Math.min(1, Math.hypot(x, y) / MAX);
     els.cardViewerHolo.style.transform = `translate3d(${(y * 1.6).toFixed(1)}%, ${(-x * 1.6).toFixed(1)}%, 0)`;
     els.cardViewerHolo.style.opacity = (0.2 + tilt * 0.6).toFixed(3);

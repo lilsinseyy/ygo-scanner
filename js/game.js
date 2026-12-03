@@ -388,6 +388,7 @@ function reveal() {
   if (game.phase !== 'prepare') return;
   if (game.chooser === 'me') cpuPreSpells();
   game.phase = 'revealed';
+  game.justRevealed = true; // beim nächsten Zeichnen dreht sich die Karte des Computers um
   const hasQuick = game.me.zone.some((c) => c.kind === 'spell' && spellType(c).quick && spellBonus(c, game.me.card, game.stat).usable);
   if (!hasQuick) resolveRound();
   else renderGame();
@@ -479,6 +480,16 @@ function endGame() {
 }
 
 /* ---------- Anzeige ---------- */
+
+// Karte dreht sich räumlich von der Rückseite auf die Vorderseite
+function flipIn(tile) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || typeof tile.animate !== 'function') return;
+  tile.animate([
+    { transform: 'perspective(700px) rotateY(-90deg) scale(1.08)', filter: 'brightness(0.6)' },
+    { transform: 'perspective(700px) rotateY(12deg) scale(1.04)', filter: 'brightness(1.25)', offset: 0.7 },
+    { transform: 'perspective(700px) rotateY(0deg) scale(1)', filter: 'brightness(1)' },
+  ], { duration: 520, easing: 'cubic-bezier(.2,.7,.3,1)' });
+}
 
 function gameCardTile(card, { hidden = false, stat = null, total = null, own = false } = {}) {
   const look = game?.look ?? { frame: 'standard', back: 'standard', field: 'standard' };
@@ -589,7 +600,12 @@ function renderGame() {
   const myTotal = game.stat && showHis ? (result ? result.mine.value : totalValue('me', game.stat).value) : null;
   const hisTotal = game.stat && showHis ? (result ? result.his.value : totalValue('cpu', game.stat).value) : null;
   els.gameMine.append(el('small', _t('Deine Karte')), gameCardTile(mineCard, { stat: game.stat, total: myTotal, own: true }));
-  els.gameTheirs.append(el('small', _t('Computer')), gameCardTile(hisCard, { hidden: !showHis, stat: game.stat, total: hisTotal }));
+  const hisTile = gameCardTile(hisCard, { hidden: !showHis, stat: game.stat, total: hisTotal });
+  els.gameTheirs.append(el('small', _t('Computer')), hisTile);
+  if (game.justRevealed && showHis) {
+    game.justRevealed = false;
+    flipIn(hisTile);
+  }
   els.gameZoneMine.replaceChildren(el('small', _t('Deine Zauber & Fallen')), zoneList('me', !result));
   els.gameZoneTheirs.replaceChildren(el('small', _t('Zone Computer')), zoneList('cpu', false));
 
