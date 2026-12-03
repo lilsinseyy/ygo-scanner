@@ -1,0 +1,1602 @@
+/* YGO Scanner – 08-spiel.css
+   Kartenspiel (Quartett), Rahmen, Rückseiten, Spielfelder, Missionen, Belohnungen, Karten-Quiz.
+   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+
+.game {
+  padding: 16px;
+}
+
+@keyframes frame-flash {
+  0%   { border-color: #fff; box-shadow: 0 0 0 100vmax rgb(255 255 255 / 0.5); }
+  100% { border-color: var(--accent); box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.45); }
+}
+
+.back-to-matches {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+.game {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background-clip: padding-box;
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+.game::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 17px;
+  background: var(--gold);
+  opacity: 0.85;
+}
+
+.game::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgb(224 178 79 / 0.18);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.gquad,
+.gcorner {
+  display: none;
+}
+
+.gquad polygon {
+  fill: rgb(243 210 122 / 0.08);
+  stroke: #f3d27a;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.gcorner::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: #f3d27a;
+}
+
+/* ---------- Kartenduell (Quartett) ---------- */
+
+.game-rules {
+  margin: 8px 0 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.85rem;
+}
+
+.game-rules summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.game-rules ul {
+  padding-left: 1.1em;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 6px;
+}
+
+#gameStart {
+  margin-top: 8px;
+}
+
+.game-score {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin: 0 0 8px;
+}
+
+.game-table {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.game-slot {
+  display: grid;
+  gap: 4px;
+}
+
+.game-slot > small,
+.game-zone > small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.gcard {
+  position: relative;
+  aspect-ratio: 59 / 86;
+  border-radius: 8px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #6b4a1f, #2b1d0c);
+  border: 2px solid #c9952f;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+.gcard img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+}
+
+.gcard-body {
+  position: relative;
+  margin-top: auto;
+  padding: 6px;
+  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.85) 30%);
+  color: #f3ead7;
+  display: grid;
+  gap: 2px;
+  z-index: 4;
+}
+
+.gcard-body strong {
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+
+.gcard-body small {
+  font-size: 0.62rem;
+  opacity: 0.85;
+}
+
+.gcard-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  font-size: 0.62rem;
+}
+
+.gcard-stats span {
+  padding: 1px 3px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.gcard-stats span.chosen {
+  background: #e0b24f;
+  color: #1a1206;
+  font-weight: 700;
+}
+
+.gcard-total {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e0b24f;
+  color: #1a1206;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.gcard.back {
+  display: grid;
+  place-items: center;
+}
+
+.gcard-back {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  color: #e0b24f;
+}
+
+.game-info {
+  display: grid;
+  gap: 3px;
+  margin: 10px 0;
+  text-align: center;
+}
+
+.game-info small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.game-info .round-me {
+  color: var(--good);
+}
+
+.game-info .round-cpu {
+  color: var(--bad);
+}
+
+.game-info .trap-note {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.game-outcome {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--accent);
+}
+
+.game-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.game-zone {
+  margin-bottom: 8px;
+}
+
+.gzone {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  display: grid;
+  gap: 4px;
+}
+
+.gzone li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 0.82rem;
+}
+
+.gzone li.empty,
+.gzone li.hidden-card,
+.gzone li.active {
+  display: block;
+  color: var(--text-muted);
+}
+
+.gzone li.active {
+  color: var(--accent);
+}
+
+.gzone strong {
+  display: block;
+  font-size: 0.82rem;
+}
+
+.gzone small {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.gzone small.fit-ok {
+  color: var(--good);
+}
+
+.gzone small.fit-no {
+  color: var(--bad);
+}
+
+.gzone button {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 0.78rem;
+}
+
+#gameQuit {
+  width: 100%;
+  margin-top: 6px;
+}
+
+/* ---------- Belohnungen ---------- */
+
+.rank-block {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  margin: 8px 0 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.rank-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rank-head strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--accent);
+}
+
+.rank-icon {
+  font-size: 1.4rem;
+}
+
+.rank-block small {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.xp-gain {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--good);
+}
+
+.rank-up {
+  font-family: var(--font-display);
+  color: var(--accent);
+  animation: pop 0.5s ease;
+}
+
+#gameDifficulty,
+#gameCollection {
+  width: 100%;
+}
+
+/* ---------- Tägliche Herausforderung ---------- */
+
+.game-daily {
+  display: grid;
+  padding: 10px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px dashed #c9952f;
+  font-size: 0.85rem;
+}
+
+.game-daily strong {
+  color: var(--accent);
+}
+
+.game-daily.done {
+  border-style: solid;
+  border-color: var(--good);
+}
+
+.game-daily.done strong {
+  color: var(--good);
+}
+
+#gameSetup .row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+#gameSetup .row select {
+  width: 100%;
+}
+
+/* ---------- Kartenrahmen (Spiel + Ordner) ---------- */
+
+.gcard.frame-holo {
+  background-clip: padding-box;
+}
+
+/* ---------- Rückseiten ---------- */
+
+.gcard.back-dragon {
+  background: radial-gradient(circle at 50% 120%, #7a1d12 0 20%, transparent 21%) 0 0 / 22px 16px, #3b0d08;
+}
+
+.gcard.back-stars {
+  background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 60%, #fbe7a8, transparent), radial-gradient(1.5px 1.5px at 40% 80%, #fff, transparent), radial-gradient(1px 1px at 85% 20%, #fff, transparent), linear-gradient(160deg, #0d1b3d, #04070f);
+  background-size: 60px 60px, 70px 70px, 50px 50px, 80px 80px, 100% 100%;
+}
+
+.gcard.back-eye {
+  background: radial-gradient(circle, #e0b24f 0 12%, #2a1d0b 13% 20%, #e0b24f 21% 23%, transparent 24%), repeating-conic-gradient(from 0deg, #3a2a12 0 15deg, #2a1d0b 15deg 30deg);
+}
+
+.gcard.back-stars .gcard-back {
+  opacity: 0.25;
+}
+
+.gcard.back-flame {
+  background: linear-gradient(0deg, #ff7a18 0%, #b3200f 40%, #2b0703 100%);
+}
+
+.gcard.back-flame .gcard-back {
+  color: #ffd27a;
+}
+
+/* ---------- Missionen, Titel, Belohnungsübersicht ---------- */
+
+.game-daily {
+  gap: 6px;
+}
+
+.mission-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 6px;
+  display: grid;
+  gap: 6px;
+}
+
+.mission-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.mission-list li .progress {
+  margin-top: 3px;
+  height: 6px;
+}
+
+.mission-list li small {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.mission-list li.done span {
+  color: var(--good);
+}
+
+.rank-title {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.game-unlocks {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.game-unlocks summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.game-unlocks h4 {
+  margin: 12px 0 4px;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+}
+
+.unlock-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.unlock-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.unlock-list li.ok {
+  color: var(--text);
+}
+
+.unlock-list li small {
+  font-size: 0.7rem;
+  text-align: right;
+}
+
+#gameTitleSelect,
+#gameField {
+  width: 100%;
+}
+
+/* weitere Kartenrahmen */
+
+.gcard.frame-scales {
+  box-shadow: 0 0 0 2px #0f3d22, 0 0 12px rgb(47 143 91 / 0.6);
+}
+
+.gcard.frame-rainbow {
+  background-clip: padding-box;
+}
+
+/* weitere Rückseiten */
+
+.gcard.back-ocean {
+  background: radial-gradient(circle at 30% 20%, rgb(120 220 255 / 0.4), transparent 40%), linear-gradient(180deg, #0b4f6c, #01161e);
+}
+
+.gcard.back-stack {
+  background: repeating-linear-gradient(0deg, #3a2a12 0 6px, #e0b24f 6px 7px), #3a2a12;
+}
+
+.gcard.back-void {
+  background: radial-gradient(circle, #000 0 30%, #2a1840 60%, #0a0612 100%);
+}
+
+.gcard.back-void .gcard-back {
+  color: #8f6bd1;
+}
+
+.gcard.back-sun .gcard-back {
+  opacity: 0;
+}
+
+/* Spielfelder */
+
+#gameBoard[class*="field-"] {
+  border-radius: 14px;
+  padding: 8px;
+  margin: 0 -8px;
+}
+
+#gameBoard.field-forest {
+  background: radial-gradient(circle at 20% 10%, rgb(120 200 120 / 0.25), transparent 50%), linear-gradient(180deg, #16301b, #0b180e);
+}
+
+#gameBoard.field-night {
+  background: radial-gradient(1px 1px at 20% 20%, #fff, transparent), radial-gradient(1px 1px at 60% 40%, #fff, transparent), radial-gradient(1.5px 1.5px at 80% 15%, #fbe7a8, transparent), linear-gradient(180deg, #0d1b3d, #04070f);
+  background-size: 90px 90px, 120px 120px, 150px 150px, 100% 100%;
+}
+
+#gameBoard.field-volcano {
+  background: radial-gradient(circle at 50% 110%, rgb(255 110 40 / 0.45), transparent 60%), linear-gradient(180deg, #2b0f08, #120503);
+}
+
+#gameBoard.field-shadows {
+  background: radial-gradient(circle at 50% 50%, rgb(143 107 209 / 0.25), transparent 60%), #0a0612;
+}
+
+#gameBoard.field-temple {
+  background: linear-gradient(180deg, rgb(224 178 79 / 0.15), transparent 40%), repeating-linear-gradient(90deg, #3a2a12 0 40px, #33240f 40px 42px), #2a1d0b;
+}
+
+#gameBoard[class*="field-"]:not(.field-standard) .game-info,
+#gameBoard[class*="field-"]:not(.field-standard) .game-score,
+#gameBoard[class*="field-"]:not(.field-standard) .game-slot > small,
+#gameBoard[class*="field-"]:not(.field-standard) .game-zone > small {
+  color: #f3ead7;
+  text-shadow: 0 1px 2px #000;
+}
+@media (prefers-reduced-motion: reduce) {
+
+  .rank-up {
+    animation: none;
+  }
+}
+
+/* =========================================================
+   Bewegte Effekte für Rahmen und Rückseiten
+   (nur Deckkraft/Verschiebung/Drehung – schont den Akku;
+   bei „Bewegungen reduzieren“ ganz aus)
+   ========================================================= */
+
+/* gemeinsame Überlagerung */
+
+/* Eisblau: einzelne Eiskristalle blitzen auf */
+
+/* Gold: Lichtstreif wandert über die Karte */
+
+/* Schatten: dunkler Nebel pulsiert */
+
+/* Millennium: das Auge glüht in Wellen */
+
+/* Drachenschuppe: grüner Schimmer läuft über die Schuppen */
+
+/* Arkan: lila Runenlicht kreist um die Karte */
+
+/* Königlich: goldene Glitzerpunkte funkeln */
+
+/* Regenbogen: Farben laufen im Kreis */
+
+/* Rückseiten */
+
+.gcard.back-flame::after {
+  animation: flicker 0.9s ease-in-out infinite alternate;
+}
+
+.gcard.back-ocean::after {
+  animation: waves 5s ease-in-out infinite alternate;
+}
+
+.gcard.back-sun {
+  background: radial-gradient(circle, #ffd27a 0 18%, #e0b24f 19% 22%, #8a6420 23%);
+}
+
+.gcard.back-sun::before {
+  animation: spin 18s linear infinite;
+}
+
+.gcard.back-void::after {
+  animation: spin 6s linear infinite, void-pulse 3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+
+  .gcard,
+  .gcard::before,
+  .gcard::after {
+    animation: none !important;
+  }
+}
+
+/* Testmodus und Vorschau */
+
+.unlock-test {
+  margin: 10px 0;
+}
+
+.preview-gallery h4 {
+  margin: 12px 0 6px;
+}
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.preview-grid figure {
+  margin: 0;
+  text-align: center;
+}
+
+.preview-grid figcaption {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.preview-grid .gcard {
+  box-shadow: none;
+}
+
+.field-swatch {
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.field-swatch.field-forest {
+  background: radial-gradient(circle at 20% 10%, rgb(120 200 120 / 0.25), transparent 50%), linear-gradient(180deg, #16301b, #0b180e);
+}
+
+.field-swatch.field-night {
+  background: radial-gradient(1px 1px at 20% 20%, #fff, transparent), radial-gradient(1px 1px at 60% 40%, #fff, transparent), radial-gradient(1.5px 1.5px at 80% 15%, #fbe7a8, transparent), linear-gradient(180deg, #0d1b3d, #04070f);
+  background-size: 30px 30px, 40px 40px, 50px 50px, 100% 100%;
+}
+
+.field-swatch.field-volcano {
+  background: radial-gradient(circle at 50% 110%, rgb(255 110 40 / 0.45), transparent 60%), linear-gradient(180deg, #2b0f08, #120503);
+}
+
+.field-swatch.field-shadows {
+  background: radial-gradient(circle at 50% 50%, rgb(143 107 209 / 0.3), transparent 60%), #0a0612;
+}
+
+.field-swatch.field-temple {
+  background: linear-gradient(180deg, rgb(224 178 79 / 0.15), transparent 40%), repeating-linear-gradient(90deg, #3a2a12 0 12px, #33240f 12px 13px), #2a1d0b;
+}
+
+/* ======== Überarbeitete Effekte: echte Schneeflocken, Raureif, Horus-Auge, Glitzersterne ======== */
+
+/* Eisblau: Raureif in den Ecken + fallende Schneeflocken */
+
+.gcard.frame-ice {
+  border: 3px solid #bfefff;
+  box-shadow: 0 0 0 1px #2c6f8f, 0 0 14px rgb(159 227 255 / 0.6), inset 0 0 12px rgb(200 240 255 / 0.35);
+}
+
+/* Millennium: Horus-Auge in einer Pyramide, glüht in Wellen */
+
+.gcard.frame-millennium::before {
+  position: absolute;
+  z-index: 3;
+  color: #f3d27a;
+  width: 34%;
+  max-width: 54px;
+  aspect-ratio: 44 / 38;
+  transform: translateX(-50%);
+  text-shadow: none;
+  font-size: 0;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 6px #f3d27a) drop-shadow(0 0 12px rgb(224 178 79 / 0.7));
+  will-change: transform, opacity;
+  content: "";
+  top: 6px;
+  left: 50%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='38' viewBox='0 0 44 38'%3E%3Cpath d='M22 2L42 36H2Z' fill='rgba(40,25,5,.55)' stroke='%23f3d27a' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cg fill='none' stroke='%23f3d27a' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M10.5 20.5Q22 11.5 33.5 20.5Q22 27 10.5 20.5Z'/%3E%3Cpath d='M10 16.5Q22 9 34 16.5'/%3E%3Cpath d='M19.5 25.5L17.5 32.5'/%3E%3Cpath d='M24.5 25.5Q27.5 31.5 31.5 30Q33.5 28.5 31.8 26.8Q30.5 25.8 29.4 27'/%3E%3C/g%3E%3Ccircle cx='22' cy='20' r='3.6' fill='%23f3d27a'/%3E%3Ccircle cx='22' cy='20' r='1.3' fill='%232a1a05'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: breathe 2.6s ease-in-out infinite;
+}
+
+/* ======== Überarbeitet: Gold, Schatten, Drachenschuppe, Arkan ======== */
+
+/* Gold: Metallrand, Filigran-Ornamente in allen Ecken, wandernder Lichtstreif */
+
+.gcard.frame-gold {
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  box-shadow: 0 0 0 3px #e0b24f, 0 0 0 4px #8a6420, 0 0 14px rgb(243 210 122 / 0.55);
+}
+
+.gcard.frame-gold::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cdefs%3E%3ClinearGradient id='gg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff3c4'/%3E%3Cstop offset='.45' stop-color='%23e0b24f'/%3E%3Cstop offset='1' stop-color='%238a6420'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='rotate(0 22 22)'%3E%3Cg fill='none' stroke='url(%23gg)' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 3H30M3 3V30'/%3E%3Cpath d='M3 3Q16 6 18 16Q19 24 12 24Q7 24 8 19Q9 15 13 16'/%3E%3Cpath d='M30 3Q34 8 40 6M3 30Q8 34 6 40'/%3E%3Cpath d='M18 16Q24 10 32 12M16 18Q10 24 12 32'/%3E%3C/g%3E%3Cpath d='M8 8L11 5L14 8L11 11Z' fill='url(%23gg)'/%3E%3Ccircle cx='34' cy='12' r='1.6' fill='%23fff3c4'/%3E%3Ccircle cx='12' cy='34' r='1.6' fill='%23fff3c4'/%3E%3C/g%3E%3C/svg%3E") top left / 28% auto no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cdefs%3E%3ClinearGradient id='gg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff3c4'/%3E%3Cstop offset='.45' stop-color='%23e0b24f'/%3E%3Cstop offset='1' stop-color='%238a6420'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='rotate(90 22 22)'%3E%3Cg fill='none' stroke='url(%23gg)' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 3H30M3 3V30'/%3E%3Cpath d='M3 3Q16 6 18 16Q19 24 12 24Q7 24 8 19Q9 15 13 16'/%3E%3Cpath d='M30 3Q34 8 40 6M3 30Q8 34 6 40'/%3E%3Cpath d='M18 16Q24 10 32 12M16 18Q10 24 12 32'/%3E%3C/g%3E%3Cpath d='M8 8L11 5L14 8L11 11Z' fill='url(%23gg)'/%3E%3Ccircle cx='34' cy='12' r='1.6' fill='%23fff3c4'/%3E%3Ccircle cx='12' cy='34' r='1.6' fill='%23fff3c4'/%3E%3C/g%3E%3C/svg%3E") top right / 28% auto no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cdefs%3E%3ClinearGradient id='gg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff3c4'/%3E%3Cstop offset='.45' stop-color='%23e0b24f'/%3E%3Cstop offset='1' stop-color='%238a6420'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='rotate(180 22 22)'%3E%3Cg fill='none' stroke='url(%23gg)' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 3H30M3 3V30'/%3E%3Cpath d='M3 3Q16 6 18 16Q19 24 12 24Q7 24 8 19Q9 15 13 16'/%3E%3Cpath d='M30 3Q34 8 40 6M3 30Q8 34 6 40'/%3E%3Cpath d='M18 16Q24 10 32 12M16 18Q10 24 12 32'/%3E%3C/g%3E%3Cpath d='M8 8L11 5L14 8L11 11Z' fill='url(%23gg)'/%3E%3Ccircle cx='34' cy='12' r='1.6' fill='%23fff3c4'/%3E%3Ccircle cx='12' cy='34' r='1.6' fill='%23fff3c4'/%3E%3C/g%3E%3C/svg%3E") bottom right / 28% auto no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cdefs%3E%3ClinearGradient id='gg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff3c4'/%3E%3Cstop offset='.45' stop-color='%23e0b24f'/%3E%3Cstop offset='1' stop-color='%238a6420'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='rotate(270 22 22)'%3E%3Cg fill='none' stroke='url(%23gg)' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 3H30M3 3V30'/%3E%3Cpath d='M3 3Q16 6 18 16Q19 24 12 24Q7 24 8 19Q9 15 13 16'/%3E%3Cpath d='M30 3Q34 8 40 6M3 30Q8 34 6 40'/%3E%3Cpath d='M18 16Q24 10 32 12M16 18Q10 24 12 32'/%3E%3C/g%3E%3Cpath d='M8 8L11 5L14 8L11 11Z' fill='url(%23gg)'/%3E%3Ccircle cx='34' cy='12' r='1.6' fill='%23fff3c4'/%3E%3Ccircle cx='12' cy='34' r='1.6' fill='%23fff3c4'/%3E%3C/g%3E%3C/svg%3E") bottom left / 28% auto no-repeat;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 4px rgb(255 225 140 / 0.8));
+  animation: glow-pulse 3s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* Drachenschuppe: Schuppenband am Rand, Glanz läuft darüber */
+
+.gcard.frame-scales {
+  border: 3px solid #1f6b41;
+}
+
+.gcard.frame-scales::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000, #000) top / 100% 9% no-repeat, linear-gradient(#000, #000) bottom / 100% 9% no-repeat,
+    linear-gradient(#000, #000) left / 11% 100% no-repeat, linear-gradient(#000, #000) right / 11% 100% no-repeat;
+  mask: linear-gradient(#000, #000) top / 100% 9% no-repeat, linear-gradient(#000, #000) bottom / 100% 9% no-repeat,
+    linear-gradient(#000, #000) left / 11% 100% no-repeat, linear-gradient(#000, #000) right / 11% 100% no-repeat;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cdefs%3E%3CradialGradient id='s' cx='.5' cy='.85' r='.8'%3E%3Cstop offset='0' stop-color='%238ff0b8'/%3E%3Cstop offset='.55' stop-color='%232f8f5b'/%3E%3Cstop offset='1' stop-color='%230b3a20'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='0' cy='0' r='10' fill='url(%23s)' stroke='%23082414' stroke-width='.9'/%3E%3Cpath d='M-6 4Q0 9 6 4' fill='none' stroke='%23d6ffe8' stroke-width='.8' opacity='.55'/%3E%3Ccircle cx='20' cy='0' r='10' fill='url(%23s)' stroke='%23082414' stroke-width='.9'/%3E%3Cpath d='M14 4Q20 9 26 4' fill='none' stroke='%23d6ffe8' stroke-width='.8' opacity='.55'/%3E%3Ccircle cx='10' cy='10' r='10' fill='url(%23s)' stroke='%23082414' stroke-width='.9'/%3E%3Cpath d='M4 14Q10 19 16 14' fill='none' stroke='%23d6ffe8' stroke-width='.8' opacity='.55'/%3E%3Ccircle cx='0' cy='20' r='10' fill='url(%23s)' stroke='%23082414' stroke-width='.9'/%3E%3Cpath d='M-6 24Q0 29 6 24' fill='none' stroke='%23d6ffe8' stroke-width='.8' opacity='.55'/%3E%3Ccircle cx='20' cy='20' r='10' fill='url(%23s)' stroke='%23082414' stroke-width='.9'/%3E%3Cpath d='M14 24Q20 29 26 24' fill='none' stroke='%23d6ffe8' stroke-width='.8' opacity='.55'/%3E%3C/svg%3E") 0 0 / 14px 14px repeat;
+}
+
+/* Arkan: Runen wandern um die Karte, Zauberkreis dreht sich in der Ecke */
+
+.gcard.frame-arcane {
+  border: 2px solid #8f5bd6;
+  animation: none;
+  box-shadow: 0 0 0 1px #c58cff, 0 0 16px rgb(170 110 255 / 0.75);
+}
+
+.gcard.frame-arcane::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  z-index: 3;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12' viewBox='0 0 72 12'%3E%3Cg fill='none' stroke='%23d9b8ff' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2V10M3 2L7 5L3 7'/%3E%3Cpath d='M13 10L15 2L17 10M14 7H16'/%3E%3Cpath d='M23 2V10M27 2V10M23 6L27 4'/%3E%3Cpath d='M33 2L37 10M37 2L33 10'/%3E%3Cpath d='M43 10V2L47 6L43 6'/%3E%3Cpath d='M53 2H57L53 10H57'/%3E%3Cpath d='M63 2V10M63 4L67 2M63 8L67 10'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 54px 9px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='12' viewBox='0 0 72 12'%3E%3Cg fill='none' stroke='%23d9b8ff' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2V10M3 2L7 5L3 7'/%3E%3Cpath d='M13 10L15 2L17 10M14 7H16'/%3E%3Cpath d='M23 2V10M27 2V10M23 6L27 4'/%3E%3Cpath d='M33 2L37 10M37 2L33 10'/%3E%3Cpath d='M43 10V2L47 6L43 6'/%3E%3Cpath d='M53 2H57L53 10H57'/%3E%3Cpath d='M63 2V10M63 4L67 2M63 8L67 10'/%3E%3C/g%3E%3C/svg%3E") 0 100% / 54px 9px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='72' viewBox='0 0 12 72'%3E%3Cg transform='rotate(90 6 6) translate(0 0)'%3E%3Cg fill='none' stroke='%23d9b8ff' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2V10M3 2L7 5L3 7'/%3E%3Cpath d='M13 10L15 2L17 10M14 7H16'/%3E%3Cpath d='M23 2V10M27 2V10M23 6L27 4'/%3E%3Cpath d='M33 2L37 10M37 2L33 10'/%3E%3Cpath d='M43 10V2L47 6L43 6'/%3E%3Cpath d='M53 2H57L53 10H57'/%3E%3Cpath d='M63 2V10M63 4L67 2M63 8L67 10'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 0 0 / 9px 54px repeat-y,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='72' viewBox='0 0 12 72'%3E%3Cg transform='rotate(90 6 6) translate(0 0)'%3E%3Cg fill='none' stroke='%23d9b8ff' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 2V10M3 2L7 5L3 7'/%3E%3Cpath d='M13 10L15 2L17 10M14 7H16'/%3E%3Cpath d='M23 2V10M27 2V10M23 6L27 4'/%3E%3Cpath d='M33 2L37 10M37 2L33 10'/%3E%3Cpath d='M43 10V2L47 6L43 6'/%3E%3Cpath d='M53 2H57L53 10H57'/%3E%3Cpath d='M63 2V10M63 4L67 2M63 8L67 10'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") 100% 0 / 9px 54px repeat-y;
+  filter: drop-shadow(0 0 2px #b78cff) drop-shadow(0 0 4px rgb(140 80 220 / 0.8));
+  animation: glow-pulse 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+/* Drachenschuppe: echte überlappende Schuppen */
+
+/* Name und Werte bleiben über allen Effekten lesbar */
+
+/* Schatten: kräftigere Rauchschwaden am Rand */
+
+.gcard.frame-shadow::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160' viewBox='0 0 120 160' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='b' x='-50%25' y='-50%25' width='200%25' height='200%25'%3E%3CfeGaussianBlur stdDeviation='8'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23b)'%3E%3Cellipse cx='8' cy='-130' rx='20' ry='16' fill='rgba(170,110,240,.65)'/%3E%3Cellipse cx='8' cy='30' rx='20' ry='16' fill='rgba(170,110,240,.65)'/%3E%3Cellipse cx='8' cy='190' rx='20' ry='16' fill='rgba(170,110,240,.65)'/%3E%3Cellipse cx='112' cy='-98' rx='20' ry='18' fill='rgba(5,0,12,.95)'/%3E%3Cellipse cx='112' cy='62' rx='20' ry='18' fill='rgba(5,0,12,.95)'/%3E%3Cellipse cx='112' cy='222' rx='20' ry='18' fill='rgba(5,0,12,.95)'/%3E%3Cellipse cx='110' cy='-142' rx='16' ry='12' fill='rgba(150,90,220,.55)'/%3E%3Cellipse cx='110' cy='18' rx='16' ry='12' fill='rgba(150,90,220,.55)'/%3E%3Cellipse cx='110' cy='178' rx='16' ry='12' fill='rgba(150,90,220,.55)'/%3E%3Cellipse cx='10' cy='-55' rx='22' ry='18' fill='rgba(5,0,12,.95)'/%3E%3Cellipse cx='10' cy='105' rx='22' ry='18' fill='rgba(5,0,12,.95)'/%3E%3Cellipse cx='10' cy='265' rx='22' ry='18' fill='rgba(5,0,12,.95)'/%3E%3Cellipse cx='108' cy='-30' rx='20' ry='16' fill='rgba(170,110,240,.6)'/%3E%3Cellipse cx='108' cy='130' rx='20' ry='16' fill='rgba(170,110,240,.6)'/%3E%3Cellipse cx='108' cy='290' rx='20' ry='16' fill='rgba(170,110,240,.6)'/%3E%3Cellipse cx='60' cy='-156' rx='26' ry='10' fill='rgba(120,70,200,.35)'/%3E%3Cellipse cx='60' cy='4' rx='26' ry='10' fill='rgba(120,70,200,.35)'/%3E%3Cellipse cx='60' cy='164' rx='26' ry='10' fill='rgba(120,70,200,.35)'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 160px repeat-y;
+  inset: 0 0 -160px 0;
+  -webkit-mask: none;
+  mask: none;
+  animation: rise 7s linear infinite;
+  will-change: transform;
+}
+
+/* =========================================================
+   Flüssigere Effekte: Bewegung nur noch über Verschieben, Drehen,
+   Ein-/Ausblenden und Filter – das übernimmt der Grafikchip,
+   ohne die Karte bei jedem Bild neu zu zeichnen (120 Hz).
+   ========================================================= */
+
+/* Lichtband, das über die Karte gleitet (Glanz, Gold, Drachenschuppe, Drachen-Rückseite) */
+
+.gcard.frame-holo::after,
+.gcard.frame-gold::after,
+.gcard.frame-scales::after,
+.gcard.back-dragon::after {
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+}
+
+.gcard.frame-holo::after {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: screen;
+  will-change: transform;
+  background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.4) 46.5%, rgb(120 220 255 / 0.35) 49%, rgb(255 120 220 / 0.35) 51.5%, rgb(255 240 120 / 0.3) 54%, transparent 58%);
+  animation: band 3.2s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+
+.gcard.frame-gold::after {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: screen;
+  will-change: transform;
+  background: linear-gradient(110deg, transparent 44%, rgb(255 230 150 / 0.55) 48.5%, rgb(255 255 255 / 0.85) 50%, rgb(255 230 150 / 0.55) 51.5%, transparent 56%);
+  animation: band-pause 4.5s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+
+.gcard.frame-scales::after {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: screen;
+  will-change: transform;
+  background: linear-gradient(115deg, transparent 44%, rgb(170 255 205 / 0.55) 48.5%, rgb(255 255 255 / 0.7) 50%, rgb(170 255 205 / 0.55) 51.5%, transparent 56%);
+  animation: band-pause 3.6s cubic-bezier(.45,.05,.55,.95) infinite;
+}
+
+.gcard.back-dragon::after {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  pointer-events: none;
+  z-index: 3;
+  mix-blend-mode: screen;
+  will-change: transform;
+  background: linear-gradient(120deg, transparent 44%, rgb(255 140 90 / 0.45) 50%, transparent 56%);
+  animation: band-pause 5s ease-in-out infinite;
+}
+
+/* Eisblau: Schneeflocken fallen an beiden Rändern (Verschieben statt Muster-Neuzeichnen) */
+
+.gcard.frame-ice::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.95;
+  background-size: 80px 120px, 66px 92px;
+  -webkit-mask: none;
+  mask: none;
+  filter: drop-shadow(0 0 2px rgb(160 230 255 / 0.95));
+  inset: -120px 0 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='120' viewBox='0 0 44 120'%3E%3Cg stroke='white' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cg transform='translate(10 12) scale(0.55)' opacity='1'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(30 40) scale(0.38)' opacity='0.85'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(14 70) scale(0.45)' opacity='0.95'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(34 98) scale(0.3)' opacity='0.75'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") left top / 30% 120px repeat-y, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='120' viewBox='0 0 44 120'%3E%3Cg stroke='white' stroke-width='1.3' stroke-linecap='round' fill='none'%3E%3Cg transform='translate(32 22) scale(0.42)' opacity='0.9'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(12 52) scale(0.32)' opacity='0.8'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(30 84) scale(0.55)' opacity='1'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3Cg transform='translate(10 110) scale(0.3)' opacity='0.7'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(60)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(120)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(180)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(240)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Cg transform='rotate(300)'%3E%3Cpath d='M0 0V-10M0 -6.5L-2.8 -9.2M0 -6.5L2.8 -9.2M0 -3.2L-1.8 -5M0 -3.2L1.8 -5'/%3E%3C/g%3E%3Ccircle r='1.3' fill='white' stroke='none'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") right top / 30% 120px repeat-y;
+  animation: fall 6s linear infinite;
+  will-change: transform;
+}
+
+/* Schatten: Rauch steigt auf (Verschieben), Rand leuchtet ruhig */
+
+.gcard.frame-shadow {
+  border: 3px solid #2a1840;
+  animation: none;
+  box-shadow: 0 0 0 1px #b79cf0, 0 0 18px rgb(110 50 180 / 0.95), inset 0 0 16px rgb(20 0 40 / 0.6);
+}
+
+/* Millennium: Auge „atmet“ und glüht, Rand ruhig */
+
+.gcard.frame-millennium {
+  border: 3px double #e0b24f;
+  animation: none;
+  box-shadow: inset 0 0 0 3px rgb(224 178 79 / 0.45), 0 0 16px rgb(243 210 122 / 0.6);
+}
+
+/* Arkan: Runen pulsieren, Zauberkreis dreht sich */
+
+.gcard.frame-arcane::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  width: 70%;
+  aspect-ratio: 1;
+  right: -22%;
+  top: -16%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23c58cff' stroke-width='1'%3E%3Ccircle cx='50' cy='50' r='46' opacity='.7'/%3E%3Ccircle cx='50' cy='50' r='38' stroke-dasharray='3 4' opacity='.8'/%3E%3Cpath d='M50 12L83 69H17Z' opacity='.6'/%3E%3Cpath d='M50 88L17 31H83Z' opacity='.6'/%3E%3Ccircle cx='50' cy='50' r='10' opacity='.8'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  opacity: 0.55;
+  filter: drop-shadow(0 0 4px #b78cff);
+  animation: spin 14s linear infinite;
+  will-change: transform;
+}
+
+/* Regenbogen: Farbring, dessen Farben ringsum laufen (Farbton-Drehung) */
+
+.gcard.frame-rainbow {
+  border: 0;
+}
+
+.gcard.frame-rainbow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg, #ff3b5c, #ff9f1a, #ffe14d, #3ee87a, #2ec7ff, #7a5cff, #ff4fd8, #ff3b5c);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: hue 3s linear infinite;
+  will-change: filter;
+  padding: 5px;
+}
+
+/* Rückseiten: Millenniums-Auge und Kartenstapel ohne Neuzeichnen */
+
+.gcard.back-eye {
+  animation: none;
+  box-shadow: 0 0 14px rgb(243 210 122 / 0.5);
+}
+
+.gcard.back-stack {
+  animation: none;
+}
+
+.gcard.back-stack::after {
+  content: "";
+  position: absolute;
+  inset: -14px 0 0 0;
+  pointer-events: none;
+  z-index: 1;
+  background: repeating-linear-gradient(0deg, transparent 0 6px, rgb(251 231 168 / 0.55) 6px 7px);
+  animation: shuffle 1.4s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* übrige bewegte Ebenen als eigene Grafikebene */
+
+.gcard.frame-ice::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70' viewBox='0 0 70 70'%3E%3Cdefs%3E%3CradialGradient id='g' cx='0' cy='0' r='1'%3E%3Cstop offset='0' stop-color='white' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='70' height='70' fill='url(%23g)'/%3E%3Cg stroke='%23e6f9ff' stroke-width='1' stroke-linecap='round' fill='none' opacity='.9'%3E%3Cpath d='M0 0L34 30M10 9L10 2M10 9L3 12M20 18L22 8M20 18L10 21M28 25L33 19M28 25L22 29'/%3E%3Cpath d='M0 0L14 40M4 12L0 16M4 12L9 9M8 24L3 28M8 24L14 22'/%3E%3Cpath d='M0 0L42 10M14 3L16 -1M14 3L13 8M26 6L29 1M26 6L24 12'/%3E%3C/g%3E%3C/svg%3E") top left / 46% auto no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70' viewBox='0 0 70 70'%3E%3Cdefs%3E%3CradialGradient id='g' cx='0' cy='0' r='1'%3E%3Cstop offset='0' stop-color='white' stop-opacity='.55'/%3E%3Cstop offset='1' stop-color='white' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='70' height='70' fill='url(%23g)' transform='rotate(180 35 35)'/%3E%3Cg transform='rotate(180 35 35)' stroke='%23e6f9ff' stroke-width='1' stroke-linecap='round' fill='none' opacity='.9'%3E%3Cpath d='M0 0L34 30M10 9L10 2M10 9L3 12M20 18L22 8M20 18L10 21M28 25L33 19M28 25L22 29'/%3E%3Cpath d='M0 0L14 40M4 12L0 16M4 12L9 9M8 24L3 28M8 24L14 22'/%3E%3Cpath d='M0 0L42 10M14 3L16 -1M14 3L13 8M26 6L29 1M26 6L24 12'/%3E%3C/g%3E%3C/svg%3E") bottom right / 46% auto no-repeat;
+  opacity: 0.95;
+  animation: frost-shimmer 4s ease-in-out infinite;
+  filter: drop-shadow(0 0 2px rgb(200 240 255 / 0.9));
+  will-change: transform, opacity;
+}
+
+.gcard.frame-royal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='100' viewBox='0 0 70 100'%3E%3Cpath transform='translate(12 14) scale(0.6)' opacity='1' fill='%23fff7d6' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3Cpath transform='translate(52 40) scale(0.45)' opacity='1' fill='%23ffd76b' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3Cpath transform='translate(26 80) scale(0.5)' opacity='1' fill='%23fff' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3C/svg%3E") 0 0 / 70px 100px repeat;
+  filter: drop-shadow(0 0 3px rgb(255 215 107 / 0.9));
+  animation: sparkle 2.2s ease-in-out infinite;
+  -webkit-mask: radial-gradient(ellipse 62% 58% at 50% 46%, rgb(0 0 0 / 0.12) 0 45%, #000 85%);
+  mask: radial-gradient(ellipse 62% 58% at 50% 46%, rgb(0 0 0 / 0.12) 0 45%, #000 85%);
+  background-size: 90px 130px;
+  will-change: transform, opacity;
+}
+
+.gcard.frame-royal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='90' viewBox='0 0 60 90'%3E%3Cpath transform='translate(44 12) scale(0.4)' opacity='1' fill='%23ffd76b' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3Cpath transform='translate(10 50) scale(0.5)' opacity='1' fill='%23fff7d6' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3Cpath transform='translate(46 74) scale(0.35)' opacity='1' fill='%23ffe9a8' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3C/svg%3E") 20px 30px / 60px 90px repeat;
+  filter: drop-shadow(0 0 3px rgb(255 240 200 / 0.9));
+  animation: sparkle 2.2s ease-in-out 1.1s infinite;
+  background-size: 80px 120px;
+  -webkit-mask: radial-gradient(ellipse 62% 58% at 50% 46%, rgb(0 0 0 / 0.12) 0 45%, #000 85%);
+  mask: radial-gradient(ellipse 62% 58% at 50% 46%, rgb(0 0 0 / 0.12) 0 45%, #000 85%);
+  will-change: transform, opacity;
+}
+
+.gcard.back-stars::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='80' viewBox='0 0 60 80'%3E%3Cpath transform='translate(14 16) scale(0.55)' opacity='1' fill='%23fff' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3Cpath transform='translate(46 50) scale(0.4)' opacity='1' fill='%23fbe7a8' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3Cpath transform='translate(20 70) scale(0.3)' opacity='0.8' fill='%23fff' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3C/svg%3E") 0 0 / 60px 80px repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='50' height='70' viewBox='0 0 50 70'%3E%3Cpath transform='translate(38 10) scale(0.3)' opacity='0.8' fill='%23fff' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3Cpath transform='translate(12 38) scale(0.45)' opacity='1' fill='%23fff' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3Cpath transform='translate(40 60) scale(0.35)' opacity='1' fill='%23fbe7a8' d='M0 -10Q1.2 -1.2 10 0Q1.2 1.2 0 10Q-1.2 1.2 -10 0Q-1.2 -1.2 0 -10Z'/%3E%3C/svg%3E") 25px 35px / 50px 70px repeat;
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.8));
+  animation: sparkle 2.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.gcard.back-flame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 100%, rgb(255 220 120 / 0.7), transparent 55%);
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+
+.gcard.back-ocean::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse 40% 12% at 30% 30%, rgb(160 235 255 / 0.35), transparent),
+    radial-gradient(ellipse 35% 10% at 70% 60%, rgb(160 235 255 / 0.3), transparent),
+    radial-gradient(ellipse 30% 8% at 40% 85%, rgb(160 235 255 / 0.25), transparent);
+  will-change: transform, opacity;
+}
+
+.gcard.back-sun::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -50%;
+  z-index: 0;
+  background: repeating-conic-gradient(rgb(255 210 122 / 0.35) 0 10deg, transparent 10deg 20deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 16%, #000 17%);
+  mask: radial-gradient(circle, transparent 0 16%, #000 17%);
+  will-change: transform, opacity;
+}
+
+.gcard.back-void::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: conic-gradient(from 0deg, transparent, rgb(143 107 209 / 0.45), transparent 40%, rgb(143 107 209 / 0.3), transparent 80%);
+  -webkit-mask: radial-gradient(circle, #000 0 55%, transparent 70%);
+  mask: radial-gradient(circle, #000 0 55%, transparent 70%);
+  will-change: transform, opacity;
+}
+
+.gcard.frame-shadow::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160' viewBox='0 0 120 160'%3E%3Cg fill='%23c9a7ff'%3E%3Cellipse cx='14' cy='92' rx='2.6' ry='1.2'/%3E%3Cellipse cx='21' cy='92' rx='2.6' ry='1.2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 120px 160px no-repeat;
+  filter: drop-shadow(0 0 3px #a77bff);
+  animation: shadow-eyes 6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* =========================================================
+   Kräftigere Farben – und auf Displays mit großem Farbraum
+   (Display-P3, z. B. Samsung Galaxy) noch leuchtender
+   ========================================================= */
+
+.gcard.attr-dark {
+  background: linear-gradient(160deg, #5a2a8f, #1a0b2e);
+}
+
+.gcard.attr-light {
+  background: linear-gradient(160deg, #e6be4a, #6b5212);
+}
+
+.gcard.attr-fire {
+  background: linear-gradient(160deg, #d8401f, #520f04);
+}
+
+.gcard.attr-water {
+  background: linear-gradient(160deg, #1f6fe0, #08204f);
+}
+
+.gcard.attr-earth {
+  background: linear-gradient(160deg, #8a6a38, #2e2112);
+}
+
+.gcard.attr-wind {
+  background: linear-gradient(160deg, #2fb35a, #0c3d1a);
+}
+
+.gcard.spell {
+  background: linear-gradient(160deg, #12a58e, #053c33);
+}
+
+.gcard.trap {
+  background: linear-gradient(160deg, #b3247f, #43092f);
+}
+@media (color-gamut: p3) {
+
+  .gcard.attr-dark {
+    background: linear-gradient(160deg, color(display-p3 0.4 0.15 0.66), color(display-p3 0.1 0.03 0.2));
+  }
+
+  .gcard.attr-light {
+    background: linear-gradient(160deg, color(display-p3 0.98 0.78 0.2), color(display-p3 0.44 0.32 0.04));
+  }
+
+  .gcard.attr-fire {
+    background: linear-gradient(160deg, color(display-p3 0.95 0.22 0.08), color(display-p3 0.35 0.04 0.01));
+  }
+
+  .gcard.attr-water {
+    background: linear-gradient(160deg, color(display-p3 0.08 0.45 1), color(display-p3 0.02 0.12 0.35));
+  }
+
+  .gcard.attr-wind {
+    background: linear-gradient(160deg, color(display-p3 0.15 0.78 0.32), color(display-p3 0.03 0.26 0.1));
+  }
+
+  .gcard.spell {
+    background: linear-gradient(160deg, color(display-p3 0.04 0.72 0.6), color(display-p3 0.01 0.24 0.2));
+  }
+
+  .gcard.trap {
+    background: linear-gradient(160deg, color(display-p3 0.82 0.1 0.55), color(display-p3 0.27 0.02 0.18));
+  }
+
+  .gcard.frame-gold {
+    box-shadow: 0 0 0 3px color(display-p3 0.98 0.74 0.2), 0 0 0 4px color(display-p3 0.5 0.33 0.05), 0 0 16px color(display-p3 1 0.84 0.35 / 0.65);
+  }
+
+  .gcard.frame-ice {
+    border-color: color(display-p3 0.65 0.95 1);
+    box-shadow: 0 0 0 1px color(display-p3 0.1 0.45 0.65), 0 0 16px color(display-p3 0.5 0.9 1 / 0.7);
+  }
+
+  .gcard.frame-scales {
+    border-color: color(display-p3 0.1 0.55 0.25);
+  }
+
+  .gcard.frame-arcane {
+    box-shadow: 0 0 0 1px color(display-p3 0.78 0.5 1), 0 0 18px color(display-p3 0.7 0.35 1 / 0.8);
+  }
+
+  .gcard.frame-shadow {
+    box-shadow: 0 0 0 1px color(display-p3 0.75 0.6 1), 0 0 20px color(display-p3 0.45 0.15 0.8 / 0.95), inset 0 0 16px rgb(20 0 40 / 0.6);
+  }
+
+  .gcard.frame-rainbow::after {
+    background: conic-gradient(from 0deg, color(display-p3 1 0.15 0.3), color(display-p3 1 0.6 0), color(display-p3 1 0.92 0.2), color(display-p3 0.15 0.95 0.4), color(display-p3 0.1 0.78 1), color(display-p3 0.45 0.3 1), color(display-p3 1 0.25 0.85), color(display-p3 1 0.15 0.3));
+  }
+}
+
+.gcard.back-eye .gcard-back {
+  opacity: 0.25;
+  animation: none;
+}
+
+.gcard.back-eye::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(circle, rgb(255 225 140 / 0.55) 0 14%, rgb(224 178 79 / 0.25) 24%, transparent 46%);
+  animation: glow-pulse 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.error-list li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.error-list small {
+  color: var(--text-muted);
+}
+
+.tour-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border);
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.tour-dots span.on {
+  background: var(--accent);
+  transform: scale(1.35);
+}
+
+.tour-actions button {
+  min-width: 0;
+  white-space: normal;
+}
+
+.odds-group h4 {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+}
+
+.odds-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.35s ease-out;
+}
+
+/* =========================================================
+   Rückseiten wieder sichtbar (verdeckte Karten haben
+   keine Attribut-Farbe mehr) + aufgewertete Effekte
+   ========================================================= */
+
+.gcard.back {
+  background: radial-gradient(ellipse 34% 26% at 50% 50%, #120a03 0 55%, #e0b24f 58% 62%, #6b4a1f 66%, transparent 72%),
+    radial-gradient(ellipse 70% 60% at 50% 50%, #4a3212, #1c1206 80%);
+}
+
+.gcard.back.back-dragon {
+  background: radial-gradient(circle at 50% 0, #d2452f 0 30%, #7a170d 34% 46%, transparent 50%) 0 0 / 16px 12px,
+    radial-gradient(circle at 50% 0, #d2452f 0 30%, #7a170d 34% 46%, transparent 50%) 8px 6px / 16px 12px,
+    radial-gradient(ellipse at 50% 40%, #5a120a, #1a0402 85%);
+}
+
+.gcard.back.back-stars {
+  background: radial-gradient(ellipse 60% 35% at 30% 30%, rgb(120 90 220 / 0.35), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 75% 75%, rgb(60 140 255 / 0.3), transparent 70%),
+    radial-gradient(1px 1px at 20% 30%, #fff, transparent) 0 0 / 37px 41px,
+    radial-gradient(1px 1px at 70% 60%, #fbe7a8, transparent) 0 0 / 53px 47px,
+    linear-gradient(160deg, #101f4a, #03060e);
+}
+
+.gcard.back.back-eye {
+  background: radial-gradient(circle, #3a2a12, #120a03 85%);
+}
+
+.gcard.back.back-flame {
+  background: radial-gradient(ellipse 80% 70% at 50% 100%, #ffb347 0%, #ff6a1a 25%, #b3200f 55%, #2b0703 90%);
+}
+
+.gcard.back.back-ocean {
+  background: radial-gradient(ellipse 70% 40% at 50% -5%, rgb(150 235 255 / 0.55), transparent 70%),
+    linear-gradient(180deg, #0f6a8c 0%, #073d55 45%, #01161e 100%);
+}
+
+.gcard.back.back-stack {
+  background: repeating-linear-gradient(0deg, #3a2a12 0 6px, #c9952f 6px 7px, #3a2a12 7px 8px), linear-gradient(90deg, #2a1d0b, #4a3212 50%, #2a1d0b);
+}
+
+.gcard.back.back-void {
+  background: radial-gradient(circle, #000 0 26%, #1b0e2e 40%, #3a1f63 62%, #0a0612 100%);
+}
+
+.gcard.back.back-sun {
+  background: radial-gradient(circle, #fff3c4 0 10%, #ffd27a 14%, #e0b24f 19% 22%, #8a6420 24%, #4a3212 80%);
+}
+
+/* Glanz: echte Holo-Folie – feine Regenbogenstreifen, die beim Bewegen wandern */
+
+.gcard.frame-holo {
+  border: 2px solid rgb(220 235 255 / 0.7);
+  box-shadow: 0 0 0 1px rgb(120 160 255 / 0.45), 0 0 14px rgb(160 200 255 / 0.45);
+}
+
+.gcard.frame-holo::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(115deg,
+      rgb(255 80 120 / 0.0) 0px, rgb(255 80 120 / 0.28) 8px,
+      rgb(255 220 90 / 0.28) 16px, rgb(90 255 160 / 0.28) 24px,
+      rgb(80 190 255 / 0.28) 32px, rgb(170 110 255 / 0.28) 40px, rgb(255 80 120 / 0.0) 48px),
+    radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.25) 0 1px, transparent 2px) 0 0 / 9px 9px;
+  mix-blend-mode: color-dodge;
+  opacity: 0.75;
+  animation: foil 6s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Regenbogen: breiterer Farbring + Prismenlicht, das über die Karte zieht */
+
+.gcard.frame-rainbow {
+  animation: none;
+  box-shadow: 0 0 18px rgb(255 120 200 / 0.45), 0 0 30px rgb(90 180 255 / 0.35);
+}
+
+.gcard.frame-rainbow::before {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%,
+    rgb(255 60 90 / 0.35) 42%, rgb(255 200 60 / 0.35) 45%, rgb(80 255 140 / 0.35) 48%,
+    rgb(60 190 255 / 0.35) 51%, rgb(160 100 255 / 0.35) 54%, transparent 58%);
+  mix-blend-mode: screen;
+  animation: band 3.6s cubic-bezier(.45,.05,.55,.95) infinite;
+  will-change: transform;
+}
+
+/* Königlich: Gold-Purpur-Rahmen mit leuchtender Krone */
+
+.gcard.frame-royal {
+  border: 3px solid #f3d27a;
+  box-shadow: inset 0 0 0 2px #7b3fe4, inset 0 0 0 3px rgb(243 210 122 / 0.6), 0 0 0 1px #8a6420, 0 0 18px rgb(150 90 255 / 0.6);
+}
+
+.gcard.frame-royal .gcard-body::before {
+  content: "♛";
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-size: 1rem;
+  line-height: 1;
+  color: #ffd76b;
+  text-shadow: 0 0 6px rgb(255 215 107 / 0.9), 0 0 14px rgb(150 90 255 / 0.9), 0 1px 0 #6b4a1f;
+  animation: crown-glow 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+
+  .gcard.frame-holo::before,
+  .gcard.frame-rainbow::before,
+  .gcard.frame-royal .gcard-body::before {
+    animation: none;
+  }
+}
+
+#gameSetup select {
+  width: 100%;
+}
+
+/* Ring: Metallbügel, der durch das Loch in der Seite läuft */
+
+.binder-rings span {
+  position: relative;
+  width: 34px;
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f4f6f8 0%, #9aa0a8 45%, #5a6068 55%, #d9dde2 100%);
+  box-shadow: 0 3px 5px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.8);
+}
+
+.sound-preview button {
+  min-width: 0;
+  padding-inline: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spare-buttons button {
+  min-width: 40px;
+  padding: 6px 8px;
+}
+
+/* Deck aus Sammlung */
+
+.auto-deck-list button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.tourney-players li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 2px 2px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: 999px;
+}
+
+.tourney-players button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.tourney-tools button {
+  min-width: 40px;
+  padding: 6px;
+}
+
+/* ---------- Karten-Quiz ---------- */
+
+.quiz-teaser {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+}
+
+.quiz-teaser button {
+  width: 100%;
+}
+
+.quiz {
+  width: min(100vw, 520px);
+  max-width: 100vw;
+  max-height: 100dvh;
+  padding: 14px;
+}
+
+.quiz-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quiz-head h2 {
+  margin: 0;
+}
+
+.quiz-head button {
+  width: 44px;
+  padding: 0;
+}
+
+.quiz-progress {
+  margin: 6px 0;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.quiz-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: 100%;
+  max-height: 52dvh;
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  background: #0d0f17;
+}
+
+.quiz-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1), transform-origin 1.2s;
+}
+
+/* gespeichertes ganzes Kartenbild: nur das Bildfeld zeigen */
+
+.quiz-img.full {
+  object-fit: cover;
+  object-position: 50% 32%;
+  width: 135%;
+  height: 135%;
+}
+
+.quiz-points {
+  min-height: 1.4em;
+  margin: 8px 0 4px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.quiz-options {
+  display: grid;
+  gap: 8px;
+}
+
+.quiz-options button {
+  min-height: 48px;
+  text-align: left;
+}
+
+.quiz-options button.right,
+.quiz-options button.wrong {
+  opacity: 1;
+  color: #fff;
+}
+
+.quiz-options button.right {
+  background: var(--good);
+  border-color: var(--good);
+}
+
+.quiz-options button.wrong {
+  background: var(--bad);
+  border-color: var(--bad);
+}
+
+.quiz-result {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+}
+
+.quiz-result strong {
+  font-size: 1.3rem;
+}
+
+.quiz-score {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+
+  .quiz-img {
+    transition: none;
+  }
+}
+
+.shop-list li {
+  align-items: start;
+}
+
+.shop-bundle small {
+  color: var(--text-muted);
+}
+
+.goal-top button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.85rem;
+}
+
+.goal-suggest button {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+  border-style: dashed;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-actions button {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 0.78rem;
+}
+
+.rank-icon.medal-mini {
+  width: 36px;
+  height: 46px;
+}
+
+.scan-report-field small {
+  color: var(--text-muted);
+}

@@ -1,0 +1,1123 @@
+/* YGO Scanner – 07-tausch-duell-daten.css
+   Tausch, Einkaufs-Rechner, Duell-Rechner, Turnier, Booster, Sicherung und Cloud.
+   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+
+.backup,
+.cloud,
+.trade,
+.duel,
+.booster {
+  padding: 16px;
+}
+
+/* ---------- Trefferauswahl ---------- */
+
+.match-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+button.match {
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 12px;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font-weight: 400;
+}
+
+.match-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.match-text strong {
+  font-size: 0.95rem !important;
+  overflow-wrap: anywhere;
+}
+
+.match-text small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.match-price {
+  flex: none;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.card-info small,
+.card-value small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.card-actions button {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.85rem;
+}
+
+.collection-actions button {
+  font-size: 0.9rem;
+  padding: 0 10px;
+}
+
+.tabbar button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 56px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.result-links button {
+  font-size: 0.9rem;
+  padding: 0 10px;
+}
+
+.toast button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.segmented button {
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  font-size: 0.9rem;
+}
+
+.deck-toolbar button {
+  font-size: 0.9rem;
+  padding: 0 10px;
+}
+
+.deck-item small {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.deck-stats small {
+  color: var(--text-muted);
+}
+
+.deck-card-info small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.deck-card-actions button {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 0.82rem;
+}
+
+.coll-menu button {
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 0.85rem;
+}
+
+.backup,
+.cloud,
+.trade,
+.duel,
+.booster {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background-clip: padding-box;
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+.backup::before,
+.cloud::before,
+.trade::before,
+.duel::before,
+.booster::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 17px;
+  background: var(--gold);
+  opacity: 0.85;
+}
+
+.backup::after,
+.cloud::after,
+.trade::after,
+.duel::after,
+.booster::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgb(224 178 79 / 0.18);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.backup h2,
+.error-log h2,
+.history h2,
+.result h2 {
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  background: var(--gold-line) bottom / 100% 1px no-repeat;
+}
+
+button.match {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border-color: var(--border);
+}
+
+button.match:hover {
+  border-color: var(--accent);
+}
+
+.match-price {
+  font-family: var(--font-display);
+}
+
+.tabbar button {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* ---------- Datensicherung ---------- */
+
+.backup .hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 6px 0;
+}
+
+.backup-status {
+  font-weight: 700;
+}
+
+.backup-status.warn {
+  color: var(--warn);
+}
+
+.backup-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.backup-actions .primary {
+  background: var(--gold);
+  border-color: #b5862c;
+  color: var(--accent-text);
+}
+
+.backup-sub {
+  margin: 18px 0 4px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.snapshot-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.snapshot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.snapshot div {
+  display: grid;
+  gap: 2px;
+}
+
+.snapshot small {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.snapshot button {
+  min-height: 38px;
+  font-size: 0.82rem;
+  padding: 0 10px;
+}
+
+.snapshot-list .empty {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.backup-reminder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--warn);
+  background: rgb(240 169 59 / 0.12);
+  font-size: 0.88rem;
+}
+
+.backup-reminder[hidden] {
+  display: none;
+}
+
+.backup-reminder span {
+  flex: 1;
+  min-width: 0;
+}
+
+.backup-reminder button {
+  min-height: 38px;
+  padding: 0 12px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.set-overview small {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.grading-links small {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.grading-result small {
+  color: var(--text-muted);
+}
+
+.grading-estimate small {
+  color: var(--text-muted);
+}
+
+.binder-nav button {
+  min-width: 48px;
+  font-size: 1.3rem;
+}
+
+.progress-row > button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 0;
+  padding: 0 0 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.missing-list small {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.missing-list button {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 0.78rem;
+}
+
+.grading-nudge button {
+  min-width: 44px;
+  font-size: 1.2rem;
+}
+
+.coll-views button {
+  font-size: 0.82rem;
+  padding: 0 4px;
+}
+
+.more-switch {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.more-switch button {
+  font-size: 0.78rem;
+  padding: 0 2px;
+}
+
+.duel h3,
+.trade h3 {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+  margin: 16px 0 8px;
+}
+
+.value-now small,
+.value-summary small {
+  color: var(--text-muted);
+}
+
+.price-history small {
+  color: var(--text-muted);
+}
+
+.trade-list,
+.trade-results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.trade-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+.trade-list li.empty,
+.trade-results li.empty {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  border: 0;
+}
+
+.trade-list strong {
+  display: block;
+  font-size: 0.88rem;
+}
+
+.mover-list small,
+.trade-list small {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.trade-side {
+  margin-bottom: 14px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.trade-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.trade-head h3 {
+  margin: 0 0 4px;
+}
+
+.trade-head strong {
+  color: var(--accent);
+  font-family: var(--font-display);
+}
+
+.trade-side select {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.trade-add {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.trade-add button {
+  padding: 0 10px;
+  font-size: 0.82rem;
+}
+
+.trade-results li button {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  margin-top: 4px;
+  min-height: 40px;
+}
+
+.trade-results small {
+  color: var(--text-muted);
+}
+
+.trade-qty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trade-qty button {
+  min-width: 36px;
+  min-height: 34px;
+  padding: 0;
+}
+
+.trade-verdict {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+
+.trade-verdict strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.trade-verdict small {
+  color: var(--text-muted);
+}
+
+.trade-verdict[data-level="good"] strong {
+  color: var(--good);
+}
+
+.trade-verdict[data-level="warn"] strong {
+  color: var(--warn);
+}
+
+.trade-verdict[data-level="bad"] strong {
+  color: var(--bad);
+}
+
+.trade-actions {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
+
+.lp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.lp-player {
+  text-align: center;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.lp-player small {
+  color: var(--text-muted);
+}
+
+.lp {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 2.3rem;
+  line-height: 1.2;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.lp.low {
+  color: var(--bad);
+}
+
+.lp-buttons {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.lp-buttons button {
+  grid-column: span 2;
+  min-height: 38px;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.lp-buttons button[data-lp="custom"] {
+  grid-column: span 3;
+}
+
+.duel-tools button {
+  font-size: 0.85rem;
+  padding: 0 4px;
+}
+
+.lp-amount {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.duel-log {
+  min-height: 1.2em;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.duel-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.duel-random {
+  text-align: center;
+  font-size: 1.8rem;
+  font-weight: 700;
+  min-height: 1.4em;
+  margin: 8px 0 0;
+}
+
+.duel-random.pop {
+  animation: pop 0.35s ease;
+}
+
+.hand-controls button {
+  padding: 0 10px;
+  font-size: 0.82rem;
+}
+@media (prefers-reduced-motion: reduce) {
+
+  .duel-random.pop {
+    animation: none;
+  }
+}
+
+.ps-results small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+/* ---------- Sicherung bei Google ---------- */
+
+.drive-error {
+  color: var(--bad);
+  font-size: 0.85rem;
+}
+
+.drive-error[hidden] {
+  display: none;
+}
+
+.cloud .backup-actions {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.cloud button[hidden] {
+  display: none;
+}
+
+/* Tausch: Suchzeile passt auch auf schmale Handys */
+
+.trade-add input {
+  min-width: 0;
+}
+
+.sales-list button {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+/* ---------- Booster ---------- */
+
+.booster h3 {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+  margin: 16px 0 8px;
+}
+
+.opening-form {
+  display: grid;
+  gap: 6px;
+}
+
+.opening-form[hidden] {
+  display: none;
+}
+
+.opening-form .row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.opening {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.opening.live {
+  border-color: var(--good);
+}
+
+.opening-head {
+  display: grid;
+  gap: 2px;
+  padding-right: 30px;
+}
+
+.opening-head small,
+.opening small {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.opening-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.opening-actions {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
+
+.opening-delete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.opening-total {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.release-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.release-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.release-list li.cal-head {
+  display: block;
+  border: 0;
+  padding: 8px 0 0;
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 0.82rem;
+}
+
+.release-list li.empty {
+  display: block;
+  border: 0;
+  color: var(--text-muted);
+}
+
+.release-list strong {
+  display: block;
+  font-size: 0.86rem;
+}
+
+.release-list small {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.release-list li.upcoming > small {
+  color: var(--good);
+  font-weight: 600;
+}
+
+/* ---------- Teilen per QR ---------- */
+
+.qr-box {
+  display: grid;
+  place-items: center;
+  margin: 8px 0;
+}
+
+.qr-box canvas {
+  width: min(78vw, 320px);
+  height: auto;
+  image-rendering: pixelated;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.qr-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.import-list small {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.load-more button {
+  width: 100%;
+}
+
+.tour-card h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.tour-actions button[hidden] {
+  display: none;
+}
+
+.odds-switch {
+  margin: 10px 0;
+}
+
+.odds-group {
+  margin: 10px 0 4px;
+}
+
+.odds-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(60px, 1fr) 3.4rem;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 0.85rem;
+}
+
+.odds-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.odds-row strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.odds-bar {
+  height: 8px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.odds-row.good .odds-bar span {
+  background: var(--good);
+}
+
+.odds-row.bad .odds-bar span {
+  background: var(--bad);
+}
+
+/* Tausch: Suchfeld eigene Zeile, Knöpfe darunter – passt auch bei großer Schrift */
+
+.trade-add {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.trade-add input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+@media (max-width: 380px) {
+
+  .trade-add button:last-child {
+    grid-column: auto;
+  }
+}
+
+/* Booster/Spiel/Duell/Daten: Felder volle Breite */
+
+.opening-form input,
+.opening-form select,
+#lpAmount {
+  width: 100%;
+}
+
+.binder-img-switch button {
+  flex: 1;
+}
+
+/* ---------- Turnier ---------- */
+
+.tourney-add {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.tourney-players {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tourney-players li.empty {
+  padding: 0;
+  border: 0;
+  opacity: 0.75;
+}
+
+.tourney .segmented {
+  margin: 6px 0;
+}
+
+.tourney-champion {
+  margin: 8px 0 12px;
+  padding: 12px;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 25%, transparent), color-mix(in srgb, var(--accent) 5%, transparent));
+}
+
+.tourney-table {
+  width: 100%;
+  margin: 6px 0 12px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tourney-table th,
+.tourney-table td {
+  padding: 6px 4px;
+  text-align: center;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.tourney-table th:nth-child(2),
+.tourney-table td:nth-child(2) {
+  text-align: left;
+}
+
+.tourney-table td:last-child {
+  font-weight: 700;
+}
+
+.tourney-table tr.lead td {
+  color: var(--accent);
+}
+
+.tourney-round {
+  margin: 6px 0;
+}
+
+.tourney-round summary {
+  padding: 8px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tourney-matches {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tourney-match {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.tourney-side {
+  min-height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tourney-side[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+.tourney-side[aria-pressed="true"]::before {
+  content: "🏆 ";
+}
+
+.tourney-match.done .tourney-side[aria-pressed="false"] {
+  opacity: 0.55;
+}
+
+.tourney-vs {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.tourney-tools {
+  display: flex;
+  gap: 4px;
+}
+
+.tourney-tools button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--accent-text);
+}
+
+.tourney-bye {
+  grid-column: 1 / -1;
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+.tourney-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* schmale Handys: nichts darf überstehen */
+
+.tourney-add input {
+  min-width: 0;
+}
+
+.tourney .segmented button {
+  white-space: normal;
+  min-width: 0;
+}
+
+.tourney-match {
+  min-width: 0;
+}
+
+.tourney-side {
+  min-width: 0;
+}
+
+/* ---------- Einkaufs-Rechner ---------- */
+
+.shop-series {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.shop-wish {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  font-weight: 600;
+}
+
+.shop-list li.wished {
+  border-left: 3px solid var(--accent);
+  padding-left: 8px;
+}
+
+.shop-list .shop-badges {
+  display: block;
+  margin-top: 2px;
+}
+
+.shop-list li[data-level="good"] .shop-badges {
+  color: var(--good);
+}
+
+.shop-list li[data-level="warn"] .shop-badges {
+  color: var(--warn);
+}
+
+.shop-list li[data-level="bad"] .shop-badges {
+  color: var(--bad);
+}
+
+.shop-side {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.shop-ask {
+  width: 84px;
+  min-height: 36px;
+  text-align: right;
+}
+
+.shop-bundle {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 12px;
+  font-size: 0.88rem;
+}
+
+.trade > .hint {
+  margin: 10px 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.bg-alarm button {
+  width: 100%;
+}

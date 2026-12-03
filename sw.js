@@ -7,7 +7,7 @@
    OCR (CDN):   nach erstem Laden gecacht
    ========================================================= */
 
-const VERSION = 'v1.85.0';            // bei jeder Änderung der App-Dateien erhöhen
+const VERSION = 'v1.86.0';            // bei jeder Änderung der App-Dateien erhöhen
 const APP_CACHE = `ygo-app-${VERSION}`;
 const RUNTIME_CACHE = 'ygo-runtime';
 
@@ -15,15 +15,16 @@ const APP_FILES = [
   './',
   './index.html',
   './css/01-grundlagen.css',
-  './css/02-duellanten-look.css',
-  './css/03-effekte.css',
-  './css/04-fluessig-und-farben.css',
-  './css/05-feinschliff.css',
-  './css/06-ordner-sammelobjekte.css',
-  './css/07-startanimation.css',
-  './css/08-karte-in-der-hand.css',
-  './css/09-jahresrueckblick.css',
-  './css/10-sammler-extras.css',
+  './css/02-scannen.css',
+  './css/03-preis-pruefen.css',
+  './css/04-sammlung.css',
+  './css/05-ordner.css',
+  './css/06-decks.css',
+  './css/07-tausch-duell-daten.css',
+  './css/08-spiel.css',
+  './css/09-vitrine-rueckblick.css',
+  './css/10-startanimation.css',
+  './css/11-karte-in-der-hand.css',
   './js/i18n.js',
   './js/lang-en.js',
   './js/lang-fr.js',

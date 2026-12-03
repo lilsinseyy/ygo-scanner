@@ -1,0 +1,621 @@
+/* YGO Scanner – 04-sammlung.css
+   Sammlungsliste, Filter, Kartenformular, Wert, Preisalarme, Verkäufe, versiegelte Produkte, doppelte Karten.
+   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+
+.collection {
+  padding: 16px;
+}
+
+.add-button {
+  width: 100%;
+  margin-top: 12px;
+  border-style: dashed;
+  border-color: var(--accent);
+}
+
+.add-button[hidden] {
+  display: none;
+}
+
+/* ---------- Sammlung ---------- */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.stats > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.stats strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stats small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+
+.filters input {
+  grid-column: 1 / -1;
+}
+
+.filters input,
+.filters select,
+#cardForm input:not([type="checkbox"]),
+#cardForm select,
+#cardForm textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+#cardForm textarea {
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+#collectionList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+#collectionList .empty {
+  padding: 20px 0;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.card-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.card-value strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.collection-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.collection-actions .upload {
+  font-size: 0.9rem;
+  padding: 0 10px;
+}
+
+#collectionStatus {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  min-height: 1.3em;
+}
+
+#cardForm {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+}
+
+#cardForm h2 {
+  margin-bottom: 6px;
+}
+
+#cardForm label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+#cardForm .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+#cardForm .row > div {
+  display: grid;
+  gap: 6px;
+}
+
+#cardForm label.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+#cardForm input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+/* ---------- Mehrere Sammlungen ---------- */
+
+.coll-picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.coll-picker label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.coll-picker select,
+#moveTarget,
+#moveQty,
+#collName {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.coll-picker select {
+  font-weight: 700;
+}
+
+#collectionMenu {
+  min-width: 44px;
+  padding: 0;
+  font-size: 1.2rem;
+}
+
+.coll-menu {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.coll-menu[hidden] {
+  display: none;
+}
+
+.entry-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.tag-trade {
+  background: #3b82c4;
+  border-color: #3b82c4;
+  color: #fff;
+}
+
+.tag-sell {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: #fff;
+}
+
+.collection {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background-clip: padding-box;
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+.collection::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 17px;
+  background: var(--gold);
+  opacity: 0.85;
+}
+
+.collection::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgb(224 178 79 / 0.18);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.add-button {
+  background: transparent;
+  box-shadow: none;
+  border: 1px dashed var(--accent);
+  color: var(--accent);
+}
+
+/* Statistik-Kacheln wie Kartenwerte (ATK/DEF) */
+
+.stats > div {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--border);
+}
+
+.stats strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+
+.stats > div:last-child {
+  border-color: #b5862c;
+}
+
+.stats > div:last-child strong {
+  background: var(--gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Einträge, Treffer, Decks */
+
+.card-entry {
+  border-bottom-color: rgb(224 178 79 / 0.15);
+}
+
+.grading-links strong {
+  font-family: var(--font-display);
+  color: var(--accent);
+}
+
+.grading-estimate strong {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+
+/* ---------- Wert, Tausch, Duell ---------- */
+
+.coll-views {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.value-view h3 {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+  margin: 16px 0 8px;
+}
+
+.value-summary {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.value-now strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  color: var(--accent);
+}
+
+.mover-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.mover-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 0;
+  border-top: 1px solid var(--border);
+}
+
+.mover-list li.empty {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  border: 0;
+}
+
+.mover-list strong {
+  display: block;
+  font-size: 0.88rem;
+}
+
+.mover-list li.hit {
+  background: rgb(87 196 138 / 0.1);
+}
+
+#alarmCheck {
+  margin-top: 10px;
+}
+
+.tag-ace {
+  background: var(--gold) !important;
+  color: var(--accent-text) !important;
+  font-weight: 700;
+}
+
+.tag-wins {
+  color: var(--accent) !important;
+}
+
+/* ---------- Handeln: Einkauf, Verkauf, Lagerort ---------- */
+
+.card-info .location,
+.card-info .purchase {
+  color: var(--text-muted);
+}
+
+.card-info .purchase.up {
+  color: var(--good);
+}
+
+.card-info .purchase.down {
+  color: var(--bad);
+}
+
+.sell-button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.sell-button[hidden] {
+  display: none;
+}
+
+.balance-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 8px;
+  display: grid;
+  gap: 4px;
+}
+
+.balance-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.88rem;
+}
+
+.balance-list li span {
+  color: var(--text-muted);
+}
+
+.balance-box .progress.over span {
+  background: var(--bad);
+}
+
+.budget-label {
+  display: block;
+  margin-top: 8px;
+}
+
+#budgetInput {
+  width: 100%;
+}
+
+.sales-list li {
+  grid-template-columns: 1fr auto auto;
+}
+
+/* Versiegelte Produkte und gegradete Karten */
+
+.add-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.add-row .add-button {
+  font-size: 0.85rem;
+}
+
+.kind-switch {
+  margin-bottom: 10px;
+}
+
+.sealed-only[hidden] {
+  display: none !important;
+}
+
+#cardForm .grade-row {
+  grid-template-columns: 1.2fr 0.8fr 1.4fr;
+}
+
+.tag-sealed {
+  color: #7fd4ff !important;
+}
+
+.tag-graded {
+  color: #f3d27a !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.rarity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: grid;
+  gap: 2px;
+}
+
+.import-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  max-height: 45vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 4px;
+}
+
+.import-list li {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.import-list li.hit {
+  border-left: 3px solid var(--good);
+}
+
+.import-list strong {
+  display: block;
+  font-size: 0.88rem;
+}
+
+.import-list li.hit small {
+  color: var(--good);
+}
+
+.import-actions {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+#importClose {
+  width: 100%;
+}
+
+/* Doppelte Karten */
+
+.spare-summary {
+  margin: 6px 0;
+  font-weight: 600;
+}
+
+.spare-item {
+  align-items: center;
+}
+
+.spare-item small {
+  display: block;
+}
+
+.spare-done {
+  color: var(--good);
+}
+
+.spare-buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.spare-buttons button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--accent-text);
+}
+
+.spare-list li {
+  grid-template-columns: 1fr auto auto;
+}
+
+/* Berichte unter „Wert“: eine einheitliche Zeile je Eintrag – Symbol, Name, kleine Zeile, Pfeil */
+
+.value-reports {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.report-tile {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  min-width: 0;
+  min-height: 58px;
+  margin: 0;
+  padding: 8px 14px 8px 10px;
+  text-align: left;
+  white-space: normal;
+}
+
+.report-tile .tile-icon {
+  grid-row: 1 / 3;
+  font-size: 1.6rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.report-tile strong {
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.report-tile::after {
+  content: '›';
+  grid-column: 3;
+  grid-row: 1 / 3;
+  font-size: 1.4rem;
+  color: var(--accent);
+}
+
+/* ---------- Preisalarm im Hintergrund ---------- */
+
+.bg-alarm {
+  margin: 12px 0 4px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 12px;
+}
+
+.bg-alarm .hint {
+  margin: 6px 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}

@@ -1,11 +1,401 @@
-/* YGO Scanner – 06-ordner-sammelobjekte.css
-   Ordner-Sammelobjekte: Einbände und Hüllen
-   Reihenfolge der Dateien = Reihenfolge in index.html (spätere überschreiben frühere). */
+/* YGO Scanner – 05-ordner.css
+   Sammelordner mit Taschen, Hüllen und Einbänden, Umblättern, Stempelkarte, Fortschritt mit Sammelzielen und Orden.
+   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+
+.set-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+/* ---------- Ausgaben einer Karte ---------- */
+
+.set-overview {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+
+.set-overview summary {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.set-overview ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.set-overview li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+.set-overview li.scanned {
+  border-color: #b5862c;
+  background: rgb(224 178 79 / 0.12);
+}
+
+.set-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.set-head strong {
+  font-size: 0.88rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.set-price {
+  flex: none;
+  font-family: var(--font-display);
+  color: var(--accent);
+  font-size: 0.88rem;
+}
+
+.set-overview .hint {
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.progress-view h3 {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+  margin: 18px 0 8px;
+}
+
+/* ---------- Sammelordner ---------- */
+
+.binder-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #2a2016, #1a140d);
+  border: 1px solid var(--border);
+}
+
+.pocket {
+  position: relative;
+  aspect-ratio: 59 / 86;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.05), inset 0 8px 14px rgb(255 255 255 / 0.06);
+  cursor: pointer;
+}
+
+.pocket img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pocket.empty {
+  cursor: default;
+  border-style: dashed;
+  opacity: 0.45;
+}
+
+.pocket.no-photo {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  text-align: center;
+  background: var(--panel);
+}
+
+.pocket.no-photo strong {
+  font-size: 0.72rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.pocket.no-photo small {
+  font-size: 0.62rem;
+  color: var(--text-muted);
+}
+
+.pocket .add-photo {
+  color: var(--accent) !important;
+}
+
+.pocket-qty,
+.pocket-grade {
+  position: absolute;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  background: rgb(0 0 0 / 0.75);
+  color: #fbe7a8;
+}
+
+.pocket-qty {
+  right: 4px;
+}
+
+.pocket-grade {
+  left: 4px;
+}
+
+.binder-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+
+.binder-nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 10px 0;
+}
+
+.badges {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+}
+
+.badge {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+
+.badge.done {
+  opacity: 1;
+  filter: none;
+  color: var(--accent-text);
+  background: var(--gold);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.progress-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.progress-list .empty {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.progress-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  min-height: 0;
+  padding: 0 0 4px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.progress-head {
+  grid-template-columns: 1fr auto;
+}
+
+.progress-row > button span {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.4s ease;
+}
+
+.progress.complete span {
+  background: linear-gradient(90deg, #2f9e64, #7be0a8);
+}
+
+.missing-box {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 0.9rem;
+}
+
+.missing-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.missing-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.missing-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.missing-list strong {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.missing-list .price {
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+.pocket.ace {
+  border: 2px solid #f3d27a;
+  box-shadow: 0 0 10px rgb(243 210 122 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.pocket-ace {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  background: var(--gold);
+  color: var(--accent-text);
+}
+@media (prefers-reduced-motion: reduce) {
+
+  .pocket,
+  .pocket::before,
+  .pocket::after {
+    animation: none !important;
+  }
+}
+
+/* ---------- Ordner: Umblättern ---------- */
+
+#binderView {
+  position: relative;
+}
+
+.binder-leaf {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.binder-leaf .leaf-front,
+.binder-leaf .leaf-back {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.45);
+}
+
+.binder-leaf .leaf-back {
+  transform: rotateY(180deg);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.07) 45%, transparent 60%),
+    repeating-linear-gradient(90deg, transparent 0 calc(33.33% - 4px), rgb(0 0 0 / 0.35) calc(33.33% - 4px) 33.33%),
+    repeating-linear-gradient(0deg, transparent 0 calc(33.33% - 4px), rgb(0 0 0 / 0.35) calc(33.33% - 4px) 33.33%),
+    linear-gradient(180deg, #3a2c1c, #1f170e);
+}
+
+.binder-leaf .leaf-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.65));
+  opacity: 0;
+  z-index: 10;
+}
+
+[data-theme="light"] .binder-leaf .leaf-back {
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.35) 45%, transparent 60%),
+    repeating-linear-gradient(90deg, transparent 0 calc(33.33% - 4px), rgb(120 90 40 / 0.25) calc(33.33% - 4px) 33.33%),
+    repeating-linear-gradient(0deg, transparent 0 calc(33.33% - 4px), rgb(120 90 40 / 0.25) calc(33.33% - 4px) 33.33%),
+    linear-gradient(180deg, #e9dcbd, #d8c59a);
+}
+
+/* Ordner: Umschalter Offizielles Bild / Mein Foto */
+
+.binder-img-switch {
+  margin-bottom: 10px;
+}
+
 /* =========================================================
    Sammelobjekte für den Ordner: Einbände & Hüllen
    (nur Drehen/Verschieben/Ausblenden animiert → flüssig)
    ========================================================= */
+
 /* ---------- Einbände: Farben je Einband ---------- */
+
 [data-cover] {
   --cv-grain: repeating-radial-gradient(circle at 30% 40%, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px);
   --cv-bg: var(--cv-grain), radial-gradient(ellipse at 35% 30%, #7a5530, #4a3018 70%, #2e1c0c);
@@ -82,6 +472,7 @@
 }
 
 /* Seite im Ordner: Rand = Einband, Hintergrund = Innenseite */
+
 #binderView[data-cover] > .binder-grid {
   margin: 12px 10px 4px;
   background: var(--cv-page);
@@ -105,6 +496,7 @@
 }
 
 /* Einband zum Aufklappen */
+
 .binder-lid {
   position: absolute;
   z-index: 7;
@@ -171,17 +563,13 @@
 }
 
 /* Ordner gestalten */
+
 .binder-style {
   margin: 0 0 14px;
   padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
-}
-
-.binder-style summary {
-  cursor: pointer;
-  font-weight: 700;
 }
 
 .binder-style .row {
@@ -202,6 +590,7 @@
 }
 
 /* ---------- Hüllen ---------- */
+
 .binder-grid[class*="sleeve-"] .pocket:not(.empty)::before,
 .binder-grid[class*="sleeve-"] .pocket:not(.empty)::after {
   content: "";
@@ -211,6 +600,7 @@
 }
 
 /* Glanz der Folie (bei allen Hüllen) */
+
 .binder-grid[class*="sleeve-"] .pocket:not(.empty)::after {
   inset: -40%;
   background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.16) 48%, rgb(255 255 255 / 0.05) 52%, transparent 58%);
@@ -224,6 +614,7 @@
 }
 
 /* Rand der Hülle: Ring mit eigener Füllung */
+
 .binder-grid[class*="sleeve-"] .pocket:not(.empty)::before {
   inset: 0;
   padding: 3px;
@@ -336,6 +727,7 @@
 }
 
 @keyframes sleeve-twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
 .binder-grid.sleeve-millennium .pocket:not(.empty) {
   box-shadow: 0 0 12px rgb(255 215 107 / 0.55);
 }
@@ -352,6 +744,7 @@
 }
 
 /* Vorschau in „Alle Belohnungen“ */
+
 .sleeve-preview {
   padding: 6px;
   grid-template-columns: 1fr;
@@ -368,20 +761,25 @@
     radial-gradient(ellipse at 50% 40%, #6d4ab0, #2a1a4a 70%),
     #2a1a4a;
 }
-
 @media (prefers-reduced-motion: reduce) {
+
   .binder-grid[class*="sleeve-"] .pocket:not(.empty)::after {
     animation: none;
   }
 }
 
 /* Umgeklappte Seiten und Deckel bleiben im Ordner (ragen nicht über den Bildschirmrand) */
+
 #binderView {
   overflow: hidden;
 }
 
 /* ---------- Ordner in 3D: Ringe, Seitenstapel, Taschen mit Tiefe ---------- */
-#binderView > .binder-grid { padding-left: 24px; }
+
+#binderView > .binder-grid {
+  padding-left: 24px;
+}
+
 .binder-rings {
   position: absolute;
   top: 0;
@@ -393,17 +791,8 @@
   justify-content: space-around;
   pointer-events: none;
 }
-/* Ring: Metallbügel, der durch das Loch in der Seite läuft */
-.binder-rings span {
-  position: relative;
-  width: 34px;
-  height: 16px;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #f4f6f8 0%, #9aa0a8 45%, #5a6068 55%, #d9dde2 100%);
-  box-shadow: 0 3px 5px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.8);
-}
+
 .binder-rings span::before {
-  /* Loch in der Seite, in dem der Ring steckt */
   content: "";
   position: absolute;
   right: 4px;
@@ -414,8 +803,8 @@
   background: radial-gradient(circle at 40% 35%, #000, #2a2a2a);
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.8), 0 0 0 1px rgb(255 255 255 / 0.15);
 }
+
 .binder-rings span::after {
-  /* vorderer Teil des Bügels liegt über dem Loch */
   content: "";
   position: absolute;
   right: 6px;
@@ -425,7 +814,9 @@
   border-radius: 2px;
   background: linear-gradient(180deg, #ffffff, #8d939b);
 }
+
 /* darunterliegende Seiten: als Stapel rechts unten sichtbar */
+
 #binderView[data-cover] > .binder-grid::after {
   content: "";
   position: absolute;
@@ -434,6 +825,335 @@
   border-radius: 12px;
   box-shadow: 2px 2px 0 -1px #d9d2c0, 4px 4px 0 -1px #bfb7a2, 6px 6px 0 -1px #a59d88, 8px 8px 0 -1px #8c8470, 9px 10px 14px rgb(0 0 0 / 0.5);
 }
+
 /* Taschen: Karte liegt etwas tiefer, oben die Kante der Folie */
-.binder-grid .pocket:not(.empty) img { filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.45)); }
-.binder-grid .pocket { box-shadow: inset 0 3px 3px -2px rgb(255 255 255 / 0.45), inset 0 -3px 5px -2px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.35); }
+
+.binder-grid .pocket:not(.empty) img {
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.45));
+}
+
+.binder-grid .pocket {
+  box-shadow: inset 0 3px 3px -2px rgb(255 255 255 / 0.45), inset 0 -3px 5px -2px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+/* Stempelkarte eines Sets */
+
+.set-mode {
+  margin: 0 0 10px;
+}
+
+.stamp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+}
+
+.stamp {
+  position: relative;
+  aspect-ratio: 59 / 86;
+  padding: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #2a2014, #120d07);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: none;
+}
+
+.stamp img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stamp-num {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  padding: 1px 0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.stamp.missing img {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.35;
+}
+
+.stamp.missing {
+  border-style: dashed;
+  border-color: var(--border);
+}
+
+.stamp.owned {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+.stamp-star {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  z-index: 1;
+  color: #f3d27a;
+  font-size: 0.9rem;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* ---------- Sammelziele ---------- */
+
+.goal-section {
+  margin-bottom: 18px;
+}
+
+.goal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.goal-top h3 {
+  margin: 0;
+}
+
+.goal-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.goal-form[hidden] {
+  display: none;
+}
+
+.goal-form select,
+.goal-form input {
+  min-width: 0;
+  width: 100%;
+}
+
+.goal-form .form-error:empty {
+  display: none;
+}
+
+.goal-section > .hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.goal-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.goal-row {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.goal-row .progress-head {
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+}
+
+.goal-row .progress-head strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.goal-row.done .progress-head strong {
+  color: var(--accent);
+}
+
+.goal-hint {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.goal-hint.cheap {
+  color: var(--good);
+  font-weight: 600;
+}
+
+.goal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.goal-remove {
+  min-height: 30px;
+  min-width: 30px;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.goal-missing {
+  max-height: 280px;
+}
+
+/* ---------- Orden ---------- */
+
+.medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 14px 8px;
+  margin-bottom: 8px;
+}
+
+.badge.medal {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  opacity: 1;
+  filter: none;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.medal-flip {
+  width: 76px;
+  height: 98px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  perspective: 500px;
+}
+
+.medal-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.medal-flip.flipped .medal-inner {
+  transform: rotateY(180deg);
+}
+
+.medal-front,
+.medal-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.medal-front svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* erreichte Orden glänzen und wiegen sich leicht */
+
+.badge.medal.done .medal-front {
+  animation: medal-sway 5s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+
+.badge.medal:not(.done) .medal-front svg {
+  filter: grayscale(1) brightness(0.55) contrast(0.9);
+  opacity: 0.6;
+}
+
+.medal-lock {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 1rem;
+}
+
+.medal-back {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  top: 38px;
+  bottom: 0;
+  padding: 6px;
+  border-radius: 50%;
+  text-align: center;
+  transform: rotateY(180deg);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 55%, #fff), color-mix(in srgb, var(--accent) 80%, #000));
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, #000), 0 3px 6px rgb(0 0 0 / 0.4);
+}
+
+.medal-back strong {
+  font-size: 0.6rem;
+}
+
+.medal-name {
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.badge.medal.done .medal-name {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.medal-count {
+  font-family: inherit;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.medal-hint {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.medal-mini {
+  display: inline-block;
+  width: 26px;
+  height: 34px;
+  vertical-align: middle;
+}
+
+.medal-mini svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@keyframes medal-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+
+  .badge.medal.done .medal-front {
+    animation: none;
+  }
+
+  .medal-inner {
+    transition: none;
+  }
+}

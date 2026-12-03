@@ -1,0 +1,379 @@
+/* YGO Scanner – 06-decks.css
+   Decks, Deckbauer, Banlist und Banlist-Wächter, Testhand.
+   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+
+.decks {
+  padding: 16px;
+}
+
+.deck-toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.deck-toolbar .upload {
+  font-size: 0.9rem;
+  padding: 0 10px;
+}
+
+.deck-list,
+.deck-cards,
+.deck-results,
+.deck-warnings,
+.deck-pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.deck-list .empty,
+.deck-cards .empty,
+.deck-results .empty {
+  padding: 12px 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.deck-item {
+  width: 100%;
+  min-height: 0;
+  padding: 12px;
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  text-align: left;
+  font-weight: 400;
+}
+
+.deck-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.deck-head input,
+.deck-search input,
+#banlistSearch {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.deck-head input {
+  font-weight: 700;
+}
+
+.deck-stats {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+
+.deck-warnings {
+  margin: 8px 0;
+  gap: 4px;
+}
+
+.deck-warnings li {
+  font-size: 0.85rem;
+  color: var(--warn);
+}
+
+.deck-warnings li::before {
+  content: "⚠ ";
+}
+
+.deck-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+.deck-part-title {
+  display: flex;
+  justify-content: space-between;
+  margin: 18px 0 8px;
+  font-size: 1rem;
+}
+
+.deck-part-title span {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.deck-card,
+.deck-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.deck-card-info {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.deck-card-info strong {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
+.deck-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-card-actions .qty {
+  min-width: 2.5ch;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ban-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.ban-badge.ban-forbidden {
+  background: var(--bad);
+}
+
+.ban-badge.ban-limited {
+  background: var(--warn);
+}
+
+.ban-badge.ban-semi-limited {
+  background: #3b82c4;
+}
+
+.deck-missing {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+.deck-missing ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
+
+.ban-group {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-left: 6px solid var(--border);
+  border-radius: 10px;
+}
+
+.ban-group.ban-forbidden {
+  border-left-color: var(--bad);
+}
+
+.ban-group.ban-limited {
+  border-left-color: var(--warn);
+}
+
+.ban-group.ban-semi-limited {
+  border-left-color: #3b82c4;
+}
+
+.ban-group summary {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ban-group ul {
+  margin: 6px 0 4px;
+  padding-left: 18px;
+  font-size: 0.88rem;
+  columns: 1;
+}
+
+#banlistInfo {
+  margin-bottom: 10px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.deck-pick-list button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+@media (min-width: 560px) {
+
+  .deck-card,
+  .deck-result {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+.decks {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background-clip: padding-box;
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+.decks::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 17px;
+  background: var(--gold);
+  opacity: 0.85;
+}
+
+.decks::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgb(224 178 79 / 0.18);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.deck-part-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.05em;
+}
+
+.deck-toolbar .primary,
+.dialog-body .primary {
+  background: var(--gold);
+  border-color: #b5862c;
+  color: var(--accent-text);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 12px rgb(224 178 79 / 0.25);
+}
+
+.deck-item,
+.deck-card,
+.deck-result {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border-color: var(--border);
+}
+
+.deck-item:hover {
+  border-color: var(--accent);
+}
+
+.deck-part-title span {
+  font-family: var(--font-display);
+}
+
+.deck-stats,
+.deck-missing {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid var(--border);
+}
+
+.card-text summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.hand-controls {
+  display: grid;
+  gap: 6px;
+}
+
+.hand-cards {
+  margin: 10px 0 4px;
+  padding-left: 1.4em;
+}
+
+.hand-cards li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.hand-cards li.new {
+  color: var(--accent);
+}
+
+/* ---------- Starthand-Rechner ---------- */
+
+.deck-odds-box {
+  margin: 14px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.deck-odds-box summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+#handDeck {
+  width: 100%;
+}
+
+.hand-controls {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.hand-controls select {
+  grid-column: 1 / -1;
+}
+
+.binder-style summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ban-changes summary {
+  padding: 8px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ban-deck {
+  margin: 10px 0 14px;
+}
+
+.ban-deck-open {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+}
+
+.ban-deck li.over strong {
+  color: var(--bad);
+}

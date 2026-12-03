@@ -1,0 +1,753 @@
+/* YGO Scanner – 02-scannen.css
+   Kamera, Scan-Ergebnis, Serien-Scan, Seiten-Scan, Verlauf, Fehlerbericht.
+   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+
+/* ---------- Karten-Sektionen ---------- */
+
+.scanner,
+.result,
+.pagescan,
+.history {
+  padding: 16px;
+}
+
+/* ---------- Scanner ---------- */
+
+.camera-wrap {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #000;
+  border-radius: 12px;
+}
+
+#camera {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Rahmen im Kartenformat 59 × 86 mm; außen abgedunkelt */
+
+.scan-frame {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  height: 68%;
+  max-width: 88%;
+  aspect-ratio: 59 / 86;
+  transform: translate(-50%, -50%);
+  border: 3px solid var(--accent);
+  border-radius: 10px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.scan-hint,
+.camera-off {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #fff;
+  pointer-events: none;
+}
+
+.scan-hint {
+  bottom: 2%;
+  text-shadow: 0 1px 3px #000;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.camera-off {
+  top: 50%;
+  transform: translateY(-50%);
+  color: #8a8fa0;
+}
+
+.camera-wrap.active .scan-frame,
+.camera-wrap.active .scan-hint {
+  opacity: 1;
+}
+
+.camera-wrap.active .camera-off {
+  display: none;
+}
+
+.torch {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+  background: rgb(0 0 0 / 0.55);
+  border-color: rgb(255 255 255 / 0.35);
+  color: #fff;
+}
+
+.camera-select {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-height: 34px;
+  max-width: 45%;
+  padding: 0 8px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.camera-select[hidden],
+.torch[hidden] {
+  display: none;
+}
+
+.torch[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.camera-wrap.flash .scan-frame {
+  animation: frame-flash 0.35s ease-out;
+}
+
+/* ---------- Belichtung ---------- */
+
+.exposure {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+
+.exposure[hidden] {
+  display: none;
+}
+
+.exposure input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+
+.exposure-value {
+  min-width: 5.5ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.exposure-auto {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+}
+
+.exposure-hint {
+  grid-column: 1 / -1;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Ergebnis ---------- */
+
+.result {
+  text-align: center;
+}
+
+#scoreCircle {
+  --ring: var(--border);
+  width: 120px;
+  height: 120px;
+  margin: 4px auto 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 8px solid var(--ring);
+  font-size: 2.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.3s, color 0.3s;
+}
+
+#scoreCircle[data-level="good"] {
+  --ring: var(--good);
+  color: var(--good);
+}
+
+#scoreCircle[data-level="warn"] {
+  --ring: var(--warn);
+  color: var(--warn);
+}
+
+#scoreCircle[data-level="bad"] {
+  --ring: var(--bad);
+  color: var(--bad);
+}
+
+#statusText {
+  font-size: 1.1rem;
+  margin-bottom: 8px;
+}
+
+#details {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: left;
+}
+
+/* ---------- Historie ---------- */
+
+#history {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+#history li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+#history li:last-child {
+  border-bottom: 0;
+}
+
+#history small {
+  font-size: 0.8rem;
+}
+
+.history-item {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.history-item:hover {
+  color: var(--accent);
+}
+
+#clearHistory {
+  width: 100%;
+  color: var(--bad);
+}
+@media (min-width: 720px) {
+
+  /* ---------- Größere Bildschirme ---------- */
+
+  .camera-wrap {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+.result-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.result-links[hidden] {
+  display: none;
+}
+
+/* ---------- Serien-Scan ---------- */
+
+.series-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.series-toggle[hidden] {
+  display: none;
+}
+
+.series-toggle input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.series-info {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.series-info[hidden] {
+  display: none;
+}
+
+.series-info select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.series-info {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.series-info select {
+  min-height: 40px;
+  font-size: 0.9rem;
+}
+
+/* Bereiche als Kartenrahmen: goldene Kante, innere Linie, leichter Glanz */
+
+.scanner,
+.result,
+.pagescan,
+.history {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background-clip: padding-box;
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
+}
+
+.scanner::before,
+.result::before,
+.pagescan::before,
+.history::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: 17px;
+  background: var(--gold);
+  opacity: 0.85;
+}
+
+.scanner::after,
+.result::after,
+.pagescan::after,
+.history::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgb(224 178 79 / 0.18);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+#scanButton {
+  background: var(--gold);
+  border-color: #b5862c;
+  color: var(--accent-text);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 12px rgb(224 178 79 / 0.25);
+}
+
+/* Kamera: Rahmen wie ein Duel-Disk-Fenster */
+
+.camera-wrap {
+  border: 1px solid #b5862c;
+  box-shadow: 0 0 0 4px rgb(224 178 79 / 0.08), inset 0 0 40px rgb(0 0 0 / 0.6);
+}
+
+.scan-frame {
+  border-color: #f3d27a;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5), 0 0 18px rgb(243 210 122 / 0.45);
+}
+
+/* Ergebnis-Kreis: Gold-Ring, Farbe je nach Ergebnis */
+
+#scoreCircle {
+  font-family: var(--font-display);
+  background: radial-gradient(circle, var(--surface) 58%, transparent 59%),
+    conic-gradient(from 210deg, #8a6420, #f3d27a, #c9952f, #fbe7a8, #8a6420);
+  border-color: transparent;
+  box-shadow: 0 0 24px rgb(224 178 79 / 0.18);
+}
+
+#scoreCircle[data-level="good"] {
+  box-shadow: 0 0 26px rgb(87 196 138 / 0.35);
+}
+
+#scoreCircle[data-level="warn"] {
+  box-shadow: 0 0 26px rgb(240 169 59 / 0.35);
+}
+
+#scoreCircle[data-level="bad"] {
+  box-shadow: 0 0 26px rgb(226 87 76 / 0.4);
+}
+
+#history li {
+  border-bottom-color: rgb(224 178 79 / 0.15);
+}
+
+/* ---------- Platzhalter, solange die Kamera aus ist ---------- */
+
+/* Video ohne Bild unsichtbar – sonst zeigt Android ein graues Play-Symbol */
+
+.camera-wrap:not(.active) #camera {
+  visibility: hidden;
+}
+
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
+  border: 0;
+  border-radius: 0;
+  color: #f3ead7;
+  cursor: pointer;
+  background: radial-gradient(circle at 50% 50%, rgb(12 10 8 / 0) 0%, rgb(12 10 8 / 0.55) 55%, rgb(12 10 8 / 0.95) 100%),
+    repeating-conic-gradient(from 0deg at 50% 50%, rgb(224 178 79 / 0.10) 0deg 7deg, rgb(120 70 20 / 0.06) 7deg 14deg),
+    radial-gradient(circle at 50% 50%, #3a2a16 0%, #1a120a 60%, #0c0a08 100%);
+  box-shadow: none;
+}
+
+.camera-placeholder:hover:not(:disabled) {
+  border-color: transparent;
+}
+
+.camera-wrap.active .camera-placeholder {
+  display: none;
+}
+
+/* Goldene Karten-Kontur mit Kamera-Symbol */
+
+.placeholder-card {
+  display: grid;
+  place-items: center;
+  width: 38%;
+  aspect-ratio: 59 / 86;
+  border: 2px solid #e0b24f;
+  border-radius: 10px;
+  background: radial-gradient(circle, rgb(224 178 79 / 0.18), rgb(0 0 0 / 0.35) 70%);
+  box-shadow: 0 0 22px rgb(224 178 79 / 0.35), inset 0 0 18px rgb(0 0 0 / 0.6);
+  position: relative;
+  overflow: hidden;
+}
+
+.placeholder-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+/* Mit Karte: Kamera-Symbol als runder Knopf unten rechts */
+
+.placeholder-card.has-scan .placeholder-icon {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #2a1d0d, #0c0a08);
+  border: 2px solid #e0b24f;
+  box-shadow: 0 0 12px rgb(0 0 0 / 0.7);
+}
+
+.placeholder-card.has-scan .placeholder-icon svg {
+  width: 58%;
+}
+
+.placeholder-card svg {
+  width: 44%;
+  fill: none;
+  stroke: #f3d27a;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px rgb(243 210 122 / 0.5));
+}
+
+.placeholder-text {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  color: #f3d27a;
+  text-shadow: 0 1px 4px #000;
+}
+
+.placeholder-sub {
+  font-size: 0.8rem;
+  color: #b6a789;
+}
+@media (prefers-reduced-motion: no-preference) {
+
+  .placeholder-card {
+    animation: placeholder-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes placeholder-glow {
+    0%, 100% { box-shadow: 0 0 16px rgb(224 178 79 / 0.25), inset 0 0 18px rgb(0 0 0 / 0.6); }
+    50% { box-shadow: 0 0 30px rgb(224 178 79 / 0.5), inset 0 0 18px rgb(0 0 0 / 0.6); }
+  }
+}
+
+/* ---------- Bedienleiste im Kamerabild ---------- */
+
+.camera-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 10px 14px 12px;
+  background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.65));
+  pointer-events: none;
+}
+
+.camera-bar > * {
+  pointer-events: auto;
+}
+
+.cam-btn {
+  justify-self: start;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 56px;
+  padding: 6px 8px;
+  border: 1px solid rgb(243 210 122 / 0.45);
+  border-radius: 14px;
+  background: rgb(12 10 8 / 0.55);
+  color: #f3ead7;
+  box-shadow: none;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#startCamera.cam-btn {
+  justify-self: end;
+}
+
+#startCamera[aria-pressed="true"] {
+  border-color: var(--bad);
+  color: #ffd2cc;
+}
+
+.cam-btn svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shutter {
+  width: 74px;
+  height: 74px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 3px solid #f3d27a;
+  background: rgb(12 10 8 / 0.35);
+  box-shadow: 0 0 18px rgb(243 210 122 / 0.45);
+  display: grid;
+  place-items: center;
+}
+
+.shutter-ring {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.5), 0 2px 8px rgb(0 0 0 / 0.5);
+}
+
+.shutter:active:not(:disabled) .shutter-ring {
+  transform: scale(0.9);
+}
+
+/* Ohne laufende Kamera gibt es nichts auszulösen */
+
+.shutter:disabled {
+  visibility: hidden;
+}
+
+/* Die Platzhalter-Fläche liegt unter der Leiste */
+
+.camera-placeholder {
+  padding-bottom: 92px;
+}
+
+/* ---------- Ordnerseite scannen ---------- */
+
+.page-scan-button {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+  width: 100%;
+}
+
+.pagescan .ps-grid {
+  fill: none;
+  stroke: rgb(79 209 197 / 0.85);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.ps-footer[hidden],
+#psSetup[hidden] {
+  display: none;
+}
+
+#psRecognize {
+  margin-top: 10px;
+}
+
+.ps-results {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ps-results li {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border-left: 3px solid var(--border);
+}
+
+.ps-results li.sure {
+  border-left-color: var(--good);
+}
+
+.ps-results li.unsure {
+  border-left-color: var(--warn);
+}
+
+.ps-results li.unknown {
+  border-left-color: var(--bad);
+}
+
+.ps-results li.empty-cell {
+  opacity: 0.5;
+}
+
+.ps-results img {
+  width: 54px;
+  border-radius: 4px;
+  display: block;
+}
+
+.ps-results input[type="text"] {
+  width: 100%;
+  min-height: 36px;
+  font-size: 0.88rem;
+}
+
+.ps-results input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+}
+
+.ps-footer {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+#psClose {
+  width: 100%;
+}
+
+#photoQuality {
+  width: 100%;
+}
+
+/* ---------- „Falsch erkannt?“-Bericht ---------- */
+
+.scan-report-btn {
+  width: 100%;
+  margin-top: 10px;
+  font-size: 0.85rem;
+  border-style: dashed;
+}
+
+.scan-report-summary {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.scan-report-preview {
+  display: block;
+  max-width: 160px;
+  max-height: 220px;
+  margin: 0 auto 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.scan-report-field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+}
+
+.scan-report-field textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+
+#scanReportSend {
+  width: 100%;
+}
