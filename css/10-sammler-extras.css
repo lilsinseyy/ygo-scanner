@@ -686,3 +686,29 @@
   .badge.medal.done .medal-front { animation: none; }
   .medal-inner { transition: none; }
 }
+
+/* ---------- „Falsch erkannt?“-Bericht ---------- */
+.scan-report-btn {
+  width: 100%;
+  margin-top: 10px;
+  font-size: 0.85rem;
+  border-style: dashed;
+}
+.scan-report-summary { margin: 0 0 8px; font-weight: 600; }
+.scan-report-preview {
+  display: block;
+  max-width: 160px;
+  max-height: 220px;
+  margin: 0 auto 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.scan-report-field {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+}
+.scan-report-field small { color: var(--text-muted); }
+.scan-report-field textarea { resize: vertical; min-height: 64px; }
+#scanReportSend { width: 100%; }

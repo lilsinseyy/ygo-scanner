@@ -116,6 +116,7 @@ async function init() {
   initBanWatch();
   initBackup();
   initGrading();
+  initScanReport();
   initBinder();
   initGoals();
   initCardImages();

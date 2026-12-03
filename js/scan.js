@@ -79,6 +79,7 @@ async function processCanvas(canvas, source) {
     showResult(result, scanResultLines(result, found));
 
     rememberLastScan(canvas, card.name);
+    rememberScanReport({ result, found, source }); // für „Falsch erkannt?“
     if (scanHints) scanHints.photo = lastScanPhoto; // eigenes Foto für den Sammelordner
     addHistory({
       date: new Date().toISOString(),

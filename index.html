@@ -48,6 +48,7 @@
   <script src="js/camera.js" defer></script>
   <script src="js/recognition.js" defer></script>
   <script src="js/scan.js" defer></script>
+  <script src="js/scanreport.js" defer></script>
   <script src="js/price.js" defer></script>
   <script src="js/history.js" defer></script>
   <script src="js/collection.js" defer></script>
@@ -236,6 +237,7 @@
         <button type="button" data-goto="preis">Preis &amp; Details →</button>
         <button type="button" data-goto="echtheit">Echtheit prüfen →</button>
       </div>
+      <button type="button" id="scanReport" class="scan-report-btn" hidden>🐞 Falsch erkannt? Bericht erstellen</button>
     </section>
     </div>
 
@@ -916,7 +918,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.84</p>
+      <p data-no-i18n>YGO Scanner – Version 1.85</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -1101,6 +1103,29 @@
       </div>
       <p id="showcaseUnlocks" class="hint"></p>
       <button type="button" id="showcaseShare" class="primary">📤 Bild teilen</button>
+    </div>
+  </dialog>
+
+  <dialog id="scanReportDialog" class="weekly" aria-labelledby="scanReportTitle">
+    <div class="dialog-body">
+      <div class="quiz-head">
+        <h2 id="scanReportTitle">🐞 Falsch erkannt?</h2>
+        <button type="button" id="scanReportCancel" aria-label="Schließen">✕</button>
+      </div>
+      <p id="scanReportSummary" class="scan-report-summary"></p>
+      <img id="scanReportPreview" class="scan-report-preview" alt="Foto des Scans">
+      <label class="scan-report-field">Welche Karte ist es wirklich?
+        <input type="text" id="scanReportName" placeholder="Name oder Set-Code, z. B. LOB-DE001" autocomplete="off">
+      </label>
+      <label class="scan-report-field">Was ist dir aufgefallen? <small>(freiwillig)</small>
+        <textarea id="scanReportNote" rows="3" placeholder="z. B. Holo-Karte, schlechtes Licht, Speed Duel …"></textarea>
+      </label>
+      <label class="series-toggle" for="scanReportPhoto">
+        <input type="checkbox" id="scanReportPhoto" checked>
+        <span>Foto mitschicken</span>
+      </label>
+      <p class="hint">Der Bericht ist eine kleine Datei mit dem Foto und dem, was die Erkennung gelesen hat. Es wird nichts automatisch verschickt – du teilst sie selbst.</p>
+      <button type="button" id="scanReportSend" class="primary">📤 Bericht teilen</button>
     </div>
   </dialog>
 

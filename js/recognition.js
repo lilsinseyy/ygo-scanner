@@ -441,6 +441,7 @@ async function identifyCardNative(canvas, isCropped, art, onStep) {
   const out = {
     name: '', nameSource: '', code: codes[0] ?? null, passcodes, partial,
     extraText: allText.replace(/\n/g, ' '), edition: detectEdition(allText),
+    raw: { engine: 'mlkit', lines: lines.slice(0, 60).map((l) => ({ text: l.text, x: l.x, y: l.y, w: l.w, h: l.h })) }, // für den Fehlerbericht
   };
 
   for (const code of codes.slice(0, 3)) {
@@ -471,13 +472,14 @@ async function identifyCard(canvas, isCropped, art, onStep) {
     }
   }
   const worker = await getWorker();
-  const out = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '' };
+  const out = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '', raw: { engine: 'tesseract' } };
   const lang = () => els.language.value;
 
   if (!isCropped) {
     // Unbeschnittenes Foto: ganzes Bild lesen (langsamer, nur hier nötig)
     onStep(_t('Text wird gelesen…'));
     const text = (await worker.recognize(canvas)).data.text;
+    out.raw.full = text;
     out.code = extractSetCode(text);
     out.passcodes = extractPasscodes(text);
     out.name = guessName(text);
@@ -486,6 +488,7 @@ async function identifyCard(canvas, isCropped, art, onStep) {
     onStep(_t('Set-Code wird gelesen…'));
     const codeTexts = (await recognizeAll(worker, canvas, OCR_ZONES.code,
       (r) => Boolean(extractSetCode(r.at(-1).text)))).map((r) => r.text);
+    out.raw.code = codeTexts;
     const codes = [];
     codeTexts.forEach((t) => {
       const c = extractSetCode(t);
@@ -509,6 +512,7 @@ async function identifyCard(canvas, isCropped, art, onStep) {
     onStep(_t('Kartennummer wird gelesen…'));
     const passTexts = (await recognizeAll(worker, canvas, OCR_ZONES.passcode,
       (r) => extractPasscodes(r.at(-1).text).length > 0)).map((r) => r.text);
+    out.raw.passcode = passTexts;
     out.passcodes = [...new Set(passTexts.flatMap(extractPasscodes))];
     if (out.passcodes.length) {
       const name = await nameFromPasscode(out.passcodes, lang()).catch(() => '');
@@ -520,6 +524,7 @@ async function identifyCard(canvas, isCropped, art, onStep) {
     const names = await recognizeAll(worker, canvas, OCR_ZONES.name,
       (r) => r.at(-1).confidence >= 85 && plausibleName(r.at(-1).text));
     out.extraText = names.map((r) => r.text).join(' ');
+    out.raw.name = names.map((r) => ({ text: r.text, confidence: Math.round(r.confidence) }));
     const best = names.filter((r) => plausibleName(r.text)).sort((a, b) => b.confidence - a.confidence)[0];
     if (best && best.confidence >= 40) out.name = cleanName(best.text);
   }

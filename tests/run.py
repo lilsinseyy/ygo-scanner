@@ -228,6 +228,17 @@ EXPECT = {
         r"Lautstärke gespeichert: leise",
         r"Aus = still: True \| gespeichert: False",
     ],
+    "test_scanreport.py": [
+        r"Vor dem Scan versteckt: True",
+        r"Nach dem Scan sichtbar: True",
+        r"Dialog: True Erkannt: BLAUÄUGIGER W\. DRACHE \(über Texterkennung, unsicher\)",
+        r"Datei: True True",
+        r"Inhalt: \d+\.\d+\.\d+ True SGX1-DE501 None SGX1-DES01 Skill-Karte, Holo",
+        r"OCR: mlkit \['BLAUÄUGIGER W\. DRACHE', 'SGX1-DE5O1'\]",
+        r"Foto: data:image/jpeg;base64, True",
+        r"Teilen: True False",
+        r"Ohne Foto: None",
+    ],
     "test_setcodes.py": [
         r"Code LOB-DE005 → LOB-DE005 None",
         r"Code LOB-005 → LOB-005 None",
