@@ -252,3 +252,7 @@
 .tourney .segmented button { white-space: normal; min-width: 0; }
 .tourney-match { min-width: 0; }
 .tourney-side { min-width: 0; }
+.value-reports button {
+  min-width: 0;
+  white-space: normal;
+}
