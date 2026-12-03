@@ -115,7 +115,10 @@ function renderCollectionPicker() {
   fillCollectionOptions(els.collectionSelect, { includeAll: true, value: activeCollection });
   const fixed = activeCollection === ALL || activeCollection === WISHLIST;
   els.collRename.disabled = fixed;
-  fillCollectionOptions(els.seriesTarget, { value: load(CONFIG.storage.target, MAIN_COLLECTION) });
+  const seriesTo = els.seriesTarget.value || load(CONFIG.storage.target, MAIN_COLLECTION);
+  fillCollectionOptions(els.seriesTarget);
+  els.seriesTarget.append(el('option', _t('🛒 Einkaufsliste'), { value: SHOP_TARGET }));
+  if ([...els.seriesTarget.options].some((o) => o.value === seriesTo)) els.seriesTarget.value = seriesTo;
 }
 
 // Fügt einen Eintrag hinzu oder erhöht einen gleichen in derselben Sammlung

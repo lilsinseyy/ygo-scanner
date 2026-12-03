@@ -124,6 +124,7 @@ async function init() {
   initValues();
   initWeekly();
   initTrade();
+  initShopping();
   initSpares();
   initDuel();
   initTourney();

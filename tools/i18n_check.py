@@ -14,7 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGS = ['en', 'fr', 'it', 'es', 'pt']
 # Schlüssel, die erst zur Laufzeit an _t() gehen (Rangnamen, Missionsarten, Gründe für Schnappschüsse)
 DYNAMIC = ['Elite-Duellant', 'Duell-Meister', 'Tagesmission', 'Wochenmission', 'Bonus', 'täglich', 'vor Wiederherstellen',
-           'vor Löschen einer Sammlung', 'vor Import', 'vor Löschen eines Decks', 'vor Abgleich', 'vor Tausch',
+           'vor Löschen einer Sammlung', 'vor Import', 'vor Löschen eines Decks', 'vor Abgleich', 'vor Tausch', 'vor Einkauf',
            'YGO Card Scanner']  # Seitentitel im <head>
 
 STR = r"""'((?:[^'\\]|\\.)*)'"""

@@ -91,9 +91,8 @@ function renderTrade() {
   });
 }
 
-async function tradeSearch(side) {
-  const input = side === 'give' ? els.tradeGiveSearch : els.tradeGetSearch;
-  const box = side === 'give' ? els.tradeGiveResults : els.tradeGetResults;
+// Kartensuche mit Trefferliste (Tausch und Einkauf): Antippen ruft onPick(Karte, Preis, Sprache)
+async function searchCardsInto(input, box, onPick) {
   const query = input.value.trim();
   if (query.length < 2) return;
   box.replaceChildren(el('li', _t('Suche…'), { class: 'empty' }));
@@ -106,10 +105,10 @@ async function tradeSearch(side) {
       box.append(el('li', _t('Nichts gefunden.'), { class: 'empty' }));
       return;
     }
+    const priceOf = (card) => toPrice(card.card_prices?.[0]?.cardmarket_price) || null;
     cards.slice(0, 8).forEach((card, index) => {
-      const price = toPrice(card.card_prices?.[0]?.cardmarket_price);
       const button = el('button', null, { type: 'button', 'data-pick': String(index) });
-      button.append(el('strong', card.name), el('small', price ? euro.format(price) : _t('kein Preis')));
+      button.append(el('strong', card.name), el('small', priceOf(card) ? euro.format(priceOf(card)) : _t('kein Preis')));
       const li = el('li');
       li.append(button);
       box.append(li);
@@ -118,14 +117,19 @@ async function tradeSearch(side) {
       const pick = event.target.closest('[data-pick]');
       if (!pick) return;
       const card = cards[Number(pick.dataset.pick)];
-      const price = toPrice(card.card_prices?.[0]?.cardmarket_price);
-      addTradeItem(side, { name: card.name, cardId: card.id, price: price > 0 ? price : null, language: lang });
+      onPick(card, priceOf(card), lang);
       box.replaceChildren();
       input.value = '';
     };
   } catch (err) {
     box.replaceChildren(el('li', _t('Suche fehlgeschlagen: {0}', err.message), { class: 'empty' }));
   }
+}
+
+function tradeSearch(side) {
+  const input = side === 'give' ? els.tradeGiveSearch : els.tradeGetSearch;
+  const box = side === 'give' ? els.tradeGiveResults : els.tradeGetResults;
+  return searchCardsInto(input, box, (card, price, language) => addTradeItem(side, { name: card.name, cardId: card.id, price, language }));
 }
 
 function tradeFromScan(side) {

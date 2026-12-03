@@ -124,12 +124,14 @@ function addToCollection(prefill) {
 function seriesAdd() {
   if (!seriesArmed || !lastLookup) return;
   seriesArmed = false;
-  const { undo, total } = addToCollection({ ...lastLookup, auth: authSummary() });
+  const toShop = els.seriesTarget.value === SHOP_TARGET;
+  const { undo, total } = toShop ? { undo: shopSeriesAdd(lastLookup), total: 1 } : addToCollection({ ...lastLookup, auth: authSummary() });
   seriesCount += 1;
   updateSeriesInfo();
-  markNews('sammlung');
+  if (!toShop) markNews('sammlung');
   navigator.vibrate?.([30, 40, 30]);
-  showToast(`✓ ${lastLookup.name} → ${collectionName(els.seriesTarget.value)}${total > 1 ? _t(' (jetzt {0}×)', total) : ''}`, () => {
+  const where = toShop ? _t('Einkaufsliste') : collectionName(els.seriesTarget.value);
+  showToast(`✓ ${lastLookup.name} → ${where}${total > 1 ? _t(' (jetzt {0}×)', total) : ''}`, () => {
     undo();
     seriesCount = Math.max(0, seriesCount - 1);
     updateSeriesInfo();

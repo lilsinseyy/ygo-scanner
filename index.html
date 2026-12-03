@@ -65,6 +65,7 @@
   <script src="js/values.js" defer></script>
   <script src="js/weekly.js" defer></script>
   <script src="js/trade.js" defer></script>
+  <script src="js/shopping.js" defer></script>
   <script src="js/spares.js" defer></script>
   <script src="js/duel.js" defer></script>
   <script src="js/tournament.js" defer></script>
@@ -555,6 +556,7 @@
     <div class="tab-panel" id="panel-mehr" role="tabpanel" aria-labelledby="tab-mehr" hidden>
     <div class="segmented more-switch" role="group" aria-label="Bereich">
       <button type="button" id="viewTrade" aria-pressed="true">Tausch</button>
+      <button type="button" id="viewShop" aria-pressed="false">Einkauf</button>
       <button type="button" id="viewDuel" aria-pressed="false">Duell</button>
       <button type="button" id="viewGame" aria-pressed="false">Spiel</button>
       <button type="button" id="viewBooster" aria-pressed="false">Booster</button>
@@ -616,6 +618,33 @@
         <button type="button" id="spareMarkSell">💶 Alle zum Verkaufen</button>
       </div>
       <ul id="spareList" class="mover-list spare-list"></ul>
+    </section>
+
+    <section class="trade shop" id="shopSection" aria-labelledby="shopTitle" hidden>
+      <h2 id="shopTitle">Einkaufs-Rechner</h2>
+      <p class="hint">Für Börse und Flohmarkt: Karten des Verkäufers erfassen, seinen Preis eingeben – die App vergleicht mit Cardmarket.</p>
+      <button type="button" id="shopSeries" class="primary shop-series">📷 Stapel scannen</button>
+      <div class="trade-add">
+        <label for="shopSearch" class="visually-hidden">Karte suchen</label>
+        <input type="search" id="shopSearch" placeholder="Kartenname suchen" autocomplete="off">
+        <button type="button" id="shopSearchBtn">Suchen</button>
+        <button type="button" id="shopScan">Letzter Scan</button>
+      </div>
+      <ul id="shopResults" class="trade-results"></ul>
+      <p id="shopWishInfo" class="shop-wish" hidden></p>
+      <div class="trade-side">
+        <div class="trade-head"><h3>Angebot</h3><strong id="shopMarket">0,00 €</strong></div>
+        <ul id="shopList" class="trade-list shop-list"></ul>
+        <label class="shop-bundle" for="shopBundle">Preis für alles zusammen <small>(statt Einzelpreisen)</small>
+          <input type="text" id="shopBundle" inputmode="decimal" placeholder="z. B. 20" autocomplete="off">
+        </label>
+      </div>
+      <div id="shopVerdict" class="trade-verdict" aria-live="polite"></div>
+      <div class="trade-actions">
+        <button type="button" id="shopBuy" class="primary">Gekauft – in Sammlung</button>
+        <button type="button" id="shopClear">Leeren</button>
+      </div>
+      <p class="hint">Preise sind Cardmarket-Durchschnitte – Zustand, Auflage und Sprache können viel ausmachen. Beim Kauf wird der bezahlte Preis als Einkaufspreis gespeichert.</p>
     </section>
 
     <section class="duel" id="duelSection" aria-labelledby="duelTitle" hidden>
@@ -845,7 +874,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.74</p>
+      <p data-no-i18n>YGO Scanner – Version 1.75</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

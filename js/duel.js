@@ -152,14 +152,15 @@ function initDuel() {
   renderDuel();
 }
 
-/* Bereich „Mehr“: Tausch | Duell | Daten */
+/* Bereich „Mehr“: Tausch | Einkauf | Duell | Spiel | Booster | Daten */
 function showMoreView(view) {
-  [['trade', els.viewTrade, els.tradeSection], ['duel', els.viewDuel, els.duelSection], ['game', els.viewGame, els.gameSection], ['booster', els.viewBooster, els.boosterSection], ['data', els.viewData, els.dataSection]]
+  [['trade', els.viewTrade, els.tradeSection], ['shop', els.viewShop, els.shopSection], ['duel', els.viewDuel, els.duelSection], ['game', els.viewGame, els.gameSection], ['booster', els.viewBooster, els.boosterSection], ['data', els.viewData, els.dataSection]]
     .forEach(([name, button, section]) => {
       button.setAttribute('aria-pressed', String(name === view));
       section.hidden = name !== view;
     });
   if (view === 'trade') renderTrade();
+  if (view === 'shop') renderShopping();
   if (view === 'duel') renderHandDecks();
   if (view === 'game' && !game) showGameSetup();
   if (view === 'booster') showBoosters();
@@ -168,6 +169,7 @@ function showMoreView(view) {
 
 function initMoreViews() {
   els.viewTrade.addEventListener('click', () => showMoreView('trade'));
+  els.viewShop.addEventListener('click', () => showMoreView('shop'));
   els.viewDuel.addEventListener('click', () => showMoreView('duel'));
   els.viewGame.addEventListener('click', () => showMoreView('game'));
   els.viewBooster.addEventListener('click', () => showMoreView('booster'));

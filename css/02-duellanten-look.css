@@ -1294,7 +1294,7 @@ dialog::backdrop {
 }
 
 .more-switch {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .more-switch button {
