@@ -433,9 +433,9 @@
 
       <div id="valueView" class="value-view" hidden>
         <div class="value-reports">
-          <button type="button" id="weeklyOpen">📰 Wochenbericht</button>
-          <button type="button" id="recapOpen" class="recap-open">✨ Jahresrückblick</button>
-          <button type="button" id="showcaseOpen">🖼️ Vitrine</button>
+          <button type="button" id="weeklyOpen" class="report-tile"><span class="tile-icon" aria-hidden="true">📰</span><strong>Wochenbericht</strong><small>diese Woche</small></button>
+          <button type="button" id="recapOpen" class="report-tile"><span class="tile-icon" aria-hidden="true">✨</span><strong>Jahresrückblick</strong><small id="recapOpenYear" data-no-i18n></small></button>
+          <button type="button" id="showcaseOpen" class="report-tile"><span class="tile-icon" aria-hidden="true">🖼️</span><strong>Vitrine</strong><small>zum Teilen</small></button>
         </div>
         <div id="valueSummary" class="value-summary"></div>
         <div id="valueChart" class="value-chart"></div>
@@ -902,7 +902,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.79</p>
+      <p data-no-i18n>YGO Scanner – Version 1.80</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>

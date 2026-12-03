@@ -200,7 +200,6 @@
 }
 .recap-banner-open span { color: #f3d27a; font-size: 0.9rem; }
 .recap-banner-close { width: 44px; padding: 0; }
-.recap-open { width: 100%; margin-bottom: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   .rc-slide > *, .rc-bar span, .rc-slide > .rc-card { animation: none; }

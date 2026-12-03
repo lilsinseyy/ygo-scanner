@@ -275,7 +275,7 @@ function renderRecapBanner() {
   const show = recapSeason() && load(RECAP_SEEN_KEY, null) !== year && getCollection().length > 0;
   els.recapBanner.hidden = !show;
   els.recapBannerTitle.textContent = _t('✨ Dein Sammeljahr {0} ist da', year);
-  els.recapOpen.textContent = _t('✨ Jahresrückblick {0}', year);
+  els.recapOpenYear.textContent = String(year);
 }
 
 /* ---------- Teilen als Bild ---------- */
