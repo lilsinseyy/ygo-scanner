@@ -212,7 +212,7 @@ function renderAlarmList() {
     const hit = e.price != null && e.price <= e.target;
     const li = el('li', null, { class: hit ? 'hit' : '' });
     const text = el('div');
-    text.append(el('strong', `${hit ? '🔔 ' : ''}${e.name}`), el('small', _t('Ziel ≤ {0}', euro.format(e.target))));
+    text.append(withIcon(el('strong', e.name), hit ? 'bell' : null), el('small', _t('Ziel ≤ {0}', euro.format(e.target))));
     li.append(text, el('span', e.price != null ? euro.format(e.price) : '–', { class: hit ? 'up' : '' }));
     els.alarmList.append(li);
   });
@@ -253,8 +253,8 @@ async function checkPriceAlarms(force = false) {
   saveCollection(collection);
   if (hits.length) {
     showToast(hits.length === 1
-      ? _t('🔔 {0} jetzt {1} (Ziel {2})', hits[0].name, euro.format(hits[0].price), euro.format(hits[0].target))
-      : _t('🔔 {0} Karten auf der Wunschliste haben deinen Wunschpreis erreicht', hits.length));
+      ? _t('{0} jetzt {1} (Ziel {2})', hits[0].name, euro.format(hits[0].price), euro.format(hits[0].target))
+      : _t('{0} Karten auf der Wunschliste haben deinen Wunschpreis erreicht', hits.length), { icon: 'bell' });
     markNews('sammlung');
   }
 }

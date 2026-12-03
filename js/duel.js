@@ -89,7 +89,7 @@ function handleDuelClick(event) {
 
 function rollDie() {
   const n = 1 + Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * 6);
-  els.duelRandom.textContent = `🎲 ${n}`;
+  setIconText(els.duelRandom, 'dice', String(n));
   els.duelRandom.classList.remove('pop');
   void els.duelRandom.offsetWidth;
   els.duelRandom.classList.add('pop');
@@ -97,7 +97,7 @@ function rollDie() {
 
 function flipCoin() {
   const heads = crypto.getRandomValues(new Uint8Array(1))[0] < 128;
-  els.duelRandom.textContent = heads ? _t('🪙 Kopf') : _t('🪙 Zahl');
+  setIconText(els.duelRandom, 'coin', heads ? _t('Kopf') : _t('Zahl'));
   els.duelRandom.classList.remove('pop');
   void els.duelRandom.offsetWidth;
   els.duelRandom.classList.add('pop');

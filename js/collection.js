@@ -117,7 +117,7 @@ function renderCollectionPicker() {
   els.collRename.disabled = fixed;
   const seriesTo = els.seriesTarget.value || load(CONFIG.storage.target, MAIN_COLLECTION);
   fillCollectionOptions(els.seriesTarget);
-  els.seriesTarget.append(el('option', _t('🛒 Einkaufsliste'), { value: SHOP_TARGET }));
+  els.seriesTarget.append(el('option', _t('Einkaufsliste'), { value: SHOP_TARGET }));
   if ([...els.seriesTarget.options].some((o) => o.value === seriesTo)) els.seriesTarget.value = seriesTo;
 }
 
@@ -488,10 +488,10 @@ function collectionItem(e, ace, gameProfile) {
   const tags = el('div', null, { class: 'entry-tags' });
   if (activeCollection === ALL) tags.append(el('span', collectionName(e.collectionId), { class: 'tag' }));
   if (e.mark) tags.append(el('span', MARKS[e.mark], { class: `tag tag-${e.mark}` }));
-  if (e.id === ace) tags.append(el('span', _t('👑 Ass'), { class: 'tag tag-ace' }));
-  if (e.kind === 'sealed') tags.append(el('span', `📦 ${PRODUCTS[e.product] ?? _t('Versiegelt')}`, { class: 'tag tag-sealed' }));
+  if (e.id === ace) tags.append(withIcon(el('span', _t('Ass'), { class: 'tag tag-ace' }), 'crown'));
+  if (e.kind === 'sealed') tags.append(withIcon(el('span', PRODUCTS[e.product] ?? _t('Versiegelt'), { class: 'tag tag-sealed' }), 'box'));
   if (e.gradeCompany) {
-    const label = `🏅 ${e.gradeCompany}${e.grade ? ` ${e.grade}` : ''}`;
+    const label = `${e.gradeCompany}${e.grade ? ` ${e.grade}` : ''}`;
     if (e.gradeCompany === 'PSA' && e.cert) {
       const link = el('a', `${label} · #${e.cert}`, { class: 'tag tag-graded', href: `https://www.psacard.com/cert/${encodeURIComponent(e.cert)}`, target: '_blank', rel: 'noopener' });
       tags.append(link);
@@ -500,7 +500,7 @@ function collectionItem(e, ace, gameProfile) {
     }
   }
   const cardWins = gameProfile?.cardWins[e.id];
-  if (cardWins) tags.append(el('span', _tn(cardWins, '⚔ {0} Sieg', '⚔ {0} Siege'), { class: 'tag tag-wins' }));
+  if (cardWins) tags.append(withIcon(el('span', _tn(cardWins, '{0} Sieg', '{0} Siege'), { class: 'tag tag-wins' }), 'swords'));
   if (tags.childElementCount) info.append(tags);
   if (e.auth) {
     const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
@@ -511,7 +511,7 @@ function collectionItem(e, ace, gameProfile) {
     const lvl = g.ceiling >= 9 ? 'good' : g.ceiling >= 7 ? 'warn' : 'bad';
     info.append(el('small', _t('Grading: max. PSA {0}{1}', g.ceiling, g.lr ? ` · ${g.lr}/${100 - g.lr}` : ''), { class: `auth-badge auth-${lvl}` }));
   }
-  if (e.location) info.append(el('small', `📍 ${e.location}`, { class: 'location' }));
+  if (e.location) info.append(withIcon(el('small', e.location, { class: 'location' }), 'pin'));
   if (e.purchase != null && e.collectionId !== WISHLIST) {
     const diff = e.price != null ? (e.price - e.purchase) * e.quantity : null;
     info.append(el('small', _t('Gekauft für {0}{1}', euro.format(e.purchase), diff != null ? ` · ${diff >= 0 ? '+' : '−'}${euro.format(Math.abs(diff))}` : ''),

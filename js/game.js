@@ -533,7 +533,7 @@ function zoneList(side, interactive) {
     const text = el('div');
     if (c.kind === 'trap') {
       const t = trapType(c);
-      text.append(el('strong', `⚠ ${c.name}`), el('small', _t('Falle · {0}: {1}{2}', t.label, t.text, c.uses != null ? _t(' (noch {0}×)', c.uses) : '')));
+      text.append(withIcon(el('strong', c.name), 'warn'), el('small', _t('Falle · {0}: {1}{2}', t.label, t.text, c.uses != null ? _t(' (noch {0}×)', c.uses) : '')));
       li.append(text);
     } else {
       const t = spellType(c);
@@ -556,7 +556,7 @@ function zoneList(side, interactive) {
 function renderGame() {
   if (!game) return;
   const total = (side) => cardsLeft(side) + game[side].zone.length;
-  const me = (titleName() ? _t('Du („{0}“)', titleName()) : _t('Du')) + (unlockAllOn() ? ' 🧪' : '');
+  const me = (titleName() ? _t('Du („{0}“)', titleName()) : _t('Du')) + (unlockAllOn() ? _t(' (Testmodus)') : '');
   els.gameScore.textContent = _t('Runde {0}/{1} · {2} {3} · Computer {4}', Math.min(game.round, GAME.maxRounds), GAME.maxRounds, me, pl(total('me'), 'Karte', 'Karten'), pl(total('cpu'), 'Karte', 'Karten'));
   els.gameMine.replaceChildren();
   els.gameTheirs.replaceChildren();
@@ -565,17 +565,17 @@ function renderGame() {
 
   if (game.phase === 'over') {
     const { mine, his } = game.final;
-    const outcome = { win: _t('🏆 Du gewinnst!'), loss: _t('Der Computer gewinnt.'), draw: _t('Unentschieden!') }[game.outcome];
-    els.gameInfo.append(el('strong', outcome, { class: 'game-outcome' }),
+    const outcome = { win: _t('Du gewinnst!'), loss: _t('Der Computer gewinnt.'), draw: _t('Unentschieden!') }[game.outcome];
+    els.gameInfo.append(withIcon(el('strong', outcome, { class: 'game-outcome' }), game.outcome === 'win' ? 'trophy' : null),
       el('small', _t('Endstand: {0} zu {1} · gewonnene Runden {2}:{3}', mine, pl(his, 'Karte', 'Karten'), game.me.won, game.cpu.won)));
     const r = game.reward;
-    if (!r) els.gameInfo.append(el('small', _t('🧪 Testmodus – diese Partie zählt nicht für Rang, Missionen und Titel.')));
+    if (!r) els.gameInfo.append(withIcon(el('small', _t('Testmodus – diese Partie zählt nicht für Rang, Missionen und Titel.')), 'flask'));
     if (r) {
       els.gameInfo.append(el('strong', _t('+{0} Punkte', r.xp), { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
       if (r.rankUp) els.gameInfo.append(el('strong', _t('Neuer Rang: {0} {1}!', r.rankUp.icon, r.rankUp.name), { class: 'rank-up' }));
       if (r.unlocked) els.gameInfo.append(el('small', _t('Freigeschaltet: Gegner „{0}“', r.unlocked.label)));
-      r.missions.forEach((m) => els.gameInfo.append(el('small', _t('🎯 {0} erfüllt: {1} (+{2})', _t(m.kind), m.text, m.xp), { class: 'new-badge' })));
-      r.newUnlocks.forEach((u) => els.gameInfo.append(el('small', _t('🔓 Freigeschaltet – {0}', u), { class: 'new-badge' })));
+      r.missions.forEach((m) => els.gameInfo.append(withIcon(el('small', _t('{0} erfüllt: {1} (+{2})', _t(m.kind), m.text, m.xp), { class: 'new-badge' }), 'target')));
+      r.newUnlocks.forEach((u) => els.gameInfo.append(withIcon(el('small', _t('Freigeschaltet – {0}', u), { class: 'new-badge' }), 'unlock')));
       r.newBadges.forEach((b) => {
         const line = el('small', null, { class: 'new-badge' });
         line.append(medalBadge(MEDAL_DESIGNS[b.key], b.icon), _t('Neuer Orden: {0}', b.label));
@@ -583,7 +583,7 @@ function renderGame() {
       });
       if (r.mvp) {
         const entry = getCollection().find((e) => e.id === r.mvp[0]);
-        if (entry) els.gameInfo.append(el('small', _tn(r.mvp[1], '⭐ Held der Partie: {1} ({0} Runde gewonnen)', '⭐ Held der Partie: {1} ({0} Runden gewonnen)', entry.name)));
+        if (entry) els.gameInfo.append(withIcon(el('small', _tn(r.mvp[1], 'Held der Partie: {1} ({0} Runde gewonnen)', 'Held der Partie: {1} ({0} Runden gewonnen)', entry.name)), 'star'));
       }
       els.gameInfo.append(rankBlock(r.profile));
     }

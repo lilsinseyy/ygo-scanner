@@ -56,7 +56,7 @@ function onBanlistChanged({ before, after, dbDate }) {
 }
 
 function changeLine(c) {
-  const arrow = banLimitOf(c.to) < banLimitOf(c.from) ? '⬇' : '⬆';
+  const arrow = banLimitOf(c.to) < banLimitOf(c.from) ? '↓' : '↑';
   return _t('{0} {1} → {2}', arrow, banLabelOf(c.from), banLabelOf(c.to));
 }
 
@@ -66,7 +66,7 @@ function renderBanBanner() {
   els.banWatchBanner.hidden = !decks.length;
   if (!decks.length) return;
   const illegal = decks.filter((d) => d.illegal).length;
-  els.banWatchBannerTitle.textContent = _tn(decks.length, '🚫 Neue Banlist – {0} deiner Decks ist betroffen', '🚫 Neue Banlist – {0} deiner Decks sind betroffen');
+  setIconText(els.banWatchBannerTitle, 'ban', _tn(decks.length, 'Neue Banlist – {0} deiner Decks ist betroffen', 'Neue Banlist – {0} deiner Decks sind betroffen'));
   els.banWatchBannerText.textContent = illegal
     ? _tn(illegal, '{0} Deck ist jetzt nicht mehr turnierlegal →', '{0} Decks sind jetzt nicht mehr turnierlegal →')
     : _t('Alle bleiben legal – Details ansehen →');
@@ -85,7 +85,8 @@ function renderBanChanges() {
     const li = el('li');
     const text = el('div');
     text.append(el('strong', c.name), el('small', changeLine(c)));
-    li.append(text, el('span', banLimitOf(c.to) < banLimitOf(c.from) ? '⬇' : '⬆', { class: banLimitOf(c.to) < banLimitOf(c.from) ? 'down' : 'up' }));
+    const stricter = banLimitOf(c.to) < banLimitOf(c.from);
+    li.append(text, withIcon(el('span', null, { class: stricter ? 'down' : 'up' }), stricter ? 'down' : 'up'));
     ul.append(li);
   });
   box.append(ul);
@@ -100,7 +101,7 @@ function openBanReport() {
   decks.forEach((deck) => {
     const section = el('section', null, { class: 'ban-deck' });
     const head = el('button', null, { type: 'button', class: 'ban-deck-open', 'data-deck': deck.id });
-    head.append(el('strong', deck.name), el('small', deck.illegal ? _t('⚠ nicht mehr legal – öffnen und anpassen') : _t('✓ bleibt legal')));
+    head.append(el('strong', deck.name), deck.illegal ? withIcon(el('small', _t('nicht mehr legal – öffnen und anpassen')), 'warn') : el('small', _t('✓ bleibt legal')));
     section.append(head);
     const ul = el('ul', null, { class: 'mover-list' });
     deck.cards.forEach((c) => {

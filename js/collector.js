@@ -190,7 +190,7 @@ function checkCollectorLevel() {
   if (!els.progressView.hidden) renderCollector();
   if (before == null || p.level <= before || collectorRank(before).level === p.rank.level) return;
   navigator.vibrate?.([30, 50, 30, 50, 90]);
-  showToast(_t('🎖️ Neuer Sammler-Rang: {0} {1} (Level {2})', p.rank.icon, p.rank.name, p.level));
+  showToast(_t('Neuer Sammler-Rang: {0} {1} (Level {2})', p.rank.icon, p.rank.name, p.level), { icon: 'medal' });
 }
 
 let collectorTimer = null;

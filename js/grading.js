@@ -385,7 +385,7 @@ function renderGrading() {
     }
     const tilt = side?.tilt;
     if (tilt != null && Math.abs(tilt) >= 0.25) {
-      p.append(el('br'), el('small', _t('⚠ Bildrahmen um {0}° verdreht gedruckt – der Rand ist an einem Ende breiter als am anderen.', Math.abs(tilt).toLocaleString(LOCALE, { maximumFractionDigits: 1 })), { class: 'warn-text' }));
+      p.append(el('br'), withIcon(el('small', _t('Bildrahmen um {0}° verdreht gedruckt – der Rand ist an einem Ende breiter als am anderen.', Math.abs(tilt).toLocaleString(LOCALE, { maximumFractionDigits: 1 })), { class: 'warn-text' }), 'warn'));
     }
     return p;
   };

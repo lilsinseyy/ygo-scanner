@@ -113,10 +113,10 @@ function shopBadges(item, context, paid) {
   const badges = [];
   if (context.wished) {
     badges.push(context.target != null && paid != null && paid <= context.target
-      ? _t('⭐ Wunschliste – unter deinem Wunschpreis')
-      : _t('⭐ Wunschliste'));
+      ? _t('Wunschliste – unter deinem Wunschpreis')
+      : _t('Wunschliste'));
   }
-  if (context.deckMissing) badges.push(_t('🃏 Deck braucht noch {0}', context.deckMissing));
+  if (context.deckMissing) badges.push(_t('Deck braucht noch {0}', context.deckMissing));
   badges.push(context.owned ? _t('Hast du: {0}×', context.owned) : _t('Neu für dich'));
   if (paid != null && item.market) {
     const diff = Math.round((paid / item.market - 1) * 100);
@@ -214,7 +214,7 @@ function renderShopping() {
   if (document.activeElement !== els.shopBundle) els.shopBundle.value = bundle ? shop.bundle.toFixed(2) : '';
   const wished = shop.items.filter((i) => contexts.get(i.uid).wished).length;
   els.shopWishInfo.hidden = !wished;
-  els.shopWishInfo.textContent = _tn(wished, '⭐ {0} Karte von deiner Wunschliste dabei', '⭐ {0} Karten von deiner Wunschliste dabei');
+  setIconText(els.shopWishInfo, 'star', _tn(wished, '{0} Karte von deiner Wunschliste dabei', '{0} Karten von deiner Wunschliste dabei'));
   renderShopVerdict(shop, sum);
   els.shopBuy.disabled = !shop.items.length;
   els.shopClear.disabled = !shop.items.length;
@@ -242,7 +242,7 @@ function completePurchase() {
   const cards = shop.items.reduce((s, i) => s + i.qty, 0);
   saveShopping({ items: [], bundle: null });
   renderShopping();
-  showToast(_t('🛒 {0} übernommen.', pl(cards, 'Karte', 'Karten')));
+  showToast(_t('{0} übernommen.', pl(cards, 'Karte', 'Karten')), { icon: 'cart' });
   markNews('sammlung');
 }
 

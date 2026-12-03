@@ -258,7 +258,7 @@ function renderDeckList() {
     button.append(
       el('strong', deck.name),
       el('small', _t('Main {0} · Extra {1} · Side {2}', check.main, check.extra, check.side)),
-      el('span', check.legal ? _t('✓ regelkonform') : _tn(check.warnings.length, '⚠ {0} Hinweis', '⚠ {0} Hinweise'),
+      el('span', check.legal ? _t('✓ regelkonform') : _tn(check.warnings.length, '{0} Hinweis', '{0} Hinweise'),
         { class: check.legal ? 'ok' : 'warn' }),
       el('small', missing ? _tn(missing, '{0} Karte fehlt dir noch', '{0} Karten fehlen dir noch') : _t('Alle Karten in deiner Sammlung')),
     );
@@ -319,7 +319,7 @@ function renderDeckEditor() {
   els.countExtra.textContent = check.extra;
   els.countSide.textContent = check.side;
   els.deckStats.replaceChildren(
-    el('span', check.legal ? _t('✓ Regelkonform (TCG)') : _t('⚠ Noch nicht regelkonform'), { class: check.legal ? 'ok' : 'warn' }),
+    el('span', check.legal ? _t('✓ Regelkonform (TCG)') : _t('Noch nicht regelkonform'), { class: check.legal ? 'ok' : 'warn' }),
     el('small', _t('Main {0}/40–60 · Extra {1}/15 · Side {2}/15', check.main, check.extra, check.side)),
   );
   els.deckWarnings.replaceChildren(...check.warnings.map((w) => el('li', w)));
@@ -335,7 +335,7 @@ function renderDeckEditor() {
   const missing = missingCards(deck);
   els.deckMissing.replaceChildren();
   if (!missing.length) {
-    els.deckMissing.append(el('p', _t('Du besitzt alle Karten für dieses Deck. 🎉'), { class: 'ok' }));
+    els.deckMissing.append(el('p', _t('Du besitzt alle Karten für dieses Deck.'), { class: 'ok' }));
   } else {
     const cost = missing.reduce((sum, c) => sum + (c.price ?? 0) * c.missing, 0);
     const unknown = missing.some((c) => c.price == null);
@@ -411,7 +411,7 @@ function renderDeckOdds(deck) {
       oddsBar(_t('mind. 2 Starter'), atLeast(N, K, n, 2)),
       oddsBar(_t('kein Starter'), brick, 'bad'),
     );
-    const tip = 1 - brick >= 0.85 ? _t('Sehr konstant. 💪')
+    const tip = 1 - brick >= 0.85 ? _t('Sehr konstant.')
       : 1 - brick >= 0.7 ? _t('Solide – mehr Starter machen das Deck noch konstanter.')
         : _t('Recht oft ohne Starter – mehr Starter oder Suchkarten helfen.');
     group.append(el('p', tip, { class: 'hint' }));
@@ -467,7 +467,7 @@ function addCardToDeck(deckId, card, part = null) {
     if (existing) existing.qty += 1;
     else deck[target].push({ ...item, qty: 1 });
     message = _t('{0} → {1}-Deck', item.name, PART_NAMES[target])
-      + (total + 1 > limit ? _t(' (⚠ {0}: max. {1})', BAN_LABEL[banStatus(item.id)], limit) : '');
+      + (total + 1 > limit ? _t(' ({0}: max. {1})', BAN_LABEL[banStatus(item.id)], limit) : '');
   });
   return message;
 }

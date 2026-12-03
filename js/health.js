@@ -40,7 +40,7 @@ async function renderStorageInfo() {
   if (quota) parts.push(`frei: ca. ${formatBytes(Math.max(0, quota - (usage ?? 0)))}`);
   const where = Store.mode === 'idb'
     ? _t('Gespeichert in der App-Datenbank – Platz für sehr große Sammlungen.')
-    : _t('⚠️ Einfacher Speicher (ca. 5 MB) – bei sehr großen Sammlungen bitte regelmäßig sichern.');
+    : _t('Einfacher Speicher (ca. 5 MB) – bei sehr großen Sammlungen bitte regelmäßig sichern.');
   els.storageInfo.textContent = `${parts.join(' · ')}. ${where}`;
 }
 

@@ -58,18 +58,18 @@ async function weeklyReport(now = new Date()) {
 const shortDate = (date) => date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
 const signed = (v) => `${v >= 0 ? '▲' : '▼'} ${euro.format(Math.abs(v))}`;
 
-function weeklySection(title, items, empty) {
+function weeklySection(title, iconName, items, empty) {
   const box = el('section', null, { class: 'weekly-section' });
-  box.append(el('h3', title));
+  box.append(withIcon(el('h3', title), iconName));
   if (!items.length) {
     box.append(el('p', empty, { class: 'hint' }));
     return box;
   }
   const ul = el('ul', null, { class: 'mover-list' });
-  items.forEach(([name, detail, amount, cls]) => {
+  items.forEach(([name, detail, amount, cls, mark]) => {
     const li = el('li');
     const text = el('div');
-    text.append(el('strong', name), el('small', detail));
+    text.append(withIcon(el('strong', name), mark), el('small', detail));
     li.append(text, el('span', amount, { class: cls ?? '' }));
     ul.append(li);
   });
@@ -96,16 +96,16 @@ async function renderWeekly() {
   if (r.addedCopies) head.append(el('small', _t('Neu dazu: {0} · {1}', pl(r.addedCopies, 'Karte', 'Karten'), euro.format(r.addedValue))));
   body.push(head);
 
-  body.push(weeklySection(_t('📈 Gewinner'), r.winners.map((m) => [m.name, `${euro.format(m.from)} → ${euro.format(m.to)}${m.qty > 1 ? ` · ${m.qty}×` : ''}`, `+${euro.format(m.diff)}`, 'up']),
+  body.push(weeklySection(_t('Gewinner'), 'trendUp', r.winners.map((m) => [m.name, `${euro.format(m.from)} → ${euro.format(m.to)}${m.qty > 1 ? ` · ${m.qty}×` : ''}`, `+${euro.format(m.diff)}`, 'up']),
     _t('Keine Karte ist teurer geworden.')));
-  body.push(weeklySection(_t('📉 Verlierer'), r.losers.map((m) => [m.name, `${euro.format(m.from)} → ${euro.format(m.to)}${m.qty > 1 ? ` · ${m.qty}×` : ''}`, `−${euro.format(Math.abs(m.diff))}`, 'down']),
+  body.push(weeklySection(_t('Verlierer'), 'trendDown', r.losers.map((m) => [m.name, `${euro.format(m.from)} → ${euro.format(m.to)}${m.qty > 1 ? ` · ${m.qty}×` : ''}`, `−${euro.format(Math.abs(m.diff))}`, 'down']),
     _t('Keine Karte ist billiger geworden.')));
-  body.push(weeklySection(_t('★ Wunschliste'), r.wish.map((w) => [
-    `${w.hit ? '🔔 ' : ''}${w.name}`,
+  body.push(weeklySection(_t('Wunschliste'), 'star', r.wish.map((w) => [
+    w.name,
     w.hit ? _t('Wunschpreis {0} erreicht', euro.format(w.target)) : _t('vorher {0}', euro.format(w.from)),
-    w.to != null ? euro.format(w.to) : '–', 'up',
+    w.to != null ? euro.format(w.to) : '–', 'up', w.hit ? 'bell' : null,
   ]), _t('Keine Wunschkarte ist günstiger geworden.')));
-  if (r.sales) body.push(el('p', _t('💶 Diese Woche verkauft: {0} für {1}', pl(r.sales, 'Karte', 'Karten'), euro.format(r.soldFor)), { class: 'weekly-note' }));
+  if (r.sales) body.push(withIcon(el('p', _t('Diese Woche verkauft: {0} für {1}', pl(r.sales, 'Karte', 'Karten'), euro.format(r.soldFor)), { class: 'weekly-note' }), 'euro'));
   if (r.stale && r.hasCards) {
     const note = el('div', null, { class: 'weekly-note' });
     note.append(el('p', _t('Die Preise sind älter als drei Tage – aktualisiere sie für einen genauen Bericht.')),

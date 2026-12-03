@@ -5,7 +5,7 @@
    Turnier für den Spieleabend: Spieler eintragen, die App lost aus.
    - „Jeder gegen jeden“: alle Runden auf einmal, Sieg 3 / Unentschieden 1 Punkt
    - „K.-o.-System“: Freilose füllen auf 2, 4, 8 …; Sieger kommen eine Runde weiter
-   Ein Tipp auf ⚔ startet das Duell mit Lebenspunkte-Rechner; wer dort auf 0 fällt,
+   Ein Tipp auf die gekreuzten Schwerter startet das Duell mit Lebenspunkte-Rechner; wer dort auf 0 fällt,
    verliert das Spiel im Turnier automatisch.
    ========================================================= */
 
@@ -117,7 +117,7 @@ function setResult(r, i, result) {
   renderTourney();
   const champ = tourneyChampion();
   if (champ != null && match.winner) {
-    showToast(_t('🏆 {0} gewinnt das Turnier!', tourney.players[champ]));
+    showToast(_t('{0} gewinnt das Turnier!', tourney.players[champ]), { icon: 'trophy' });
     navigator.vibrate?.([30, 60, 30]);
   }
 }
@@ -203,7 +203,7 @@ function renderTourneySetup(box) {
     ? _t('Verlierer scheiden aus. Bei {0} Spielern: {1} Runden.', n, koRoundCount(n))
     : _t('Alle spielen gegen alle. Bei {0} Spielern: {1} Runden, {2} Spiele. Sieg 3 Punkte, Unentschieden 1.', n, n < 2 ? 0 : n - 1 + (n % 2), (n * (n - 1)) / 2);
   box.append(form, chips, format, el('p', info, { class: 'hint' }),
-    el('button', _t('🎲 Auslosen & starten'), { type: 'button', class: 'add-button', 'data-tourney-start': '1' }));
+    withIcon(el('button', _t('Auslosen & starten'), { type: 'button', class: 'add-button', 'data-tourney-start': '1' }), 'dice'));
 }
 
 function matchRow(m, r, i) {
@@ -222,14 +222,14 @@ function matchRow(m, r, i) {
   if (tourney.format !== 'ko') {
     tools.append(el('button', '=', { type: 'button', 'data-tourney-result': 'draw', 'data-round': r, 'data-match': i, 'aria-pressed': String(m.winner === 'draw'), 'aria-label': _t('Unentschieden') }));
   }
-  if (!m.winner) tools.append(el('button', '⚔', { type: 'button', 'data-tourney-duel': '1', 'data-round': r, 'data-match': i, 'aria-label': _t('Duell mit Lebenspunkten starten') }));
+  if (!m.winner) tools.append(withIcon(el('button', null, { type: 'button', 'data-tourney-duel': '1', 'data-round': r, 'data-match': i, 'aria-label': _t('Duell mit Lebenspunkten starten') }), 'swords'));
   li.append(tools);
   return li;
 }
 
 function renderTourneyRunning(box) {
   const champ = tourneyChampion();
-  if (champ != null) box.append(el('p', _t('🏆 {0} gewinnt das Turnier!', tourney.players[champ]), { class: 'tourney-champion' }));
+  if (champ != null) box.append(withIcon(el('p', _t('{0} gewinnt das Turnier!', tourney.players[champ]), { class: 'tourney-champion' }), 'trophy'));
   if (tourney.format !== 'ko') {
     const table = el('table', null, { class: 'tourney-table' });
     const head = el('tr');
@@ -261,7 +261,7 @@ function renderTourneyRunning(box) {
   }
   const actions = el('div', null, { class: 'tourney-actions' });
   actions.append(
-    el('button', _t('🔁 Neu auslosen'), { type: 'button', 'data-tourney-redraw': '1' }),
+    withIcon(el('button', _t('Neu auslosen'), { type: 'button', 'data-tourney-redraw': '1' }), 'refresh'),
     el('button', _t('Neues Turnier'), { type: 'button', 'data-tourney-reset': '1' }),
   );
   box.append(actions);
@@ -275,7 +275,7 @@ function renderTourney() {
   else renderTourneySetup(box);
 }
 
-// ⚔: Lebenspunkte-Rechner mit den Namen der beiden Spieler starten
+// Schwerter-Knopf: Lebenspunkte-Rechner mit den Namen der beiden Spieler starten
 function duelFromMatch(r, i) {
   const m = tourney.rounds[r]?.[i];
   if (!m) return;

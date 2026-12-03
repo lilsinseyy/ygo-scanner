@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(500)
     pg.click("#tab-sammlung"); pg.wait_for_timeout(200)
     info = pg.inner_text("#collectionList li:first-child .card-info").replace("\n", " | ")
-    print("Liste:", "📍 Ordner 1, Seite 2" in info, "Gekauft für 3,00" in info and "+4,00" in info)
+    print("Liste:", "Ordner 1, Seite 2" in info, "Gekauft für 3,00" in info and "+4,00" in info)
     pg.fill("#collectionSearch", "ordner 1"); pg.wait_for_timeout(150); print("Suche Lagerort:", pg.locator("#collectionList .card-entry").count()); pg.fill("#collectionSearch", "")
     # Gleiche Karte nochmal kaufen → Einkaufspreis gemittelt
     pg.evaluate("""(()=>{const c=getCollection();mergeInto(c,sanitizeEntry({id:newId(),name:'Dunkler Magier',code:'SDY-DE006',cardId:46986414,quantity:2,price:5,purchase:5,language:'DE',condition:'NM',mark:'sell'}));saveCollection(c)})()""")

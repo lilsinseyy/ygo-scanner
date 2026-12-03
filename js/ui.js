@@ -47,8 +47,8 @@ async function checkForUpdate() {
 
 let toastTimer = null;
 
-function showToast(text, undo = null) {
-  els.toastText.textContent = text;
+function showToast(text, { undo = null, icon: name = null } = {}) {
+  setIconText(els.toastText, name, text);
   els.toastUndo.hidden = !undo;
   els.toastUndo.onclick = () => {
     undo?.();
@@ -131,10 +131,12 @@ function seriesAdd() {
   if (!toShop) markNews('sammlung');
   navigator.vibrate?.([30, 40, 30]);
   const where = toShop ? _t('Einkaufsliste') : collectionName(els.seriesTarget.value);
-  showToast(`✓ ${lastLookup.name} → ${where}${total > 1 ? _t(' (jetzt {0}×)', total) : ''}`, () => {
-    undo();
-    seriesCount = Math.max(0, seriesCount - 1);
-    updateSeriesInfo();
+  showToast(`✓ ${lastLookup.name} → ${where}${total > 1 ? _t(' (jetzt {0}×)', total) : ''}`, {
+    undo: () => {
+      undo();
+      seriesCount = Math.max(0, seriesCount - 1);
+      updateSeriesInfo();
+    },
   });
 }
 

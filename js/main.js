@@ -125,6 +125,7 @@ async function checkEnvironment() {
 /* ---------- Start ---------- */
 
 async function init() {
+  initIcons(); // Symbol-Sprite zuerst, das HTML verweist darauf
   initLanguage(); // zuerst: statische Texte übersetzen
   await Store.ready; // gespeicherte Daten erst in den Arbeitsspeicher holen
   activeCollection = load(CONFIG.storage.activeCollection, MAIN_COLLECTION);

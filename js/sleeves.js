@@ -167,7 +167,7 @@ function checkCollectionUnlocks() {
     if (fresh.length) {
       // je Ort ein Satz: „… – Einband: X. Unter Sammlung → Ordner …“
       const places = [...new Set(fresh.map((x) => x.where))];
-      showToast(places.map((where) => _t('🎁 Neu freigeschaltet – {0}. {1}', fresh.filter((x) => x.where === where).map((x) => x.text).join(', '), where)).join(' '));
+      showToast(places.map((where) => _t('Neu freigeschaltet – {0}. {1}', fresh.filter((x) => x.where === where).map((x) => x.text).join(', '), where)).join(' '), { icon: 'gift' });
       if (!els.binderView.hidden) renderBinderStylePicker();
       Events.emit('unlocks:changed');
     }

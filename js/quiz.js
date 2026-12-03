@@ -159,7 +159,7 @@ function finishQuiz(note = '') {
   box.append(
     el('strong', _t('{0} von {1} richtig', quiz.correct, quiz.index)),
     el('span', _t('{0} Punkte', quiz.score), { class: 'quiz-score' }),
-    el('small', newBest ? _t('🎉 Neue Bestleistung!') : _t('Bestleistung: {0} Punkte', stats.best)),
+    newBest ? withIcon(el('small', _t('Neue Bestleistung!')), 'trophy') : el('small', _t('Bestleistung: {0} Punkte', stats.best)),
   );
   if (xp > 0) box.append(el('small', _t('+{0} Rangpunkte für das Kartenspiel', xp)));
   else if (unlockAllOn()) box.append(el('small', _t('Testmodus – keine Rangpunkte.')));

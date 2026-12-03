@@ -127,6 +127,46 @@ a {
   padding-inline: 46px;
 }
 
+/* ---------- Symbole (js/icons.js) ---------- */
+
+.icon-sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.ico {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* in Überschriften und Kacheln in Gold, in Knöpfen in Textfarbe */
+h2 > .ico,
+h3 > .ico,
+summary > .ico,
+.tile-icon .ico {
+  color: var(--accent);
+}
+
+button > .ico,
+.upload > .ico,
+summary > .ico,
+h2 > .ico,
+h3 > .ico,
+strong > .ico,
+.tag > .ico,
+label > .ico {
+  margin-right: 0.35em;
+}
+
 /* ---------- Buttons ---------- */
 
 button,
@@ -944,7 +984,12 @@ dialog::backdrop {
 .tour-icon {
   font-size: 3rem;
   line-height: 1.1;
+  color: var(--accent);
   filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.35));
+}
+
+.tour-icon .ico {
+  stroke-width: 1.4;
 }
 @media (prefers-reduced-motion: no-preference) {
 

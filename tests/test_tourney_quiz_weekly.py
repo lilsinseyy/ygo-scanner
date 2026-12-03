@@ -41,7 +41,7 @@ with sync_playwright() as p:
     text = pg.inner_text("#weeklyBody")
     print("Wert:", "8,90" in text, "▲ 2,40" in text)
     print("Gewinner:", "Dunkler Magier" in text.split("Verlierer")[0], "Verlierer:", "Kuriboh" in text.split("Verlierer")[1].split("Wunschliste")[0])
-    print("Wunsch:", "🔔 Blauäugiger w. Drache" in text, "Wunschpreis 20,00" in text)
+    print("Wunsch:", "Blauäugiger w. Drache" in text and pg.locator(".mover-list strong .ico").count() > 0, "Wunschpreis 20,00" in text)
     print("Verkauft:", "2 Karten für 3,00" in text, "Alte Preise:", pg.evaluate("!!document.getElementById('weeklyUpdate')"))
     pg.click("#weeklyClose"); pg.wait_for_timeout(200)
     print("Banner weg:", pg.evaluate("[weeklyBanner.hidden, load('ygo.weeklySeen') === weekKey()]"))
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     pg.evaluate("tourney.rounds.forEach((r, ri) => r.forEach((m, mi) => { if (!m.winner) setResult(ri, mi, ri === 2 && mi === 1 ? 'draw' : 'a'); }))")
     pg.wait_for_timeout(200)
     print("Tabelle:", pg.evaluate("leagueTable().map(r => r.points)"), pg.evaluate("leagueTable().reduce((s, r) => s + r.played, 0)"))
-    print("Sieger:", pg.inner_text(".tourney-champion").startswith("🏆"))
+    print("Sieger:", pg.locator(".tourney-champion > .ico").count() == 1)
 
     # ---------- Turnier: K.-o. mit 5 Spielern ----------
     pg.click("[data-tourney-reset]"); pg.wait_for_timeout(200)

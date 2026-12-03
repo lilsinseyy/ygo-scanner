@@ -62,6 +62,8 @@ def walk(pg, label, width):
                 problems.append(f"[{label} {width}px] {tab}{' ' + sub if sub else ''}: {over}px zu breit – {wide}")
             unnamed = pg.evaluate("""[...document.querySelectorAll('button,select,input:not([type=hidden])')].filter(e=>e.offsetParent&&!(e.textContent.trim()||e.getAttribute('aria-label')||e.labels?.length||e.title||e.placeholder)).map(e=>e.id||e.className).slice(0,5)""")
             if unnamed: problems.append(f"[{label}] {tab}{' ' + sub if sub else ''}: Bedienelemente ohne Namen {unnamed}")
+            broken = pg.evaluate("[...new Set([...document.querySelectorAll('use')].map(u => u.getAttribute('href')))].filter(h => !document.querySelector(h))")
+            if broken: problems.append(f"[{label}] {tab}{' ' + sub if sub else ''}: Symbole fehlen {broken}")
             small = pg.evaluate("""[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height>0&&e.getBoundingClientRect().height<24&&!e.closest('.toast')).map(e=>(e.id||e.textContent.trim()).slice(0,20)).slice(0,5)""")
             if small: problems.append(f"[{label}] {tab}{' ' + sub if sub else ''}: sehr kleine Knöpfe {small}")
     if errs: problems.append(f"[{label} {width}px] Fehler: {errs[:5]}")

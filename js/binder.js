@@ -121,13 +121,13 @@ async function renderBinder() {
         pocket.append(el('img', null, { src: photos[i], alt: e.name, loading: 'lazy' }));
       } else {
         pocket.classList.add('no-photo');
-        pocket.append(el('strong', e.name), el('small', e.code || ''), el('small', _t('📷 Foto hinzufügen'), { class: 'add-photo' }));
+        pocket.append(el('strong', e.name), el('small', e.code || ''), withIcon(el('small', _t('Foto hinzufügen'), { class: 'add-photo' }), 'camera'));
       }
       if (e.quantity > 1) pocket.append(el('span', `×${e.quantity}`, { class: 'pocket-qty' }));
       if (e.grading) pocket.append(el('span', _t('PSA ≤{0}', e.grading.ceiling), { class: 'pocket-grade' }));
       if (e.id === aceEntryId()) {
         pocket.classList.add('ace');
-        pocket.append(el('span', _t('👑 Ass'), { class: 'pocket-ace' }));
+        pocket.append(withIcon(el('span', _t('Ass'), { class: 'pocket-ace' }), 'crown'));
       }
     } else {
       pocket.classList.add('empty');
@@ -330,10 +330,10 @@ async function renderMissing(prefix, info, ownedNums) {
   box.replaceChildren();
   const cost = missing.reduce((sum, c) => sum + (c.price ?? 0), 0);
   const top = el('div', null, { class: 'missing-head' });
-  top.append(el('small', missing.length ? _t('{0} fehlen · ca. {1}', missing.length, euro.format(cost)) : _t('🏆 Set komplett!')));
+  top.append(missing.length ? el('small', _t('{0} fehlen · ca. {1}', missing.length, euro.format(cost))) : withIcon(el('small', _t('Set komplett!')), 'trophy'));
   if (missing.length) top.append(el('button', _t('★ Alle auf Wunschliste'), { type: 'button', 'data-wish-all': prefix }));
   const mode = el('div', null, { class: 'segmented set-mode', role: 'group', 'aria-label': _t('Ansicht') });
-  [['stamps', _t('🃏 Stempelkarte')], ['missing', _t('Nur fehlende')]].forEach(([id, label]) => {
+  [['stamps', _t('Stempelkarte')], ['missing', _t('Nur fehlende')]].forEach(([id, label]) => {
     mode.append(el('button', label, { type: 'button', 'data-set-mode': id, 'aria-pressed': String(setBoxMode === id) }));
   });
   box.append(top, mode);

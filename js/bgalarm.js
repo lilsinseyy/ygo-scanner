@@ -30,12 +30,12 @@ function bgAlarmPayload() {
     alarms,
     locale: LOCALE,
     texts: {
-      title: _t('🔔 Preisalarm'),
+      title: _t('Preisalarm'),
       one: _t('{0} jetzt {1} (Ziel {2})'),
       many: _t('{0} Wunschkarten haben deinen Wunschpreis erreicht:'),
       channel: _t('Preisalarme'),
       channelInfo: _t('Meldet, wenn eine Karte auf deiner Wunschliste deinen Wunschpreis erreicht.'),
-      testTitle: _t('🔔 Preisalarm läuft'),
+      testTitle: _t('Preisalarm läuft'),
       test: _t('{0} Wunschkarten geprüft – noch keine hat deinen Wunschpreis erreicht.'),
     },
   };
@@ -67,7 +67,7 @@ function renderBgAlarmStatus(status) {
   els.bgAlarmTest.hidden = !bgAlarmOn();
   let text;
   if (!bgAlarmOn()) text = _t('Aus – Alarme werden nur beim Öffnen der App geprüft.');
-  else if (!status.granted) text = _t('⚠ Benachrichtigungen sind für die App ausgeschaltet – erlaube sie in den Android-Einstellungen.');
+  else if (!status.granted) text = _t('Benachrichtigungen sind für die App ausgeschaltet – erlaube sie in den Android-Einstellungen.');
   else if (!count) text = _t('An – sobald du auf der Wunschliste einen Wunschpreis einträgst, wird geprüft.');
   else if (status.lastRun) text = _t('An · zuletzt im Hintergrund geprüft: {0} ({1})', new Date(status.lastRun).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }), pl(status.lastChecked, 'Karte', 'Karten'));
   else text = _t('An · die erste Prüfung im Hintergrund kommt in etwa einer Stunde.');
@@ -90,7 +90,7 @@ async function toggleBgAlarm() {
   }
   save(BG_ALARM_KEY, els.bgAlarm.checked);
   await syncBgAlarm();
-  if (bgAlarmOn()) showToast(_t('🔔 Preisalarm im Hintergrund ist an.'));
+  if (bgAlarmOn()) showToast(_t('Preisalarm im Hintergrund ist an.'), { icon: 'bell' });
 }
 
 async function testBgAlarm() {

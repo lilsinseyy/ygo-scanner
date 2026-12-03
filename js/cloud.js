@@ -165,7 +165,7 @@ async function connectDrive() {
   els.driveConnect.disabled = true;
   try {
     const report = await syncWithDrive(true);
-    showToast(_t('☁️ Mit Google Drive verbunden. {0}', syncSummary(report)));
+    showToast(_t('Mit Google Drive verbunden. {0}', syncSummary(report)), { icon: 'cloud' });
   } catch (err) {
     saveDriveState({ error: err.message });
     showToast(err.message);
@@ -179,7 +179,7 @@ async function backupToDriveNow() {
   els.driveBackup.disabled = true;
   try {
     const report = await syncWithDrive(true);
-    showToast(_t('☁️ Abgeglichen. {0}', syncSummary(report)));
+    showToast(_t('Abgeglichen. {0}', syncSummary(report)), { icon: 'cloud' });
   } catch (err) {
     saveDriveState({ error: err.message });
     showToast(err.message);
@@ -220,7 +220,7 @@ async function autoDriveBackup() {
   if (!IS_NATIVE || !state.connected || !navigator.onLine) return;
   try {
     const report = await syncWithDrive(false);
-    if (report.changes?.length) showToast(`☁️ ${syncSummary(report)}`);
+    if (report.changes?.length) showToast(syncSummary(report), { icon: 'cloud' });
   } catch (err) {
     saveDriveState({ error: err.message });
   }

@@ -161,7 +161,7 @@ function recapSlides(st) {
       box.append(el('p', _t('Dein Stil'), { class: 'rc-kicker' }));
       if (st.archetype) box.append(el('p', _t('Lieblings-Archetyp'), { class: 'rc-small' }), el('div', st.archetype[0], { class: 'rc-word' }), el('p', _t('{0}× gesammelt', st.archetype[1]), { class: 'rc-small' }));
       else if (st.set) box.append(el('p', _t('Meistgesammeltes Set'), { class: 'rc-small' }), el('div', st.set[0], { class: 'rc-word' }), el('p', _t('{0} Karten', st.set[1]), { class: 'rc-small' }));
-      if (st.rare) box.append(el('p', _t('✨ {0} glänzende Karten{1}', st.rare, st.secret ? _t(', davon {0} Secret Rare & Co.', st.secret) : ''), { class: 'rc-unit' }));
+      if (st.rare) box.append(withIcon(el('p', _t('{0} glänzende Karten{1}', st.rare, st.secret ? _t(', davon {0} Secret Rare & Co.', st.secret) : ''), { class: 'rc-unit' }), 'sparkle'));
     });
   }
   if (st.openings) {
@@ -176,8 +176,8 @@ function recapSlides(st) {
     add('ice', (box) => {
       box.append(el('p', _t('Und sonst so'), { class: 'rc-kicker' }));
       if (st.scanDays) box.append(bigNumber(st.scanDays), el('p', _t('Tage gescannt · längste Serie {0} {1}', st.streak, st.streak === 1 ? _t('Tag') : _t('Tage')), { class: 'rc-unit' }));
-      if (st.games) box.append(el('p', _t('🎮 Quartett: {0} Siege in {1} Partien · Rang {2}', st.wins, st.games, st.rank), { class: 'rc-small' }));
-      if (st.sold) box.append(el('p', _t('💶 {0} Karten für {1} verkauft', st.sold, euro.format(st.soldFor)), { class: 'rc-small' }));
+      if (st.games) box.append(withIcon(el('p', _t('Quartett: {0} Siege in {1} Partien · Rang {2}', st.wins, st.games, st.rank), { class: 'rc-small' }), 'dice'));
+      if (st.sold) box.append(withIcon(el('p', _t('{0} Karten für {1} verkauft', st.sold, euro.format(st.soldFor)), { class: 'rc-small' }), 'euro'));
     });
   }
   add('gold', (box) => {
@@ -189,10 +189,10 @@ function recapSlides(st) {
     ].filter(Boolean);
     const list = el('div', null, { class: 'rc-summary' });
     lines.forEach(([a, b]) => { const row = el('div'); row.append(el('strong', a), el('span', b)); list.append(row); });
-    const share = el('button', _t('📤 Als Bild teilen'), { type: 'button', class: 'primary rc-share' });
+    const share = withIcon(el('button', _t('Als Bild teilen'), { type: 'button', class: 'primary rc-share' }), 'share');
     share.addEventListener('click', (event) => { event.stopPropagation(); shareRecapImage(st, star); });
     box.append(el('p', _t('Das war {0}', st.year), { class: 'rc-kicker' }), list, share,
-      el('p', _t('Auf ein starkes nächstes Sammeljahr! 🃏'), { class: 'rc-small' }));
+      el('p', _t('Auf ein starkes nächstes Sammeljahr!'), { class: 'rc-small' }));
   });
   return slides;
 }
@@ -274,7 +274,7 @@ function renderRecapBanner() {
   const year = recapYear();
   const show = recapSeason() && load(RECAP_SEEN_KEY, null) !== year && getCollection().length > 0;
   els.recapBanner.hidden = !show;
-  els.recapBannerTitle.textContent = _t('✨ Dein Sammeljahr {0} ist da', year);
+  setIconText(els.recapBannerTitle, 'sparkle', _t('Dein Sammeljahr {0} ist da', year));
   els.recapOpenYear.textContent = String(year);
 }
 

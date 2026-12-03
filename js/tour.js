@@ -10,36 +10,36 @@ const TOUR_KEY = 'ygo.tourDone';
 
 const TOUR_SLIDES = [
   {
-    icon: '👋',
+    icon: 'sparkle',
     title: _t('Willkommen beim YGO Scanner'),
     text: _t('Scanne deine Yu-Gi-Oh!-Karten, sieh dir Preise an, prüfe die Echtheit und verwalte deine Sammlung und Decks. Alles bleibt auf deinem Handy.'),
   },
   {
-    icon: '📷',
+    icon: 'scan',
     title: _t('Scannen'),
     text: _t('Kamera an, Karte ins Feld halten, „Scannen“ antippen. Die App liest den Set-Code (z. B. LOB-DE001) und findet Karte und Preis. Oben wechselst du zu „Suchen“ (Preis per Name) und „Prüfen“ (Echtheit und Zentrierung).'),
     tab: 'scan',
   },
   {
-    icon: '📚',
+    icon: 'collection',
     title: _t('Sammlung'),
     text: _t('Deine Karten als Liste oder Ordner, dazu Fortschritt, Sammelziele, Ränge und der Wertverlauf deiner Sammlung.'),
     tab: 'sammlung',
   },
   {
-    icon: '🃏',
+    icon: 'deck',
     title: _t('Decks'),
     text: _t('Baue Decks oder importiere sie, teile sie per QR-Code und behalte die aktuelle Bannliste im Blick.'),
     tab: 'decks',
   },
   {
-    icon: '⚖️',
+    icon: 'exchange',
     title: _t('Handel & Spielen'),
     text: _t('Unter „Handel“ findest du Tausch-Rechner, Einkaufs-Rechner und Booster-Statistik. Unter „Spielen“ warten Kartenspiel, Quiz, Duell-Rechner und Turniere.'),
     tab: 'handel',
   },
   {
-    icon: '💾',
+    icon: 'gear',
     title: _t('Einstellungen & Sicherung'),
     text: _t('Das Zahnrad oben rechts öffnet Einstellungen und Daten. Dort sicherst du deine Sammlung als Datei oder in Google Drive – die App erinnert dich, wenn es Zeit wird.'),
     tab: 'einstellungen',
@@ -52,11 +52,12 @@ function renderTourSlide() {
   const slide = TOUR_SLIDES[tourIndex];
   const box = el('div', null, { class: 'tour-card' });
   box.append(
-    el('div', slide.icon, { class: 'tour-icon', 'aria-hidden': 'true' }),
+    el('div', null, { class: 'tour-icon', 'aria-hidden': 'true' }),
     el('h2', slide.title, { id: 'tourTitle' }),
     el('p', slide.text),
     el('small', `${tourIndex + 1} / ${TOUR_SLIDES.length}`, { class: 'tour-step' }),
   );
+  box.firstChild.append(icon(slide.icon));
   els.tourSlide.replaceChildren(box);
   els.tourDots.replaceChildren(...TOUR_SLIDES.map((_, i) => el('span', null, { class: i === tourIndex ? 'on' : '' })));
   els.tourBack.hidden = tourIndex === 0;

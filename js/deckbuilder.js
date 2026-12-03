@@ -109,7 +109,7 @@ async function buildDeckFromCollection(archetype) {
     const missing = plan.total - plan.ownedTotal;
     showToast(missing
       ? _t('Deck gebaut: {0} von {1} Karten hast du schon. Die fehlenden kannst du unten auf die Wunschliste setzen.', plan.ownedTotal, plan.total)
-      : _t('Deck gebaut – du hast schon alle {0} Karten! 🎉', plan.total));
+      : _t('Deck gebaut – du hast schon alle {0} Karten!', plan.total));
   } catch (error) {
     els.autoDeckStatus.textContent = navigator.onLine ? error.message : _t('Keine Internetverbindung.');
   } finally {

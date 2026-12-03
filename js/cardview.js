@@ -72,7 +72,7 @@ const CardViewer = (() => {
     if (src) els.cardViewerImg.src = src;
     const both = pictures.official && pictures.own;
     els.cardViewerSwitch.hidden = !both;
-    if (both) els.cardViewerSwitch.textContent = src === pictures.own ? _t('🖼️ Offizielles Bild') : _t('📷 Mein Foto zeigen');
+    if (both) setIconText(els.cardViewerSwitch, src === pictures.own ? 'image' : 'camera', src === pictures.own ? _t('Offizielles Bild') : _t('Mein Foto zeigen'));
   }
 
   async function open(e) {

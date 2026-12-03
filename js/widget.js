@@ -34,8 +34,8 @@ function widgetData() {
     const done = daily.filter((m) => state.dailyClaimed.includes(m.id)).length;
     const next = daily.find((m) => !state.dailyClaimed.includes(m.id));
     mission = next
-      ? `🎯 ${done}/${daily.length} · ${next.text}`
-      : _t('🎯 Alle {0} Tagesmissionen erfüllt ✓', daily.length);
+      ? `${done}/${daily.length} · ${next.text}`
+      : _t('Alle {0} Tagesmissionen erfüllt ✓', daily.length);
   }
 
   return {

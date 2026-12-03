@@ -75,7 +75,7 @@ with sync_playwright() as p:
 
     # ---------- 2) Widget ----------
     a.evaluate("updateWidget(0)"); a.wait_for_timeout(300)
-    print("Widget:", a.evaluate("[window.__widget.value, window.__widget.cards, window.__widget.mission.startsWith('🎯'), window.__widget.day===localDay()]"))
+    print("Widget:", a.evaluate("[window.__widget.value, window.__widget.cards, /^\\d\\/\\d · /.test(window.__widget.mission), window.__widget.day===localDay()]"))
 
     # ---------- 3) Abgleich zweier Handys ----------
     a.evaluate("PhotoDB.set('a1','data:image/jpeg;base64,/9j/4AAQ')")

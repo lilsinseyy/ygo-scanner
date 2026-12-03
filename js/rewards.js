@@ -198,7 +198,7 @@ function fillCosmeticSelect(select, list, current, profile) {
   select.replaceChildren();
   list.forEach((item) => {
     const unlocked = available(item, profile);
-    const option = el('option', unlocked ? (item.label ?? item.name) : `🔒 ${item.label ?? item.name} – ${item.need}`, { value: item.id });
+    const option = el('option', unlocked ? (item.label ?? item.name) : `${item.label ?? item.name} – ${item.need}`, { value: item.id });
     option.disabled = !unlocked;
     select.append(option);
   });
@@ -356,9 +356,9 @@ function renderMissions() {
   const { state, daily, weekly } = missionState();
   const allDone = state.allBonus;
   els.gameDaily.replaceChildren(
-    el('strong', _t('🎯 Tagesmissionen (je +{0}, alle drei +{1} extra)', DAILY_XP, DAILY_ALL_XP)),
+    withIcon(el('strong', _t('Tagesmissionen (je +{0}, alle drei +{1} extra)', DAILY_XP, DAILY_ALL_XP)), 'target'),
     missionList(daily, state.daily, state.dailyClaimed),
-    el('strong', _t('📅 Wochenmissionen (je +{0}, neu ab Montag)', WEEKLY_XP)),
+    withIcon(el('strong', _t('Wochenmissionen (je +{0}, neu ab Montag)', WEEKLY_XP)), 'calendar'),
     missionList(weekly, state.weekly, state.weeklyClaimed),
   );
   els.gameDaily.classList.toggle('done', allDone);
@@ -463,12 +463,12 @@ function renderUnlockOverview(profile) {
   if (!els.gameUnlocks) return;
   const total = UNLOCK_GROUPS.reduce((s, g) => s + g.list.length, 0);
   const have = UNLOCK_GROUPS.reduce((s, g) => s + g.list.filter((i) => i.ok(profile)).length, 0);
-  els.gameUnlocksSummary.textContent = _t('🏆 Alle Belohnungen ({0}/{1})', have, total);
+  setIconText(els.gameUnlocksSummary, 'trophy', _t('Alle Belohnungen ({0}/{1})', have, total));
   els.gameUnlocksBody.replaceChildren();
   const toggle = el('label', null, { class: 'series-toggle unlock-test' });
   const box = el('input', null, { type: 'checkbox', id: 'unlockAllToggle' });
   box.checked = unlockAllOn();
-  toggle.append(box, el('span', _t('🧪 Testmodus: alles freischalten – zum Ansehen und Ausprobieren. Dein echter Fortschritt bleibt, Partien im Testmodus geben keine Punkte.')));
+  toggle.append(box, el('span', _t('Testmodus: alles freischalten – zum Ansehen und Ausprobieren. Dein echter Fortschritt bleibt, Partien im Testmodus geben keine Punkte.')));
   els.gameUnlocksBody.append(toggle, previewGallery());
   UNLOCK_GROUPS.forEach((g) => {
     els.gameUnlocksBody.append(el('h4', g.plural ?? g.label));
@@ -483,7 +483,7 @@ function renderUnlockOverview(profile) {
     g.list.forEach((item) => {
       const ok = item.ok(profile);
       const li = el('li', null, { class: ok ? 'ok' : '' });
-      li.append(el('span', `${ok ? '✓' : '🔒'} ${item.label}`), el('small', item.need));
+      li.append(ok ? el('span', `✓ ${item.label}`) : withIcon(el('span', item.label), 'lock'), el('small', item.need));
       ul.append(li);
     });
     els.gameUnlocksBody.append(ul);
@@ -549,7 +549,7 @@ function renderGameProfile() {
   els.gameDifficulty.replaceChildren();
   DIFFICULTY.forEach((d, i) => {
     const open = unlockAllOn() || rank >= d.minRank;
-    const option = el('option', open ? _t('{0} (Punkte ×{1})', d.label, String(d.xpMult).replace('.', ',')) : `🔒 ${d.label} – ab ${RANKS[d.minRank].name}`, { value: String(i) });
+    const option = el('option', open ? _t('{0} (Punkte ×{1})', d.label, String(d.xpMult).replace('.', ',')) : _t('{0} – ab {1}', d.label, RANKS[d.minRank].name), { value: String(i) });
     option.disabled = !open;
     els.gameDifficulty.append(option);
   });
@@ -578,7 +578,7 @@ function initRewards() {
     save(UNLOCK_ALL_KEY, event.target.checked);
     renderGameProfile();
     Events.emit('looks:changed');
-    showToast(event.target.checked ? _t('🧪 Testmodus an: alle Belohnungen auswählbar.') : _t('Testmodus aus: wieder dein echter Stand.'));
+    showToast(event.target.checked ? _t('Testmodus an: alle Belohnungen auswählbar.') : _t('Testmodus aus: wieder dein echter Stand.'));
   });
   [['title', els.gameTitle], ['frame', els.gameFrame], ['back', els.gameBack], ['field', els.gameField]].forEach(([kind, select]) => {
     select.addEventListener('change', () => setCosmetic(kind, select.value));

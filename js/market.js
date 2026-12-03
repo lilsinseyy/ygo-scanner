@@ -65,7 +65,7 @@ function handleSell(event) {
   saveCollection(collection.filter((e) => e.quantity > 0));
   els.sellDialog.close();
   const profit = entry.purchase != null ? (price - entry.purchase) * qty : null;
-  showToast(_t('💶 {0}× {1} für {2} verkauft{3}.', qty, entry.name, euro.format(price * qty), profit != null ? ` (${profit >= 0 ? '+' : '−'}${euro.format(Math.abs(profit))})` : ''));
+  showToast(_t('{0}× {1} für {2} verkauft{3}.', qty, entry.name, euro.format(price * qty), profit != null ? ` (${profit >= 0 ? '+' : '−'}${euro.format(Math.abs(profit))})` : ''));
 }
 
 /* ---------- Bilanz (Ansicht „Wert“) ---------- */
@@ -116,7 +116,7 @@ function renderBalance() {
     fill.style.width = `${Math.min(100, pct)}%`;
     bar.append(fill);
     els.balanceBox.append(bar, el('small', pct > 100
-      ? _t('⚠ Budget von {0} um {1} überschritten.', euro.format(budget), euro.format(spentMonth - budget))
+      ? _t('Budget von {0} um {1} überschritten.', euro.format(budget), euro.format(spentMonth - budget))
       : _t('{0} % vom Monatsbudget ({1}) – noch {2} übrig.', pct, euro.format(budget), euro.format(budget - spentMonth)), { class: pct > 100 ? 'down' : 'hint' }));
   }
   els.budgetInput.value = budget != null ? budget.toFixed(2) : '';

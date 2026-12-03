@@ -133,7 +133,7 @@ function renderSpares() {
     const actions = el('div', null, { class: 'spare-buttons' });
     actions.append(
       el('button', '⇄', { type: 'button', 'data-spare': g.key, 'data-mark': 'trade', title: MARKS.trade, 'aria-label': `${MARKS.trade}: ${g.name}`, 'aria-pressed': String(g.trade >= g.spare) }),
-      el('button', '💶', { type: 'button', 'data-spare': g.key, 'data-mark': 'sell', title: MARKS.sell, 'aria-label': `${MARKS.sell}: ${g.name}`, 'aria-pressed': String(g.sell >= g.spare) }),
+      withIcon(el('button', null, { type: 'button', 'data-spare': g.key, 'data-mark': 'sell', title: MARKS.sell, 'aria-label': `${MARKS.sell}: ${g.name}`, 'aria-pressed': String(g.sell >= g.spare) }), 'euro'),
     );
     li.append(text, el('span', g.price != null ? euro.format(g.price * g.spare) : '–', { class: 'mover-value' }), actions);
     els.spareList.append(li);

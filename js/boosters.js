@@ -58,7 +58,7 @@ function renderOpening(o, live) {
   const st = openingStats(o);
   const box = el('div', null, { class: `opening${live ? ' live' : ''}` });
   const head = el('div', null, { class: 'opening-head' });
-  head.append(el('strong', `${live ? '🟢 ' : ''}${o.set}`),
+  head.append(el('strong', o.set, { class: live ? 'live' : '' }),
     el('small', `${new Date(o.start).toLocaleDateString(LOCALE)} · ${pl(o.packs, 'Booster', 'Booster')}${o.cost != null ? _t(' für {0}', euro.format(o.cost)) : ''}`));
   box.append(head);
   const nums = el('div', null, { class: 'opening-nums' });
@@ -68,7 +68,7 @@ function renderOpening(o, live) {
     el('span', st.profit != null ? signedEuro(st.profit) : '–', { class: st.profit == null ? '' : st.profit >= 0 ? 'up' : 'down' }),
   );
   box.append(nums);
-  if (st.best?.price) box.append(el('small', _t('⭐ Bester Zug: {0}{1} – {2}', st.best.name, st.best.rarity ? ` (${st.best.rarity})` : '', euro.format(st.best.price))));
+  if (st.best?.price) box.append(withIcon(el('small', _t('Bester Zug: {0}{1} – {2}', st.best.name, st.best.rarity ? ` (${st.best.rarity})` : '', euro.format(st.best.price))), 'star'));
   if (st.rarities.size) {
     const ul = el('ul', null, { class: 'rarity-list' });
     [...st.rarities.entries()].filter(([r]) => r !== 'Common').sort((a, b) => a[1] - b[1]).forEach(([rarity, n]) => {
@@ -171,7 +171,7 @@ function startOpening(event) {
   saveOpenings(list);
   els.openingForm.reset();
   renderBoosters();
-  showToast(_t('📦 Öffnung „{0}“ läuft – jetzt die Karten scannen.', set));
+  showToast(_t('Öffnung „{0}“ läuft – jetzt die Karten scannen.', set), { icon: 'box' });
 }
 
 function handleBoosterClick(event) {
@@ -184,7 +184,7 @@ function handleBoosterClick(event) {
     o.end = new Date().toISOString();
     saveOpenings(list);
     const st = openingStats(o);
-    showToast(st.profit != null ? _t('Öffnung beendet: {0} {1}', signedEuro(st.profit), st.profit >= 0 ? '🎉' : '') : _t('Öffnung beendet.'));
+    showToast(st.profit != null ? _t('Öffnung beendet: {0}', signedEuro(st.profit)) : _t('Öffnung beendet.'), { icon: 'box' });
   } else if (action === 'discard') {
     if (!window.confirm(_t('Laufende Öffnung verwerfen? (Die Karten bleiben in deiner Sammlung.)'))) return;
     saveOpenings(list.filter((x) => x.end));

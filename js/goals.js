@@ -138,7 +138,7 @@ async function checkGoals() {
   if (!reached.length) return;
   saveGoals(goals);
   navigator.vibrate?.([40, 60, 40, 60, 120]);
-  showToast(_t('🎯 Ziel erreicht: {0}!', reached.map(goalTitle).join(', ')));
+  showToast(_t('Ziel erreicht: {0}!', reached.map(goalTitle).join(', ')), { icon: 'trophy' });
   markNews('sammlung');
   if (!els.progressView.hidden) renderProgress(); // Ziele und Orden
 }
@@ -211,7 +211,7 @@ function addGoal(goal) {
     return false;
   }
   saveGoals([...goals, { ...goal, id: newId(), done: null }]);
-  showToast(_t('🎯 Neues Ziel: {0}', goalTitle(goal)));
+  showToast(_t('Neues Ziel: {0}', goalTitle(goal)), { icon: 'target' });
   els.goalForm.hidden = true;
   renderGoals();
   scheduleGoalCheck();
@@ -272,7 +272,7 @@ function goalHints(goal, p) {
   const cheap = p.missing.filter((c) => c.price != null && c.price <= CHEAP_PRICE).sort((a, b) => a.price - b.price);
   if (cheap.length) {
     const names = cheap.slice(0, 3).map((c) => `${c.name} (${euro.format(c.price)})`).join(', ');
-    hints.push(_tn(cheap.length, '💡 Günstig zu haben: {0} fehlende Karte bis 1 € – {1}', '💡 Günstig zu haben: {0} fehlende Karten bis 1 € – {1}', names));
+    hints.push({ cheap: true, text: _tn(cheap.length, 'Günstig zu haben: {0} fehlende Karte bis 1 € – {1}', 'Günstig zu haben: {0} fehlende Karten bis 1 € – {1}', names) });
   }
   return hints;
 }
@@ -294,12 +294,12 @@ function renderGoalRow(goal, p) {
   const li = el('li', null, { class: goal.done ? 'goal-row done' : 'goal-row', 'data-goal-row': goal.id });
   const head = el('div', null, { class: 'progress-head' });
   const amount = p ? (p.money ? `${euro.format(p.have)} / ${euroWhole.format(p.total)}` : `${p.have}/${p.total}`) : '…';
-  head.append(el('strong', `${goal.done ? '🏆' : '🎯'} ${goalTitle(goal)}`), el('small', amount),
+  head.append(withIcon(el('strong', goalTitle(goal)), goal.done ? 'trophy' : 'target'), el('small', amount),
     el('button', '✕', { type: 'button', class: 'goal-remove', 'data-goal-remove': goal.id, 'aria-label': _t('Ziel „{0}“ löschen', goalTitle(goal)) }));
   li.append(head, progressBar(p?.have ?? (goal.done ? 1 : 0), p?.total ?? (goal.done ? 1 : 0)));
   if (goal.done) li.append(el('small', _t('Erreicht am {0}', new Date(goal.done).toLocaleDateString(LOCALE)), { class: 'goal-hint' }));
   if (p === null) li.append(el('small', _t('Daten konnten nicht geladen werden – bist du online?'), { class: 'goal-hint' }));
-  if (p) goalHints(goal, p).forEach((h) => li.append(el('small', h, { class: h.startsWith('💡') ? 'goal-hint cheap' : 'goal-hint' })));
+  if (p) goalHints(goal, p).forEach((h) => li.append(h.cheap ? withIcon(el('small', h.text, { class: 'goal-hint cheap' }), 'bulb') : el('small', h, { class: 'goal-hint' })));
   if (p?.missing?.length) {
     const actions = el('div', null, { class: 'goal-actions' });
     actions.append(

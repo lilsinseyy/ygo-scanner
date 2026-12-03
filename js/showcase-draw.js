@@ -468,6 +468,40 @@ function shelfLevels(slots, inner) {
 
 /* ---------- Karten ---------- */
 
+
+// Platzierungsmedaille auf dem Siegertreppchen (1–3): Metallscheibe mit Zahl
+const PLACE_METALS = [['#fff3c4', '#d9a93a', '#8a6114'], ['#ffffff', '#c3c8d0', '#6f757e'], ['#ffe0c2', '#c07a43', '#6d3c17']];
+
+function drawPlaceMedal(g, index, cx, cy) {
+  const metal = PLACE_METALS[index];
+  if (!metal) return;
+  const r = 30;
+  g.save();
+  const fill = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+  fill.addColorStop(0, metal[0]);
+  fill.addColorStop(0.5, metal[1]);
+  fill.addColorStop(1, metal[2]);
+  g.save();
+  g.shadowColor = 'rgb(0 0 0 / 0.45)';
+  g.shadowBlur = 10;
+  g.shadowOffsetY = 4;
+  g.beginPath();
+  g.arc(cx, cy, r, 0, Math.PI * 2);
+  g.fillStyle = fill;
+  g.fill();
+  g.restore();
+  g.beginPath();
+  g.arc(cx, cy, r - 5, 0, Math.PI * 2);
+  g.strokeStyle = metal[2];
+  g.lineWidth = 2;
+  g.stroke();
+  g.font = '700 30px Georgia, serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = metal[2];
+  g.fillText(String(index + 1), cx, cy + 1);
+  g.restore();
+}
 function frameStyle(g, id, x, y, w, h) {
   if (id === 'holo') {
     const grad = g.createLinearGradient(x, y, x + w, y + h);
@@ -525,9 +559,7 @@ async function drawShowcaseCard(g, entry, [x, y, w], settings, index) {
     g.restore();
   }
   if (settings.layout === 'podium') {
-    g.font = '700 64px Georgia, serif';
-    g.textAlign = 'center';
-    g.fillText(['🥇', '🥈', '🥉'][index] ?? '', x + w / 2, y - 24);
+    drawPlaceMedal(g, index, x + w / 2, y - 46);
   }
   if (settings.prices && entry.price) {
     const label = euro.format(entry.price);

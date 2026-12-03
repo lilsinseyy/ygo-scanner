@@ -244,7 +244,7 @@ function medalItem({ key, icon, label, need, done, design }) {
   const inner = el('span', null, { class: 'medal-inner' });
   const front = el('span', null, { class: 'medal-front' });
   front.innerHTML = medalSvg(design ?? MEDAL_DESIGNS[key] ?? MEDAL_DESIGNS.first, icon); // eigenes, festes SVG
-  if (!done) front.append(el('span', '🔒', { class: 'medal-lock' }));
+  if (!done) front.append(withIcon(el('span', null, { class: 'medal-lock' }), 'lock'));
   const back = el('span', null, { class: 'medal-back' });
   back.append(el('strong', done ? _t('✓ Erreicht') : _t('Noch offen')), el('small', need || label));
   inner.append(front, back);

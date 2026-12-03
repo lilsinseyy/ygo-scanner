@@ -46,6 +46,7 @@
   <script src="js/lang-es.js" defer></script>
   <script src="js/lang-pt.js" defer></script>
   <script src="js/core.js" defer></script>
+  <script src="js/icons.js" defer></script>
   <script src="js/camera.js" defer></script>
   <script src="js/recognition.js" defer></script>
   <script src="js/scan.js" defer></script>
@@ -128,7 +129,7 @@
 
   <main class="app">
     <div id="saveWarning" class="save-warning" role="alert" hidden>
-      <p><strong>⚠️ Speichern fehlgeschlagen.</strong> Der Gerätespeicher ist vermutlich voll. Deine letzten Änderungen sind nur bis zum Schließen der App sicher – bitte jetzt eine Sicherung machen und Platz schaffen.</p>
+      <p><strong><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg>Speichern fehlgeschlagen.</strong> Der Gerätespeicher ist vermutlich voll. Deine letzten Änderungen sind nur bis zum Schließen der App sicher – bitte jetzt eine Sicherung machen und Platz schaffen.</p>
       <div class="backup-actions">
         <button type="button" id="saveWarningBackup" class="primary">Jetzt sichern</button>
         <button type="button" id="saveWarningClose">Später</button>
@@ -138,7 +139,7 @@
       <h1>YGO SCANNER</h1>
       <p>Kartensammlung &amp; Echtheitsprüfung</p>
       <button type="button" id="tab-einstellungen" class="settings-open" data-goto="einstellungen" aria-label="Einstellungen und Daten">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+        <svg aria-hidden="true"><use href="#i-gear"/></svg>
       </button>
     </header>
 
@@ -205,7 +206,7 @@
         <span>Erfasst: <strong id="seriesCount">0</strong></span>
       </div>
 
-      <label class="upload page-scan-button" for="pageScanInput">📄 Ordnerseite scannen (9 Karten auf einmal)</label>
+      <label class="upload page-scan-button" for="pageScanInput"><svg class="ico" aria-hidden="true"><use href="#i-page"/></svg>Ordnerseite scannen (9 Karten auf einmal)</label>
       <input type="file" id="pageScanInput" class="visually-hidden" accept="image/*" capture="environment">
 
       <div class="exposure" id="exposureBox" hidden>
@@ -248,7 +249,7 @@
         <button type="button" data-goto="preis">Preis &amp; Details →</button>
         <button type="button" data-goto="echtheit">Echtheit prüfen →</button>
       </div>
-      <button type="button" id="scanReport" class="scan-report-btn" hidden>🐞 Falsch erkannt? Bericht erstellen</button>
+      <button type="button" id="scanReport" class="scan-report-btn" hidden><svg class="ico" aria-hidden="true"><use href="#i-report"/></svg>Falsch erkannt? Bericht erstellen</button>
     </section>
     </div>
 
@@ -379,12 +380,12 @@
       </div>
 
       <div id="recapBanner" class="recap-banner" hidden>
-        <button type="button" id="recapBannerOpen" class="recap-banner-open"><strong id="recapBannerTitle">✨ Dein Sammeljahr</strong><span>Jetzt ansehen →</span></button>
+        <button type="button" id="recapBannerOpen" class="recap-banner-open"><strong id="recapBannerTitle"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"/></svg>Dein Sammeljahr</strong><span>Jetzt ansehen →</span></button>
         <button type="button" id="recapBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
       </div>
 
       <div id="weeklyBanner" class="recap-banner weekly-banner" hidden>
-        <button type="button" id="weeklyBannerOpen" class="recap-banner-open"><strong>📰 Dein Wochenbericht ist da</strong><span>Jetzt ansehen →</span></button>
+        <button type="button" id="weeklyBannerOpen" class="recap-banner-open"><strong><svg class="ico" aria-hidden="true"><use href="#i-news"/></svg>Dein Wochenbericht ist da</strong><span>Jetzt ansehen →</span></button>
         <button type="button" id="weeklyBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
       </div>
 
@@ -432,11 +433,11 @@
 
       <div id="binderView" class="binder" hidden>
         <div id="binderImageSwitch" class="segmented binder-img-switch" role="group" aria-label="Bilder im Ordner">
-          <button type="button" data-img="official" aria-pressed="true">🖼️ Offizielles Bild</button>
-          <button type="button" data-img="own" aria-pressed="false">📷 Mein Foto</button>
+          <button type="button" data-img="official" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>Offizielles Bild</button>
+          <button type="button" data-img="own" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Mein Foto</button>
         </div>
         <details id="binderStyleBox" class="binder-style">
-          <summary>🎨 Ordner gestalten</summary>
+          <summary><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg>Ordner gestalten</summary>
           <div class="row">
             <label>Hülle
               <select id="binderSleeve"></select>
@@ -459,9 +460,9 @@
 
       <div id="valueView" class="value-view" hidden>
         <div class="value-reports">
-          <button type="button" id="weeklyOpen" class="report-tile"><span class="tile-icon" aria-hidden="true">📰</span><strong>Wochenbericht</strong><small>diese Woche</small></button>
-          <button type="button" id="recapOpen" class="report-tile"><span class="tile-icon" aria-hidden="true">✨</span><strong>Jahresrückblick</strong><small id="recapOpenYear" data-no-i18n></small></button>
-          <button type="button" id="showcaseOpen" class="report-tile"><span class="tile-icon" aria-hidden="true">🖼️</span><strong>Vitrine</strong><small>zum Teilen</small></button>
+          <button type="button" id="weeklyOpen" class="report-tile"><span class="tile-icon" aria-hidden="true"><svg class="ico"><use href="#i-news"/></svg></span><strong>Wochenbericht</strong><small>diese Woche</small></button>
+          <button type="button" id="recapOpen" class="report-tile"><span class="tile-icon" aria-hidden="true"><svg class="ico"><use href="#i-sparkle"/></svg></span><strong>Jahresrückblick</strong><small id="recapOpenYear" data-no-i18n></small></button>
+          <button type="button" id="showcaseOpen" class="report-tile"><span class="tile-icon" aria-hidden="true"><svg class="ico"><use href="#i-image"/></svg></span><strong>Vitrine</strong><small>zum Teilen</small></button>
         </div>
         <div id="valueSummary" class="value-summary"></div>
         <div id="valueChart" class="value-chart"></div>
@@ -469,13 +470,13 @@
         <ul id="winners" class="mover-list"></ul>
         <h3>Verlierer (7 Tage)</h3>
         <ul id="losers" class="mover-list"></ul>
-        <h3>💶 Bilanz</h3>
+        <h3><svg class="ico" aria-hidden="true"><use href="#i-euro"/></svg>Bilanz</h3>
         <div id="balanceBox" class="balance-box"></div>
         <label for="budgetInput" class="budget-label">Monatsbudget (€)</label>
         <input type="number" id="budgetInput" min="0" step="1" inputmode="decimal" placeholder="optional, z. B. 50">
         <h3 id="salesTitle" hidden>Letzte Verkäufe</h3>
         <ul id="salesList" class="mover-list sales-list"></ul>
-        <h3>🔔 Preisalarme</h3>
+        <h3><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg>Preisalarme</h3>
         <ul id="alarmList" class="mover-list"></ul>
         <button type="button" id="alarmCheck">Jetzt prüfen</button>
         <div id="bgAlarmBox" class="bg-alarm" hidden>
@@ -512,7 +513,7 @@
         </div>
         <div id="goalSection" class="goal-section">
           <div class="goal-top">
-            <h3>🎯 Sammelziele</h3>
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg>Sammelziele</h3>
             <button type="button" id="goalNew">+ Neues Ziel</button>
           </div>
           <form id="goalForm" class="goal-form" hidden>
@@ -527,7 +528,7 @@
           <div id="goalSuggest" class="goal-suggest"></div>
           <ul id="goalList" class="progress-list goal-list"></ul>
         </div>
-        <h3>🎖️ Orden <small id="badgesCount" class="medal-count"></small></h3>
+        <h3><svg class="ico" aria-hidden="true"><use href="#i-medal"/></svg>Orden <small id="badgesCount" class="medal-count"></small></h3>
         <p class="hint medal-hint">Antippen dreht einen Orden um.</p>
         <div id="badges" class="medal-groups"></div>
         <h3>Sets</h3>
@@ -560,7 +561,7 @@
       </div>
 
       <div id="banWatchBanner" class="recap-banner ban-banner" hidden>
-        <button type="button" id="banWatchBannerOpen" class="recap-banner-open"><strong id="banWatchBannerTitle">🚫 Neue Banlist</strong><span id="banWatchBannerText"></span></button>
+        <button type="button" id="banWatchBannerOpen" class="recap-banner-open"><strong id="banWatchBannerTitle"><svg class="ico" aria-hidden="true"><use href="#i-ban"/></svg>Neue Banlist</strong><span id="banWatchBannerText"></span></button>
         <button type="button" id="banWatchBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
       </div>
 
@@ -570,9 +571,9 @@
           <button type="button" id="newDeck" class="primary">+ Neues Deck</button>
           <label class="upload" for="importYdk">.ydk importieren</label>
           <input type="file" id="importYdk" class="visually-hidden" accept=".ydk,text/plain">
-          <label class="upload" for="qrScanDecks">📷 QR einlesen</label>
+          <label class="upload" for="qrScanDecks"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>QR einlesen</label>
           <input type="file" id="qrScanDecks" class="visually-hidden" accept="image/*" capture="environment">
-          <button type="button" id="autoDeckOpen">🪄 Aus Sammlung bauen</button>
+          <button type="button" id="autoDeckOpen"><svg class="ico" aria-hidden="true"><use href="#i-wand"/></svg>Aus Sammlung bauen</button>
         </div>
         <ul id="deckList" class="deck-list"></ul>
         <p id="deckListStatus" class="hint" aria-live="polite"></p>
@@ -605,14 +606,14 @@
         <div id="deckMissing" class="deck-missing"></div>
 
         <details class="deck-odds-box" open>
-          <summary>🎲 Starthand-Chancen</summary>
+          <summary><svg class="ico" aria-hidden="true"><use href="#i-dice"/></svg>Starthand-Chancen</summary>
           <div id="deckOdds" class="deck-odds" aria-live="polite"></div>
         </details>
 
         <div class="deck-toolbar">
           <button type="button" id="missingToWishlist">Fehlende auf Wunschliste</button>
           <button type="button" id="exportYdk">Als .ydk exportieren</button>
-          <button type="button" id="deckQr">📱 Als QR-Code teilen</button>
+          <button type="button" id="deckQr"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg>Als QR-Code teilen</button>
           <button type="button" id="deleteDeck" class="danger">Deck löschen</button>
         </div>
       </div>
@@ -666,16 +667,16 @@
         <button type="button" id="tradeDone" class="primary">Tausch abschließen</button>
         <button type="button" id="tradeClear">Leeren</button>
       </div>
-      <h3>📱 Listen austauschen</h3>
+      <h3><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg>Listen austauschen</h3>
       <div class="qr-actions">
         <button type="button" id="qrWish">Meine Wunschliste als QR</button>
         <button type="button" id="qrTrade">Meine Tauschkarten als QR</button>
-        <label class="upload" for="qrScanTrade">📷 QR des Partners einlesen</label>
+        <label class="upload" for="qrScanTrade"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>QR des Partners einlesen</label>
         <input type="file" id="qrScanTrade" class="visually-hidden" accept="image/*" capture="environment">
       </div>
       <p class="hint">Tipp: Karten deines Partners scannen, dann hier „Letzter Scan“ tippen. Preise sind Cardmarket-Durchschnitte – Auflage und Zustand können viel ausmachen.</p>
 
-      <h3>♻️ Doppelte Karten</h3>
+      <h3><svg class="ico" aria-hidden="true"><use href="#i-copies"/></svg>Doppelte Karten</h3>
       <p class="hint">Was du öfter hast, als du brauchst. Behalten wird je Karte die gewählte Anzahl – oder so viele, wie dein größtes Deck davon braucht.</p>
       <div class="sound-row">
         <label for="spareKeep">Behalten pro Karte</label>
@@ -687,7 +688,7 @@
       <p id="spareSummary" class="spare-summary" aria-live="polite"></p>
       <div id="spareActions" class="qr-actions">
         <button type="button" id="spareMarkTrade">⇄ Alle zum Tauschen</button>
-        <button type="button" id="spareMarkSell">💶 Alle zum Verkaufen</button>
+        <button type="button" id="spareMarkSell"><svg class="ico" aria-hidden="true"><use href="#i-euro"/></svg>Alle zum Verkaufen</button>
       </div>
       <ul id="spareList" class="mover-list spare-list"></ul>
     </section>
@@ -695,7 +696,7 @@
     <section class="trade shop" id="shopSection" aria-labelledby="shopTitle" hidden>
       <h2 id="shopTitle">Einkaufs-Rechner</h2>
       <p class="hint">Für Börse und Flohmarkt: Karten des Verkäufers erfassen, seinen Preis eingeben – die App vergleicht mit Cardmarket.</p>
-      <button type="button" id="shopSeries" class="primary shop-series">📷 Stapel scannen</button>
+      <button type="button" id="shopSeries" class="primary shop-series"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Stapel scannen</button>
       <div class="trade-add">
         <label for="shopSearch" class="visually-hidden">Karte suchen</label>
         <input type="search" id="shopSearch" placeholder="Kartenname suchen" autocomplete="off">
@@ -737,11 +738,11 @@
             <input type="number" id="openingCost" min="0" step="0.01" inputmode="decimal" placeholder="z. B. 4,50">
           </div>
         </div>
-        <button type="submit" class="add-button">📦 Öffnung starten</button>
+        <button type="submit" class="add-button"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Öffnung starten</button>
       </form>
       <h3 id="openingHistoryTitle" hidden>Bisherige Öffnungen</h3>
       <div id="openingHistory"></div>
-      <h3>📅 Erscheinungstermine</h3>
+      <h3><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg>Erscheinungstermine</h3>
       <ul id="releaseList" class="release-list"></ul>
     </section>
 
@@ -757,7 +758,7 @@
       <h2 id="gameTitle">Kartenduell</h2>
       <div id="gameSetup">
         <div class="quiz-teaser">
-          <button type="button" id="quizOpen">🧩 Karten-Quiz</button>
+          <button type="button" id="quizOpen"><svg class="ico" aria-hidden="true"><use href="#i-quiz"/></svg>Karten-Quiz</button>
           <small id="quizInfo" class="hint"></small>
         </div>
         <p class="hint">Quartett mit deinen eigenen Karten gegen den Computer. Wer den höheren Wert hat, gewinnt die Runde und bekommt beide Karten.</p>
@@ -774,7 +775,7 @@
         <div id="gameProfile"></div>
         <div id="gameDaily" class="game-daily"></div>
         <details id="gameUnlocks" class="game-unlocks">
-          <summary id="gameUnlocksSummary">🏆 Alle Belohnungen</summary>
+          <summary id="gameUnlocksSummary"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Alle Belohnungen</summary>
           <div id="gameUnlocksBody"></div>
         </details>
         <label for="gameTitleSelect">Titel</label>
@@ -838,13 +839,13 @@
       <input type="number" id="lpAmount" class="lp-amount" min="1" step="50" inputmode="numeric" placeholder="Betrag, z. B. 2400">
       <p id="duelLog" class="duel-log"></p>
       <div class="duel-tools">
-        <button type="button" id="duelDie">🎲 Würfeln</button>
-        <button type="button" id="duelCoin">🪙 Münze</button>
+        <button type="button" id="duelDie"><svg class="ico" aria-hidden="true"><use href="#i-dice"/></svg>Würfeln</button>
+        <button type="button" id="duelCoin"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg>Münze</button>
         <button type="button" id="duelReset">Neues Duell</button>
       </div>
       <p id="duelRandom" class="duel-random" aria-live="polite"></p>
 
-      <h3>🏆 Turnier</h3>
+      <h3><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Turnier</h3>
       <div id="tourney" class="tourney"></div>
 
       <h3>Probehand</h3>
@@ -975,7 +976,7 @@
     </details>
 
       <div class="settings-about">
-      <p data-no-i18n>YGO Scanner – Version 1.88</p>
+      <p data-no-i18n>YGO Scanner – Version 1.89</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
       </div>
@@ -1004,8 +1005,8 @@
       <p id="cardViewerMeta"></p>
     </div>
     <div class="cv-actions">
-      <button type="button" id="cardViewerSwitch" hidden>📷 Mein Foto zeigen</button>
-      <button type="button" id="cardViewerPhoto">📷 Eigenes Foto aufnehmen</button>
+      <button type="button" id="cardViewerSwitch" hidden><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Mein Foto zeigen</button>
+      <button type="button" id="cardViewerPhoto"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Eigenes Foto aufnehmen</button>
     </div>
     <p id="cardViewerHint" class="hint cv-hint"></p>
   </dialog>
@@ -1022,23 +1023,23 @@
 
   <nav class="tabbar" role="tablist" aria-label="Bereiche">
     <button type="button" role="tab" id="tab-scan" data-tab="scan" aria-controls="panel-scan" aria-selected="true">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><rect x="8.5" y="7" width="7" height="10" rx="1"/></svg>
+      <svg aria-hidden="true"><use href="#i-scan"/></svg>
       <span>Scannen</span>
     </button>
     <button type="button" role="tab" id="tab-sammlung" data-tab="sammlung" aria-controls="panel-sammlung" aria-selected="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="15" rx="1.5"/><path d="M7 3h11.5A1.5 1.5 0 0 1 20 4.5V18"/></svg>
+      <svg aria-hidden="true"><use href="#i-collection"/></svg>
       <span>Sammlung</span>
     </button>
     <button type="button" role="tab" id="tab-decks" data-tab="decks" aria-controls="panel-decks" aria-selected="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="11" height="15" rx="1.5" transform="rotate(12 12.5 10.5)"/><rect x="4" y="5" width="11" height="15" rx="1.5"/></svg>
+      <svg aria-hidden="true"><use href="#i-deck"/></svg>
       <span>Decks</span>
     </button>
     <button type="button" role="tab" id="tab-handel" data-tab="handel" aria-controls="panel-handel" aria-selected="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg>
+      <svg aria-hidden="true"><use href="#i-exchange"/></svg>
       <span>Handel</span>
     </button>
     <button type="button" role="tab" id="tab-spielen" data-tab="spielen" aria-controls="panel-spielen" aria-selected="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.3"/><circle cx="15" cy="15" r="1.3"/><circle cx="15" cy="9" r="1.3"/><circle cx="9" cy="15" r="1.3"/></svg>
+      <svg aria-hidden="true"><use href="#i-play"/></svg>
       <span>Spielen</span>
     </button>
   </nav>
@@ -1073,7 +1074,7 @@
         <button type="button" id="moveCancel">Abbrechen</button>
         <button type="submit" class="primary">Verschieben</button>
       </div>
-      <button type="button" id="moveSell" class="sell-button">💶 Verkauft …</button>
+      <button type="button" id="moveSell" class="sell-button"><svg class="ico" aria-hidden="true"><use href="#i-euro"/></svg>Verkauft …</button>
     </form>
   </dialog>
 
@@ -1126,7 +1127,7 @@
 
   <dialog id="quizDialog" class="quiz" aria-labelledby="quizTitle">
     <div class="quiz-head">
-      <h2 id="quizTitle">🧩 Karten-Quiz</h2>
+      <h2 id="quizTitle"><svg class="ico" aria-hidden="true"><use href="#i-quiz"/></svg>Karten-Quiz</h2>
       <button type="button" id="quizClose" aria-label="Schließen">✕</button>
     </div>
     <p id="quizProgress" class="quiz-progress" aria-live="polite"></p>
@@ -1138,7 +1139,7 @@
   <dialog id="showcaseDialog" class="showcase" aria-labelledby="showcaseTitleHead">
     <div class="dialog-body">
       <div class="quiz-head">
-        <h2 id="showcaseTitleHead">🖼️ Vitrine</h2>
+        <h2 id="showcaseTitleHead"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>Vitrine</h2>
         <button type="button" id="showcaseClose" aria-label="Schließen">✕</button>
       </div>
       <canvas id="showcasePreview" class="showcase-preview" width="1080" height="1350" aria-label="Vorschau deiner Vitrine"></canvas>
@@ -1156,14 +1157,14 @@
         <div id="showcaseChooseList" class="showcase-choose-list"></div>
       </div>
       <p id="showcaseUnlocks" class="hint"></p>
-      <button type="button" id="showcaseShare" class="primary">📤 Bild teilen</button>
+      <button type="button" id="showcaseShare" class="primary"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>Bild teilen</button>
     </div>
   </dialog>
 
   <dialog id="scanReportDialog" class="weekly" aria-labelledby="scanReportTitle">
     <div class="dialog-body">
       <div class="quiz-head">
-        <h2 id="scanReportTitle">🐞 Falsch erkannt?</h2>
+        <h2 id="scanReportTitle"><svg class="ico" aria-hidden="true"><use href="#i-report"/></svg>Falsch erkannt?</h2>
         <button type="button" id="scanReportCancel" aria-label="Schließen">✕</button>
       </div>
       <p id="scanReportSummary" class="scan-report-summary"></p>
@@ -1179,14 +1180,14 @@
         <span>Foto mitschicken</span>
       </label>
       <p class="hint">Der Bericht ist eine kleine Datei mit dem Foto und dem, was die Erkennung gelesen hat. Es wird nichts automatisch verschickt – du teilst sie selbst.</p>
-      <button type="button" id="scanReportSend" class="primary">📤 Bericht teilen</button>
+      <button type="button" id="scanReportSend" class="primary"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>Bericht teilen</button>
     </div>
   </dialog>
 
   <dialog id="banWatchDialog" class="weekly" aria-labelledby="banWatchTitle">
     <div class="dialog-body">
       <div class="quiz-head">
-        <h2 id="banWatchTitle">🚫 Neue Banlist</h2>
+        <h2 id="banWatchTitle"><svg class="ico" aria-hidden="true"><use href="#i-ban"/></svg>Neue Banlist</h2>
         <button type="button" id="banWatchClose" aria-label="Schließen">✕</button>
       </div>
       <p class="hint">Diese Karten in deinen Decks haben einen neuen Status. Tippe auf ein Deck, um es anzupassen.</p>
@@ -1197,7 +1198,7 @@
   <dialog id="weeklyDialog" class="weekly" aria-labelledby="weeklyTitle">
     <div class="dialog-body">
       <div class="quiz-head">
-        <h2 id="weeklyTitle">📰 Wochenbericht</h2>
+        <h2 id="weeklyTitle"><svg class="ico" aria-hidden="true"><use href="#i-news"/></svg>Wochenbericht</h2>
         <button type="button" id="weeklyClose" aria-label="Schließen">✕</button>
       </div>
       <p id="weeklyRange" class="hint"></p>
@@ -1207,7 +1208,7 @@
 
   <dialog id="autoDeckDialog" aria-labelledby="autoDeckTitle">
     <div class="dialog-body">
-      <h2 id="autoDeckTitle">🪄 Deck aus deiner Sammlung</h2>
+      <h2 id="autoDeckTitle"><svg class="ico" aria-hidden="true"><use href="#i-wand"/></svg>Deck aus deiner Sammlung</h2>
       <p class="hint">Wähle einen Archetyp. Die App nimmt zuerst Karten, die du schon hast, und füllt bis 40 mit den beliebtesten fehlenden Karten auf – die kannst du danach auf die Wunschliste setzen.</p>
       <ul id="autoDeckList" class="deck-pick-list auto-deck-list"></ul>
       <p id="autoDeckStatus" class="hint" aria-live="polite"></p>
@@ -1314,7 +1315,7 @@
       </div>
 
       <div id="fTargetRow" hidden>
-        <label for="fTarget">🔔 Preisalarm, wenn unter (€)</label>
+        <label for="fTarget"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg>Preisalarm, wenn unter (€)</label>
         <input type="number" id="fTarget" min="0" step="0.01" inputmode="decimal" placeholder="leer = kein Alarm">
       </div>
 
@@ -1326,7 +1327,7 @@
           <option value="limited">Limited Edition</option>
         </select>
 
-        <label for="fGradeCompany">🏅 Gegradet</label>
+        <label for="fGradeCompany"><svg class="ico" aria-hidden="true"><use href="#i-slab"/></svg>Gegradet</label>
         <div class="row grade-row">
           <select id="fGradeCompany" aria-label="Grading-Firma">
             <option value="">Nein</option>
@@ -1368,7 +1369,7 @@
         </div>
       </div>
 
-      <label for="fLocation">📍 Lagerort</label>
+      <label for="fLocation"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>Lagerort</label>
       <input type="text" id="fLocation" maxlength="60" list="locationList" placeholder="z. B. Ordner 2, Seite 4 · Box Rot" autocomplete="off">
       <datalist id="locationList"></datalist>
 
