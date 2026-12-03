@@ -1574,4 +1574,12 @@ I18N_DATA.es = {
   "Ziel": "Objetivo",
   "Ziel anlegen": "Crear objetivo",
   "Setz dir eigene Ziele – ein Set komplett, alle Karten eines Archetyps, ein Deck oder einen Sammlungswert. Die App zeigt, was fehlt und was davon gerade günstig ist.": "Ponte tus propios objetivos – un set completo, todas las cartas de un arquetipo, un mazo o un valor de colección. La app muestra lo que falta y lo que está barato ahora.",
+  "Eiche": "Roble",
+  "Klavierlack": "Lacado piano",
+  "Silber": "Plata",
+  "erstes Sammelziel erreicht": "primer objetivo de colección alcanzado",
+  "Sammlungswert über 500 €": "Valor de la colección superior a 500 €",
+  "Vitrine-Gehäuse": "Mueble de la vitrina",
+  "Gehäuse (Vitrine)": "Muebles (vitrina)",
+  "Gehäuse": "Mueble",
 };

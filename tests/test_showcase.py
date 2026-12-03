@@ -35,11 +35,12 @@ with sync_playwright() as p:
     pg.click("#showcaseOpen"); pg.wait_for_timeout(800)
     print("Dialog:", pg.evaluate("[showcaseDialog.open, showcasePreview.width, showcasePreview.height]"))
     print("Gesperrt angezeigt:", pg.evaluate("[...showcaseFrame.options].filter(o => o.disabled).map(o => o.textContent)"))
+    print("Gehäuse:", pg.evaluate("[...showcaseCase.options].map(o => [o.value, o.disabled])"))
     print("Zähler:", pg.inner_text("#showcaseUnlocks"))
     painted = pg.evaluate("(() => { const d = showcasePreview.getContext('2d').getImageData(540, 60, 1, 1).data; return d[3] > 0 })()")
     print("Vorschau gemalt:", painted)
 
-    pg.select_option("#showcaseFrame", "gold"); pg.select_option("#showcaseLayout", "grid4")
+    pg.select_option("#showcaseFrame", "gold"); pg.select_option("#showcaseLayout", "grid4"); pg.select_option("#showcaseCase", "gold")
     pg.fill("#showcaseTitle", "Sinseyys Schätze"); pg.wait_for_timeout(200)
     pg.select_option("#showcasePick", "custom"); pg.wait_for_timeout(400)
     print("Eigene Auswahl:", pg.evaluate("!showcaseChoose.hidden"), pg.inner_text("#showcaseChooseInfo"))
@@ -51,7 +52,7 @@ with sync_playwright() as p:
     print("Voll:", pg.inner_text("#toast") if pg.locator("#toast").count() else "", pg.evaluate("showcaseSettings().custom.length"))
     pg.click('[data-showcase-card="c"]'); pg.wait_for_timeout(150)
     print("Abgewählt:", pg.evaluate("showcaseSettings().custom"))
-    print("Gespeichert:", pg.evaluate("(({ pick, layout, frame, title, prices }) => [pick, layout, frame, title, prices])(load(SHOWCASE_KEY))"))
+    print("Gespeichert:", pg.evaluate("(({ pick, layout, frame, cabinet, title, prices }) => [pick, layout, frame, cabinet, title, prices])(load(SHOWCASE_KEY))"))
 
     pg.evaluate("""window.__shared = null; navigator.canShare = () => true;
       navigator.share = async (d) => { window.__shared = [d.files[0].name, d.files[0].type, d.files[0].size > 10000, d.title] }; 0""")

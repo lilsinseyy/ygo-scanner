@@ -1574,4 +1574,12 @@ I18N_DATA.fr = {
   "Ziel": "Objectif",
   "Ziel anlegen": "Créer l’objectif",
   "Setz dir eigene Ziele – ein Set komplett, alle Karten eines Archetyps, ein Deck oder einen Sammlungswert. Die App zeigt, was fehlt und was davon gerade günstig ist.": "Fixe-toi tes propres objectifs – un set complet, toutes les cartes d’un archétype, un deck ou une valeur de collection. L’app montre ce qui manque et ce qui est bon marché en ce moment.",
+  "Eiche": "Chêne",
+  "Klavierlack": "Laque de piano",
+  "Silber": "Argent",
+  "erstes Sammelziel erreicht": "premier objectif de collection atteint",
+  "Sammlungswert über 500 €": "Valeur de la collection supérieure à 500 €",
+  "Vitrine-Gehäuse": "Meuble de la vitrine",
+  "Gehäuse (Vitrine)": "Meubles (vitrine)",
+  "Gehäuse": "Meuble",
 };

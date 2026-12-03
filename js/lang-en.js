@@ -1574,4 +1574,12 @@ I18N_DATA.en = {
   "Ziel": "Goal",
   "Ziel anlegen": "Create goal",
   "Setz dir eigene Ziele – ein Set komplett, alle Karten eines Archetyps, ein Deck oder einen Sammlungswert. Die App zeigt, was fehlt und was davon gerade günstig ist.": "Set your own goals – a complete set, all cards of an archetype, a deck or a collection value. The app shows what is missing and what is cheap right now.",
+  "Eiche": "Oak",
+  "Klavierlack": "Piano lacquer",
+  "Silber": "Silver",
+  "erstes Sammelziel erreicht": "first collection goal reached",
+  "Sammlungswert über 500 €": "Collection value over €500",
+  "Vitrine-Gehäuse": "Showcase case",
+  "Gehäuse (Vitrine)": "Cases (showcase)",
+  "Gehäuse": "Case",
 };
