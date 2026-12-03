@@ -1,5 +1,110 @@
-/* YGO Scanner – 10-turnier-quiz-woche.css
-   Turnier im Duell-Bereich, Karten-Quiz (Vollbild) und Preis-Wochenbericht. */
+/* YGO Scanner – 10-sammler-extras.css
+   Die Sammler- und Spieleabend-Extras: Stempelkarte je Set, doppelte Karten,
+   Deck aus der Sammlung, Turnier, Karten-Quiz und Wochenbericht.
+   Farben nur über die Design-Variablen (--accent, --good, --bad, --border …),
+   damit hell und dunkel automatisch stimmen. Feste Farben nur dort, wo ein
+   echtes Objekt nachgebildet wird (Kartenrückseite, Schrift auf Kartenbildern). */
+
+/* Stempelkarte eines Sets */
+.set-mode {
+  margin: 0 0 10px;
+}
+.stamp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+}
+.stamp {
+  position: relative;
+  aspect-ratio: 59 / 86;
+  padding: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  background: linear-gradient(160deg, #2a2014, #120d07);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: none;
+}
+.stamp img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.stamp-num {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  padding: 1px 0;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(0 0 0 / 0.55);
+}
+.stamp.missing img {
+  filter: grayscale(1) brightness(0.8);
+  opacity: 0.35;
+}
+.stamp.missing {
+  border-style: dashed;
+  border-color: var(--border);
+}
+.stamp.owned {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+.stamp-star {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  z-index: 1;
+  color: #f3d27a;
+  font-size: 0.9rem;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* Doppelte Karten */
+.spare-summary {
+  margin: 6px 0;
+  font-weight: 600;
+}
+.spare-item {
+  align-items: center;
+}
+.spare-item small {
+  display: block;
+}
+.spare-done {
+  color: var(--good);
+}
+.spare-buttons {
+  display: flex;
+  gap: 4px;
+}
+.spare-buttons button {
+  min-width: 40px;
+  padding: 6px 8px;
+}
+.spare-buttons button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--accent-text);
+}
+
+/* Deck aus Sammlung */
+.auto-deck-list button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+.auto-deck-list small {
+  opacity: 0.8;
+  font-weight: 400;
+}
+.spare-list li {
+  grid-template-columns: 1fr auto auto;
+}
 
 /* ---------- Turnier ---------- */
 .tourney-add {
@@ -20,7 +125,7 @@
   align-items: center;
   gap: 4px;
   padding: 2px 2px 2px 12px;
-  border: 1px solid rgb(224 178 79 / 0.5);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
   border-radius: 999px;
 }
 .tourney-players li.empty {
@@ -41,9 +146,9 @@
   text-align: center;
   font-size: 1.15rem;
   font-weight: 700;
-  border: 1px solid #e0b24f;
+  border: 1px solid var(--accent);
   border-radius: 12px;
-  background: linear-gradient(135deg, rgb(224 178 79 / 0.25), rgb(224 178 79 / 0.05));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 25%, transparent), color-mix(in srgb, var(--accent) 5%, transparent));
 }
 .tourney-table {
   width: 100%;
@@ -55,12 +160,12 @@
 .tourney-table td {
   padding: 6px 4px;
   text-align: center;
-  border-bottom: 1px solid rgb(224 178 79 / 0.2);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .tourney-table th:nth-child(2),
 .tourney-table td:nth-child(2) { text-align: left; }
 .tourney-table td:last-child { font-weight: 700; }
-.tourney-table tr.lead td { color: var(--gold, #e0b24f); }
+.tourney-table tr.lead td { color: var(--accent); }
 .tourney-round { margin: 6px 0; }
 .tourney-round summary {
   padding: 8px 0;
@@ -87,8 +192,8 @@
   white-space: nowrap;
 }
 .tourney-side[aria-pressed="true"] {
-  background: var(--gold, #e0b24f);
-  color: var(--accent-text, #1a1205);
+  background: var(--gold);
+  color: var(--accent-text);
   font-weight: 700;
 }
 .tourney-side[aria-pressed="true"]::before { content: "🏆 "; }
@@ -103,8 +208,8 @@
   padding: 6px;
 }
 .tourney-tools button[aria-pressed="true"] {
-  background: var(--gold, #e0b24f);
-  color: var(--accent-text, #1a1205);
+  background: var(--gold);
+  color: var(--accent-text);
 }
 .tourney-bye {
   grid-column: 1 / -1;
@@ -155,7 +260,7 @@
   width: 100%;
   max-height: 52dvh;
   overflow: hidden;
-  border: 2px solid #e0b24f;
+  border: 2px solid var(--accent);
   border-radius: 12px;
   background: #0d0f17;
 }
@@ -177,7 +282,7 @@
   margin: 8px 0 4px;
   text-align: center;
   font-weight: 600;
-  color: var(--gold, #e0b24f);
+  color: var(--accent);
 }
 .quiz-options {
   display: grid;
@@ -187,15 +292,18 @@
   min-height: 48px;
   text-align: left;
 }
-.quiz-options button.right {
-  background: #2f8a5a;
-  border-color: #57c48a;
+.quiz-options button.right,
+.quiz-options button.wrong {
+  opacity: 1; /* trotz „disabled“ deutlich zeigen */
   color: #fff;
 }
+.quiz-options button.right {
+  background: var(--good);
+  border-color: var(--good);
+}
 .quiz-options button.wrong {
-  background: #8a2f3a;
-  border-color: #e06a78;
-  color: #fff;
+  background: var(--bad);
+  border-color: var(--bad);
 }
 .quiz-result {
   display: grid;
@@ -207,7 +315,7 @@
 .quiz-score {
   font-size: 2.2rem;
   font-weight: 800;
-  color: var(--gold, #e0b24f);
+  color: var(--accent);
 }
 
 /* ---------- Wochenbericht ---------- */
@@ -228,18 +336,18 @@
   margin: 8px 0 12px;
   padding: 14px;
   text-align: center;
-  border: 1px solid rgb(224 178 79 / 0.5);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
   border-radius: 12px;
 }
 .weekly-value strong { font-size: 1.8rem; }
-.weekly-value .up { color: var(--ok, #57c48a); font-weight: 600; }
-.weekly-value .down { color: var(--danger, #e06a78); font-weight: 600; }
+.weekly-value .up { color: var(--good); font-weight: 600; }
+.weekly-value .down { color: var(--bad); font-weight: 600; }
 .weekly-section h3 { margin: 14px 0 6px; }
 .weekly-note {
   margin: 12px 0 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgb(224 178 79 / 0.12);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .weekly-note button { margin-top: 6px; }
 

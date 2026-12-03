@@ -275,7 +275,6 @@ function measureFrame(canvas) {
   };
 }
 
-const DEFAULT_LINES = { oL: 0.04, oR: 0.96, oT: 0.03, oB: 0.97, iL: 0.08, iR: 0.92, iT: 0.06, iB: 0.94 };
 
 /* Messung */
 

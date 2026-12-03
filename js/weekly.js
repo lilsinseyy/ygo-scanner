@@ -14,12 +14,12 @@ const WEEK_MS = 7 * 86_400_000;
 
 async function weeklyReport(now = new Date()) {
   const fromDate = new Date(now.getTime() - WEEK_MS);
-  const from = dayKey(fromDate);
+  const from = localDay(fromDate);
   const collection = getCollection();
   const owned = collection.filter((e) => e.collectionId !== WISHLIST);
   const value = owned.reduce((sum, e) => sum + entryValue(e), 0);
   const history = load(VALUE_HISTORY_KEY, []).filter((p) => Array.isArray(p) && p.length === 3);
-  const base = [...history].reverse().find((p) => p[0] <= from) ?? history.find((p) => p[0] < dayKey(now)) ?? null;
+  const base = [...history].reverse().find((p) => p[0] <= from) ?? history.find((p) => p[0] < localDay(now)) ?? null;
 
   const added = owned.filter((e) => e.added && e.added.slice(0, 10) > from);
   const addedCopies = added.reduce((s, e) => s + e.quantity, 0);
@@ -118,7 +118,7 @@ async function renderWeekly() {
 function weeklyBannerDue() {
   if (load(WEEKLY_SEEN_KEY, '') === weekKey()) return false;
   const history = load(VALUE_HISTORY_KEY, []);
-  const old = dayKey(new Date(Date.now() - 3 * 86_400_000));
+  const old = daysAgo(3);
   return Array.isArray(history) && history.some((p) => Array.isArray(p) && p[0] <= old);
 }
 

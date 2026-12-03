@@ -16,7 +16,7 @@ function widgetData() {
   let trend = 'flat';
   const history = load(VALUE_HISTORY_KEY, []);
   if (Array.isArray(history) && history.length) {
-    const since = dayKey(new Date(Date.now() - 7 * 86400000));
+    const since = daysAgo(7);
     const before = [...history].reverse().find((p) => Array.isArray(p) && p[0] <= since) ?? history[0];
     const diff = Math.round((value - (Number(before?.[1]) || 0)) * 100) / 100;
     if (before && Math.abs(diff) >= 0.01) {

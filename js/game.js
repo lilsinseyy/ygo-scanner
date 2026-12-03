@@ -199,73 +199,90 @@ function newPlayer(deck) {
   return { pile: deck, zone: [], active: [], card: null, used: [], won: 0 };
 }
 
+// Karten der gewählten Sammlung samt Spielwerten laden (offline nur bereits bekannte)
+async function gameEntries(step) {
+  const source = els.gameCollection.value;
+  let entries = getCollection().filter((e) => e.collectionId !== WISHLIST && e.kind !== 'sealed' && (source === ALL || e.collectionId === source));
+  if (!entries.length) throw new Error(_t('In dieser Sammlung sind noch keine Karten.'));
+  if (!navigator.onLine && entries.some((e) => !load(GAME_CARDS_KEY, {})[e.cardId])) {
+    step(_t('Offline – es werden nur Karten verwendet, deren Werte schon geladen sind.'));
+  } else {
+    await resolveCardIds(entries, step);
+    entries = entries.filter((e) => e.cardId != null);
+    await loadGameInfo([...new Set(entries.map((e) => e.cardId))], step);
+  }
+  return entries;
+}
+
+// Spielkarten: je Eintrag bis zu 3 Exemplare, mit Bild (offiziell oder eigenes Foto, wie im Ordner)
+async function gamePool(entries) {
+  const info = load(GAME_CARDS_KEY, {});
+  const photos = {};
+  await Promise.all(entries.map(async (e) => {
+    const own = await PhotoDB.get(e.id).catch(() => null);
+    photos[e.id] = (await entryPicture(e, own)).src;
+  }));
+  const pool = [];
+  entries.forEach((e) => {
+    const data = info[e.cardId];
+    if (!data || data.kind === 'other') return;
+    for (let i = 0; i < Math.min(e.quantity, 3); i++) {
+      pool.push({
+        uid: `${e.id}-${i}`, name: e.name, entryId: e.id, photo: isPhoto(photos[e.id]) ? photos[e.id] : null,
+        info: { ...data, price: e.price ?? data.price ?? 0 }, kind: data.kind,
+      });
+    }
+  });
+  return pool;
+}
+
+// Austeilen; stärkere Gegner tauschen manchmal ihr schwächeres Monster gegen deins
+function dealGame(pool, difficulty) {
+  const shuffled = shuffle(pool);
+  const size = Math.min(GAME.maxDeck, Math.floor(shuffled.length / 2));
+  const me = [];
+  const cpu = [];
+  shuffled.slice(0, size * 2).forEach((c, i) => (i % 2 ? cpu : me).push(c));
+  const steal = DIFFICULTY[difficulty].steal;
+  const power = (c) => (c.kind === 'monster' ? c.info.atk + c.info.def + c.info.lv * 200 : -1);
+  if (steal) {
+    for (let i = 0; i < Math.min(me.length, cpu.length); i++) {
+      if (power(me[i]) > power(cpu[i]) && power(cpu[i]) >= 0 && Math.random() < steal) [me[i], cpu[i]] = [cpu[i], me[i]];
+    }
+  }
+  return { me, cpu };
+}
+
+function newGameState(pool, hands, difficulty) {
+  const state = {
+    me: newPlayer(hands.me), cpu: newPlayer(hands.cpu), round: 0, chooser: 'me', stat: null,
+    phase: 'idle', log: [], over: false, avg: {}, difficulty, reward: null,
+    stats: {
+      roundsWon: 0, roundsLost: 0, closeWins: 0, counterSaves: 0, cheapWins: 0, cardWins: {}, byRace: {},
+      byStat: { atk: 0, def: 0, lv: 0, price: 0 }, spellsUsed: 0, fullHitWins: 0, trapsTriggered: 0,
+      roundStreak: 0, bestRoundStreak: 0,
+    },
+    look: cosmetics(),
+  };
+  // Durchschnittswerte für den Computer (welcher Wert ist bei seiner Karte stark?)
+  const monsters = pool.filter((c) => c.kind === 'monster');
+  Object.keys(STATS).forEach((s) => {
+    state.avg[s] = Math.max(1, monsters.reduce((sum, c) => sum + (c.info[s] ?? 0), 0) / monsters.length);
+  });
+  return state;
+}
+
 async function startGame() {
   els.gameStart.disabled = true;
   const step = (text) => { els.gameSetupInfo.textContent = text; };
   try {
-    const source = els.gameCollection.value;
-    let entries = getCollection().filter((e) => e.collectionId !== WISHLIST && e.kind !== 'sealed' && (source === ALL || e.collectionId === source));
-    if (!entries.length) throw new Error(_t('In dieser Sammlung sind noch keine Karten.'));
-    if (!navigator.onLine && entries.some((e) => !load(GAME_CARDS_KEY, {})[e.cardId])) {
-      step(_t('Offline – es werden nur Karten verwendet, deren Werte schon geladen sind.'));
-    } else {
-      await resolveCardIds(entries, step);
-      entries = entries.filter((e) => e.cardId != null);
-      await loadGameInfo([...new Set(entries.map((e) => e.cardId))], step);
-    }
-    const info = load(GAME_CARDS_KEY, {});
-    const photos = {};
-    await Promise.all(entries.map(async (e) => {
-      const own = await PhotoDB.get(e.id).catch(() => null);
-      // offizielles Bild bzw. eigenes Foto – je nach Einstellung im Ordner
-      photos[e.id] = (await entryPicture(e, own)).src;
-    }));
-
-    const pool = [];
-    entries.forEach((e) => {
-      const data = info[e.cardId];
-      if (!data || data.kind === 'other') return;
-      for (let i = 0; i < Math.min(e.quantity, 3); i++) {
-        pool.push({
-          uid: `${e.id}-${i}`, name: e.name, entryId: e.id, photo: isPhoto(photos[e.id]) ? photos[e.id] : null,
-          info: { ...data, price: e.price ?? data.price ?? 0 }, kind: data.kind,
-        });
-      }
-    });
+    const pool = await gamePool(await gameEntries(step));
     const monsters = pool.filter((c) => c.kind === 'monster').length;
     if (monsters < GAME.minMonsters) {
       throw new Error(_t('Für ein Spiel brauchst du mindestens {0} Monster in der Sammlung (gefunden: {1}).', GAME.minMonsters, monsters));
     }
-
-    const shuffled = shuffle(pool);
-    const size = Math.min(GAME.maxDeck, Math.floor(shuffled.length / 2));
-    const me = [];
-    const cpu = [];
-    shuffled.slice(0, size * 2).forEach((c, i) => (i % 2 ? cpu : me).push(c));
-    // Stärkere Gegner: der Computer tauscht manchmal sein schwächeres Monster gegen deins
     const difficulty = selectedDifficulty();
-    const steal = DIFFICULTY[difficulty].steal;
-    const power = (c) => (c.kind === 'monster' ? c.info.atk + c.info.def + c.info.lv * 200 : -1);
-    if (steal) {
-      for (let i = 0; i < Math.min(me.length, cpu.length); i++) {
-        if (power(me[i]) > power(cpu[i]) && power(cpu[i]) >= 0 && Math.random() < steal) [me[i], cpu[i]] = [cpu[i], me[i]];
-      }
-    }
-    game = {
-      me: newPlayer(me), cpu: newPlayer(cpu), round: 0, chooser: 'me', stat: null,
-      phase: 'idle', log: [], over: false, avg: {}, difficulty, reward: null,
-      stats: {
-        roundsWon: 0, roundsLost: 0, closeWins: 0, counterSaves: 0, cheapWins: 0, cardWins: {}, byRace: {},
-        byStat: { atk: 0, def: 0, lv: 0, price: 0 }, spellsUsed: 0, fullHitWins: 0, trapsTriggered: 0,
-        roundStreak: 0, bestRoundStreak: 0,
-      },
-      look: cosmetics(),
-    };
-    // Durchschnittswerte für den Computer (welcher Wert ist bei seiner Karte stark?)
-    Object.keys(STATS).forEach((s) => {
-      const vals = pool.filter((c) => c.kind === 'monster').map((c) => c.info[s] ?? 0);
-      game.avg[s] = Math.max(1, vals.reduce((a, b) => a + b, 0) / vals.length);
-    });
+    game = newGameState(pool, dealGame(pool, difficulty), difficulty);
     els.gameSetup.hidden = true;
     els.gameBoard.hidden = false;
     els.gameBoard.className = `field-${game.look.field}`;

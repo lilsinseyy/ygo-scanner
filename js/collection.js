@@ -257,32 +257,28 @@ function closeCardDialog() {
   editingId = null;
 }
 
-function handleCardSubmit(event) {
-  event.preventDefault();
-
+// Eingaben im Kartendialog prüfen; bei Fehler Hinweis zeigen und null zurückgeben
+function readCardForm() {
   const name = els.fName.value.trim();
   const quantity = Number.parseInt(els.fQuantity.value, 10);
   const priceRaw = els.fPrice.value.trim();
   const price = priceRaw === '' ? null : toPrice(priceRaw);
+  const fail = (text, field) => {
+    els.formError.textContent = text;
+    field.focus();
+    return null;
+  };
+  if (!name) return fail(_t('Bitte einen Kartennamen eingeben.'), els.fName);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) return fail(_t('Anzahl muss zwischen 1 und 999 liegen.'), els.fQuantity);
+  if (priceRaw !== '' && price == null) return fail(_t('Bitte einen gültigen Preis eingeben.'), els.fPrice);
+  return { name, quantity, price };
+}
 
-  if (!name) {
-    els.formError.textContent = _t('Bitte einen Kartennamen eingeben.');
-    els.fName.focus();
-    return;
-  }
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 999) {
-    els.formError.textContent = _t('Anzahl muss zwischen 1 und 999 liegen.');
-    els.fQuantity.focus();
-    return;
-  }
-  if (priceRaw !== '' && price == null) {
-    els.formError.textContent = _t('Bitte einen gültigen Preis eingeben.');
-    els.fPrice.focus();
-    return;
-  }
-
+// Aus den Formularfeldern einen bereinigten Sammlungseintrag bauen
+function buildEntryFromForm({ name, quantity, price }) {
   const priceManual = price != null && price !== dialogApiPrice;
-  const data = sanitizeEntry({
+  const hasPurchase = els.fPurchase.value.trim() !== '';
+  return sanitizeEntry({
     id: editingId ?? newId(),
     name,
     code: els.fCode.value,
@@ -302,8 +298,8 @@ function handleCardSubmit(event) {
     collectionId: els.fCollection.value,
     mark: els.fMark.value,
     target: els.fCollection.value === WISHLIST ? els.fTarget.value : null,
-    purchase: els.fPurchase.value.trim() === '' ? null : els.fPurchase.value,
-    purchased: els.fPurchase.value.trim() === '' ? null : (els.fPurchased.value || new Date().toISOString().slice(0, 10)),
+    purchase: hasPurchase ? els.fPurchase.value : null,
+    purchased: hasPurchase ? (els.fPurchased.value || localDay()) : null,
     location: els.fLocation.value,
     kind: dialogKind,
     product: dialogKind === 'sealed' ? els.fProduct.value : '',
@@ -311,38 +307,46 @@ function handleCardSubmit(event) {
     grade: els.fGrade.value,
     cert: els.fCert.value,
   });
+}
 
-  let collection = getCollection();
-
-  if (editingId) {
-    const index = collection.findIndex((e) => e.id === editingId);
-    if (index === -1) {
-      collection.unshift(data);
-    } else {
-      data.added = collection[index].added;
-      data.archetype = data.archetype || collection[index].archetype;
-      data.grading = data.grading ?? collection[index].grading;
-      collection[index] = data;
-    }
-    setCollectionStatus(_t('„{0}“ aktualisiert.', data.name));
+// Bearbeiten: Eintrag ersetzen, dabei Hinzufügedatum und ermittelte Daten behalten
+function replaceEntry(collection, data) {
+  const index = collection.findIndex((e) => e.id === editingId);
+  if (index === -1) {
+    collection.unshift(data);
   } else {
-    // Gleiche Karte (Sammlung, Name, Set, Sprache, Zustand, Auflage) → Anzahl erhöhen
-    const before = collection.find((e) => mergeKey(e) === mergeKey(data));
-    const merged = mergeInto(collection, data);
-    if (dialogExtra.photo) PhotoDB.set(merged.id, dialogExtra.photo);
-    Events.emit('card:added', { entry: data, qty: data.quantity });
-    const where = collectionName(data.collectionId);
-    setCollectionStatus(before
-      ? _t('„{0}“ war schon in „{1}“ – jetzt {2}×.', data.name, where, merged.quantity)
-      : _t('„{0}“ zu „{1}“ hinzugefügt.', data.name, where));
-    if (data.collectionId !== WISHLIST) {
-      const result = removeFromWishlist(collection, data, data.quantity);
-      collection = result.list;
-      if (result.removed) showToast(_t('★ {0}× {1} von der Wunschliste gestrichen', result.removed, data.name));
-    }
-    save(CONFIG.storage.target, data.collectionId);
+    data.added = collection[index].added;
+    data.archetype = data.archetype || collection[index].archetype;
+    data.grading = data.grading ?? collection[index].grading;
+    collection[index] = data;
   }
+  setCollectionStatus(_t('„{0}“ aktualisiert.', data.name));
+  return collection;
+}
 
+// Neu: gleiche Karte (Sammlung, Name, Set, Sprache, Zustand, Auflage) → Anzahl erhöhen; Wunschliste abhaken
+function addEntry(collection, data) {
+  const before = collection.find((e) => mergeKey(e) === mergeKey(data));
+  const merged = mergeInto(collection, data);
+  if (dialogExtra.photo) PhotoDB.set(merged.id, dialogExtra.photo);
+  Events.emit('card:added', { entry: data, qty: data.quantity });
+  const where = collectionName(data.collectionId);
+  setCollectionStatus(before
+    ? _t('„{0}“ war schon in „{1}“ – jetzt {2}×.', data.name, where, merged.quantity)
+    : _t('„{0}“ zu „{1}“ hinzugefügt.', data.name, where));
+  save(CONFIG.storage.target, data.collectionId);
+  if (data.collectionId === WISHLIST) return collection;
+  const result = removeFromWishlist(collection, data, data.quantity);
+  if (result.removed) showToast(_t('★ {0}× {1} von der Wunschliste gestrichen', result.removed, data.name));
+  return result.list;
+}
+
+function handleCardSubmit(event) {
+  event.preventDefault();
+  const input = readCardForm();
+  if (!input) return;
+  const data = buildEntryFromForm(input);
+  const collection = editingId ? replaceEntry(getCollection(), data) : addEntry(getCollection(), data);
   saveCollection(collection);
   closeCardDialog();
   markNews('sammlung');
@@ -811,9 +815,6 @@ function downloadFile(filename, content, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function exportCsv() {
   const collection = getCollection();
@@ -837,7 +838,7 @@ function exportCsv() {
   ].join(';'));
 
   // BOM + Semikolon, damit Excel (deutsch) Umlaute und Spalten richtig erkennt
-  downloadFile(`ygo-sammlung-${today()}.csv`, `﻿${[header.join(';'), ...rows].join('\r\n')}`, 'text/csv;charset=utf-8');
+  downloadFile(`ygo-sammlung-${localDay()}.csv`, `﻿${[header.join(';'), ...rows].join('\r\n')}`, 'text/csv;charset=utf-8');
   setCollectionStatus(_t('CSV exportiert.'));
 }
 
@@ -860,88 +861,71 @@ async function importBackup(event) {
 }
 
 // Backup-Inhalt übernehmen (aus Datei, Android-Sicherung oder Google Drive); wirft bei ungültigen Daten
-function importBackupData(data) {
-  {
-    const incoming = Array.isArray(data) ? data : data?.collection;
-    const incomingDecks = Array.isArray(data?.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : [];
-    if (!Array.isArray(incoming) && !incomingDecks.length) throw new Error(_t('Keine gültige Backup-Datei.'));
+// Listen mit ID zusammenführen: Vorhandenes bleibt, nur neue IDs kommen dazu
+function mergeById(current, incoming) {
+  const known = new Map(current.map((x) => [x.id, x]));
+  incoming.forEach((x) => { if (x && typeof x.id === 'string' && !known.has(x.id)) known.set(x.id, x); });
+  return [...known.values()];
+}
 
-    const entries = (incoming ?? []).map(sanitizeEntry).filter(Boolean);
-    if (!entries.length && !incomingDecks.length) throw new Error(_t('Backup enthält keine Karten und keine Decks.'));
-    takeSnapshot('vor Import'); // falls der Import etwas durcheinanderbringt
-
-    // Gleiche ID → überschreiben, neue ID → hinzufügen (mehrfacher Import erzeugt keine Duplikate)
-    const collection = getCollection();
-    const byId = new Map(collection.map((e) => [e.id, e]));
-    let added = 0;
-    let replaced = 0;
-    entries.forEach((e) => {
-      if (byId.has(e.id)) replaced++;
-      else added++;
-      byId.set(e.id, e);
-    });
-
-    // Spielstand (Rang, Siege) übernehmen, wenn er weiter ist als der aktuelle
-    if (data?.game && typeof data.game === 'object') {
-      const incomingXp = Number.isInteger(data.game.xp) ? data.game.xp : 0;
-      if (incomingXp > getProfile().xp) save(PROFILE_KEY, data.game);
-    }
-
-    // Verkäufe übernehmen (gleiche ID nur einmal)
-    if (Array.isArray(data?.sales)) {
-      const known = new Map(getSales().map((s) => [s.id, s]));
-      data.sales.forEach((s) => { if (s && typeof s.id === 'string' && !known.has(s.id)) known.set(s.id, s); });
-      save(SALES_KEY, [...known.values()]);
-    }
-
-    if (Array.isArray(data?.openings)) {
-      const known = new Map(getOpenings().map((o) => [o.id, o]));
-      data.openings.forEach((o) => { if (o && typeof o.id === 'string' && !known.has(o.id)) known.set(o.id, o); });
-      save(OPENINGS_KEY, [...known.values()]);
-    }
-
-    // Kartenfotos aus dem Backup zurückholen
-    if (data?.photos && typeof data.photos === 'object') {
-      entries.forEach((e) => {
-        if (isPhoto(data.photos[e.id])) PhotoDB.set(e.id, data.photos[e.id]);
-      });
-    }
-
-    // Sammlungs-Namen aus dem Backup übernehmen (bestehende bleiben)
-    if (Array.isArray(data.collections)) {
-      const known = getCollections();
-      data.collections
-        .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && ![WISHLIST, ALL].includes(c.id))
-        .forEach((c) => {
-          if (!known.some((k) => k.id === c.id)) known.push({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || _t('Sammlung') });
-        });
-      saveCollections(known);
-    }
-
-    if (Array.isArray(data.history) && !getHistory().length) {
-      const validHistory = data.history
-        .filter((h) => h && typeof h.date === 'string' && !Number.isNaN(Date.parse(h.date)))
-        .slice(0, CONFIG.maxHistory);
-      save(CONFIG.storage.history, validHistory);
-      renderHistory();
-    }
-
-    // Decks: gleiche ID → überschreiben, neue → hinzufügen
-    let decksAdded = 0;
-    if (incomingDecks.length) {
-      const decks = new Map(getDecks().map((d) => [d.id, d]));
-      incomingDecks.forEach((d) => {
-        if (!decks.has(d.id)) decksAdded++;
-        decks.set(d.id, d);
-      });
-      saveDecks([...decks.values()]);
-    }
-
-    saveCollection([...byId.values()]);
-    const message = _t('Backup geladen: {0} neu, {1} aktualisiert', pl(added, 'Karte', 'Karten'), replaced)
-      + (incomingDecks.length ? `, ${pl(incomingDecks.length, 'Deck', 'Decks')} (${decksAdded} neu)` : '') + '.';
-    setCollectionStatus(message);
-    showToast(message);
-    return message;
+// Nebendaten aus dem Backup: Spielstand, Verkäufe, Öffnungen, Fotos, Sammlungsnamen, Historie
+function importBackupExtras(data, entries) {
+  // Spielstand (Rang, Siege) übernehmen, wenn er weiter ist als der aktuelle
+  if (data?.game && typeof data.game === 'object') {
+    const incomingXp = Number.isInteger(data.game.xp) ? data.game.xp : 0;
+    if (incomingXp > getProfile().xp) save(PROFILE_KEY, data.game);
   }
+  if (Array.isArray(data?.sales)) save(SALES_KEY, mergeById(getSales(), data.sales));
+  if (Array.isArray(data?.openings)) save(OPENINGS_KEY, mergeById(getOpenings(), data.openings));
+  if (data?.photos && typeof data.photos === 'object') {
+    entries.forEach((e) => { if (isPhoto(data.photos[e.id])) PhotoDB.set(e.id, data.photos[e.id]); });
+  }
+  // Sammlungs-Namen übernehmen (bestehende bleiben)
+  if (Array.isArray(data?.collections)) {
+    const known = getCollections();
+    data.collections
+      .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && ![WISHLIST, ALL].includes(c.id))
+      .forEach((c) => {
+        if (!known.some((k) => k.id === c.id)) known.push({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || _t('Sammlung') });
+      });
+    saveCollections(known);
+  }
+  if (Array.isArray(data?.history) && !getHistory().length) {
+    save(CONFIG.storage.history, data.history
+      .filter((h) => h && typeof h.date === 'string' && !Number.isNaN(Date.parse(h.date)))
+      .slice(0, CONFIG.maxHistory));
+    renderHistory();
+  }
+}
+
+// Gleiche ID → überschreiben, neue ID → hinzufügen (mehrfacher Import erzeugt keine Duplikate)
+function upsertById(current, incoming) {
+  const byId = new Map(current.map((x) => [x.id, x]));
+  let added = 0;
+  incoming.forEach((x) => {
+    if (!byId.has(x.id)) added++;
+    byId.set(x.id, x);
+  });
+  return { list: [...byId.values()], added, replaced: incoming.length - added };
+}
+
+function importBackupData(data) {
+  const incoming = Array.isArray(data) ? data : data?.collection;
+  const incomingDecks = Array.isArray(data?.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : [];
+  if (!Array.isArray(incoming) && !incomingDecks.length) throw new Error(_t('Keine gültige Backup-Datei.'));
+  const entries = (incoming ?? []).map(sanitizeEntry).filter(Boolean);
+  if (!entries.length && !incomingDecks.length) throw new Error(_t('Backup enthält keine Karten und keine Decks.'));
+  takeSnapshot('vor Import'); // falls der Import etwas durcheinanderbringt
+
+  const cards = upsertById(getCollection(), entries);
+  importBackupExtras(data, entries);
+  const decks = upsertById(getDecks(), incomingDecks);
+  if (incomingDecks.length) saveDecks(decks.list);
+  saveCollection(cards.list);
+
+  const message = _t('Backup geladen: {0} neu, {1} aktualisiert', pl(cards.added, 'Karte', 'Karten'), cards.replaced)
+    + (incomingDecks.length ? `, ${pl(incomingDecks.length, 'Deck', 'Decks')} (${decks.added} neu)` : '') + '.';
+  setCollectionStatus(message);
+  showToast(message);
+  return message;
 }

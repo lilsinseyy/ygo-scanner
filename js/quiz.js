@@ -134,7 +134,7 @@ function finishQuiz(note = '') {
   if (!quiz) return;
   clearInterval(quiz.timer);
   const stats = quizStats();
-  const today = new Date().toLocaleDateString('sv');
+  const today = localDay();
   if (stats.day !== today) {
     stats.day = today;
     stats.xpToday = 0;

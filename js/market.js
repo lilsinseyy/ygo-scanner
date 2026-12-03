@@ -14,7 +14,7 @@ function getSales() {
   const list = load(SALES_KEY, []);
   return (Array.isArray(list) ? list : []).filter((s) => s && typeof s.name === 'string').map((s) => ({
     id: typeof s.id === 'string' ? s.id : newId(),
-    date: typeof s.date === 'string' ? s.date.slice(0, 10) : new Date().toISOString().slice(0, 10),
+    date: typeof s.date === 'string' ? s.date.slice(0, 10) : localDay(),
     name: s.name.slice(0, 120),
     code: String(s.code ?? '').slice(0, 20),
     qty: clamp(Number.parseInt(s.qty, 10) || 1, 1, 999),
@@ -37,7 +37,7 @@ function openSellDialog() {
   els.sellQty.max = entry.quantity;
   els.sellQty.value = 1;
   els.sellPrice.value = entry.price != null ? entry.price.toFixed(2) : '';
-  els.sellDate.value = new Date().toISOString().slice(0, 10);
+  els.sellDate.value = localDay();
   els.sellError.textContent = '';
   els.sellDialog.showModal();
 }
@@ -58,7 +58,7 @@ function handleSell(event) {
     return;
   }
   const sales = getSales();
-  sales.push({ id: newId(), date: els.sellDate.value || new Date().toISOString().slice(0, 10), name: entry.name, code: entry.code, qty, price, purchase: entry.purchase });
+  sales.push({ id: newId(), date: els.sellDate.value || localDay(), name: entry.name, code: entry.code, qty, price, purchase: entry.purchase });
   saveSales(sales);
   entry.quantity -= qty;
   if (entry.quantity <= 0) PhotoDB.remove(entry.id);

@@ -250,12 +250,6 @@ const DAILY_XP = 100;
 const DAILY_ALL_XP = 100;
 const WEEKLY_XP = 400;
 
-const localDay = (date = new Date()) => date.toLocaleDateString('sv'); // JJJJ-MM-TT in Ortszeit
-function weekKey(date = new Date()) {
-  const monday = new Date(date);
-  monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-  return localDay(monday);
-}
 
 function pickMissions(pool, seed, profile, n = 3) {
   const open = pool.filter((m) => (m.minRank ?? 0) <= rankIndex(profile.xp));

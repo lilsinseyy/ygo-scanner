@@ -29,7 +29,6 @@ const saveOpenings = (list) => {
   save(OPENINGS_KEY, list.slice(-200));
   Events.emit('openings:changed');
 };
-const activeOpening = () => getOpenings().find((o) => !o.end) ?? null;
 
 // Wird beim Hinzufügen zur Sammlung aufgerufen
 function recordPull(entry, qty = 1) {

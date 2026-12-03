@@ -11,7 +11,6 @@ const VALUE_HISTORY_KEY = 'ygo.valueHistory';
 const ALARM_CHECK_KEY = 'ygo.alarmCheck';
 const MAX_POINTS = 120;
 
-const dayKey = (date = new Date()) => date.toISOString().slice(0, 10);
 const priceKey = (card) => (card.cardId != null ? `id:${card.cardId}` : `n:${normalizeName(card.name)}`);
 
 /* Preisverlauf je Karte in einer eigenen Datenbank (ein Eintrag pro Karte):
@@ -43,7 +42,7 @@ async function priceList(key) {
 // Ein Preis pro Karte und Tag – neuere Werte am selben Tag ersetzen ältere
 async function recordPrices(items) {
   await priceMigration;
-  const today = dayKey();
+  const today = localDay();
   const latest = new Map();
   items.forEach(({ card, price }) => { if (price > 0) latest.set(priceKey(card), price); });
   for (const [key, price] of latest) {
@@ -61,7 +60,7 @@ function recordCollectionValue() {
   const cards = owned.reduce((sum, e) => sum + e.quantity, 0);
   const list = load(VALUE_HISTORY_KEY, []);
   const history = Array.isArray(list) ? list.filter((p) => Array.isArray(p) && p.length === 3) : [];
-  const today = dayKey();
+  const today = localDay();
   if (history.at(-1)?.[0] === today) history[history.length - 1] = [today, value, cards];
   else history.push([today, value, cards]);
   save(VALUE_HISTORY_KEY, history.slice(-400));
@@ -133,7 +132,7 @@ async function priceHistoryChart(card) {
 /* Gewinner und Verlierer: Preis heute gegen den Preis vor ~7 Tagen (oder den ältesten bekannten) */
 
 async function movers(days = 7) {
-  const cutoff = dayKey(new Date(Date.now() - days * 86_400_000));
+  const cutoff = daysAgo(days);
   const seen = new Map();
   getCollection().filter((e) => e.collectionId !== WISHLIST).forEach((e) => {
     const key = priceKey(e);
@@ -166,7 +165,7 @@ function renderValueView() {
   now.append(el('strong', euro.format(value)), el('small', _t('Wert aller Sammlungen (ohne Wunschliste)')));
   els.valueSummary.append(now);
   [[7, _t('einer Woche')], [30, _t('einem Monat')]].forEach(([days, label]) => {
-    const cutoff = dayKey(new Date(Date.now() - days * 86_400_000));
+    const cutoff = daysAgo(days);
     const base = [...history].reverse().find((p) => p[0] <= cutoff);
     if (!base) return;
     const diff = value - base[1];

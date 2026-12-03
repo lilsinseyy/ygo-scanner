@@ -74,7 +74,7 @@ async function withPhotos(backup, maxSide = BACKUP_PHOTO_SIDE) {
 
 async function backupNow() {
   const backup = await withPhotos(buildBackup());
-  downloadFile(`ygo-backup-${today()}.json`, JSON.stringify(backup, null, 2), 'application/json');
+  downloadFile(`ygo-backup-${localDay()}.json`, JSON.stringify(backup, null, 2), 'application/json');
   markBackedUp();
   showToast(_t('Backup erstellt – speichere die Datei z. B. in Google Drive oder schick sie dir per Mail.'));
 }
@@ -137,7 +137,7 @@ async function migrateSnapshots() {
 
 function dailySnapshot() {
   const last = getSnapshots()[0];
-  if (!last || last.date.slice(0, 10) !== new Date().toISOString().slice(0, 10)) takeSnapshot('täglich');
+  if (!last || localDay(new Date(last.date)) !== localDay()) takeSnapshot('täglich');
 }
 
 // Einen Stand komplett zurückholen (vorher den aktuellen sichern)
@@ -175,7 +175,7 @@ async function autoBackupToDocuments() {
   const text = JSON.stringify(backup, null, 2);
   try {
     // Tagesdatei (Verlauf) + "aktuell" (immer der neueste Stand)
-    for (const name of [`ygo-backup-${today()}.json`, 'ygo-backup-aktuell.json']) {
+    for (const name of [`ygo-backup-${localDay()}.json`, 'ygo-backup-aktuell.json']) {
       await fs.writeFile({
         path: `${BACKUP.docsFolder}/${name}`, data: text, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true,
       });

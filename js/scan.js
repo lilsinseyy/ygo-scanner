@@ -9,6 +9,56 @@
 
 /* ---------- Ablauf eines Scans ---------- */
 
+// Erkennung: zuerst das Bild (schnell, sprachunabhängig), dann Text (Kartennummer, Set-Code, Name)
+async function recognizeScan(canvas, result) {
+  let art = { status: 'skipped', candidates: [] };
+  if (result.isCropped) {
+    try {
+      art = await recognizeArtwork(canvas);
+    } catch (err) {
+      console.warn(err);
+    }
+  }
+  let card = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '' };
+  let ocrNote = '';
+  try {
+    card = await identifyCard(canvas, result.isCropped, art, (step) => showResult(result, [step]));
+    if (!card.name && !card.code && !card.passcodes.length) ocrNote = _t('Kein Text erkannt – gib den Namen manuell ein.');
+  } catch (err) {
+    console.warn(err);
+    ocrNote = _t('Texterkennung nicht verfügbar (offline?). Gib den Namen manuell ein.');
+    if (art.status === 'strong') card = { ...card, name: art.best.name, nameSource: _t('Bilderkennung') };
+  }
+  return { art, card, ocrNote };
+}
+
+// Ergebniszeilen unter dem Scan: was erkannt wurde, woher, und ein Tipp falls unsicher
+function scanResultLines(result, { art, card, ocrNote }) {
+  const sure = [_t('Kartennummer'), _t('Set-Code'), _t('Bilderkennung')].includes(card.nameSource);
+  const artLine = {
+    strong: _t('Bilderkennung: {0}', art.best?.name),
+    candidates: _tn(art.candidates.length, 'Bilderkennung: {0} mögliche Karte', 'Bilderkennung: {0} mögliche Karten'),
+    none: _t('Bilderkennung: keine passende Karte gefunden'),
+    unavailable: _t('Bilderkennung: Datenbank noch nicht verfügbar'),
+  }[art.status] ?? '';
+  let tip = '';
+  if (!result.isCropped) {
+    tip = _t('Tipp: Schneide das Foto vorher so zu, dass nur die Karte zu sehen ist – oder nutze die Kamera mit dem Rahmen.');
+  } else if (!sure) {
+    tip = _t('Tipp: Karte formatfüllend in den Rahmen, Licht aus, leicht kippen, bis nichts spiegelt. Wichtig sind vor allem die Kartennummer unten links und der Set-Code rechts unter dem Bild.');
+  }
+  return [
+    card.name && _t('Erkannter Name: {0} (über {1})', card.name, card.nameSource),
+    card.code && _t('Set-Code: {0}', card.code.full),
+    card.passcodes.length > 0 && _t('Kartennummer: {0}', card.passcodes.join(', ')),
+    card.edition && _t('Auflage: {0}', EDITIONS[card.edition]),
+    artLine,
+    ocrNote,
+    tip,
+    lastCaptureInfo && _t('Aufnahme: {0}', lastCaptureInfo),
+  ];
+}
+
 async function processCanvas(canvas, source) {
   setBusy(true);
   els.scoreCircle.textContent = '…';
@@ -21,58 +71,15 @@ async function processCanvas(canvas, source) {
     resetAuth(); // neuer Scan = vermutlich neue Karte
     showResult(result, [_t('Bild wird erkannt…')]);
 
-    // Bilderkennung zuerst: schnell, sprachunabhängig, unabhängig von glänzender Schrift
-    let art = { status: 'skipped', candidates: [] };
-    if (result.isCropped) {
-      try {
-        art = await recognizeArtwork(canvas);
-      } catch (err) {
-        console.warn(err);
-      }
-    }
-    let card = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '' };
-    let ocrNote = '';
-    try {
-      card = await identifyCard(canvas, result.isCropped, art, (step) => showResult(result, [step]));
-      if (!card.name && !card.code && !card.passcodes.length) ocrNote = _t('Kein Text erkannt – gib den Namen manuell ein.');
-    } catch (err) {
-      console.warn(err);
-      ocrNote = _t('Texterkennung nicht verfügbar (offline?). Gib den Namen manuell ein.');
-      if (art.status === 'strong') card = { ...card, name: art.best.name, nameSource: _t('Bilderkennung') };
-    }
+    const found = await recognizeScan(canvas, result);
+    const { art, card } = found;
     lastSetCode = card.code;
-    const nameSource = card.nameSource;
     if (card.name) els.cardName.value = card.name;
     scanHints = { partial: card.partial, extraText: card.extraText, imageCandidates: art.candidates, edition: card.edition ?? null };
-
-    const sure = [_t('Kartennummer'), _t('Set-Code'), _t('Bilderkennung')].includes(nameSource);
-    const artLine = {
-      strong: _t('Bilderkennung: {0}', art.best?.name),
-      candidates: _tn(art.candidates.length, 'Bilderkennung: {0} mögliche Karte', 'Bilderkennung: {0} mögliche Karten'),
-      none: _t('Bilderkennung: keine passende Karte gefunden'),
-      unavailable: _t('Bilderkennung: Datenbank noch nicht verfügbar'),
-    }[art.status] ?? '';
-    let tip = '';
-    if (!result.isCropped) {
-      tip = _t('Tipp: Schneide das Foto vorher so zu, dass nur die Karte zu sehen ist – oder nutze die Kamera mit dem Rahmen.');
-    } else if (!sure) {
-      tip = _t('Tipp: Karte formatfüllend in den Rahmen, Licht aus, leicht kippen, bis nichts spiegelt. Wichtig sind vor allem die Kartennummer unten links und der Set-Code rechts unter dem Bild.');
-    }
-
-    showResult(result, [
-      card.name && _t('Erkannter Name: {0} (über {1})', card.name, nameSource),
-      card.code && _t('Set-Code: {0}', card.code.full),
-      card.passcodes.length > 0 && _t('Kartennummer: {0}', card.passcodes.join(', ')),
-      card.edition && _t('Auflage: {0}', EDITIONS[card.edition]),
-      artLine,
-      ocrNote,
-      tip,
-      lastCaptureInfo && _t('Aufnahme: {0}', lastCaptureInfo),
-    ]);
+    showResult(result, scanResultLines(result, found));
 
     rememberLastScan(canvas, card.name);
     if (scanHints) scanHints.photo = lastScanPhoto; // eigenes Foto für den Sammelordner
-
     addHistory({
       date: new Date().toISOString(),
       source,
