@@ -55,6 +55,7 @@
   <script src="js/ui.js" defer></script>
   <script src="js/decks.js" defer></script>
   <script src="js/deckbuilder.js" defer></script>
+  <script src="js/banwatch.js" defer></script>
   <script src="js/backup.js" defer></script>
   <script src="js/photos.js" defer></script>
   <script src="js/cardimages.js" defer></script>
@@ -480,6 +481,11 @@
         <button type="button" id="viewBanlist" aria-pressed="false">Bannliste</button>
       </div>
 
+      <div id="banWatchBanner" class="recap-banner ban-banner" hidden>
+        <button type="button" id="banWatchBannerOpen" class="recap-banner-open"><strong id="banWatchBannerTitle">🚫 Neue Banlist</strong><span id="banWatchBannerText"></span></button>
+        <button type="button" id="banWatchBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
+      </div>
+
       <!-- Liste aller Decks -->
       <div id="deckListView">
         <div class="deck-toolbar">
@@ -538,6 +544,7 @@
         <p id="banlistInfo" class="hint">Bannliste wird geladen…</p>
         <label for="banlistSearch" class="visually-hidden">Bannliste durchsuchen</label>
         <input type="search" id="banlistSearch" placeholder="In der Bannliste suchen…" autocomplete="off">
+        <div id="banChanges"></div>
         <div id="banlistGroups"></div>
       </div>
     </section>
@@ -836,7 +843,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.72</p>
+      <p data-no-i18n>YGO Scanner – Version 1.73</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -997,6 +1004,17 @@
     <div id="quizStage" class="quiz-stage"></div>
     <p id="quizPoints" class="quiz-points"></p>
     <div id="quizOptions" class="quiz-options"></div>
+  </dialog>
+
+  <dialog id="banWatchDialog" class="weekly" aria-labelledby="banWatchTitle">
+    <div class="dialog-body">
+      <div class="quiz-head">
+        <h2 id="banWatchTitle">🚫 Neue Banlist</h2>
+        <button type="button" id="banWatchClose" aria-label="Schließen">✕</button>
+      </div>
+      <p class="hint">Diese Karten in deinen Decks haben einen neuen Status. Tippe auf ein Deck, um es anzupassen.</p>
+      <div id="banWatchBody"></div>
+    </div>
   </dialog>
 
   <dialog id="weeklyDialog" class="weekly" aria-labelledby="weeklyTitle">

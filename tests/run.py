@@ -228,6 +228,16 @@ EXPECT = {
         r"Lautstärke gespeichert: leise",
         r"Aus = still: True \| gespeichert: False",
     ],
+    "test_banwatch.py": [
+        r"Änderungen: \[\['Ash Blossom & Joyous Spring', 'Limited', 'Forbidden'\], \['Maxx \"C\"', 'Forbidden', 'Limited'\], \['Raigeki', 'Limited', None\]\]",
+        r"Neuigkeit: True",
+        r"Banner: \[True, '🚫 Neue Banlist – 2 deiner Decks sind betroffen', '1 Deck ist jetzt nicht mehr turnierlegal →'\]",
+        r"Bericht: Snake-Eye \| ⚠ nicht mehr legal.*Ash Blossom.*⬇ Limitiert → Verboten \| 1× – erlaubt 0 \| Raigeki \| ⬆ Limitiert → Unbegrenzt.*Blauäugig \| ✓ bleibt legal",
+        r"Deck offen: \[False, 'd1'\]",
+        r"Banner weg: True",
+        r"Bannliste: Änderungen der neuen Liste \(3, erkannt am",
+        r"Kein neuer Bericht: x",
+    ],
     "test_tourney_quiz_weekly.py": [
         r"Banner: True",
         r"Wert: True True",

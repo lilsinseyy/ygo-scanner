@@ -364,3 +364,22 @@
   min-width: 0;
   white-space: normal;
 }
+
+/* ---------- Banlist-Wächter ---------- */
+.ban-banner .recap-banner-open {
+  background: linear-gradient(135deg, #7a1f2a, #3a1240);
+}
+.ban-changes summary {
+  padding: 8px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ban-deck { margin: 10px 0 14px; }
+.ban-deck-open {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+}
+.ban-deck-open small { font-weight: 400; }
+.ban-deck li.over strong { color: var(--bad); }

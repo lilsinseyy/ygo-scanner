@@ -113,6 +113,7 @@ async function init() {
   initTabs();
   initDecks();
   initDeckBuilder();
+  initBanWatch();
   initBackup();
   initGrading();
   initBinder();

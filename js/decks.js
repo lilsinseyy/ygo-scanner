@@ -111,6 +111,8 @@ async function loadBanlist(force = false) {
       cards,
     };
     save(CONFIG.storage.banlist, banlist);
+    // Banlist-Wächter (banwatch.js): nur wenn es schon eine ältere Liste gab
+    if (cached?.cards) Events.emit('banlist:changed', { before: cached.cards, after: cards, dbDate: banlist.dbDate });
   } catch (err) {
     console.warn('Bannliste nicht geladen', err);
   }
