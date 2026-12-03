@@ -565,7 +565,11 @@ function renderGame() {
       if (r.unlocked) els.gameInfo.append(el('small', _t('Freigeschaltet: Gegner „{0}“', r.unlocked.label)));
       r.missions.forEach((m) => els.gameInfo.append(el('small', _t('🎯 {0} erfüllt: {1} (+{2})', _t(m.kind), m.text, m.xp), { class: 'new-badge' })));
       r.newUnlocks.forEach((u) => els.gameInfo.append(el('small', _t('🔓 Freigeschaltet – {0}', u), { class: 'new-badge' })));
-      r.newBadges.forEach(([icon, label]) => els.gameInfo.append(el('small', _t('Neues Abzeichen: {0} {1}', icon, label), { class: 'new-badge' })));
+      r.newBadges.forEach((b) => {
+        const line = el('small', null, { class: 'new-badge' });
+        line.append(medalBadge(MEDAL_DESIGNS[b.key], b.icon), _t('Neuer Orden: {0}', b.label));
+        els.gameInfo.append(line);
+      });
       if (r.mvp) {
         const entry = getCollection().find((e) => e.id === r.mvp[0]);
         if (entry) els.gameInfo.append(el('small', _tn(r.mvp[1], '⭐ Held der Partie: {1} ({0} Runde gewonnen)', '⭐ Held der Partie: {1} ({0} Runden gewonnen)', entry.name)));

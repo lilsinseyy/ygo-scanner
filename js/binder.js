@@ -4,7 +4,7 @@
    YGO Scanner – js/binder.js
    Digitaler Sammelordner: deine eigenen Fotos auf 3×3-Seiten,
    Fortschritt je Set und Archetyp, fehlende Karten auf die
-   Wunschliste und Abzeichen.
+   Wunschliste und Orden.
    ========================================================= */
 
 const BINDER_PAGE = 9;
@@ -510,7 +510,7 @@ async function renderArchetypes(owned) {
   }
 }
 
-/* Abzeichen */
+/* Orden (Zeichnung in medals.js) */
 
 function renderBadges(owned) {
   const cards = owned.reduce((sum, e) => sum + e.quantity, 0);
@@ -521,23 +521,21 @@ function renderBadges(owned) {
   const top = owned.filter((e) => e.grading?.ceiling === 10).length;
   const langs = new Set(owned.map((e) => e.language)).size;
   const badges = [
-    ['🃏', _t('Erste Karte'), cards >= 1],
-    ['📚', _t('100 Karten'), cards >= 100],
-    ['🏛️', _t('500 Karten'), cards >= 500],
-    ['🗺️', _t('10 Sets begonnen'), prefixes.size >= 10],
-    ['💰', _t('Sammlung über 100 €'), value >= 100],
-    ['💎', _t('Sammlung über 1000 €'), value >= 1000],
-    ['🥇', _t('10× 1. Auflage'), firstEd >= 10],
-    ['🔍', _t('5 Karten geprüft'), graded >= 5],
-    ['👑', _t('Kandidat für PSA 10'), top >= 1],
-    ['🌍', _t('3 Sprachen'), langs >= 3],
-    ['🎯', _t('Erstes Sammelziel erreicht'), getGoals().some((g) => g.done)],
-    ...gameBadges(),
-  ];
-  els.badges.replaceChildren();
-  badges.forEach(([icon, label, done]) => {
-    els.badges.append(el('li', `${icon} ${label}`, { class: done ? 'badge done' : 'badge', title: done ? _t('Erreicht') : _t('Noch nicht erreicht') }));
-  });
+    ['first', '🃏', _t('Erste Karte'), cards >= 1],
+    ['c100', '📚', _t('100 Karten'), cards >= 100],
+    ['c500', '🏛️', _t('500 Karten'), cards >= 500],
+    ['sets10', '🗺️', _t('10 Sets begonnen'), prefixes.size >= 10],
+    ['v100', '💰', _t('Sammlung über 100 €'), value >= 100],
+    ['v1000', '💎', _t('Sammlung über 1000 €'), value >= 1000],
+    ['first10', '🥇', _t('10× 1. Auflage'), firstEd >= 10],
+    ['graded5', '🔍', _t('5 Karten geprüft'), graded >= 5],
+    ['psa10', '👑', _t('Kandidat für PSA 10'), top >= 1],
+    ['lang3', '🌍', _t('3 Sprachen'), langs >= 3],
+    ['goal1', '🎯', _t('Erstes Sammelziel erreicht'), getGoals().some((g) => g.done)],
+  ].map(([key, icon, label, done]) => ({ key, icon, label, done }));
+  const all = [...badges, ...gameBadges()];
+  els.badges.replaceChildren(...all.map(medalItem));
+  els.badgesCount.textContent = `${all.filter((b) => b.done).length}/${all.length}`;
 }
 
 function initBinder() {

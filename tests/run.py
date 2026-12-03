@@ -75,7 +75,7 @@ EXPECT = {
         r"Titel im Spiel: .*Du \(„Drachenbändiger“\)",
         r"Tags: 1 \[('⚔ 5 Siege', '⚔ 1 Sieg'|'⚔ 1 Sieg', '⚔ 5 Siege')\]",  # Reihenfolge bei gleicher Sortierung egal
         r"Ass im Ordner: 1 Rahmen im Ordner: 1",
-        r"Spiel-Abzeichen: .*🃏 Ass gekürt",
+        r"Spiel-Abzeichen: .*🃏.*Ass gekürt",
         r"Ohne Bewegung: \[\]",
         r"Mit Neuzeichnen: \[\]",
         r"Testmodus: True Vorschau: 19 6",

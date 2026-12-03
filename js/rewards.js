@@ -7,7 +7,7 @@
    - Titel (für besondere Leistungen, frei wählbar)
    - Tages- und Wochenmissionen
    - Freischaltbares: Kartenrahmen, Rückseiten, Spielfelder
-   - Siege je Karte mit „Ass“, Spiel-Abzeichen
+   - Siege je Karte mit „Ass“, Spiel-Orden
    ========================================================= */
 
 const PROFILE_KEY = 'ygo.gameProfile';
@@ -197,22 +197,23 @@ function unlockedSet(profile) {
 
 /* ---------- Abzeichen ---------- */
 
+// Orden aus dem Kartenspiel; key = Ordensdesign in medals.js
 function gameBadges(profile = getProfile()) {
   return [
-    ['⚔️', _t('Erster Sieg'), profile.wins >= 1],
-    ['🏅', _t('10 Siege'), profile.wins >= 10],
-    ['🎖️', _t('50 Siege'), profile.wins >= 50],
-    ['💯', _t('Perfektes Spiel'), profile.perfect >= 1],
-    ['🪤', _t('Rettung durch Konterfalle'), profile.counterSaves >= 1],
-    ['🪙', _t('Runde mit Karte unter 1 € gewonnen'), profile.cheapWin || profile.cheapWins > 0],
-    ['🔥', _t('5 Siege in Folge'), profile.bestStreak >= 5],
-    ['🃏', _t('Ass gekürt'), Boolean(aceEntryId(profile))],
-    ['🎯', _t('10 Missionen erfüllt'), profile.missionsDone >= 10],
-    ['📅', _t('Wochenmission erfüllt'), profile.weekliesDone >= 1],
-    ['🏷️', _t('5 Titel gesammelt'), TITLES.filter((t) => t.id !== 'none' && t.ok(profile)).length >= 5],
-    ['👑', _t('König der Spiele'), atRank('König der Spiele')(profile)],
-    ['☥', _t('Pharao'), atRank('Pharao')(profile)],
-  ];
+    ['win1', '⚔️', _t('Erster Sieg'), profile.wins >= 1],
+    ['win10', '🏅', _t('10 Siege'), profile.wins >= 10],
+    ['win50', '🎖️', _t('50 Siege'), profile.wins >= 50],
+    ['perfect', '💯', _t('Perfektes Spiel'), profile.perfect >= 1],
+    ['counter', '🪤', _t('Rettung durch Konterfalle'), profile.counterSaves >= 1],
+    ['cheap', '🪙', _t('Runde mit Karte unter 1 € gewonnen'), profile.cheapWin || profile.cheapWins > 0],
+    ['streak5', '🔥', _t('5 Siege in Folge'), profile.bestStreak >= 5],
+    ['ace', '🃏', _t('Ass gekürt'), Boolean(aceEntryId(profile))],
+    ['missions10', '🎯', _t('10 Missionen erfüllt'), profile.missionsDone >= 10],
+    ['weekly', '📅', _t('Wochenmission erfüllt'), profile.weekliesDone >= 1],
+    ['titles5', '🏷️', _t('5 Titel gesammelt'), TITLES.filter((t) => t.id !== 'none' && t.ok(profile)).length >= 5],
+    ['king', '👑', _t('König der Spiele'), atRank('König der Spiele')(profile)],
+    ['pharaoh', '☥', _t('Pharao'), atRank('Pharao')(profile)],
+  ].map(([key, icon, label, done]) => ({ key, icon, label, done: Boolean(done) }));
 }
 
 /* ---------- Missionen ---------- */
@@ -351,7 +352,7 @@ function renderMissions() {
 function awardGame(stats, outcome, difficulty) {
   const profile = getProfile();
   const beforeRank = rankIndex(profile.xp);
-  const beforeBadges = new Set(gameBadges(profile).filter((b) => b[2]).map((b) => b[1]));
+  const beforeBadges = new Set(gameBadges(profile).filter((b) => b.done).map((b) => b.key));
   const beforeUnlocks = unlockedSet(profile);
 
   let xp = stats.roundsWon * 10 + stats.closeWins * 5 + stats.counterSaves * 20;
@@ -408,7 +409,7 @@ function awardGame(stats, outcome, difficulty) {
   saveProfile(profile);
 
   const afterRank = rankIndex(profile.xp);
-  const newBadges = gameBadges(profile).filter((b) => b[2] && !beforeBadges.has(b[1]));
+  const newBadges = gameBadges(profile).filter((b) => b.done && !beforeBadges.has(b.key));
   const newUnlocks = [...unlockedSet(profile)].filter((u) => !beforeUnlocks.has(u));
   const unlockedLevels = DIFFICULTY.filter((d) => d.minRank > beforeRank && d.minRank <= afterRank);
   const mvp = Object.entries(stats.cardWins).sort((a, b) => b[1] - a[1])[0] ?? null;
@@ -426,7 +427,7 @@ function rankBlock(profile = getProfile()) {
   const p = rankProgress(profile.xp);
   const box = el('div', null, { class: 'rank-block' });
   const head = el('div', null, { class: 'rank-head' });
-  head.append(el('span', p.rank.icon, { class: 'rank-icon' }), el('strong', p.rank.name));
+  head.append(medalBadge(rankDesign(p.index), p.rank.icon, 'rank-icon medal-mini'), el('strong', p.rank.name));
   const title = titleName(profile);
   if (title) head.append(el('em', `„${title}“`, { class: 'rank-title' }));
   const bar = el('div', null, { class: 'progress' });
@@ -454,6 +455,13 @@ function renderUnlockOverview(profile) {
   els.gameUnlocksBody.append(toggle, previewGallery());
   UNLOCK_GROUPS.forEach((g) => {
     els.gameUnlocksBody.append(el('h4', g.plural ?? g.label));
+    if (g.key === 'title') {
+      // Titel als Orden
+      els.gameUnlocksBody.append(medalList(TITLES.filter((t) => t.id !== 'none').map((t) => ({
+        key: `t:${t.id}`, icon: MEDAL_DESIGNS[`t:${t.id}`]?.icon ?? '🏷️', label: t.name, need: t.need, done: t.ok(profile),
+      }))));
+      return;
+    }
     const ul = el('ul', null, { class: 'unlock-list' });
     g.list.forEach((item) => {
       const ok = item.ok(profile);
@@ -463,13 +471,9 @@ function renderUnlockOverview(profile) {
     });
     els.gameUnlocksBody.append(ul);
   });
-  const ranks = el('ul', null, { class: 'unlock-list' });
-  RANKS.forEach((r) => {
-    const li = el('li', null, { class: profile.xp >= r.xp ? 'ok' : '' });
-    li.append(el('span', `${r.icon} ${r.name}`), el('small', _t('{0} Punkte', r.xp)));
-    ranks.append(li);
-  });
-  els.gameUnlocksBody.append(el('h4', _t('Ränge')), ranks);
+  els.gameUnlocksBody.append(el('h4', _t('Ränge')), medalList(RANKS.map((r, i) => ({
+    key: `rank:${i}`, design: rankDesign(i), icon: r.icon, label: r.name, need: _t('{0} Punkte', r.xp), done: profile.xp >= r.xp,
+  }))));
 }
 
 // Vorschau aller Rahmen, Rückseiten und Spielfelder (bewegt)

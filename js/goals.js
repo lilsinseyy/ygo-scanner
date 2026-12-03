@@ -137,7 +137,7 @@ async function checkGoals() {
   navigator.vibrate?.([40, 60, 40, 60, 120]);
   showToast(_t('🎯 Ziel erreicht: {0}!', reached.map(goalTitle).join(', ')));
   markNews('sammlung');
-  if (!els.progressView.hidden) renderProgress(); // Ziele und Abzeichen
+  if (!els.progressView.hidden) renderProgress(); // Ziele und Orden
 }
 
 /* ---------- Vorschläge ---------- */

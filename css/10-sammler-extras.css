@@ -592,3 +592,97 @@
 }
 .bg-alarm .hint { margin: 6px 0; font-size: 0.82rem; color: var(--text-muted); }
 .bg-alarm button { width: 100%; }
+
+/* ---------- Orden ---------- */
+.medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 14px 8px;
+  margin-bottom: 8px;
+}
+.badge.medal {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  opacity: 1;
+  filter: none;
+  font-weight: 400;
+  color: var(--text);
+}
+.medal-flip {
+  width: 76px;
+  height: 98px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  perspective: 500px;
+}
+.medal-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.medal-flip.flipped .medal-inner { transform: rotateY(180deg); }
+.medal-front,
+.medal-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.medal-front svg { width: 100%; height: 100%; overflow: visible; }
+/* erreichte Orden glänzen und wiegen sich leicht */
+.badge.medal.done .medal-front { animation: medal-sway 5s ease-in-out infinite; transform-origin: 50% 0; }
+.badge.medal:not(.done) .medal-front svg { filter: grayscale(1) brightness(0.55) contrast(0.9); opacity: 0.6; }
+.medal-lock {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 1rem;
+}
+.medal-back {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  top: 38px;
+  bottom: 0;
+  padding: 6px;
+  border-radius: 50%;
+  text-align: center;
+  transform: rotateY(180deg);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 55%, #fff), color-mix(in srgb, var(--accent) 80%, #000));
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, #000), 0 3px 6px rgb(0 0 0 / 0.4);
+}
+.medal-back strong { font-size: 0.6rem; }
+.medal-back small { font-size: 0.55rem; line-height: 1.15; }
+.medal-name {
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-muted);
+}
+.badge.medal.done .medal-name { color: var(--text); font-weight: 600; }
+.medal-count { font-family: inherit; font-size: 0.8rem; color: var(--text-muted); font-weight: 400; }
+.medal-hint { margin: 0 0 8px; font-size: 0.8rem; color: var(--text-muted); }
+.medal-mini { display: inline-block; width: 26px; height: 34px; vertical-align: middle; }
+.medal-mini svg { width: 100%; height: 100%; overflow: visible; }
+.rank-icon.medal-mini { width: 36px; height: 46px; }
+.new-badge { display: flex; align-items: center; gap: 6px; }
+@keyframes medal-sway {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge.medal.done .medal-front { animation: none; }
+  .medal-inner { transition: none; }
+}

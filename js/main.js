@@ -134,6 +134,7 @@ async function init() {
   initGame();
   initQuiz();
   initShowcase();
+  initMedals();
   initRewards();
   initCloud();
   initPhotoQuality();

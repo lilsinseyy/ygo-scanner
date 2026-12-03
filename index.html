@@ -74,6 +74,7 @@
   <script src="js/pagescan.js" defer></script>
   <script src="js/game.js" defer></script>
   <script src="js/quiz.js" defer></script>
+  <script src="js/medals.js" defer></script>
   <script src="js/rewards.js" defer></script>
   <script src="js/sleeves.js" defer></script>
   <script src="js/recap.js" defer></script>
@@ -481,8 +482,9 @@
           <div id="goalSuggest" class="goal-suggest"></div>
           <ul id="goalList" class="progress-list goal-list"></ul>
         </div>
-        <h3>Abzeichen</h3>
-        <ul id="badges" class="badges"></ul>
+        <h3>🎖️ Orden <small id="badgesCount" class="medal-count"></small></h3>
+        <p class="hint medal-hint">Antippen dreht einen Orden um.</p>
+        <ul id="badges" class="badges medals"></ul>
         <h3>Sets</h3>
         <ul id="setProgress" class="progress-list"></ul>
         <h3>Archetypen</h3>
@@ -902,7 +904,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.80</p>
+      <p data-no-i18n>YGO Scanner – Version 1.81</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
