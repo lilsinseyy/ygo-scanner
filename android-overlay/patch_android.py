@@ -5,7 +5,7 @@ Aufruf: python3 android-overlay/patch_android.py <versionCode> <versionName>
 - eigene App-Icons statt Capacitor-Logo
 - Versionsnummer, damit sich Updates über die alte Version installieren lassen
 - Sicherheitsregel: Capacitor fügt eigene Skripte direkt in die Seite ein → erlauben
-- eigener nativer Code (Google-Texterkennung ML Kit) samt Abhängigkeit
+- eigener nativer Code (Google-Texterkennung ML Kit, Preisalarm im Hintergrund) samt Abhängigkeiten
 """
 
 import os
@@ -24,6 +24,8 @@ def patch_manifest():
         '<uses-permission android:name="android.permission.CAMERA" />',
         '<uses-feature android:name="android.hardware.camera" android:required="false" />',
         '<uses-feature android:name="android.hardware.camera.flash" android:required="false" />',
+        # Preisalarm im Hintergrund: Benachrichtigungen (ab Android 13 muss der Nutzer zustimmen)
+        '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
     ]
     for perm in perms:
         if perm not in xml:
@@ -73,6 +75,7 @@ def patch_version(code, name):
 MLKIT = "implementation 'com.google.mlkit:text-recognition:16.0.1'"
 AUTH = "implementation 'com.google.android.gms:play-services-auth:21.3.0'"
 BARCODE = "implementation 'com.google.mlkit:barcode-scanning:17.3.0'"
+WORK = "implementation 'androidx.work:work-runtime:2.9.1'"  # Preisalarm im Hintergrund
 
 
 def patch_native_code():
@@ -86,7 +89,7 @@ def patch_native_code():
 
     path = os.path.join(ROOT, "android", "app", "build.gradle")
     gradle = open(path, encoding="utf-8").read()
-    for dep in (MLKIT, AUTH, BARCODE):
+    for dep in (MLKIT, AUTH, BARCODE, WORK):
         if dep not in gradle:
             gradle, n = re.subn(r"(\ndependencies\s*\{)", r"\1\n    " + dep, gradle, count=1)
             if not n:

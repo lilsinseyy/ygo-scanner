@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(CardOcrPlugin.class);
         registerPlugin(DriveAuthPlugin.class);
         registerPlugin(YgoWidgetPlugin.class);
+        registerPlugin(YgoAlarmsPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

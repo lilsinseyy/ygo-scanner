@@ -554,3 +554,13 @@
   font-size: 0.8rem;
 }
 .goal-missing { max-height: 280px; }
+
+/* ---------- Preisalarm im Hintergrund ---------- */
+.bg-alarm {
+  margin: 12px 0 4px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 12px;
+}
+.bg-alarm .hint { margin: 6px 0; font-size: 0.82rem; color: var(--text-muted); }
+.bg-alarm button { width: 100%; }

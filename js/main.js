@@ -123,6 +123,7 @@ async function init() {
   Recap.init();
   initSleeves();
   initValues();
+  initBgAlarm();
   initWeekly();
   initTrade();
   initShopping();

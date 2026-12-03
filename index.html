@@ -64,6 +64,7 @@
   <script src="js/binder.js" defer></script>
   <script src="js/goals.js" defer></script>
   <script src="js/values.js" defer></script>
+  <script src="js/bgalarm.js" defer></script>
   <script src="js/weekly.js" defer></script>
   <script src="js/trade.js" defer></script>
   <script src="js/shopping.js" defer></script>
@@ -451,7 +452,15 @@
         <h3>🔔 Preisalarme</h3>
         <ul id="alarmList" class="mover-list"></ul>
         <button type="button" id="alarmCheck">Jetzt prüfen</button>
-        <p class="hint">Die App prüft Preisalarme einmal am Tag beim Öffnen. Bei geschlossener App gibt es keine Meldung.</p>
+        <div id="bgAlarmBox" class="bg-alarm" hidden>
+          <label class="series-toggle" for="bgAlarm">
+            <input type="checkbox" id="bgAlarm">
+            <span><strong>Auch bei geschlossener App</strong> – das Handy prüft zweimal am Tag und meldet sich per Benachrichtigung</span>
+          </label>
+          <p id="bgAlarmStatus" class="hint" aria-live="polite"></p>
+          <button type="button" id="bgAlarmTest">Test-Benachrichtigung</button>
+        </div>
+        <p id="alarmHint" class="hint">Die App prüft Preisalarme einmal am Tag beim Öffnen. Bei geschlossener App gibt es keine Meldung.</p>
       </div>
 
       <div id="progressView" class="progress-view" hidden>
@@ -893,7 +902,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.78</p>
+      <p data-no-i18n>YGO Scanner – Version 1.79</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
