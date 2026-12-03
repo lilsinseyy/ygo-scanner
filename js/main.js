@@ -119,6 +119,7 @@ async function init() {
   initScanReport();
   initBinder();
   initGoals();
+  initCollector();
   initCardImages();
   CardViewer.init();
   Recap.init();

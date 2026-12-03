@@ -94,6 +94,18 @@ const MEDAL_DESIGNS = {
   't:missions': { shape: 'laurel', metal: 'bronze', enamel: 'blue', ribbon: 'royal', icon: '📜' },
   't:veteran': { shape: 'laurel', metal: 'gold', enamel: 'black', ribbon: 'night', icon: '🎖️' },
   't:pharaoh': { shape: 'sun', metal: 'gold', enamel: 'lapis', ribbon: 'pharaoh', icon: '☥' },
+  't:eternal': { shape: 'sun', metal: 'obsidian', enamel: 'purple', ribbon: 'rainbow', icon: '🌌' },
+  't:archivist': { shape: 'shield', metal: 'gold', enamel: 'black', ribbon: 'night', icon: '🗄️' },
+  't:hoarder': { shape: 'hex', metal: 'platinum', enamel: 'orange', ribbon: 'sand', icon: '⛰️' },
+  't:treasurer': { shape: 'star8', metal: 'gold', enamel: 'green', ribbon: 'forest', icon: '💰' },
+  't:completist': { shape: 'star5', metal: 'platinum', enamel: 'red', ribbon: 'crimson', icon: '🏆' },
+  't:ghost': { shape: 'sun', metal: 'silver', enamel: 'white', ribbon: 'night', icon: '👻' },
+  't:polyglot': { shape: 'hex', metal: 'gold', enamel: 'teal', ribbon: 'rainbow', icon: '🌍' },
+  't:firsted': { shape: 'star5', metal: 'gold', enamel: 'orange', ribbon: 'sand', icon: '🥇' },
+  't:packrat': { shape: 'round', metal: 'rose', enamel: 'purple', ribbon: 'violet', icon: '🎁' },
+  't:relentless': { shape: 'sun', metal: 'rose', enamel: 'orange', ribbon: 'ember', icon: '🔥' },
+  't:curator': { shape: 'star5', metal: 'gold', enamel: 'purple', ribbon: 'violet', icon: '🏛️' },
+  't:cardgod': { shape: 'sun', metal: 'obsidian', enamel: 'lapis', ribbon: 'rainbow', icon: '🌌' },
 };
 
 // Ränge: Metall und Form steigen mit
@@ -109,6 +121,10 @@ const RANK_DESIGNS = [
   { shape: 'sun', metal: 'gold', enamel: 'purple', ribbon: 'violet' },
   { shape: 'laurel', metal: 'platinum', enamel: 'lapis', ribbon: 'tricolor' },
   { shape: 'sun', metal: 'obsidian', enamel: 'lapis', ribbon: 'pharaoh' },
+  { shape: 'star8', metal: 'rose', enamel: 'teal', ribbon: 'ember' },
+  { shape: 'sun', metal: 'platinum', enamel: 'orange', ribbon: 'tricolor' },
+  { shape: 'laurel', metal: 'gold', enamel: 'lapis', ribbon: 'pharaoh' },
+  { shape: 'sun', metal: 'obsidian', enamel: 'purple', ribbon: 'rainbow' },
 ];
 
 /* ---------- Zeichnen ---------- */

@@ -25,6 +25,10 @@ const RANKS = [
   { name: _t('König der Spiele'), xp: 5000, icon: '👑' },
   { name: _t('Legende'), xp: 7500, icon: '🌟' },
   { name: _t('Pharao'), xp: 10000, icon: '☥' },
+  { name: 'Himmelsdrache', xp: 15000, icon: '🐲' },
+  { name: 'Duellgott', xp: 22000, icon: '⚡' },
+  { name: 'Millenniums-Hüter', xp: 32000, icon: '👁️' },
+  { name: 'Ewiger Pharao', xp: 50000, icon: '🌌' },
 ].map((r) => ({ ...r, key: r.name, name: _t(r.name) })); // key = deutscher Name, name = Anzeige
 const rankAt = (key) => RANKS.findIndex((r) => r.key === key);
 
@@ -115,6 +119,19 @@ const TITLES = [
   { id: 'missions', name: _t('Missionsprofi'), need: _t('25 Missionen erfüllt'), ok: (p) => p.missionsDone >= 25 },
   { id: 'veteran', name: _t('Altgedienter'), need: _t('100 Spiele'), ok: (p) => p.games >= 100 },
   { id: 'pharaoh', name: _t('Der Pharao'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
+  { id: 'eternal', name: _t('Der Ewige'), need: _t('Rang Ewiger Pharao'), ok: atRank('Ewiger Pharao') },
+  // Sammler-Titel (aus der Sammlung, siehe collector.js)
+  { id: 'archivist', name: _t('Archivar'), need: _t('1.000 verschiedene Karten'), ok: () => collectorStats().distinct >= 1000 },
+  { id: 'hoarder', name: _t('Kartenberg'), need: _t('10.000 Karten'), ok: () => collectorStats().cards >= 10000 },
+  { id: 'treasurer', name: _t('Schatzmeister'), need: _t('Sammlungswert über 10.000 €'), ok: () => collectorStats().value >= 10000 },
+  { id: 'completist', name: _t('Set-Vollender'), need: _t('10 komplette Sets'), ok: () => collectorStats().setsComplete >= 10 },
+  { id: 'ghost', name: _t('Geisterjäger'), need: _t('10 Ghost-/Starlight-Karten'), ok: () => collectorStats().prestige >= 10 },
+  { id: 'polyglot', name: _t('Polyglott'), need: _t('Karten in 6 Sprachen'), ok: () => collectorStats().langs >= 6 },
+  { id: 'firsted', name: _t('Erstauflagen-Baron'), need: _t('250× 1. Auflage'), ok: () => collectorStats().firstEd >= 250 },
+  { id: 'packrat', name: _t('Booster-Süchtiger'), need: _t('250 Booster geöffnet'), ok: () => collectorStats().openings >= 250 },
+  { id: 'relentless', name: _t('Der Unaufhaltsame'), need: _t('100 Tage am Stück gescannt'), ok: () => collectorStats().streak >= 100 },
+  { id: 'curator', name: _t('Kurator'), need: _t('Sammler-Level 30'), ok: () => collectorProgress().level >= 30 },
+  { id: 'cardgod', name: _t('Kartengott'), need: _t('Sammler-Level 100'), ok: () => collectorProgress().level >= 100 },
 ];
 
 /* ---------- Freischaltbares ---------- */

@@ -251,8 +251,9 @@ async function handleBinderPhoto(event) {
 
 async function renderProgress() {
   const owned = ownedEntries();
+  renderCollector();
   renderGoals();
-  renderBadges(owned);
+  renderBadges();
 
   // Sets
   const bySet = new Map();
@@ -526,29 +527,17 @@ async function renderArchetypes(owned) {
 
 /* Orden (Zeichnung in medals.js) */
 
-function renderBadges(owned) {
-  const cards = owned.reduce((sum, e) => sum + e.quantity, 0);
-  const value = owned.reduce((sum, e) => sum + entryValue(e), 0);
-  const prefixes = new Set(owned.map((e) => splitCode(e.code)?.prefix).filter(Boolean));
-  const firstEd = owned.filter((e) => e.edition === 'first').length;
-  const graded = owned.filter((e) => e.grading).length;
-  const top = owned.filter((e) => e.grading?.ceiling === 10).length;
-  const langs = new Set(owned.map((e) => e.language)).size;
-  const badges = [
-    ['first', '🃏', _t('Erste Karte'), cards >= 1],
-    ['c100', '📚', _t('100 Karten'), cards >= 100],
-    ['c500', '🏛️', _t('500 Karten'), cards >= 500],
-    ['sets10', '🗺️', _t('10 Sets begonnen'), prefixes.size >= 10],
-    ['v100', '💰', _t('Sammlung über 100 €'), value >= 100],
-    ['v1000', '💎', _t('Sammlung über 1000 €'), value >= 1000],
-    ['first10', '🥇', _t('10× 1. Auflage'), firstEd >= 10],
-    ['graded5', '🔍', _t('5 Karten geprüft'), graded >= 5],
-    ['psa10', '👑', _t('Kandidat für PSA 10'), top >= 1],
-    ['lang3', '🌍', _t('3 Sprachen'), langs >= 3],
-    ['goal1', '🎯', _t('Erstes Sammelziel erreicht'), getGoals().some((g) => g.done)],
-  ].map(([key, icon, label, done]) => ({ key, icon, label, done }));
-  const all = [...badges, ...gameBadges()];
-  els.badges.replaceChildren(...all.map(medalItem));
+// Orden in Gruppen: Sammlung (in Stufen, siehe collector.js) und Kartenspiel
+function renderBadges() {
+  const groups = [
+    [_t('Sammlung'), collectorMedals()],
+    [_t('Kartenspiel'), gameBadges()],
+  ];
+  const all = groups.flatMap(([, list]) => list);
+  els.badges.replaceChildren(...groups.flatMap(([title, list]) => [
+    el('h4', `${title} · ${list.filter((b) => b.done).length}/${list.length}`, { class: 'medal-group-title' }),
+    medalList(list),
+  ]));
   els.badgesCount.textContent = `${all.filter((b) => b.done).length}/${all.length}`;
 }
 

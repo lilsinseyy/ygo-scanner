@@ -35,7 +35,10 @@ function getGoals() {
   })).slice(0, MAX_GOALS);
 }
 
-const saveGoals = (goals) => save(GOALS_KEY, goals);
+function saveGoals(goals) {
+  save(GOALS_KEY, goals);
+  invalidateCollectorStats(); // erreichte Ziele zählen für Sammler-Level und Orden
+}
 
 function goalTitle(goal) {
   switch (goal.type) {

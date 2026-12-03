@@ -65,6 +65,7 @@
   <script src="js/grading.js" defer></script>
   <script src="js/binder.js" defer></script>
   <script src="js/goals.js" defer></script>
+  <script src="js/collector.js" defer></script>
   <script src="js/values.js" defer></script>
   <script src="js/bgalarm.js" defer></script>
   <script src="js/weekly.js" defer></script>
@@ -480,6 +481,26 @@
       </div>
 
       <div id="progressView" class="progress-view" hidden>
+        <div id="collectorBox" class="collector">
+          <div class="collector-head">
+            <span id="collectorMedal" class="collector-medal-box"></span>
+            <div class="collector-title">
+              <strong id="collectorLevel"></strong>
+              <span id="collectorRank"></span>
+            </div>
+          </div>
+          <div id="collectorBar" class="collector-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt zum nächsten Sammler-Level"><span></span></div>
+          <small id="collectorXp" class="collector-line"></small>
+          <small id="collectorNext" class="collector-line"></small>
+          <details class="collector-details">
+            <summary>Woher die Sammelpunkte kommen</summary>
+            <ul id="collectorParts" class="collector-parts"></ul>
+          </details>
+          <details class="collector-details">
+            <summary>Alle Sammler-Ränge</summary>
+            <div id="collectorRanks"></div>
+          </details>
+        </div>
         <div id="goalSection" class="goal-section">
           <div class="goal-top">
             <h3>🎯 Sammelziele</h3>
@@ -499,7 +520,7 @@
         </div>
         <h3>🎖️ Orden <small id="badgesCount" class="medal-count"></small></h3>
         <p class="hint medal-hint">Antippen dreht einen Orden um.</p>
-        <ul id="badges" class="badges medals"></ul>
+        <div id="badges" class="medal-groups"></div>
         <h3>Sets</h3>
         <ul id="setProgress" class="progress-list"></ul>
         <h3>Archetypen</h3>
@@ -919,7 +940,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.86</p>
+      <p data-no-i18n>YGO Scanner – Version 1.87</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
