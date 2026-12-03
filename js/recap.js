@@ -80,12 +80,6 @@ function recapStats(year = recapYear()) {
 
 /* ---------- Folien ---------- */
 
-// Bild einer Karte: offizielles Bild oder eigenes Foto (je nach Einstellung)
-async function starPicture(entry) {
-  const own = await PhotoDB.get(entry.id).catch(() => null);
-  return (await entryPicture(entry, own)).src;
-}
-
 // Zahl, die beim Erscheinen hochzählt
 function countUp(node, to, format = (n) => Math.round(n).toLocaleString(LOCALE)) {
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -141,7 +135,7 @@ function recapSlides(st) {
       const card = el('div', null, { class: 'rc-card' });
       const img = el('img', null, { alt: '' });
       card.append(img);
-      starPicture(star).then((src) => { if (src) img.src = src; else card.classList.add('empty'); });
+      entryPictureSrc(star).then((src) => { if (src) img.src = src; else card.classList.add('empty'); });
       box.append(
         el('p', star === st.topNew ? _t('Dein wertvollster Neuzugang') : _t('Deine wertvollste Karte'), { class: 'rc-kicker' }),
         card,
@@ -286,16 +280,6 @@ function renderRecapBanner() {
 
 /* ---------- Teilen als Bild ---------- */
 
-function roundRect(g, x, y, w, h, r) {
-  g.beginPath();
-  g.moveTo(x + r, y);
-  g.arcTo(x + w, y, x + w, y + h, r);
-  g.arcTo(x + w, y + h, x, y + h, r);
-  g.arcTo(x, y + h, x, y, r);
-  g.arcTo(x, y, x + w, y, r);
-  g.closePath();
-}
-
 async function recapImage(st, star) {
   const c = document.createElement('canvas');
   c.width = 1080;
@@ -322,14 +306,9 @@ async function recapImage(st, star) {
 
   let y = 520;
   if (star?.price) {
-    const src = await starPicture(star);
+    const src = await entryPictureSrc(star);
     if (src) {
-      const img = await new Promise((resolve) => {
-        const i = new Image();
-        i.onload = () => resolve(i);
-        i.onerror = () => resolve(null);
-        i.src = src;
-      });
+      const img = await loadPicture(src);
       if (img) {
         const w = 420;
         const h = Math.round(w * 86 / 59);
@@ -368,32 +347,6 @@ async function recapImage(st, star) {
 }
 
 async function shareRecapImage(st, star) {
-  try {
-    const canvas = await recapImage(st, star);
-    const name = `sammeljahr-${st.year}.png`;
-    if (IS_NATIVE) {
-      const { Filesystem, Share } = window.Capacitor.Plugins;
-      const data = canvas.toDataURL('image/png').split(',')[1];
-      const file = await Filesystem.writeFile({ path: name, data, directory: 'CACHE' });
-      await Share.share({ title: _t('Mein Sammeljahr {0}', st.year), files: [file.uri], dialogTitle: _t('Jahresrückblick teilen') });
-      return;
-    }
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    const file = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: _t('Mein Sammeljahr {0}', st.year) });
-    } else {
-      const url = URL.createObjectURL(blob);
-      const link = el('a', null, { href: url, download: name });
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
-  } catch (error) {
-    if (!/cancel|abort/i.test(error?.message ?? '')) {
-      logError('Jahresrückblick teilen', error);
-      showToast(_t('Teilen hat nicht geklappt.'));
-    }
-  }
+  const canvas = await recapImage(st, star);
+  await shareCanvas(canvas, `sammeljahr-${st.year}.png`, _t('Mein Sammeljahr {0}', st.year), _t('Jahresrückblick teilen'));
 }

@@ -74,6 +74,7 @@
   <script src="js/rewards.js" defer></script>
   <script src="js/sleeves.js" defer></script>
   <script src="js/recap.js" defer></script>
+  <script src="js/showcase.js" defer></script>
   <script src="js/cloud.js" defer></script>
   <script src="js/market.js" defer></script>
   <script src="js/boosters.js" defer></script>
@@ -430,6 +431,7 @@
         <div class="value-reports">
           <button type="button" id="weeklyOpen">📰 Wochenbericht</button>
           <button type="button" id="recapOpen" class="recap-open">✨ Jahresrückblick</button>
+          <button type="button" id="showcaseOpen">🖼️ Vitrine</button>
         </div>
         <div id="valueSummary" class="value-summary"></div>
         <div id="valueChart" class="value-chart"></div>
@@ -843,7 +845,7 @@
     <footer class="app-footer">
       <button type="button" id="themeButton" aria-pressed="false">Hell / Dunkel</button>
       <button type="button" id="tourButton">Einführung ansehen</button>
-      <p data-no-i18n>YGO Scanner – Version 1.73</p>
+      <p data-no-i18n>YGO Scanner – Version 1.74</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
     </footer>
@@ -1004,6 +1006,30 @@
     <div id="quizStage" class="quiz-stage"></div>
     <p id="quizPoints" class="quiz-points"></p>
     <div id="quizOptions" class="quiz-options"></div>
+  </dialog>
+
+  <dialog id="showcaseDialog" class="showcase" aria-labelledby="showcaseTitleHead">
+    <div class="dialog-body">
+      <div class="quiz-head">
+        <h2 id="showcaseTitleHead">🖼️ Vitrine</h2>
+        <button type="button" id="showcaseClose" aria-label="Schließen">✕</button>
+      </div>
+      <canvas id="showcasePreview" class="showcase-preview" width="1080" height="1350" aria-label="Vorschau deiner Vitrine"></canvas>
+      <div class="showcase-controls">
+        <label>Karten<select id="showcasePick"></select></label>
+        <label>Anordnung<select id="showcaseLayout"></select></label>
+        <label>Hintergrund<select id="showcaseBg"></select></label>
+        <label>Rahmen<select id="showcaseFrame"></select></label>
+        <label class="showcase-wide">Titel<input type="text" id="showcaseTitle" maxlength="30" placeholder="Meine Vitrine"></label>
+        <label class="showcase-wide showcase-check"><input type="checkbox" id="showcasePrices"> Preise zeigen</label>
+      </div>
+      <div id="showcaseChoose" class="showcase-choose" hidden>
+        <p id="showcaseChooseInfo" class="hint"></p>
+        <div id="showcaseChooseList" class="showcase-choose-list"></div>
+      </div>
+      <p id="showcaseUnlocks" class="hint"></p>
+      <button type="button" id="showcaseShare" class="primary">📤 Bild teilen</button>
+    </div>
   </dialog>
 
   <dialog id="banWatchDialog" class="weekly" aria-labelledby="banWatchTitle">

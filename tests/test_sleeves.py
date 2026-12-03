@@ -15,7 +15,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(1500)
     ok = lambda kind, id: pg.evaluate(f"available({kind}.find(x=>x.id==='{id}'), getProfile())")
     print("30 Karten: matt", ok("SLEEVES", "matte"), "gold", ok("SLEEVES", "gold"), "schwarz", ok("COVERS", "black"))
-    print("Erststart still:", pg.evaluate("els.toast.hidden"), pg.evaluate("load('ygo.collUnlocksSeen')"))
+    print("Erststart still:", pg.evaluate("els.toast.hidden"), pg.evaluate("load('ygo.unlocksSeen')"))
 
     # 50 Karten → neuer Einband wird gemeldet
     pg.evaluate("saveCollection([...getCollection(), {id:'x', name:'Neu', quantity:20, price:1, added:new Date().toISOString()}].map(sanitizeEntry))")

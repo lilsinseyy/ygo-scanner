@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.73.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.74.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -376,6 +376,21 @@ const els = {
   recapClose: $('recapClose'),
   recapBody: $('recapBody'),
   recapOpen: $('recapOpen'),
+  showcaseOpen: $('showcaseOpen'),
+  showcaseDialog: $('showcaseDialog'),
+  showcaseClose: $('showcaseClose'),
+  showcasePreview: $('showcasePreview'),
+  showcasePick: $('showcasePick'),
+  showcaseLayout: $('showcaseLayout'),
+  showcaseBg: $('showcaseBg'),
+  showcaseFrame: $('showcaseFrame'),
+  showcaseTitle: $('showcaseTitle'),
+  showcasePrices: $('showcasePrices'),
+  showcaseChoose: $('showcaseChoose'),
+  showcaseChooseInfo: $('showcaseChooseInfo'),
+  showcaseChooseList: $('showcaseChooseList'),
+  showcaseUnlocks: $('showcaseUnlocks'),
+  showcaseShare: $('showcaseShare'),
   recapBanner: $('recapBanner'),
   recapBannerOpen: $('recapBannerOpen'),
   recapBannerClose: $('recapBannerClose'),

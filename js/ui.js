@@ -135,3 +135,57 @@ function seriesAdd() {
     updateSeriesInfo();
   });
 }
+
+/* ---------- Bilder zeichnen und teilen (Jahresrückblick, Vitrine) ---------- */
+
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+// Bild laden; bei Fehler null statt Ausnahme
+const loadPicture = (src) => new Promise((resolve) => {
+  if (!src) {
+    resolve(null);
+    return;
+  }
+  const img = new Image();
+  img.onload = () => resolve(img);
+  img.onerror = () => resolve(null);
+  img.src = src;
+});
+
+// Canvas als PNG teilen: in der App über das Teilen-Menü, im Browser per Web-Share oder Download
+async function shareCanvas(canvas, name, title, dialogTitle = title) {
+  try {
+    if (IS_NATIVE) {
+      const { Filesystem, Share } = window.Capacitor.Plugins;
+      const data = canvas.toDataURL('image/png').split(',')[1];
+      const file = await Filesystem.writeFile({ path: name, data, directory: 'CACHE' });
+      await Share.share({ title, files: [file.uri], dialogTitle });
+      return;
+    }
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    const file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const link = el('a', null, { href: url, download: name });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  } catch (error) {
+    if (!/cancel|abort/i.test(error?.message ?? '')) {
+      logError(`Bild teilen: ${name}`, error);
+      showToast(_t('Teilen hat nicht geklappt.'));
+    }
+  }
+}

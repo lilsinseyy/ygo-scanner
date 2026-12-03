@@ -4,6 +4,8 @@ mit denselben Platzhaltern {0}, {1} … wie im deutschen Original.
 
   python3 tools/i18n_check.py            Bericht, Rückgabewert 1 bei Lücken
   python3 tools/i18n_check.py --missing  nur die fehlenden deutschen Texte ausgeben
+  python3 tools/i18n_check.py --unused   Texte, die keine Stelle der App mehr benutzt
+  python3 tools/i18n_check.py --prune    diese veralteten Texte aus allen Sprachdateien löschen
 """
 import json, os, re, sys
 from html.parser import HTMLParser
@@ -12,7 +14,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGS = ['en', 'fr', 'it', 'es', 'pt']
 # Schlüssel, die erst zur Laufzeit an _t() gehen (Rangnamen, Missionsarten, Gründe für Schnappschüsse)
 DYNAMIC = ['Elite-Duellant', 'Duell-Meister', 'Tagesmission', 'Wochenmission', 'Bonus', 'täglich', 'vor Wiederherstellen',
-           'vor Löschen einer Sammlung', 'vor Import', 'vor Löschen eines Decks', 'vor Abgleich', 'vor Tausch']
+           'vor Löschen einer Sammlung', 'vor Import', 'vor Löschen eines Decks', 'vor Abgleich', 'vor Tausch',
+           'YGO Card Scanner']  # Seitentitel im <head>
 
 STR = r"""'((?:[^'\\]|\\.)*)'"""
 unescape = lambda s: json.loads('"' + s.replace('\\\'', "'").replace('"', '\\"') + '"')
@@ -70,8 +73,29 @@ def load_lang(lang):
     return json.loads(body)
 
 
+def write_lang(lang, data):
+    path = os.path.join(ROOT, 'js', f'lang-{lang}.js')
+    src = open(path, encoding='utf-8').read()
+    head = src[:src.index('= {') + 3]
+    body = ''.join(f'  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)},\n' for k, v in data.items())
+    open(path, 'w', encoding='utf-8').write(head + '\n' + body + '};\n')
+
+
+def unused(wanted):
+    keep = set(wanted)
+    for lang in LANGS:
+        data = load_lang(lang)
+        old = [k for k in data if k not in keep]
+        if '--prune' in sys.argv and old:
+            write_lang(lang, {k: v for k, v in data.items() if k in keep})
+        print('\n'.join(f'{lang}\t{k}' for k in old))
+    return 0
+
+
 def main():
     wanted = list(dict.fromkeys(js_keys() + html_keys() + DYNAMIC))
+    if '--unused' in sys.argv or '--prune' in sys.argv:
+        return unused(wanted)
     ph = lambda s: sorted(re.findall(r'\{\d\}', s))
     problems = 0
     for lang in LANGS:

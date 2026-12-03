@@ -130,6 +130,7 @@ async function init() {
   initPageScan();
   initGame();
   initQuiz();
+  initShowcase();
   initRewards();
   initCloud();
   initPhotoQuality();

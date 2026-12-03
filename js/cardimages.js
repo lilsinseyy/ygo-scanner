@@ -104,6 +104,12 @@ async function entryPicture(entry, ownPhoto, onLoaded = null) {
   return { src: own ?? official, official: !own && Boolean(official) };
 }
 
+// Nur die Bildquelle eines Eintrags (eigenes Foto wird dafür aus der Datenbank geholt)
+async function entryPictureSrc(entry) {
+  const own = await PhotoDB.get(entry.id).catch(() => null);
+  return (await entryPicture(entry, own)).src;
+}
+
 function renderCardImageSwitch() {
   if (!els.binderImageSwitch) return;
   const mode = cardImageMode();

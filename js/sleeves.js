@@ -9,7 +9,7 @@
 
 const BINDER_STYLE_KEY = 'ygo.binderStyles'; // { [Ordner-ID]: { sleeve, cover } }
 const SCAN_DAYS_KEY = 'ygo.scanDays';
-const COLL_UNLOCKS_KEY = 'ygo.collUnlocksSeen';
+const COLL_UNLOCKS_KEY = 'ygo.unlocksSeen'; // ["gruppe:id", …]
 
 /* ---------- Kennzahlen der Sammlung (für Meilensteine) ---------- */
 
@@ -75,7 +75,7 @@ const cardsAtLeast = (n) => () => cs().cards >= n;
 /* ---------- Hüllen & Einbände ---------- */
 
 const SLEEVES = [
-  { id: 'standard', label: _t('Klar'), need: _t('immer verfügbar'), ok: () => true },
+  { id: 'standard', label: _t('Klar'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'matte', label: _t('Matt Schwarz'), need: _t('25 Karten gesammelt'), ok: cardsAtLeast(25) },
   { id: 'gold', label: _t('Gold-Rand'), need: _t('100 Karten gesammelt'), ok: cardsAtLeast(100) },
   { id: 'pearl', label: _t('Perlmutt'), need: _t('erste gegradete Karte'), ok: () => cs().graded },
@@ -87,7 +87,7 @@ const SLEEVES = [
 ];
 
 const COVERS = [
-  { id: 'standard', label: _t('Leder braun'), need: _t('immer verfügbar'), ok: () => true },
+  { id: 'standard', label: _t('Leder braun'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'black', label: _t('Schwarzes Leder & Gold'), need: _t('50 Karten gesammelt'), ok: cardsAtLeast(50) },
   { id: 'ice', label: _t('Eisblau'), need: _t('Quartett: Rang Duellant'), ok: (p) => atRank('Duellant')(p) },
   { id: 'fire', label: _t('Feuerrot'), need: _t('Sammlungswert über 100 €'), ok: () => cs().value >= 100 },
@@ -97,10 +97,18 @@ const COVERS = [
   { id: 'millennium', label: _t('Millennium-Gold'), need: _t('30 Tage am Stück gescannt'), ok: () => cs().streak >= 30 },
 ];
 
-UNLOCK_GROUPS.push(
-  { key: 'sleeve', label: _t('Hülle'), plural: _t('Hüllen (Ordner)'), list: SLEEVES },
-  { key: 'cover', label: _t('Einband'), plural: _t('Einbände (Ordner)'), list: COVERS },
-);
+/* Sammel-Freischaltungen: jede Gruppe erscheint unter „Alle Belohnungen“ und wird
+   beim Sammeln auf Neues geprüft (checkCollectionUnlocks). Die Vitrine hängt ihre an. */
+const COLLECTION_UNLOCKS = [
+  { key: 'sleeve', label: _t('Hülle'), plural: _t('Hüllen (Ordner)'), list: SLEEVES, where: _t('Unter Sammlung → Ordner → „Ordner gestalten“.') },
+  { key: 'cover', label: _t('Einband'), plural: _t('Einbände (Ordner)'), list: COVERS, where: _t('Unter Sammlung → Ordner → „Ordner gestalten“.') },
+];
+
+function addCollectionUnlocks(...groups) {
+  COLLECTION_UNLOCKS.push(...groups);
+  UNLOCK_GROUPS.push(...groups);
+}
+UNLOCK_GROUPS.push(...COLLECTION_UNLOCKS);
 
 function binderStyle(collectionId = activeCollection) {
   const all = load(BINDER_STYLE_KEY, {}) ?? {};
@@ -149,16 +157,19 @@ function checkCollectionUnlocks() {
   collUnlockTimer = setTimeout(() => {
     collStats = null;
     const profile = getProfile();
-    const now = [...SLEEVES.map((s) => [_t('Hülle'), s]), ...COVERS.map((c) => [_t('Einband'), c])]
-      .filter(([, item]) => item.id !== 'standard' && item.ok(profile))
-      .map(([kind, item]) => `${kind}: ${item.label}`);
+    const now = COLLECTION_UNLOCKS.flatMap((g) => g.list
+      .filter((item) => !item.free && item.ok(profile))
+      .map((item) => ({ id: `${g.key}:${item.id}`, text: `${g.label}: ${item.label}`, where: g.where })));
     const seen = load(COLL_UNLOCKS_KEY, null);
-    save(COLL_UNLOCKS_KEY, now);
+    save(COLL_UNLOCKS_KEY, now.map((x) => x.id));
     if (!Array.isArray(seen)) return; // erster Start: bisherige Erfolge still übernehmen
-    const fresh = now.filter((x) => !seen.includes(x));
+    const fresh = now.filter((x) => !seen.includes(x.id));
     if (fresh.length) {
-      showToast(_t('🎁 Neu für deinen Ordner – {0}. Unter Sammlung → Ordner → „Ordner gestalten“.', fresh.join(', ')));
+      // je Ort ein Satz: „… – Einband: X. Unter Sammlung → Ordner …“
+      const places = [...new Set(fresh.map((x) => x.where))];
+      showToast(places.map((where) => _t('🎁 Neu freigeschaltet – {0}. {1}', fresh.filter((x) => x.where === where).map((x) => x.text).join(', '), where)).join(' '));
       if (!els.binderView.hidden) renderBinderStylePicker();
+      Events.emit('unlocks:changed');
     }
   }, 800);
 }
