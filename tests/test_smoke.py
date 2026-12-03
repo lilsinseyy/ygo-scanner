@@ -45,9 +45,10 @@ def walk(pg, label, width):
       localStorage.setItem('ygo.decks', JSON.stringify([{id:'d',name:'Testdeck',main:[{id:1,name:'X',qty:3}],extra:[],side:[]}]));""")
     pg.reload(); pg.wait_for_timeout(500)
     views = [
-        ("scan", []), ("preis", []), ("echtheit", ["#viewAuth", "#viewGrading"]),
+        ("scan", ["#sub-scan", "#sub-preis", "#sub-echtheit", "#viewGrading", "#viewAuth"]),
         ("sammlung", ["#viewList", "#viewBinder", "#viewProgress", "#viewValue"]),
-        ("decks", ["#viewDecks", "#viewBanlist"]), ("mehr", ["#viewTrade", "#viewShop", "#viewDuel", "#viewGame", "#viewBooster", "#viewData"]),
+        ("decks", ["#viewDecks", "#viewBanlist"]), 
+        ("handel", ["#viewTrade", "#viewShop", "#viewBooster"]), ("spielen", ["#viewGame", "#viewDuel"]), ("einstellungen", []),
     ]
     for tab, subs in views:
         pg.click(f"#tab-{tab}"); pg.wait_for_timeout(150)

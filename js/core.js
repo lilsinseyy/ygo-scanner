@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.87.0'; // immer zusammen mit VERSION in sw.js ändern
+const APP_VERSION = '1.88.0'; // immer zusammen mit VERSION in sw.js ändern
 
 const els = {
   camera: $('camera'),
@@ -324,10 +324,11 @@ const els = {
   shopClear: $('shopClear'),
   viewShop: $('viewShop'),
   viewDuel: $('viewDuel'),
-  viewData: $('viewData'),
   tradeSection: $('tradeSection'),
   duelSection: $('duelSection'),
-  dataSection: $('dataSection'),
+  scanSwitch: $('scanSwitch'),
+  settingsOpen: $('tab-einstellungen'),
+  settingsBack: $('settingsBack'),
   tradeGiveTotal: $('tradeGiveTotal'),
   tradeGiveList: $('tradeGiveList'),
   tradeFromCollection: $('tradeFromCollection'),
@@ -580,7 +581,7 @@ const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test', INTRO_KEY, INTRO_COV
      missions:changed              Missionen gespeichert
      openings:changed              Booster-Öffnungen gespeichert
      looks:changed                 Rahmen/Testmodus geändert → Ordner neu zeichnen
-     view:shown      {view}        Bereich unter „Mehr“ geöffnet */
+     view:shown      {view}        Unteransicht (Handel/Spielen) oder Einstellungen geöffnet */
 const Events = (() => {
   const listeners = new Map();
   return {
@@ -823,7 +824,7 @@ function forget(key) {
 }
 
 /* ---------- Fehlerprotokoll ----------
-   Merkt sich die letzten Fehler, damit man sie unter Mehr → Daten kopieren
+   Merkt sich die letzten Fehler, damit man sie unter Einstellungen → Hilfe & Infos kopieren
    und weitergeben kann. Liegt klein in localStorage. */
 
 const ERROR_LOG_MAX = 40;

@@ -6,8 +6,7 @@
 
 .scanner,
 .result,
-.pagescan,
-.history {
+.pagescan {
   padding: 16px;
 }
 
@@ -335,8 +334,7 @@
 
 .scanner,
 .result,
-.pagescan,
-.history {
+.pagescan {
   position: relative;
   background: var(--panel);
   border: 1px solid transparent;
@@ -347,8 +345,7 @@
 
 .scanner::before,
 .result::before,
-.pagescan::before,
-.history::before {
+.pagescan::before {
   content: "";
   position: absolute;
   inset: -1px;
@@ -360,8 +357,7 @@
 
 .scanner::after,
 .result::after,
-.pagescan::after,
-.history::after {
+.pagescan::after {
   content: "";
   position: absolute;
   inset: 5px;

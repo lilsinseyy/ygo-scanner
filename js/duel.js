@@ -152,13 +152,23 @@ function initDuel() {
   renderDuel();
 }
 
-/* Bereich „Mehr“: Tausch | Einkauf | Duell | Spiel | Booster | Daten */
-function showMoreView(view) {
-  [['trade', els.viewTrade, els.tradeSection], ['shop', els.viewShop, els.shopSection], ['duel', els.viewDuel, els.duelSection], ['game', els.viewGame, els.gameSection], ['booster', els.viewBooster, els.boosterSection], ['data', els.viewData, els.dataSection]]
-    .forEach(([name, button, section]) => {
-      button.setAttribute('aria-pressed', String(name === view));
-      section.hidden = name !== view;
-    });
+/* Unteransichten der Bereiche „Handel“ (Tausch | Einkauf | Booster)
+   und „Spielen“ (Kartenspiel & Quiz | Duell & Turnier) */
+const SUB_VIEWS = {
+  trade: ['handel', 'viewTrade', 'tradeSection'],
+  shop: ['handel', 'viewShop', 'shopSection'],
+  booster: ['handel', 'viewBooster', 'boosterSection'],
+  game: ['spielen', 'viewGame', 'gameSection'],
+  duel: ['spielen', 'viewDuel', 'duelSection'],
+};
+
+function showSubView(view) {
+  const [panel] = SUB_VIEWS[view];
+  Object.entries(SUB_VIEWS).forEach(([name, [group, button, section]]) => {
+    if (group !== panel) return;
+    els[button].setAttribute('aria-pressed', String(name === view));
+    els[section].hidden = name !== view;
+  });
   if (view === 'trade') renderTrade();
   if (view === 'shop') renderShopping();
   if (view === 'duel') renderHandDecks();
@@ -167,14 +177,16 @@ function showMoreView(view) {
   Events.emit('view:shown', { view });
 }
 
+// Bereich öffnen und gleich die passende Unteransicht zeigen
+function openSubView(view) {
+  if (!SUB_VIEWS[view]) {
+    showTab(view);
+    return;
+  }
+  showTab(SUB_VIEWS[view][0]);
+  showSubView(view);
+}
+
 function initMoreViews() {
-  els.viewTrade.addEventListener('click', () => showMoreView('trade'));
-  els.viewShop.addEventListener('click', () => showMoreView('shop'));
-  els.viewDuel.addEventListener('click', () => showMoreView('duel'));
-  els.viewGame.addEventListener('click', () => showMoreView('game'));
-  els.viewBooster.addEventListener('click', () => showMoreView('booster'));
-  els.viewData.addEventListener('click', () => showMoreView('data'));
-  // Erinnerung „Jetzt sichern“ führt direkt zu den Daten
-  els.backupReminderButton.addEventListener('click', () => showMoreView('data'));
-  if (!els.backupReminder.hidden) showMoreView('data'); // Sicherung überfällig → gleich dort öffnen
+  Object.entries(SUB_VIEWS).forEach(([view, [, button]]) => els[button].addEventListener('click', () => showSubView(view)));
 }

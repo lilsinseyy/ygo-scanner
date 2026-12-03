@@ -178,7 +178,7 @@ EXPECT = {
         r"Umzug: \[True, True, True\] \| Preise: 2 \| Start-Daten: \d+ KB",
         r"Wiederhergestellt: \['Alte Karte 4'\] \| neuer Schnappschuss davor: vor Wiederherstellen",
         r"Tour offen: True Willkommen beim YGO Scanner",
-        r"Letzte Seite: Sichern nicht vergessen \| Los geht’s",
+        r"Letzte Seite: Einstellungen & Sicherung \| Los geht’s",
         r"Tour zu: True gemerkt: True",
         r"Erster Start Tour: True",
     ],

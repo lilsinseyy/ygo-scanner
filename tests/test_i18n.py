@@ -46,7 +46,9 @@ with sync_playwright() as p:
     pg.click("#tab-sammlung"); pg.wait_for_timeout(300)
     pg.click("#viewBinder"); pg.wait_for_timeout(500)
     pg.click("#tab-decks"); pg.wait_for_timeout(200)
-    pg.click("#tab-mehr"); pg.wait_for_timeout(200)
+    pg.click("#tab-handel"); pg.wait_for_timeout(200)
+    pg.click("#tab-spielen"); pg.wait_for_timeout(200)
+    pg.click("#tab-einstellungen"); pg.wait_for_timeout(200)
     left = german_left(pg)
     print("Deutsche Reste:", len(left), left[:5])
 

@@ -105,7 +105,7 @@ with sync_playwright() as p:
     before = drive["n"]
     a.evaluate("syncWithDrive(false)"); a.wait_for_timeout(500)
     print("Ohne Änderung hochgeladen:", drive["n"] != before)
-    a.click("#tab-mehr"); a.click("#viewData"); a.wait_for_timeout(200)
+    a.click("#tab-einstellungen"); a.wait_for_timeout(200)
     print("Status:", a.text_content("#driveStatus")[:60])
     print("errors:", errs)
     b.close()

@@ -41,7 +41,7 @@ with sync_playwright() as p:
     print("PSA-Link:", pg.locator("a.tag-graded").first.get_attribute("href"))
     print("Preis-Update überspringt:", pg.evaluate("getCollection().filter(e=>!e.priceManual && !e.gradeCompany && e.kind!=='sealed').length"))
     # Booster
-    pg.click("#tab-mehr"); pg.click("#viewBooster"); pg.wait_for_timeout(600)
+    pg.click("#tab-handel"); pg.click("#viewBooster"); pg.wait_for_timeout(600)
     print("Kalender:", pg.inner_text("#releaseList").replace("\n", " | ")[:200])
     print("Set-Vorschläge:", pg.locator("#openingSets option").count())
     pg.fill("#openingSet", "Legend of Blue Eyes White Dragon"); pg.fill("#openingPacks", "3"); pg.fill("#openingCost", "12"); pg.click("#openingForm button[type=submit]"); pg.wait_for_timeout(200)

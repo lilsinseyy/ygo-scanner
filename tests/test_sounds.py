@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.click("#binderNext"); pg.wait_for_timeout(900)  # Umblättern: absichtlich ohne Ton
     print("Ausgelöst:", pg.evaluate("Sounds.played"))
 
-    pg.click("#tab-mehr"); pg.click("#viewData"); pg.wait_for_timeout(200)
+    pg.click("#tab-einstellungen"); pg.wait_for_timeout(200)
     pg.click("#soundPreview [data-sound='sort']"); pg.wait_for_timeout(100)
     print("Probehören:", pg.evaluate("Sounds.played.at(-1)"), "| Knöpfe:", pg.locator("#soundPreview button").count())
     pg.select_option("#soundVolume", "leise")

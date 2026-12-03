@@ -42,7 +42,7 @@ with sync_playwright() as p:
     pg.evaluate("activeCollection='main'; renderBinder()"); pg.wait_for_timeout(300)
     print("Zurück:", pg.evaluate("els.binderGrid.className"))
     # Testmodus zeigt alles; Übersicht enthält Hüllen und Einbände
-    pg.click("#tab-mehr"); pg.click("#viewGame"); pg.wait_for_timeout(300)
+    pg.click("#tab-spielen"); pg.click("#viewGame"); pg.wait_for_timeout(300)
     print("Übersicht:", pg.evaluate("[...document.querySelectorAll('#gameUnlocksBody h4')].map(h=>h.textContent).filter(t=>/Hüllen|Einbände/.test(t))"))
 
     # Startanimation (im Testmodus sonst aus)

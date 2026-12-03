@@ -34,7 +34,7 @@ with sync_playwright() as p:
 
     # Serien-Scan mit Ziel Einkaufsliste
     print("Ziel angeboten:", pg.evaluate("[...seriesTarget.options].some(o => o.value === SHOP_TARGET)"))
-    pg.click("#tab-mehr"); pg.click("#viewShop"); pg.wait_for_timeout(200)
+    pg.click("#tab-handel"); pg.click("#viewShop"); pg.wait_for_timeout(200)
     pg.click("#shopSeries"); pg.wait_for_timeout(300)
     print("Serie an:", pg.evaluate("[seriesMode.checked, seriesTarget.value, location.hash]"))
     look = lambda name, cid, price: f"lastLookup = {{ name: '{name}', cardId: {cid}, code: '', rarity: 'Common', language: 'DE', price: {price}, edition: 'unlimited' }}"
@@ -43,7 +43,7 @@ with sync_playwright() as p:
     print("Toast:", pg.inner_text("#toastText"))
     print("Sammlung unberührt:", pg.evaluate("getCollection().length"))
     # letzter Scan + Suche
-    pg.click("#tab-mehr"); pg.click("#viewShop"); pg.wait_for_timeout(200)
+    pg.click("#tab-handel"); pg.click("#viewShop"); pg.wait_for_timeout(200)
     pg.evaluate(look('Kuriboh', 40640057, 0.5)); pg.click("#shopScan")
     pg.fill("#shopSearch", "Seltsam"); pg.click("#shopSearchBtn"); pg.wait_for_timeout(600)
     pg.click("#shopResults [data-pick='0']"); pg.wait_for_timeout(200)

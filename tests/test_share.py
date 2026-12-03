@@ -42,7 +42,7 @@ with sync_playwright() as p:
         {id:'w1',name:'Blauäugiger w. Drache',cardId:89631139,quantity:1,collectionId:'wishlist'}]));
       localStorage.setItem('ygo.decks', JSON.stringify([{id:'d1',name:'Drachen',main:[{id:89631139,name:'BEWD',qty:3},{id:55144522,name:'Topf',qty:1}],extra:[{id:23995346,name:'BEUD',qty:1}],side:[]}]))""")
     a.reload(); a.wait_for_timeout(400)
-    a.click("#tab-mehr"); a.click("#viewTrade"); a.click("#qrTrade"); a.wait_for_timeout(500)
+    a.click("#tab-handel"); a.click("#viewTrade"); a.click("#qrTrade"); a.wait_for_timeout(500)
     trade_link = a.evaluate("currentShareLink")
     png = a.evaluate("document.querySelector('#qrBox canvas').toDataURL().split(',')[1]")
     print("QR sichtbar:", a.is_visible("#qrBox canvas"), "| Link:", trade_link.startswith("https://lilsinseyy.github.io/ygo-scanner/#s="), len(trade_link))
@@ -67,7 +67,7 @@ with sync_playwright() as p:
         {id:'x2',name:'Blauäugiger w. Drache',cardId:89631139,quantity:3}]))""")
     bb.reload(); bb.wait_for_timeout(400)
     open(OUT + "/qr.png", "wb").write(base64.b64decode(png))
-    bb.click("#tab-mehr"); bb.click("#viewTrade")
+    bb.click("#tab-handel"); bb.click("#viewTrade")
     bb.set_input_files("#qrScanTrade", OUT + "/qr.png"); bb.wait_for_timeout(600)
     print("Import:", bb.text_content("#importTitle"), "|", bb.text_content("#importInfo"))
     print("Treffer:", bb.locator("#importList li.hit").count())

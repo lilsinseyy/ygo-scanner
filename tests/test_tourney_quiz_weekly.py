@@ -47,7 +47,7 @@ with sync_playwright() as p:
     print("Banner weg:", pg.evaluate("[weeklyBanner.hidden, load('ygo.weeklySeen') === weekKey()]"))
 
     # ---------- Quiz ----------
-    pg.click("#tab-mehr"); pg.click("#viewGame"); pg.wait_for_timeout(300)
+    pg.click("#tab-spielen"); pg.click("#viewGame"); pg.wait_for_timeout(300)
     print("Quiz-Info:", pg.inner_text("#quizInfo"))
     pg.click("#quizOpen"); pg.wait_for_selector("[data-quiz-answer]", timeout=5000)
     print("Frage:", pg.inner_text("#quizProgress"), "|", pg.inner_text("#quizPoints"), "|", pg.evaluate("document.querySelectorAll('[data-quiz-answer]').length"))

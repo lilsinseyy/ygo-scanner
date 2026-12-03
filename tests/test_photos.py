@@ -33,7 +33,7 @@ with sync_playwright() as p:
       return [await ({SIZE})(b.photos.a), await ({SIZE})(i.photos.a)]}})()""")
     print("Backup-Foto:", sizes[0], "Android-Sicherung:", sizes[1])
     # Einstellung
-    pg.click("#tab-mehr"); pg.click("#viewData"); pg.wait_for_timeout(400)
+    pg.click("#tab-einstellungen"); pg.wait_for_timeout(400)
     print("Einstellung:", pg.input_value("#photoQuality"), "|", pg.text_content("#photoQualityInfo")[:40])
     pg.select_option("#photoQuality", "standard"); print("Gespeichert:", pg.evaluate("photoQuality().id"))
     print("errors:", errs)

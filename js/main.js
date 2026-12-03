@@ -7,38 +7,60 @@
    in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
 
-/* ---------- Menü (Tabs) ---------- */
+/* ---------- Menü (Tabs) ----------
+   Unten fünf Bereiche; „Scannen“ hat drei Unteransichten
+   (Scannen | Suchen | Prüfen). Einstellungen & Daten liegen
+   hinter dem Zahnrad oben rechts. */
 
-const TABS = ['scan', 'preis', 'echtheit', 'sammlung', 'decks', 'mehr'];
+const TABS = ['scan', 'preis', 'echtheit', 'sammlung', 'decks', 'handel', 'spielen', 'einstellungen'];
+const TAB_GROUP = { preis: 'scan', echtheit: 'scan' };
+const SCAN_SUBS = ['scan', 'preis', 'echtheit'];
+let currentTab = 'scan';
+let lastScanSub = 'scan';
+let lastMainTab = 'scan';
+
+const tabGroup = (name) => TAB_GROUP[name] || name;
 
 function showTab(name, { push = true } = {}) {
   if (!TABS.includes(name)) name = 'scan';
-  TABS.forEach((tab) => {
-    const active = tab === name;
-    $(`panel-${tab}`).hidden = !active;
-    $(`tab-${tab}`).setAttribute('aria-selected', String(active));
-  });
-  $(`tab-${name}`).classList.remove('has-news');
+  const group = tabGroup(name);
+  TABS.forEach((tab) => { $(`panel-${tab}`).hidden = tab !== name; });
+  document.querySelectorAll('.tabbar [data-tab]').forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === group)));
+  SCAN_SUBS.forEach((sub) => $(`sub-${sub}`).setAttribute('aria-pressed', String(sub === name)));
+  els.scanSwitch.hidden = group !== 'scan';
+  els.settingsOpen.classList.toggle('is-open', name === 'einstellungen');
+  if (group === 'scan') lastScanSub = name;
+  if (name !== 'einstellungen') lastMainTab = name;
+  currentTab = name;
+  if (name === 'einstellungen') Events.emit('view:shown', { view: name });
+  $(`sub-${name}`)?.classList.remove('has-news');
+  if (!document.querySelector(`.scan-switch .has-news`)) $(`tab-${group}`)?.classList.remove('has-news');
   if (name !== 'scan' && stream && !busy) stopCamera(); // Kamera & Licht aus, spart Akku
   window.scrollTo(0, 0);
   // Zurück-Taste (auch in der Android-App) springt zum vorherigen Bereich
   if (push && location.hash !== `#${name}`) history.pushState(null, '', `#${name}`);
 }
 
-// Punkt am Tab: dort gibt es etwas Neues (z. B. Preis nach einem Scan)
+// Punkt am Menü: dort gibt es etwas Neues (z. B. Preis nach einem Scan)
 function markNews(name) {
-  if ($(`panel-${name}`)?.hidden) $(`tab-${name}`)?.classList.add('has-news');
+  if (!$(`panel-${name}`)?.hidden) return;
+  $(`tab-${tabGroup(name)}`)?.classList.add('has-news');
+  $(`sub-${name}`)?.classList.add('has-news');
 }
 
 function initTabs() {
   document.querySelector('.tabbar').addEventListener('click', (event) => {
     const tab = event.target.closest('[data-tab]');
-    if (tab) showTab(tab.dataset.tab);
+    if (!tab) return;
+    // „Scannen“ öffnet die zuletzt benutzte Unteransicht
+    const target = tab.dataset.tab === 'scan' && tabGroup(currentTab) !== 'scan' ? lastScanSub : tab.dataset.tab;
+    showTab(target);
   });
   document.addEventListener('click', (event) => {
     const link = event.target.closest('[data-goto]');
     if (link) showTab(link.dataset.goto);
   });
+  els.settingsBack.addEventListener('click', () => showTab(lastMainTab));
   window.addEventListener('popstate', () => showTab(location.hash.slice(1), { push: false }));
   showTab(location.hash.slice(1), { push: false });
 }

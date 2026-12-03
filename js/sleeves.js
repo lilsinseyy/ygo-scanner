@@ -147,7 +147,7 @@ function renderBinderStylePicker() {
   fillCosmeticSelect(els.binderSleeve, SLEEVES, style.sleeve, profile);
   fillCosmeticSelect(els.binderCover, COVERS, style.cover, profile);
   const have = SLEEVES.filter((s) => available(s, profile)).length + COVERS.filter((c) => available(c, profile)).length;
-  els.binderStyleHint.textContent = _t('Gilt für „{0}“. {1} von {2} freigeschaltet – mehr gibt es durchs Sammeln und im Quartett-Spiel (Mehr → Spiel → Alle Belohnungen).', folderName(), have, SLEEVES.length + COVERS.length);
+  els.binderStyleHint.textContent = _t('Gilt für „{0}“. {1} von {2} freigeschaltet – mehr gibt es durchs Sammeln und im Quartett-Spiel (Spielen → Alle Belohnungen).', folderName(), have, SLEEVES.length + COVERS.length);
 }
 
 // Neue Freischaltungen aus der Sammlung melden (Spiel-Freischaltungen meldet das Spiel selbst)

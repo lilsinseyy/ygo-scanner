@@ -3,7 +3,7 @@
 /* =========================================================
    YGO Scanner – js/health.js
    Speicher-Warnung, Speicheranzeige und Fehlerprotokoll
-   (Mehr → Daten)
+   (Einstellungen & Daten)
    ========================================================= */
 
 const MB = 1024 * 1024;
@@ -78,7 +78,7 @@ function renderErrorLog() {
 
 function initHealth() {
   Events.on('view:shown', ({ view }) => {
-    if (view !== 'data') return;
+    if (view !== 'einstellungen') return;
     renderStorageInfo();
     renderErrorLog();
   });

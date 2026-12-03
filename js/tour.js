@@ -3,7 +3,7 @@
 /* =========================================================
    YGO Scanner – js/tour.js
    Kurze Einführung beim ersten Start (später über
-   „Einführung ansehen“ unten in der App erneut aufrufbar)
+   „Einführung ansehen“ in den Einstellungen erneut aufrufbar)
    ========================================================= */
 
 const TOUR_KEY = 'ygo.tourDone';
@@ -17,32 +17,32 @@ const TOUR_SLIDES = [
   {
     icon: '📷',
     title: _t('Scannen'),
-    text: _t('Kamera an, Karte ins Feld halten, „Scannen“ antippen. Die App liest den Set-Code (z. B. LOB-DE001) und findet Karte und Preis. Viele Karten am Stück? Schalte den Serien-Scan ein – oder fotografiere eine ganze Ordnerseite.'),
+    text: _t('Kamera an, Karte ins Feld halten, „Scannen“ antippen. Die App liest den Set-Code (z. B. LOB-DE001) und findet Karte und Preis. Oben wechselst du zu „Suchen“ (Preis per Name) und „Prüfen“ (Echtheit und Zentrierung).'),
     tab: 'scan',
-  },
-  {
-    icon: '🛡️',
-    title: _t('Preis & Prüfen'),
-    text: _t('Unter „Preis“ suchst du jede Karte auch per Name. „Prüfen“ führt dich durch den Echtheits-Check und misst beim Grading-Check die Zentrierung – mit Hilfslinien.'),
-    tab: 'echtheit',
   },
   {
     icon: '📚',
     title: _t('Sammlung'),
-    text: _t('Ordner, Wunschliste, Kaufpreis, Lagerort, versiegelte Produkte und gegradete Karten. Der Wertverlauf zeigt dir, wie sich deine Sammlung entwickelt.'),
+    text: _t('Deine Karten als Liste oder Ordner, dazu Fortschritt, Sammelziele, Ränge und der Wertverlauf deiner Sammlung.'),
     tab: 'sammlung',
   },
   {
     icon: '🃏',
-    title: _t('Decks & Mehr'),
-    text: _t('Baue Decks oder importiere sie und teile sie per QR-Code. Unter „Mehr“ warten Tausch, Duell, Booster-Statistik – und das Quartett-Spiel mit deinen eigenen Karten.'),
-    tab: 'mehr',
+    title: _t('Decks'),
+    text: _t('Baue Decks oder importiere sie, teile sie per QR-Code und behalte die aktuelle Bannliste im Blick.'),
+    tab: 'decks',
+  },
+  {
+    icon: '⚖️',
+    title: _t('Handel & Spielen'),
+    text: _t('Unter „Handel“ findest du Tausch-Rechner, Einkaufs-Rechner und Booster-Statistik. Unter „Spielen“ warten Kartenspiel, Quiz, Duell-Rechner und Turniere.'),
+    tab: 'handel',
   },
   {
     icon: '💾',
-    title: _t('Sichern nicht vergessen'),
-    text: _t('Deine Daten liegen nur auf diesem Gerät. Unter Mehr → Daten sicherst du sie als Datei oder in Google Drive. Die App erinnert dich, wenn es Zeit wird.'),
-    tab: 'mehr',
+    title: _t('Einstellungen & Sicherung'),
+    text: _t('Das Zahnrad oben rechts öffnet Einstellungen und Daten. Dort sicherst du deine Sammlung als Datei oder in Google Drive – die App erinnert dich, wenn es Zeit wird.'),
+    tab: 'einstellungen',
   },
 ];
 
@@ -64,7 +64,7 @@ function renderTourSlide() {
   els.tourNext.textContent = last ? _t('Los geht’s') : _t('Weiter');
   els.tourSkip.hidden = last;
   // passenden Bereich im Hintergrund zeigen
-  document.querySelectorAll('.tabbar [data-tab]').forEach((tab) => tab.classList.toggle('tour-hint', tab.dataset.tab === slide.tab));
+  document.querySelectorAll('.tabbar [data-tab], .settings-open').forEach((tab) => tab.classList.toggle('tour-hint', (tab.dataset.tab || tab.dataset.goto) === slide.tab));
 }
 
 function showTour() {
@@ -76,7 +76,7 @@ function showTour() {
 
 function closeTour() {
   save(TOUR_KEY, true);
-  document.querySelectorAll('.tabbar .tour-hint').forEach((tab) => tab.classList.remove('tour-hint'));
+  document.querySelectorAll('.tour-hint').forEach((tab) => tab.classList.remove('tour-hint'));
   if (els.tourDialog.open) els.tourDialog.close();
 }
 
@@ -96,7 +96,7 @@ function initTour() {
   });
   els.tourDialog.addEventListener('cancel', () => save(TOUR_KEY, true));
   els.tourDialog.addEventListener('close', () => {
-    document.querySelectorAll('.tabbar .tour-hint').forEach((tab) => tab.classList.remove('tour-hint'));
+    document.querySelectorAll('.tour-hint').forEach((tab) => tab.classList.remove('tour-hint'));
   });
   // Wischen nach links/rechts blättert
   let startX = null;

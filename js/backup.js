@@ -199,12 +199,12 @@ function renderBackupStatus() {
   const overdue = hasData(backup) && days >= BACKUP.remindAfterDays;
   els.backupStatus.classList.toggle('warn', overdue);
 
-  // Erinnerung im Sammlungs-Bereich + Punkt am Menü "Mehr"
+  // Erinnerung im Sammlungs-Bereich + Punkt am Zahnrad
   els.backupReminder.hidden = !overdue;
   els.backupReminderText.textContent = days === Infinity
     ? _t('Deine Sammlung ist noch nie gesichert worden.')
     : _t('Deine letzte Sicherung ist {0} Tage her.', days);
-  if (overdue) markNews('mehr');
+  if (overdue) markNews('einstellungen');
 
   // Schnappschüsse
   els.snapshotList.replaceChildren();

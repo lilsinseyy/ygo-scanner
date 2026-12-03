@@ -71,7 +71,7 @@ with sync_playwright() as p:
     print("Nur fehlende:", pg.evaluate("[document.querySelectorAll('.stamp').length, document.querySelectorAll('.missing-list li').length, load('ygo.setBoxMode')]"))
 
     # ---------- Doppelte ----------
-    pg.click("#tab-mehr"); pg.wait_for_timeout(300)
+    pg.click("#tab-handel"); pg.wait_for_timeout(300)
     print("Doppelt:", pg.evaluate("spareGroups().map(g => [g.name, g.total, g.kept, g.spare])"))
     print("Summe:", pg.inner_text("#spareSummary"))
     pg.click("#spareMarkTrade"); pg.wait_for_timeout(300)

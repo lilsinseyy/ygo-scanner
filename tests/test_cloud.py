@@ -68,7 +68,7 @@ with sync_playwright() as p:
     # A) interne Android-Sicherung
     internal = pg.evaluate("window.__fs['DATA/backup/ygo-backup.json'] ? JSON.parse(window.__fs['DATA/backup/ygo-backup.json']) : null")
     print("Android-Sicherung:", len(internal["collection"]) if internal else None, "Fotos:", len((internal or {}).get("photos", {})))
-    pg.click("#tab-mehr"); pg.click("#viewData")
+    pg.click("#tab-einstellungen")
     print("Bereich sichtbar:", pg.is_visible("#cloudSection"), "|", pg.text_content("#internalStatus")[:40])
 
     # B) Google Drive verbinden → Datei anlegen, danach aktualisieren

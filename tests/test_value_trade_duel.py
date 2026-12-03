@@ -49,12 +49,12 @@ with sync_playwright() as p:
     pg.fill("#fTarget","0.5"); pg.click("#cardForm button[type=submit]") if pg.locator("#cardForm").count() else pg.click("#cardDialog button[type=submit]")
     pg.wait_for_timeout(200); print("Target gespeichert:", pg.evaluate("getCollection().find(e=>e.id==='w').target"))
     # Preis-Tab: Kartentext + Verlauf
-    pg.click("#tab-preis"); pg.fill("#cardName","Dunkler Magier"); pg.press("#cardName","Enter"); pg.wait_for_timeout(800)
+    pg.click("#tab-scan"); pg.click("#sub-preis"); pg.fill("#cardName","Dunkler Magier"); pg.press("#cardName","Enter"); pg.wait_for_timeout(800)
     print("Verlauf im Preis-Tab:", pg.locator("#priceResult .price-history").count(), pg.inner_text("#priceResult .price-history small") if pg.locator("#priceResult .price-history").count() else "")
     pg.click(".card-text summary"); print("Text:", pg.inner_text(".card-desc"))
     pg.click("[data-text-lang]"); pg.wait_for_timeout(500); print("Text EN:", pg.inner_text(".card-desc"), "|", pg.inner_text(".card-text summary"))
     # Tausch
-    pg.click("#tab-mehr"); pg.wait_for_timeout(200); print("Daten zuerst (Backup fällig):", pg.is_visible("#dataSection")); pg.click("#viewTrade")
+    pg.click("#tab-handel"); pg.wait_for_timeout(200); pg.click("#viewTrade")
     pg.select_option("#tradeFromCollection","a"); pg.select_option("#tradeFromCollection","a")
     pg.fill("#tradeGetSearch","Topf"); pg.click("#tradeGetSearchBtn"); pg.wait_for_timeout(500); pg.click("#tradeGetResults [data-pick]")
     pg.click("#tradeGetScan")
@@ -63,11 +63,11 @@ with sync_playwright() as p:
     pg.click("#tradeDone"); pg.wait_for_timeout(300)
     print("nach Tausch:", pg.evaluate("getCollection().map(e=>[e.name,e.collectionId,e.quantity])"))
     # Duell
-    pg.click("#viewDuel"); pg.click('[data-lp="-1000"][data-player="0"]'); pg.fill("#lpAmount","2400"); pg.click('[data-lp="custom"][data-sign="-1"][data-player="1"]'); pg.click('[data-lp="half"][data-player="0"]')
+    pg.click("#tab-spielen"); pg.click("#viewDuel"); pg.click('[data-lp="-1000"][data-player="0"]'); pg.fill("#lpAmount","2400"); pg.click('[data-lp="custom"][data-sign="-1"][data-player="1"]'); pg.click('[data-lp="half"][data-player="0"]')
     print("LP:", pg.text_content("#lp1"), pg.text_content("#lp2"), "|", pg.text_content("#duelLog"))
     pg.click("#duelDie"); print("Würfel:", pg.text_content("#duelRandom")); pg.click("#duelCoin"); print("Münze:", pg.text_content("#duelRandom"))
     pg.evaluate("save('ygo.decks', [{id:'d1',name:'Test',main:[{id:1,name:'Dunkler Magier',qty:3},{id:3,name:'Topf der Gier',qty:2},{id:2,name:'Drache',qty:3}],extra:[],side:[]}])")
-    pg.click("#viewTrade"); pg.click("#viewDuel"); pg.select_option("#handDeck","d1"); pg.click("#handNew"); pg.click("#handMore")
+    pg.click("#viewGame"); pg.click("#viewDuel"); pg.select_option("#handDeck","d1"); pg.click("#handNew"); pg.click("#handMore")
     print("Hand:", pg.locator("#handCards li").count(), pg.text_content("#handInfo"))
     pg.screenshot(path=OUT + "/duel.png", full_page=True)
     print("errors:", errs)

@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg.evaluate("""(()=>{const c=document.createElement('canvas');c.width=800;c.height=1070;const g=c.getContext('2d');
       g.fillStyle='#111';g.fillRect(0,0,800,1070);g.fillStyle='#d9b45a';g.fillRect(100,100,600,870);
       g.fillStyle='#3060a0';g.fillRect(130,140,510,770);lastScanFull=c.toDataURL('image/jpeg',0.95);})()""")
-    pg.click("#tab-echtheit"); pg.click("#viewGrading"); pg.wait_for_timeout(800)
+    pg.click("#tab-scan"); pg.click("#sub-echtheit"); pg.click("#viewGrading"); pg.wait_for_timeout(800)
     print("Grading:", pg.inner_text("#gradingResult").replace("\n"," | "))
     print("Estimate:", pg.inner_text("#gradingEstimate").replace("\n"," | "))
     print("Lines:", pg.evaluate("JSON.stringify(Object.fromEntries(Object.entries(grading.sides.front.lines).map(([k,v])=>[k,Math.round(v*1000)/1000])))"))

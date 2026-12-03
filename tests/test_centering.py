@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.route("https://**", lambda r: r.fulfill(status=404, body=''))
     pg.goto(BASE + "/index.html"); pg.wait_for_timeout(400)
-    pg.click("#tab-echtheit")
+    pg.click("#tab-scan"); pg.click("#sub-echtheit")
     for rot, skew in [(0,0),(4,0),(-3,0.03)]:
         pg.evaluate(DRAW, [rot, skew]); pg.evaluate("grading.sides.front=null")
         pg.click("#viewAuth"); pg.click("#viewGrading"); pg.wait_for_timeout(1500)

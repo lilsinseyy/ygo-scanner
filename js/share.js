@@ -209,7 +209,7 @@ async function handleImportAction(event) {
   if (action === 'deck') {
     const ydk = ['#main', ...data.m, '#extra', ...data.e, '!side', ...data.s].join('\n');
     els.importDialog.close();
-    showMoreViewOrTab('decks');
+    openSubView('decks');
     try {
       const deck = await importYdkText(ydk, data.n);
       showToast(_t('Deck „{0}“ gespeichert.', deck.name));
@@ -230,7 +230,7 @@ async function handleImportAction(event) {
       data.c.filter((c) => wishedMatch(c, collection)).forEach((c) => addTradeItem('get', { name: c.name, cardId: c.id, code: c.code, price: null }));
     }
     els.importDialog.close();
-    showMoreViewOrTab('trade');
+    openSubView('trade');
     showToast(_t('Zum Tausch-Rechner hinzugefügt.'));
   }
   if (action === 'wish') {
@@ -243,15 +243,6 @@ async function handleImportAction(event) {
     els.importDialog.close();
     showToast(_t('Auf deine Wunschliste gesetzt.'));
   }
-}
-
-function showMoreViewOrTab(view) {
-  if (view === 'decks') {
-    document.getElementById('tab-decks')?.click();
-    return;
-  }
-  document.getElementById('tab-mehr')?.click();
-  showMoreView(view);
 }
 
 // Geteilter Link im Browser geöffnet (Handykamera) → Liste direkt anzeigen

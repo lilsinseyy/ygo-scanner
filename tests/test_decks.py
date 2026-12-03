@@ -56,7 +56,7 @@ with sync_playwright() as p:
     pg.click("#viewBanlist"); pg.wait_for_timeout(600); print("Bannliste:", pg.inner_text("#banlistView").replace("\n"," | ")[:200])
     pg.screenshot(path=OUT + "/deck2.png")
     # Aus Preissuche zu Deck
-    pg.click("#tab-preis"); pg.fill("#cardName","Monster-Wiedergeburt"); pg.click("#priceButton"); pg.wait_for_timeout(500)
+    pg.click("#tab-scan"); pg.click("#sub-preis"); pg.fill("#cardName","Monster-Wiedergeburt"); pg.click("#priceButton"); pg.wait_for_timeout(500)
     pg.click("#addToDeck"); pg.wait_for_timeout(200); print("Picker:", pg.inner_text("#deckPickList").replace("\n"," | "))
     pg.locator("#deckPickList button").first.click(); pg.wait_for_timeout(200); print("Toast:", pg.text_content("#toastText"), "| Punkt Decks:", pg.evaluate("document.getElementById('tab-decks').classList.contains('has-news')"))
     pg.click("#tab-decks"); pg.click("#viewDecks"); pg.locator(".deck-item").first.click(); pg.wait_for_timeout(200); pg.click("#deleteDeck"); pg.wait_for_timeout(200)

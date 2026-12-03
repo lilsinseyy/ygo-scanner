@@ -74,11 +74,12 @@ with sync_playwright() as p:
 
     # 5) Fehlerprotokoll unter Mehr → Daten
     pg.evaluate("logError('Testbereich', new Error('Testfehler')); logError('Testbereich', new Error('Testfehler'))")
-    pg.click("#tab-mehr"); pg.click("#viewData"); pg.wait_for_timeout(300)
+    pg.click("#tab-einstellungen"); pg.wait_for_timeout(300)
     print("Protokoll-Liste:", pg.evaluate("[...document.querySelectorAll('#errorLogList li')].map(l=>l.textContent)")[0])
     print("Speicher-Info:", pg.text_content("#storageInfo"))
     text = pg.evaluate("errorLogText()")
     print("Protokolltext:", "Testfehler (×2)" in text, "YGO Scanner" in text)
+    pg.click("#errorLogTitle")
     pg.click("#errorLogClear"); pg.wait_for_timeout(200)
     print("Geleert:", pg.text_content("#errorLogInfo"))
 

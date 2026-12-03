@@ -21,7 +21,7 @@ const PhotoDB = (() => {
 
 const isPhoto = (v) => typeof v === 'string' && v.startsWith('data:image/') && v.length < 12_000_000;
 
-/* Fotoqualität (längste Seite in Pixeln) – einstellbar unter Mehr → Daten */
+/* Fotoqualität (längste Seite in Pixeln) – einstellbar in den Einstellungen */
 const PHOTO_QUALITY = {
   standard: { side: 720, q: 0.82, label: _t('Standard – 720 px, ca. 80 KB je Foto') },
   high: { side: 1600, q: 0.88, label: _t('Hoch – 1600 px, ca. 400 KB je Foto') },
@@ -164,7 +164,7 @@ async function cleanupPhotos() {
   await Promise.all(keys.filter((k) => !ids.has(k)).map((k) => PhotoDB.remove(k)));
 }
 
-/* Einstellung unter Mehr → Daten */
+/* Einstellung in den Einstellungen */
 async function renderPhotoQuality() {
   if (!els.photoQuality) return;
   const current = photoQuality().id;
@@ -178,7 +178,7 @@ async function renderPhotoQuality() {
 }
 
 function initPhotoQuality() {
-  Events.on('view:shown', ({ view }) => { if (view === 'data') renderPhotoQuality(); });
+  Events.on('view:shown', ({ view }) => { if (view === 'einstellungen') renderPhotoQuality(); });
   els.photoQuality.addEventListener('change', () => {
     save(PHOTO_QUALITY_KEY, els.photoQuality.value);
     renderPhotoQuality();

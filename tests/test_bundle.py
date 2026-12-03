@@ -27,7 +27,7 @@ try:
         pg.evaluate("saveCollection([{id:'x',name:'Kuriboh',quantity:2,price:1,added:'2026-12-01T10:00:00.000Z'}].map(sanitizeEntry))")
         pg.click("#tab-sammlung"); pg.wait_for_timeout(300)
         print("Sammlung:", pg.locator("#collectionList .card-entry").count())
-        pg.click("#tab-mehr"); pg.click("#viewGame"); pg.wait_for_timeout(300)
+        pg.click("#tab-spielen"); pg.click("#viewGame"); pg.wait_for_timeout(300)
         print("Stile aktiv:", pg.evaluate("getComputedStyle(document.querySelector('.tabbar')).position"))
         print("errors:", errs)
         b.close()

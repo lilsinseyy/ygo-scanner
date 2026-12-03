@@ -69,7 +69,7 @@ with sync_playwright() as p:
     print("Bonus Ausrüstung auf Drache ATK:", pg.evaluate("""(()=>{const C=%s;const mk=(c)=>({name:c.name,info:compactInfo(c),kind:cardKind(c)});
       const s=mk(C.find(c=>c.id===21)), m=mk(C.find(c=>c.id===5)); return [spellBonus(s,m,'atk').value, spellBonus(s,m,'lv').usable]})()""" % json.dumps(CARDS)))
 
-    pg.click("#tab-mehr"); pg.click("#viewGame"); pg.wait_for_timeout(200)
+    pg.click("#tab-spielen"); pg.click("#viewGame"); pg.wait_for_timeout(200)
     print("Setup:", pg.text_content("#gameSetupInfo"))
     pg.click("#gameStart"); pg.wait_for_timeout(1500)
     print("Board sichtbar:", pg.is_visible("#gameBoard"), "|", pg.text_content("#gameScore"))
@@ -95,7 +95,7 @@ with sync_playwright() as p:
     print("Gegner frei (Neuling):", pg.evaluate("[...gameDifficulty.options].filter(o=>!o.disabled).length"))
     # Rang und Ass nachstellen
     pg.evaluate("(()=>{const p=getProfile();p.xp=1200;p.wins=Math.max(p.wins,1);p.cardWins={e1:5,e2:1};saveProfile(p);renderCollection()})()")
-    pg.click("#viewTrade"); pg.click("#viewGame")
+    pg.click("#viewDuel"); pg.click("#viewGame")
     print("Gegner frei (Elite):", pg.evaluate("[...gameDifficulty.options].filter(o=>!o.disabled).length"), "|", pg.inner_text("#gameProfile .rank-head").replace("\n", " "))
     print("Missionen:", pg.locator("#gameDaily .mission-list li").count(), "| Titel-Auswahl:", pg.locator("#gameTitleSelect option:not([disabled])").count() >= 2)
     print("Rahmen frei:", pg.evaluate("[...gameFrame.options].filter(o=>!o.disabled).map(o=>o.value)"), "Rückseiten frei:", pg.evaluate("[...gameBack.options].filter(o=>!o.disabled).map(o=>o.value)"))
@@ -105,7 +105,7 @@ with sync_playwright() as p:
     again = pg.evaluate("(()=>{const p=getProfile();return progressMissions({stats:%s,outcome:'win',difficulty:2,dailyDone:0},p).filter(m=>m.kind!=='Wochenmission').length})()" % BIG)
     print("Doppelt erfüllt:", again)
     pg.evaluate("(()=>{const p=getProfile();p.raceWins={Dragon:20};p.missionsDone=Math.max(p.missionsDone,5);saveProfile(p)})()")
-    pg.click("#viewTrade"); pg.click("#viewGame")
+    pg.click("#viewDuel"); pg.click("#viewGame")
     print("Titel Drache:", pg.evaluate("[...gameTitleSelect.options].find(o=>o.value==='dragon').disabled"), "Rahmen Schuppe:", pg.evaluate("[...gameFrame.options].find(o=>o.value==='scales').disabled"), "Feld Wald:", pg.evaluate("[...gameField.options].find(o=>o.value==='forest').disabled"))
     pg.select_option("#gameTitleSelect", "dragon"); print("Titel angezeigt:", pg.inner_text("#gameProfile .rank-head").replace("\n", " "))
     pg.click("#gameUnlocksSummary"); print("Übersicht:", pg.text_content("#gameUnlocksSummary"))
@@ -134,7 +134,7 @@ with sync_playwright() as p:
         d.getAnimations({subtree:true}).forEach(a=>a.effect.getKeyframes().forEach(k=>Object.keys(k).forEach(prop=>{if(!ok.has(prop))bad.push(cls+':'+prop)})));
         d.remove();});return [...new Set(bad)]})()""")
     print("Mit Neuzeichnen:", repaint)
-    pg.click("#tab-mehr"); pg.click("#viewGame"); pg.wait_for_timeout(200)
+    pg.click("#tab-spielen"); pg.click("#viewGame"); pg.wait_for_timeout(200)
     xp_before = pg.evaluate("getProfile().xp")
     pg.evaluate("gameUnlocks.open = true")
     pg.click(".unlock-test"); pg.wait_for_timeout(200)
