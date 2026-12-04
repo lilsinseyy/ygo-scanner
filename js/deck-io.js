@@ -2,15 +2,13 @@
 
 import { _t } from './i18n.js';
 import { els, newId, sleep } from './core.js';
-import {
-  currentDeckId, deckCardFromApi, getDecks, renderDeckList, sanitizeDeck, sanitizeDeckCard,
-  saveDecks,
-} from './decks.js';
-import { downloadFile } from './collection-io.js';
+import { Events } from './events.js';
 import { cardsByIds } from './cardapi.js';
+import { downloadFile } from './files.js';
+import { deckCardFromApi, getDecks, sanitizeDeck, sanitizeDeckCard, saveDecks } from './decks-data.js';
 
-export function exportYdk() {
-  const deck = getDecks().find((d) => d.id === currentDeckId);
+export function exportYdk(deckId) {
+  const deck = getDecks().find((d) => d.id === deckId);
   if (!deck) return;
   const ids = (list) => list.flatMap((c) => Array(c.qty).fill(c.id));
   const text = ['#created by YGO Scanner', '#main', ...ids(deck.main), '#extra', ...ids(deck.extra), '!side', ...ids(deck.side), ''].join('\n');
@@ -80,7 +78,7 @@ export async function importYdkText(text, name) {
     saveDecks([deck, ...getDecks()]);
     const unknown = all.filter((id) => !cards.has(id)).length;
     els.deckListStatus.textContent = _t('„{0}“ importiert{1}.', deck.name, unknown ? _t(' – {0} Karte(n) unbekannt', unknown) : '');
-    renderDeckList();
+    Events.emit('decks:changed');
     return deck;
   }
 }

@@ -1,13 +1,14 @@
 import { _t } from './i18n.js';
 import { el, els, pl, targetClosest } from './core.js';
 import { getCollection, WISHLIST } from './collection.js';
-import { showToast } from './ui.js';
-import { createDeck, deckCardFromApi, isExtraCard, openDeck, ownedCount, updateDeck } from './decks.js';
+import { createDeck, openDeck } from './decks.js';
 import { fillArchetypes } from './binder.js';
 import { markNews } from './nav.js';
 import { apiGet } from './cardapi.js';
 import { normalizeName } from './cardtext.js';
 import { BAN_LIMIT, banStatus, loadBanlist } from './banlist.js';
+import { showToast } from './toast.js';
+import { deckCardFromApi, isExtraCard, ownedCount, updateDeck } from './decks-data.js';
 
 const AUTO_DECK_SIZE = 40;
 const AUTO_EXTRA_MAX = 15;

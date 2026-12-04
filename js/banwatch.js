@@ -1,11 +1,12 @@
 import { _t, _tn, LOCALE } from './i18n.js';
 import { el, els, targetClosest } from './core.js';
 import { setIconText, withIcon } from './icons.js';
-import { getDecks, openDeck, showDeckView } from './decks.js';
+import { openDeck, showDeckView } from './decks.js';
 import { markNews } from './nav.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { BAN_LABEL, BAN_LIMIT } from './banlist.js';
+import { getDecks } from './decks-data.js';
 
 export const BAN_REPORT_KEY = 'ygo.banReport';
 const banLimitOf = (status) => BAN_LIMIT[status] ?? 3;

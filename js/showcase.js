@@ -1,19 +1,19 @@
 import { _t } from './i18n.js';
 import { el, els, euro, targetClosest } from './core.js';
 import { getCollection, WISHLIST } from './collection.js';
-import { shareCanvas, showToast } from './ui.js';
-import { foilOf } from './cardview.js';
-import { getGoals } from './goals.js';
+import { shareCanvas } from './ui.js';
 import { quizStats } from './quiz.js';
-import { atRank, available, fillCosmeticSelect, getProfile } from './rewards.js';
-import { addCollectionUnlocks, cardsAtLeast, cs } from './sleeves.js';
-import { renderShowcaseCanvas } from './showcase-draw.js';
+import { atRank, available, fillCosmeticSelect } from './rewards.js';
+import { addCollectionUnlocks } from './sleeves.js';
+import { renderShowcaseCanvas, SC_H, SC_W } from './showcase-draw.js';
 import { load, save } from './store.js';
-import { normalizeName } from './cardtext.js';
+import { foilOf, normalizeName } from './cardtext.js';
+import { showToast } from './toast.js';
+import { getGoals } from './goals-data.js';
+import { getProfile } from './profile.js';
+import { cardsAtLeast, cs } from './stats.js';
 
 export const SHOWCASE_KEY = 'ygo.showcase';
-export const SC_W = 1080;
-export const SC_H = 1350;
 
 const quizBest = () => quizStats().best;
 
@@ -119,7 +119,7 @@ let showcaseDraw = 0;
 async function refreshShowcase() {
   const run = ++showcaseDraw;
   const settings = showcaseSettings();
-  const canvas = await renderShowcaseCanvas(settings);
+  const canvas = await renderShowcaseCanvas(settings, showcaseCards(settings));
   if (run !== showcaseDraw) return; // inzwischen neu gestaltet
   const g = els.showcasePreview.getContext('2d');
   els.showcasePreview.width = SC_W;
@@ -180,8 +180,9 @@ function openShowcase() {
 async function shareShowcase() {
   els.showcaseShare.disabled = true;
   try {
-    const canvas = await renderShowcaseCanvas();
-    await shareCanvas(canvas, 'ygo-vitrine.png', showcaseSettings().title || _t('Meine Vitrine'), _t('Vitrine teilen'));
+    const settings = showcaseSettings();
+    const canvas = await renderShowcaseCanvas(settings, showcaseCards(settings));
+    await shareCanvas(canvas, 'ygo-vitrine.png', settings.title || _t('Meine Vitrine'), _t('Vitrine teilen'));
   } finally {
     els.showcaseShare.disabled = false;
   }

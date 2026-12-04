@@ -5,17 +5,16 @@ import {
   CONDITIONS, CONFIG, EDITIONS, els, LANG_NAMES, localDay, newId, session, targetClosest, toPrice,
 } from './core.js';
 import {
-  collectionName, defaultTarget, getCollection, GRADERS, MARKS, mergeInto, mergeKey, PRODUCTS,
-  removeFromWishlist, sanitizeEntry, saveCollection, WISHLIST,
+  collectionName, defaultTarget, fillCollectionOptions, getCollection, GRADERS, MARKS, mergeInto,
+  mergeKey, PRODUCTS, removeFromWishlist, sanitizeEntry, saveCollection, WISHLIST,
 } from './collection.js';
 import { authSummary } from './auth.js';
-import { showToast } from './ui.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { fillLocationSuggestions } from './market.js';
 import { markNews } from './nav.js';
-import { fillCollectionOptions, setCollectionStatus } from './collection-list.js';
 import { Events } from './events.js';
 import { save } from './store.js';
+import { showToast } from './toast.js';
 
 let dialogAuth = null; // Check-Ergebnis, das mit dem Dialog gespeichert wird
 let dialogCardId = null; // Datenbank-ID der Karte im Dialog
@@ -148,7 +147,7 @@ function replaceEntry(collection, data) {
     data.grading = data.grading ?? collection[index].grading;
     collection[index] = data;
   }
-  setCollectionStatus(_t('„{0}“ aktualisiert.', data.name));
+  els.collectionStatus.textContent = _t('„{0}“ aktualisiert.', data.name);
   return collection;
 }
 
@@ -159,9 +158,9 @@ function addEntry(collection, data) {
   if (dialogExtra.photo) PhotoDB.set(merged.id, dialogExtra.photo);
   Events.emit('card:added', { entry: data, qty: data.quantity });
   const where = collectionName(data.collectionId);
-  setCollectionStatus(before
+  els.collectionStatus.textContent = before
     ? _t('„{0}“ war schon in „{1}“ – jetzt {2}×.', data.name, where, merged.quantity)
-    : _t('„{0}“ zu „{1}“ hinzugefügt.', data.name, where));
+    : _t('„{0}“ zu „{1}“ hinzugefügt.', data.name, where);
   save(CONFIG.storage.target, data.collectionId);
   if (data.collectionId === WISHLIST) return collection;
   const result = removeFromWishlist(collection, data, data.quantity);
@@ -199,3 +198,4 @@ export function initCardDialog() {
     if (event.target === els.cardDialog) closeCardDialog();
   });
 }
+

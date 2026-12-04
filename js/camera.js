@@ -1,7 +1,6 @@
 import { _t, LOCALE } from './i18n.js';
 import { clamp, CONFIG, el, els, session, setStatus, sleep } from './core.js';
 import { warmUp } from './recognition.js';
-import { processCanvas } from './scan.js';
 import { enhanceCardPhoto } from './photos.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
@@ -10,7 +9,12 @@ let stream = null;
 let torchOn = false;
 let lastCapturePhoto = null; // Kartenfoto in voller Auflösung vom letzten Kamera-Scan
 
-export const cameraRunning = () => Boolean(stream);
+// Was mit einem aufgenommenen Bild passiert, legt der Scan fest (setCaptureHandler)
+/** @type {(canvas: HTMLCanvasElement, source: string) => Promise<void>} */
+let onCapture = async () => {};
+export function setCaptureHandler(handler) {
+  onCapture = handler;
+}
 
 /* ---------- Kamera ---------- */
 
@@ -457,7 +461,7 @@ async function handleUpload(event) {
     canvas.height = Math.round(img.height * scale);
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
     session.lastCaptureInfo = `Upload ${canvas.width}×${canvas.height}`;
-    await processCanvas(canvas, 'Upload');
+    await onCapture(canvas, 'Upload');
   } catch (err) {
     setStatus(_t('Fehler'), err.message);
   }
@@ -477,7 +481,7 @@ async function handleScan() {
     setStatus(_t('Kein Bild'), _t('Die Kamera liefert noch kein Bild. Versuche es gleich noch einmal.'));
     return;
   }
-  await processCanvas(canvas, _t('Kamera'));
+  await onCapture(canvas, _t('Kamera'));
 }
 
 /* Platzhalter bei ausgeschalteter Kamera: zeigt die zuletzt gescannte Karte */
@@ -524,6 +528,8 @@ function setCameraButton(on) {
 }
 
 export function initCamera() {
+  // anderer Bereich → Kamera & Licht aus, spart Akku
+  Events.on('tab:shown', ({ tab }) => { if (tab !== 'scan' && stream && !session.busy) stopCamera(); });
   els.startCamera.addEventListener('click', toggleCamera);
   els.cameraPlaceholder.addEventListener('click', () => { if (!stream) toggleCamera(); }); // Platzhalter antippen = Kamera an
   renderCameraPlaceholder();

@@ -6,7 +6,7 @@ export const $ = (id) => document.getElementById(id);
 export const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 export const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 export const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-export const APP_VERSION = '1.99.0'; // immer zusammen mit VERSION in sw.js ändern
+export const APP_VERSION = '2.0.0'; // immer zusammen mit VERSION in sw.js ändern
 
 // els.scanButton → <… id="scanButton">, beim ersten Zugriff gesucht und gemerkt.
 // Wirft, wenn es die id nicht gibt (tests/test_checks.py prüft alle ids vorab).
@@ -137,4 +137,29 @@ export function newId() {
 export function toPrice(value) {
   const num = typeof value === 'number' ? value : Number.parseFloat(String(value ?? '').replace(',', '.'));
   return Number.isFinite(num) && num >= 0 ? Math.round(num * 100) / 100 : null;
+}
+
+// Capacitor-Plugin der Android-App (null im Browser)
+export function nativePlugin(name) {
+  const cap = window.Capacitor;
+  return cap?.Plugins?.[name] ?? (typeof cap?.registerPlugin === 'function' ? cap.registerPlugin(name) : null);
+}
+
+export function progressBar(owned, total) {
+  const pct = total ? Math.min(100, Math.round((100 * owned) / total)) : 0;
+  const bar = el('div', null, { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(owned) });
+  const fill = el('span');
+  fill.style.width = `${pct}%`;
+  bar.append(fill);
+  if (pct === 100) bar.classList.add('complete');
+  return bar;
+}
+
+export function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }

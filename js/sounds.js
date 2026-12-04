@@ -1,9 +1,9 @@
 import { _t } from './i18n.js';
 import { els, targetClosest } from './core.js';
-import { showToast } from './ui.js';
 import { logError } from './errorlog.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { showToast } from './toast.js';
 
 const SOUND_KEY = 'ygo.sound';
 const SOUND_VOLUME_KEY = 'ygo.soundVolume';

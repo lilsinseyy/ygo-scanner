@@ -1,9 +1,10 @@
 import { _t } from './i18n.js';
-import { el, els, targetClosest } from './core.js';
+import { el, els, shuffle, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
-import { showToast } from './ui.js';
-import { shuffle, startDuel } from './duel.js';
+import { startDuel } from './duel.js';
+import { Events } from './events.js';
 import { load, save } from './store.js';
+import { showToast } from './toast.js';
 
 const TOURNEY_KEY = 'ygo.tournament';
 const TOURNEY_MAX_PLAYERS = 16;
@@ -317,6 +318,7 @@ function handleTourneyClick(event) {
 }
 
 export function initTourney() {
+  Events.on('duel:lost', (report) => { report.recorded = tourneyDuelLost(report.match, report.loser); });
   if (!els.tourney) return;
   loadTourney();
   els.tourney.addEventListener('click', handleTourneyClick);

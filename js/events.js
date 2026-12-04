@@ -7,9 +7,15 @@
      collection:changed            Sammlung gespeichert
      card:added      {entry, qty}  Karte hinzugefügt (Scan, Eingabe, Ordnerseite)
      scan:recognized {name}        Karte erkannt
+     decks:changed                 Decks importiert
+     game:changed                  Kartenspiel: Spielstand geändert → neu zeichnen
+     duel:lost       {match, loser, recorded}  Duell vorbei; ein Turnier setzt recorded
+     goals:changed                 Sammelziele gespeichert
      missions:changed              Missionen gespeichert
      openings:changed              Booster-Öffnungen gespeichert
-     looks:changed                 Rahmen/Testmodus geändert → Ordner neu zeichnen
+     collection:shown              Sammlungsliste neu gefiltert/gezeichnet
+     looks:changed                 Aussehen geändert (Rahmen, Hülle, Kartenbild, Testmodus) → Ordner neu zeichnen
+     tab:shown       {tab}         Bereich im Menü gewechselt
      view:shown      {view}        Unteransicht (Handel/Spielen) oder Einstellungen geöffnet */
 
 import { logError } from './errorlog.js';

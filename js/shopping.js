@@ -7,7 +7,6 @@ import {
   collectionName, defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, removeFromWishlist,
   sameCard, sanitizeEntry, saveCollection, WISHLIST,
 } from './collection.js';
-import { showToast } from './ui.js';
 import { takeSnapshot } from './backup.js';
 import { searchCardsInto } from './trade.js';
 import { deckNeeds } from './spares.js';
@@ -15,6 +14,7 @@ import { markNews, showTab } from './nav.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { normalizeName } from './cardtext.js';
+import { showToast } from './toast.js';
 
 const SHOP_KEY = 'ygo.shopping';
 export const SHOP_TARGET = 'shopping';
@@ -278,6 +278,7 @@ function handleShopInput(event) {
 }
 
 export function initShopping() {
+  Events.on('view:shown', ({ view }) => { if (view === 'shop') renderShopping(); });
   if (!els.shopSection) return;
   els.shopSection.addEventListener('click', (event) => {
     const button = targetClosest(event, '[data-shop]');

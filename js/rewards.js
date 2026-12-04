@@ -1,14 +1,13 @@
 import { _t } from './i18n.js';
 import { el, els, localDay, pl, UNLOCK_GROUPS, weekKey } from './core.js';
 import { setIconText, withIcon } from './icons.js';
-import { showToast } from './ui.js';
 import { collectorProgress, collectorStats } from './collector.js';
 import { MEDAL_DESIGNS, medalBadge, medalList, rankDesign } from './medals.js';
-import { COVERS, SLEEVES } from './sleeves.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { showToast } from './toast.js';
+import { getProfile, PROFILE_KEY, saveProfile, UNLOCK_ALL_KEY, unlockAllOn } from './profile.js';
 
-export const PROFILE_KEY = 'ygo.gameProfile';
 const MISSIONS_KEY = 'ygo.missions';
 
 export const RANKS = [
@@ -42,33 +41,9 @@ export const DIFFICULTY = [
 
 const ACE_MIN_WINS = 3;
 
-// Testmodus: alles ansehen und auswählen, ohne den echten Fortschritt zu verändern
-const UNLOCK_ALL_KEY = 'ygo.unlockAll';
-export const unlockAllOn = () => load(UNLOCK_ALL_KEY, false) === true;
 export const available = (item, profile) => unlockAllOn() || item.ok(profile);
 
 /* ---------- Profil ---------- */
-
-export function getProfile() {
-  const raw = load(PROFILE_KEY, {}) ?? {};
-  const int = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
-  const counts = (obj) => {
-    const out = {};
-    if (obj && typeof obj === 'object') Object.entries(obj).forEach(([k, v]) => { if (int(v)) out[String(k).slice(0, 64)] = int(v); });
-    return out;
-  };
-  return {
-    xp: int(raw.xp), games: int(raw.games), wins: int(raw.wins), losses: int(raw.losses), draws: int(raw.draws),
-    streak: int(raw.streak), bestStreak: int(raw.bestStreak), perfect: int(raw.perfect),
-    counterSaves: int(raw.counterSaves), cheapWin: Boolean(raw.cheapWin), cheapWins: int(raw.cheapWins),
-    roundsWon: int(raw.roundsWon), spellsUsed: int(raw.spellsUsed), trapsTriggered: int(raw.trapsTriggered),
-    missionsDone: int(raw.missionsDone), weekliesDone: int(raw.weekliesDone),
-    cardWins: counts(raw.cardWins), raceWins: counts(raw.raceWins), statWins: counts(raw.statWins),
-    difficulty: int(raw.difficulty),
-  };
-}
-
-export const saveProfile = (profile) => save(PROFILE_KEY, { ...(load(PROFILE_KEY, {}) ?? {}), ...profile });
 
 export function rankIndex(xp) {
   let index = 0;
@@ -266,7 +241,6 @@ const WEEKLY_POOL = [
 const DAILY_XP = 100;
 const DAILY_ALL_XP = 100;
 const WEEKLY_XP = 400;
-
 
 function pickMissions(pool, seed, profile, n = 3) {
   const open = pool.filter((m) => (m.minRank ?? 0) <= rankIndex(profile.xp));
@@ -491,6 +465,12 @@ function renderUnlockOverview(profile) {
   }))));
 }
 
+// Weitere Vorschau-Abschnitte anderer Bereiche (z. B. Hüllen und Einbände aus sleeves.js)
+const extraPreviews = [];
+export function addRewardPreview(title, list, render) {
+  extraPreviews.push([title, list, render]);
+}
+
 function previewGallery() {
   const wrap = el('div', null, { class: 'preview-gallery' });
   const section = (title, items, make) => {
@@ -514,21 +494,8 @@ function previewGallery() {
     return card;
   });
   section(_t('Spielfelder'), FIELDS, (f) => el('div', null, { class: `field-swatch field-${f.id}` }));
-  if (typeof SLEEVES !== 'undefined') {
-    section(_t('Hüllen (Ordner)'), SLEEVES, (sl) => {
-      const grid = el('div', null, { class: `binder-grid sleeve-${sl.id} sleeve-preview` });
-      const pocket = el('div', null, { class: 'pocket' });
-      pocket.append(el('div', null, { class: 'pocket-sample' }));
-      grid.append(pocket);
-      return grid;
-    });
-    section(_t('Einbände (Ordner)'), COVERS, (c) => {
-      const lid = el('div', null, { class: 'cover-swatch' });
-      lid.dataset.cover = c.id;
-      lid.append(el('span', 'YGO', { class: 'lid-title' }));
-      return lid;
-    });
-  }
+  extraPreviews.forEach(([title, list, render]) => section(title, list, render));
+
   return wrap;
 }
 

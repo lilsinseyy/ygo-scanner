@@ -2,12 +2,12 @@ import { _t, _tn } from './i18n.js';
 import { el, els, euro, newId, pl, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { getCollection, MARKS, saveCollection, WISHLIST } from './collection.js';
-import { showToast } from './ui.js';
-import { getDecks } from './decks.js';
 import { markNews } from './nav.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { normalizeName } from './cardtext.js';
+import { showToast } from './toast.js';
+import { getDecks } from './decks-data.js';
 
 const SPARE_KEEP_KEY = 'ygo.spareKeep';
 const spareKeep = () => (load(SPARE_KEEP_KEY, 1) === 3 ? 3 : 1);

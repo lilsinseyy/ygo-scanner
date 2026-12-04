@@ -1,8 +1,8 @@
 import { _t, _tn } from './i18n.js';
 import { el, els, session, targetClosest } from './core.js';
-import { cardMeta } from './price.js';
 import { sanitizeAuth } from './collection.js';
 import { markNews } from './nav.js';
+import { cardMeta } from './cardapi.js';
 
 let refCard = null; // gewählte Karte als Vergleich für den Echtheits-Check
 let authAnswers = {}; // Antworten der Checkliste { checkId: 'ok' | 'unsure' | 'bad' }

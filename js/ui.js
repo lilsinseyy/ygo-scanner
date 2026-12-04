@@ -1,6 +1,5 @@
 import { _t } from './i18n.js';
 import { APK_URL, APP_VERSION, CONFIG, el, els, IS_NATIVE, newId, RELEASE_API, session } from './core.js';
-import { setIconText } from './icons.js';
 import {
   collectionName, defaultTarget, getCollection, mergeKey, removeFromWishlist, sanitizeEntry,
   saveCollection, WISHLIST,
@@ -12,6 +11,7 @@ import { markNews } from './nav.js';
 import { logError } from './errorlog.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { showToast } from './toast.js';
 
 function compareVersions(a, b) {
   const pa = a.split('.').map(Number);
@@ -45,20 +45,6 @@ async function checkForUpdate() {
   } catch {
     /* offline o. Ä. – beim nächsten Start wieder */
   }
-}
-
-let toastTimer = null;
-
-export function showToast(text, { undo = null, icon: name = null } = {}) {
-  setIconText(els.toastText, name, text);
-  els.toastUndo.hidden = !undo;
-  els.toastUndo.onclick = () => {
-    undo?.();
-    els.toast.hidden = true;
-  };
-  els.toast.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { els.toast.hidden = true; }, 6000);
 }
 
 let seriesCount = 0;

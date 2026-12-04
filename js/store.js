@@ -12,6 +12,11 @@ import { INTRO_COVER_KEY, INTRO_KEY } from './intro.js';
 // bleiben bewusst in localStorage (klein, müssen auch vor dem Start funktionieren)
 const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test', INTRO_KEY, INTRO_COVER_KEY]);
 
+// Zählt jede Änderung der Daten. Zwischenspeicher (z. B. Statistiken) merken sich den
+// Stand und rechnen neu, sobald sich irgendetwas geändert hat.
+let version = 0;
+export const dataVersion = () => version;
+
 /* IndexedDB-Baustein:
    Ein Schlüssel-Wert-Speicher je Datenbank. Genutzt für App-Daten (Store),
    eigene Fotos (PhotoDB) und offizielle Kartenbilder (CardImageDB). */
@@ -126,6 +131,7 @@ export const Store = (() => {
     channel?.addEventListener('message', ({ data }) => {
       if (mode !== 'idb' || !data?.key) return;
       if (data.json == null) cache.delete(data.key); else cache.set(data.key, data.json);
+      version++;
       window.dispatchEvent(new CustomEvent('ygo-store', { detail: { key: data.key } }));
     });
     if (navigator.storage?.persist && !IS_NATIVE) navigator.storage.persisted?.().then((p) => p || navigator.storage.persist()).catch(() => {});
@@ -166,6 +172,7 @@ export const Store = (() => {
       return localStorage.getItem(key);
     },
     set(key, json, { quiet = false } = {}) {
+      version++;
       if (mode === 'idb' && !LOCAL_ONLY_KEYS.has(key)) {
         cache.set(key, json);
         pending.set(key, json);
@@ -182,6 +189,7 @@ export const Store = (() => {
       }
     },
     remove(key) {
+      version++;
       if (mode === 'idb' && !LOCAL_ONLY_KEYS.has(key)) {
         cache.delete(key);
         pending.set(key, null);

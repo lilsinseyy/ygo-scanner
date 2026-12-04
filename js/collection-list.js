@@ -6,26 +6,20 @@ import {
 } from './core.js';
 import { withIcon } from './icons.js';
 import {
-  ALL, collectionName, defaultTarget, entryValue, getCollection, getCollections, MAIN_COLLECTION,
-  MARKS, mergeInto, PRODUCTS, sanitizeEntry, saveCollection, saveCollections, WISHLIST,
+  ALL, collectionName, defaultTarget, entryValue, fillCollectionOptions, getCollection,
+  getCollections, MAIN_COLLECTION, MARKS, mergeInto, PRODUCTS, sameCard, sanitizeEntry,
+  saveCollection, saveCollections, WISHLIST,
 } from './collection.js';
-import { showToast } from './ui.js';
 import { takeSnapshot } from './backup.js';
 import { PhotoDB } from './photos.js';
-import { refreshBinder } from './binder.js';
 import { SHOP_TARGET } from './shopping.js';
-import { aceEntryId, getProfile } from './rewards.js';
+import { aceEntryId } from './rewards.js';
+import { openSellDialog } from './market.js';
 import { openCardDialog } from './collection-dialog.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
-
-export function fillCollectionOptions(select, { includeAll = false, includeWishlist = true, exclude = null, value = null } = {}) {
-  select.replaceChildren();
-  if (includeAll) select.append(el('option', _t('Alle Sammlungen'), { value: ALL }));
-  getCollections().filter((c) => c.id !== exclude).forEach((c) => select.append(el('option', c.name, { value: c.id })));
-  if (includeWishlist && exclude !== WISHLIST) select.append(el('option', _t('★ Wunschliste'), { value: WISHLIST }));
-  if (value && [...select.options].some((o) => o.value === value)) select.value = value;
-}
+import { showToast } from './toast.js';
+import { getProfile } from './profile.js';
 
 function renderCollectionPicker() {
   if (session.activeCollection !== ALL && session.activeCollection !== WISHLIST && !getCollections().some((c) => c.id === session.activeCollection)) {
@@ -110,7 +104,7 @@ export function renderCollection() {
   const ace = gameProfile ? aceEntryId(gameProfile) : null;
   renderCollectionPicker();
   renderStats();
-  refreshBinder();
+  Events.emit('collection:shown'); // Ordner, Fortschritt und Wert zeichnen sich mit
   const list = filteredCollection();
   els.collectionList.replaceChildren();
   collectionObserver?.disconnect();
@@ -277,7 +271,7 @@ function handleCollectionClick(event) {
   }
 }
 
-export let movingId = null;
+let movingId = null;
 
 function openMoveDialog(entry) {
   movingId = entry.id;
@@ -401,6 +395,7 @@ export function initCollection() {
   els.collForm.addEventListener('submit', handleCollSubmit);
   els.collCancel.addEventListener('click', () => els.collDialog.close());
   els.moveForm.addEventListener('submit', handleMove);
+  els.moveSell.addEventListener('click', () => openSellDialog(movingId));
   els.moveCancel.addEventListener('click', () => els.moveDialog.close());
   els.filterMark.addEventListener('change', renderCollection);
   els.filterEdition.addEventListener('change', renderCollection);
@@ -409,4 +404,20 @@ export function initCollection() {
   window.addEventListener('ygo-store', ({ detail }) => {
     if (detail.key === CONFIG.storage.collection) renderCollection();
   });
+}
+
+export function wishCards(cards) {
+  const collection = getCollection();
+  let added = 0;
+  cards.forEach((c) => {
+    const wished = collection.some((e) => e.collectionId === WISHLIST && sameCard(e, { name: c.name, cardId: c.id }));
+    if (wished) return;
+    mergeInto(collection, sanitizeEntry({
+      id: newId(), name: c.name, cardId: c.id, code: c.code, rarity: c.rarity, archetype: c.archetype,
+      quantity: 1, price: c.price, language: els.language.value, condition: 'NM', collectionId: WISHLIST,
+    }));
+    added++;
+  });
+  saveCollection(collection);
+  showToast(added ? _tn(added, '★ {0} Karte auf die Wunschliste gesetzt', '★ {0} Karten auf die Wunschliste gesetzt') : _t('Steht schon auf der Wunschliste.'));
 }

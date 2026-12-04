@@ -38,6 +38,32 @@ def test_used_element_ids_exist():
     assert missing == {}
 
 
+def test_no_import_cycles():
+    """Kein Modul darf über Umwege sich selbst importieren (Schichten: Grundlage → Daten → Anzeige).
+    main.js zählt nicht – es lädt als Einstieg alle Module."""
+    graph = {}
+    for path in JS_FILES:
+        name = os.path.basename(path)
+        code = open(path, encoding="utf-8").read()
+        graph[name] = [] if name == "main.js" else re.findall(r"from '\./([^']+)'", code)
+    cycles = []
+    state = {}
+
+    def visit(node, stack):
+        state[node] = "läuft"
+        for dep in graph.get(node, []):
+            if state.get(dep) == "läuft":
+                cycles.append(" → ".join(stack[stack.index(dep):] + [dep]))
+            elif dep not in state:
+                visit(dep, stack + [dep])
+        state[node] = "fertig"
+
+    for node in graph:
+        if node not in state:
+            visit(node, [node])
+    assert cycles == []
+
+
 @pytest.mark.skipif(not shutil.which("eslint"), reason="ESLint nicht installiert (läuft in GitHub als eigener Schritt)")
 def test_eslint():
     r = run("eslint", "js", "tests/unit")

@@ -96,3 +96,11 @@ export function uniqueSetCodes(texts) {
 export function normalizeName(text) {
   return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ß]/g, '');
 }
+
+// Seltenheit → Glanz: 'secret' (ganze Karte + Funkeln), 'holo' (Bildfeld), 'plain' (nur Lichtreflex)
+export function foilOf(rarity = '') {
+  const r = String(rarity).toLowerCase();
+  if (/secret|starlight|ghost|ultimate|collector|quarter|platinum|prismatic|pharaoh/.test(r)) return 'secret';
+  if (/ultra|super|gold|holo/.test(r)) return 'holo';
+  return 'plain';
+}

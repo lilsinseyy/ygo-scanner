@@ -1,20 +1,17 @@
 import { _t } from './i18n.js';
-import { API_LANG, CONFIG, els, pl, sleep, targetClosest } from './core.js';
-import { fetchCards, pickCard } from './price.js';
-import { ALL, getCollection, WISHLIST } from './collection.js';
+import { API_LANG, CONFIG, els, pl, shuffle, sleep, targetClosest } from './core.js';
+import { ALL, fillCollectionOptions, getCollection, WISHLIST } from './collection.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { entryPicture } from './cardimages.js';
-import { shuffle } from './duel.js';
-import {
-  awardGame, cosmetics, DIFFICULTY, renderGameProfile, selectedDifficulty, unlockAllOn,
-} from './rewards.js';
-import { fillCollectionOptions, renderCollection } from './collection-list.js';
+import { awardGame, cosmetics, DIFFICULTY, renderGameProfile, selectedDifficulty } from './rewards.js';
+import { renderCollection } from './collection-list.js';
+import { Events } from './events.js';
 import { load, save } from './store.js';
-import { apiGet } from './cardapi.js';
+import { apiGet, fetchCards, pickCard } from './cardapi.js';
 import {
   baseValue, compactInfo, fmtStat, GAME, spellBonus, spellFit, spellType, STATS, trapType,
 } from './game-rules.js';
-import { renderGame } from './game-view.js';
+import { unlockAllOn } from './profile.js';
 
 const GAME_CARDS_KEY = 'ygo.gameCards';
 
@@ -226,7 +223,7 @@ function nextRound() {
     cpuPreSpells();
     game.phase = 'prepare';
   }
-  renderGame();
+  Events.emit('game:changed');
 }
 
 function cpuChooseStat() {
@@ -264,7 +261,7 @@ function chooseStat(stat) {
   if (game.phase !== 'choose') return;
   game.stat = stat;
   game.phase = 'prepare';
-  renderGame();
+  Events.emit('game:changed');
 }
 
 function reveal() {
@@ -274,7 +271,7 @@ function reveal() {
   game.justRevealed = true; // beim nächsten Zeichnen dreht sich die Karte des Computers um
   const hasQuick = game.me.zone.some((c) => c.kind === 'spell' && spellType(c).quick && spellBonus(c, game.me.card, game.stat).usable);
   if (!hasQuick) resolveRound();
-  else renderGame();
+  else Events.emit('game:changed');
 }
 
 // Nach dem Aufdecken: Computer kontert mit Schnellzauber, wenn er sonst verliert
@@ -347,7 +344,7 @@ function resolveRound() {
   ['me', 'cpu'].forEach((side) => game[side].active.forEach((x) => { x.rounds -= 1; }));
   game.result = { winner, mine, his, trapNote, a, b };
   game.phase = 'result';
-  renderGame();
+  Events.emit('game:changed');
 }
 
 function endGame() {
@@ -359,7 +356,7 @@ function endGame() {
   game.final = { mine, his };
   game.reward = unlockAllOn() ? null : awardGame(game.stats, game.outcome, game.difficulty);
   renderCollection();
-  renderGame();
+  Events.emit('game:changed');
 }
 
 function handleGameClick(event) {
@@ -373,7 +370,7 @@ function handleGameClick(event) {
     const spell = game.me.zone.find((c) => c.uid === spellButton.dataset.spell);
     if (spell) {
       activateSpell('me', spell);
-      renderGame();
+      Events.emit('game:changed');
     }
     return;
   }
@@ -403,6 +400,7 @@ export function showGameSetup() {
 }
 
 export function initGame() {
+  Events.on('view:shown', ({ view }) => { if (view === 'game' && !game) showGameSetup(); });
   els.gameStart.addEventListener('click', startGame);
   els.gameBoard.addEventListener('click', handleGameClick);
   els.gameQuit.addEventListener('click', () => {

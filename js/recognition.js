@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { CODE_LANG, els, IS_NATIVE } from './core.js';
+import { CODE_LANG, els, IS_NATIVE, nativePlugin } from './core.js';
 import { loadCardIndex } from './artwork.js';
 import { nameFromPasscode, nameFromSetCode } from './cardapi.js';
 import {
@@ -11,12 +11,6 @@ import { getWorker, OCR_ZONES, recognizeAll } from './ocr.js';
 function setLanguageFromCode(code) {
   const lang = CODE_LANG[code?.lang];
   if (lang && [...els.language.options].some((o) => o.value === lang)) els.language.value = lang;
-}
-
-// Capacitor-Plugin der Android-App (null im Browser)
-export function nativePlugin(name) {
-  const cap = window.Capacitor;
-  return cap?.Plugins?.[name] ?? (typeof cap?.registerPlugin === 'function' ? cap.registerPlugin(name) : null);
 }
 
 /* Karte erkennen

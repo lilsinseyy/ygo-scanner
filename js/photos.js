@@ -1,10 +1,10 @@
 import { _t } from './i18n.js';
 import { clamp, el, els, pl } from './core.js';
 import { getCollection } from './collection.js';
-import { showToast } from './ui.js';
 import { Events } from './events.js';
 import { idbKV, load, save } from './store.js';
 import { detectQuad, warpQuad } from './centering.js';
+import { showToast } from './toast.js';
 
 export const PhotoDB = (() => {
   const kv = idbKV('ygo-photos', 'photos');

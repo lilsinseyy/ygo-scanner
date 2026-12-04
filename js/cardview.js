@@ -1,17 +1,13 @@
 import { _t } from './i18n.js';
 import { clamp, els, euro } from './core.js';
 import { setIconText } from './icons.js';
-import { isPhoto, PhotoDB } from './photos.js';
-import { cardImage, cardImageMode } from './cardimages.js';
-import { startBinderPhoto } from './binder.js';
-
-// Seltenheit → Glanz: 'secret' (ganze Karte + Funkeln), 'holo' (Bildfeld), 'plain' (nur Lichtreflex)
-export function foilOf(rarity = '') {
-  const r = String(rarity).toLowerCase();
-  if (/secret|starlight|ghost|ultimate|collector|quarter|platinum|prismatic|pharaoh/.test(r)) return 'secret';
-  if (/ultra|super|gold|holo/.test(r)) return 'holo';
-  return 'plain';
-}
+import { loadImage } from './camera.js';
+import { enhanceCardPhoto, isPhoto, PhotoDB } from './photos.js';
+import { CARD_IMAGE_MODE_KEY, cardImage, cardImageMode, renderCardImageSwitch } from './cardimages.js';
+import { Events } from './events.js';
+import { save } from './store.js';
+import { foilOf } from './cardtext.js';
+import { showToast } from './toast.js';
 
 export const CardViewer = (() => {
   const MAX = 12; // maximale Neigung in Grad
@@ -109,6 +105,7 @@ export const CardViewer = (() => {
   }
 
   function init() {
+    els.binderPhoto.addEventListener('change', handleBinderPhoto);
     els.cardViewerClose.addEventListener('click', close);
     els.cardViewer.addEventListener('close', () => {
       window.removeEventListener('deviceorientation', onOrientation);
@@ -142,3 +139,26 @@ export const CardViewer = (() => {
 
   return { open, close, init, get entry() { return entry; } };
 })();
+
+// Karte, für die gerade ein eigenes Foto ausgewählt wird
+let photoTarget = null;
+
+export function startBinderPhoto(id) {
+  photoTarget = id;
+  els.binderPhoto.click();
+}
+
+async function handleBinderPhoto(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file || !photoTarget || !file.type.startsWith('image/')) return;
+  const img = await loadImage(file);
+  await PhotoDB.set(photoTarget, enhanceCardPhoto(img));
+  photoTarget = null;
+  if (cardImageMode() === 'official') {
+    save(CARD_IMAGE_MODE_KEY, 'own'); // eigenes Foto soll man sofort sehen
+    renderCardImageSwitch();
+  }
+  Events.emit('looks:changed');
+  showToast(_t('Foto gespeichert.'));
+}

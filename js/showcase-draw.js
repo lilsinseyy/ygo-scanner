@@ -2,7 +2,10 @@ import { _t, LOCALE } from './i18n.js';
 import { euro } from './core.js';
 import { loadPicture, roundRect } from './ui.js';
 import { entryPictureSrc } from './cardimages.js';
-import { SC_H, SC_W, SHOWCASE_LAYOUTS, showcaseCards, showcaseSettings } from './showcase.js';
+
+// Bildgröße der Vitrine (Hochformat für Social Media)
+export const SC_W = 1080;
+export const SC_H = 1350;
 
 const SC_CASE = { x: 40, y: 200, w: 1000, h: 1010, border: 34 };
 const CARD_RATIO = 86 / 59;
@@ -395,7 +398,7 @@ function gridShape(count) {
 
 // Plätze im Innenraum: [x, y, Breite] im Kartenformat 59 × 86.
 // Hat die Sammlung weniger Karten als die Anordnung Plätze, rücken sie zusammen und werden größer.
-function layoutSlots(id, inner, count = SHOWCASE_LAYOUTS.find((l) => l.id === id)?.count ?? 9) {
+function layoutSlots(id, inner, count) {
   const pad = 20;
   const left = inner.left + pad;
   const width = inner.right - inner.left - pad * 2;
@@ -456,7 +459,6 @@ function shelfLevels(slots, inner) {
 }
 
 /* ---------- Karten ---------- */
-
 
 // Platzierungsmedaille auf dem Siegertreppchen (1–3): Metallscheibe mit Zahl
 const PLACE_METALS = [['#fff3c4', '#d9a93a', '#8a6114'], ['#ffffff', '#c3c8d0', '#6f757e'], ['#ffe0c2', '#c07a43', '#6d3c17']];
@@ -567,14 +569,14 @@ async function drawShowcaseCard(g, entry, [x, y, w], settings, index) {
 
 /* ---------- Ganzes Bild ---------- */
 
-export async function renderShowcaseCanvas(settings = showcaseSettings()) {
+// settings: Gestaltung der Vitrine, cards: die ausgestellten Karten (siehe showcase.js)
+export async function renderShowcaseCanvas(settings, cards) {
   const c = document.createElement('canvas');
   c.width = SC_W;
   c.height = SC_H;
   const g = c.getContext('2d');
   const material = CASE_MATERIALS[settings.cabinet] ?? CASE_MATERIALS.oak;
   const inner = caseInner();
-  const cards = showcaseCards(settings);
   // Karten stehen in mittlerer Tiefe: ihre Plätze werden in diesem Querschnitt verteilt
   const slots = layoutSlots(settings.layout, caseDepth(inner, CARD_DEPTH), Math.max(1, cards.length));
 

@@ -4,36 +4,21 @@ import {
   toPrice,
 } from './core.js';
 import { entryValue, getCollection, saveCollection, WISHLIST } from './collection.js';
-import { showToast } from './ui.js';
 import { PhotoDB } from './photos.js';
-import { loadSetsInfo, splitCode } from './binder.js';
-import { shareText } from './collection-io.js';
-import { movingId } from './collection-list.js';
 import { load, save } from './store.js';
 import { apiGet } from './cardapi.js';
+import { showToast } from './toast.js';
+import { shareText } from './files.js';
+import { getSales, saveSales } from './sales.js';
+import { loadSetsInfo, splitCode } from './sets.js';
 
-export const SALES_KEY = 'ygo.sales';
 const BUDGET_KEY = 'ygo.budget';
 const EN_NAMES_KEY = 'ygo.enNames';
 
-export function getSales() {
-  const list = load(SALES_KEY, []);
-  return (Array.isArray(list) ? list : []).filter((s) => s && typeof s.name === 'string').map((s) => ({
-    id: typeof s.id === 'string' ? s.id : newId(),
-    date: typeof s.date === 'string' ? s.date.slice(0, 10) : localDay(),
-    name: s.name.slice(0, 120),
-    code: String(s.code ?? '').slice(0, 20),
-    qty: clamp(Number.parseInt(s.qty, 10) || 1, 1, 999),
-    price: toPrice(s.price) ?? 0,
-    purchase: toPrice(s.purchase),
-  }));
-}
-const saveSales = (list) => save(SALES_KEY, list.slice(-1000));
-
 let sellingId = null;
 
-function openSellDialog() {
-  const entry = getCollection().find((e) => e.id === movingId);
+export function openSellDialog(entryId) {
+  const entry = getCollection().find((e) => e.id === entryId);
   if (!entry) return;
   els.moveDialog.close();
   sellingId = entry.id;
@@ -209,7 +194,6 @@ async function exportSellList() {
 }
 
 export function initMarket() {
-  els.moveSell.addEventListener('click', openSellDialog);
   els.sellForm.addEventListener('submit', handleSell);
   els.sellCancel.addEventListener('click', () => els.sellDialog.close());
   els.budgetInput.addEventListener('change', () => {

@@ -2,16 +2,15 @@ import { _t } from './i18n.js';
 import {
   getCollection, getCollections, sanitizeEntry, saveCollection, saveCollections,
 } from './collection.js';
-import {
-  currentDeckId, getDecks, renderDeckEditor, renderDeckList, sanitizeDeck, saveDecks,
-} from './decks.js';
+import { currentDeckId, renderDeckEditor, renderDeckList } from './decks.js';
 import { buildBackup, dataHash, takeSnapshot } from './backup.js';
 import { isPhoto, PhotoDB } from './photos.js';
-import { getProfile, PROFILE_KEY } from './rewards.js';
-import { getSales, SALES_KEY } from './market.js';
-import { getOpenings, OPENINGS_KEY } from './boosters.js';
 import { load, save } from './store.js';
 import { hashMap, merge3, presence } from './merge.js';
+import { getOpenings, OPENINGS_KEY } from './openings.js';
+import { getProfile, PROFILE_KEY } from './profile.js';
+import { getSales, SALES_KEY } from './sales.js';
+import { getDecks, sanitizeDeck, saveDecks } from './decks-data.js';
 
 const SYNC_BASE_KEY = 'ygo.syncBase';
 

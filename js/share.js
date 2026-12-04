@@ -1,17 +1,17 @@
 import { _t, _tn } from './i18n.js';
-import { clamp, el, els, newId, pl, targetClosest } from './core.js';
+import { clamp, el, els, nativePlugin, newId, pl, targetClosest } from './core.js';
 import { loadImage } from './camera.js';
-import { nativePlugin } from './recognition.js';
 import { getCollection, mergeInto, sanitizeEntry, saveCollection, WISHLIST } from './collection.js';
-import { showToast } from './ui.js';
-import { currentDeckId, getDecks } from './decks.js';
+import { currentDeckId } from './decks.js';
 import { addTradeItem } from './trade.js';
-import { openSubView } from './duel.js';
 import { QR } from './qr.js';
-import { shareText } from './collection-io.js';
 import { apiGet } from './cardapi.js';
 import { normalizeName } from './cardtext.js';
 import { importYdkText } from './deck-io.js';
+import { showToast } from './toast.js';
+import { shareText } from './files.js';
+import { getDecks } from './decks-data.js';
+import { openSubView } from './subviews.js';
 
 const SHARE_URL = 'https://lilsinseyy.github.io/ygo-scanner/';
 const SHARE_MAX_BYTES = 1800; // darüber werden QR-Codes zu dicht zum Abfotografieren

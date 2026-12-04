@@ -1,68 +1,22 @@
 import { _t, _tn, LOCALE } from './i18n.js';
 import { API_LANG, CONFIG, EDITIONS, el, els, LANG_NAMES, session, setLines, targetClosest } from './core.js';
 import { renderAuthResult, setRefCard } from './auth.js';
-import { seriesAdd, showToast } from './ui.js';
+import { seriesAdd } from './ui.js';
 import { priceHistoryChart, recordPrices } from './values.js';
 import { markNews } from './nav.js';
 import { load, save } from './store.js';
-import { apiGet, cardsByIds } from './cardapi.js';
-import { extractSetCode, normalizeName, sameSetNum } from './cardtext.js';
+import { apiGet, cardMeta, cardsByIds, fetchCards, findPrint, rankCards } from './cardapi.js';
+import { normalizeName } from './cardtext.js';
+import { showToast } from './toast.js';
 
 let lastResults = null; // alle Treffer der letzten Suche { cards, query, lang, code }
 
 /* ---------- Preisabfrage ---------- */
 
-export async function fetchCards(name, lang) {
-  const params = { fname: name };
-  if (API_LANG[lang]) params.language = API_LANG[lang];
-  const json = await apiGet('cardinfo.php', params);
-  return json?.data ?? [];
-}
-
-export function pickCard(cards, name) {
-  const lower = name.toLowerCase();
-  return cards.find((c) => c.name.toLowerCase() === lower) ?? cards[0];
-}
-
-export function findPrint(card, code) {
-  if (!code || !card.card_sets) return null;
-  return card.card_sets.find((s) => {
-    const parsed = extractSetCode(s.set_code);
-    return parsed && sameSetNum(code, parsed);
-  }) ?? null;
-}
-
 function formatPrice(value, currency) {
   const num = Number.parseFloat(value);
   if (!Number.isFinite(num) || num <= 0) return '–';
   return new Intl.NumberFormat(LOCALE, { style: 'currency', currency }).format(num);
-}
-
-// Sortiert Treffer: passender Set-Code > exakter Name > Name beginnt mit Suche > Rest (A–Z)
-export function rankCards(cards, query, code) {
-  const q = query.toLowerCase();
-  const rank = (c) => {
-    const n = c.name.toLowerCase();
-    if (code && findPrint(c, code)) return -1;
-    if (session.scanHints?.imageCandidates?.[0]?.id === c.id) return 0;
-    if (n === q) return 1;
-    if (n.startsWith(q)) return 2;
-    return 3;
-  };
-  return [...cards].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de'));
-}
-
-export function cardMeta(card) {
-  const stats = card.atk != null
-    ? (card.def != null ? _t('ATK {0} / DEF {1}', card.atk, card.def) : _t('ATK {0}', card.atk))
-    : null;
-  return [
-    card.type,
-    card.attribute,
-    card.level != null && _t('Stufe {0}', card.level),
-    card.linkval != null && _t('Link {0}', card.linkval),
-    stats,
-  ].filter(Boolean).join(' · ');
 }
 
 function showMessage(text) {

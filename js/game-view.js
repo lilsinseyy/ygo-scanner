@@ -6,10 +6,12 @@ import { withIcon } from './icons.js';
 import { getCollection } from './collection.js';
 import { cardsLeft, game, totalValue } from './game.js';
 import { MEDAL_DESIGNS, medalBadge } from './medals.js';
-import { rankBlock, titleName, unlockAllOn } from './rewards.js';
+import { rankBlock, titleName } from './rewards.js';
+import { Events } from './events.js';
 import {
   attrLabel, fmtStat, GAME, raceLabel, spellBonus, spellFit, spellType, STATS, trapType,
 } from './game-rules.js';
+import { unlockAllOn } from './profile.js';
 
 function flipIn(tile) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || typeof tile.animate !== 'function') return;
@@ -194,4 +196,8 @@ function renderGameReward(r) {
     info.append(withIcon(el('small', _tn(r.mvp[1], 'Held der Partie: {1} ({0} Runde gewonnen)', 'Held der Partie: {1} ({0} Runden gewonnen)', hero.name)), 'star'));
   }
   info.append(rankBlock(r.profile));
+}
+
+export function initGameView() {
+  Events.on('game:changed', renderGame);
 }

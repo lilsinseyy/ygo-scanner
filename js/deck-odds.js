@@ -2,8 +2,8 @@
 
 import { _t } from './i18n.js';
 import { el, els, pl } from './core.js';
-import { partCount } from './decks.js';
 import { atLeast, hyper } from './deckmath.js';
+import { partCount } from './decks-data.js';
 
 const pct = (p) => `${(p * 100).toFixed(p > 0.995 && p < 1 ? 1 : 0)} %`;
 

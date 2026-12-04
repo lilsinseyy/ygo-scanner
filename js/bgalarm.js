@@ -1,11 +1,10 @@
 import { _t, LOCALE } from './i18n.js';
-import { els, IS_NATIVE, pl } from './core.js';
-import { nativePlugin } from './recognition.js';
+import { els, IS_NATIVE, nativePlugin, pl } from './core.js';
 import { getCollection, WISHLIST } from './collection.js';
-import { showToast } from './ui.js';
 import { logError } from './errorlog.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { showToast } from './toast.js';
 
 const BG_ALARM_KEY = 'ygo.bgAlarm';
 

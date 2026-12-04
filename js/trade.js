@@ -2,16 +2,17 @@ import { _t } from './i18n.js';
 import {
   API_LANG, clamp, EDITIONS, el, els, euro, LANG_NAMES, newId, session, targetClosest, toPrice,
 } from './core.js';
-import { fetchCards } from './price.js';
 import {
   defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, removeFromWishlist, sameCard,
   sanitizeEntry, saveCollection, WISHLIST,
 } from './collection.js';
-import { showToast } from './ui.js';
 import { takeSnapshot } from './backup.js';
 import { PhotoDB } from './photos.js';
 import { markNews } from './nav.js';
+import { Events } from './events.js';
 import { load, save } from './store.js';
+import { fetchCards } from './cardapi.js';
+import { showToast } from './toast.js';
 
 const TRADE_KEY = 'ygo.trade';
 
@@ -199,6 +200,7 @@ function completeTrade() {
 }
 
 export function initTrade() {
+  Events.on('view:shown', ({ view }) => { if (view === 'trade') renderTrade(); });
   els.tradeFromCollection.addEventListener('change', () => {
     const entry = getCollection().find((e) => e.id === els.tradeFromCollection.value);
     els.tradeFromCollection.value = '';

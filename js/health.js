@@ -1,11 +1,11 @@
 import { _t, LOCALE } from './i18n.js';
 import { APP_VERSION, el, els, IS_NATIVE, pl } from './core.js';
-import { showToast } from './ui.js';
 import { backupNow } from './backup.js';
-import { shareText } from './collection-io.js';
 import { ERROR_LOG_KEY, getErrorLog } from './errorlog.js';
 import { Events } from './events.js';
 import { Store } from './store.js';
+import { showToast } from './toast.js';
+import { shareText } from './files.js';
 
 const MB = 1024 * 1024;
 

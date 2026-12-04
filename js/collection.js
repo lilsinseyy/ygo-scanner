@@ -1,7 +1,7 @@
 // Sammlungsdaten: Einträge prüfen, laden, speichern und zusammenführen
 
 import { _t } from './i18n.js';
-import { CONDITIONS, CONFIG, EDITIONS, LANG_NAMES, newId, session, toPrice } from './core.js';
+import { CONDITIONS, CONFIG, EDITIONS, el, LANG_NAMES, newId, session, toPrice } from './core.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { normalizeName } from './cardtext.js';
@@ -196,4 +196,12 @@ export function sanitizeGrading(raw) {
     lr: pct(raw.lr), tb: pct(raw.tb), backLr: pct(raw.backLr), backTb: pct(raw.backTb),
     ceiling, date: typeof raw.date === 'string' ? raw.date.slice(0, 30) : null,
   };
+}
+
+export function fillCollectionOptions(select, { includeAll = false, includeWishlist = true, exclude = null, value = null } = {}) {
+  select.replaceChildren();
+  if (includeAll) select.append(el('option', _t('Alle Sammlungen'), { value: ALL }));
+  getCollections().filter((c) => c.id !== exclude).forEach((c) => select.append(el('option', c.name, { value: c.id })));
+  if (includeWishlist && exclude !== WISHLIST) select.append(el('option', _t('★ Wunschliste'), { value: WISHLIST }));
+  if (value && [...select.options].some((o) => o.value === value)) select.value = value;
 }

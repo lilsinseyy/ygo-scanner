@@ -1,11 +1,9 @@
-import { _t, _tn } from './i18n.js';
-import { clamp, CONFIG, el, els, euro, newId, targetClosest, toPrice } from './core.js';
+import { _t } from './i18n.js';
+import { clamp, CONFIG, el, els, euro, progressBar, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
-import { loadImage } from './camera.js';
-import { getCollection, mergeInto, sameCard, sanitizeEntry, saveCollection, WISHLIST } from './collection.js';
-import { showToast } from './ui.js';
-import { enhanceCardPhoto, isPhoto, PhotoDB } from './photos.js';
-import { CARD_IMAGE_MODE_KEY, cardImageMode, entryPicture, renderCardImageSwitch } from './cardimages.js';
+import { getCollection, sameCard, WISHLIST } from './collection.js';
+import { isPhoto, PhotoDB } from './photos.js';
+import { entryPicture } from './cardimages.js';
 import { CardViewer } from './cardview.js';
 import { renderGoals } from './goals.js';
 import { collectorMedals, renderCollector } from './collector.js';
@@ -13,68 +11,24 @@ import { renderValueView } from './values.js';
 import { medalList } from './medals.js';
 import { aceEntryId, gameBadges } from './rewards.js';
 import { binderStyle, renderBinderStylePicker } from './sleeves.js';
-import { filteredCollection } from './collection-list.js';
+import { filteredCollection, wishCards } from './collection-list.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { apiGet } from './cardapi.js';
 import { normalizeName } from './cardtext.js';
+import { showToast } from './toast.js';
+import {
+  loadArchetypeCards, loadSetCards, loadSetsInfo, ownedEntries, ownedSetNums, setCardsCache,
+  splitCode,
+} from './sets.js';
 
 const BINDER_PAGE = 9;
-export const SETS_INFO_KEY = 'ygo.setsInfo';
-export const ARCH_CARDS_KEY = 'ygo.archetypeCards';
-const WEEK = 7 * 86_400_000;
 
 let collectionView = 'list';
 let binderPage = 0;
-let setsInfoPromise = null;
 let openSetCode = null;
 
 /* Hilfen */
-
-// LOB-DE005 → { prefix: 'LOB', num: '005' }; Speed Duel: SGX1-DEA01 → { prefix: 'SGX1', num: 'A01' }
-export function splitCode(code) {
-  const m = /^([A-Z0-9]+)-[A-Z]{0,2}([A-Z]?\d{2,4})$/.exec(String(code ?? '').toUpperCase());
-  if (!m) return null;
-  return { prefix: m[1], num: /^\d/.test(m[2]) ? m[2].padStart(3, '0') : m[2] };
-}
-
-export const ownedEntries = () => getCollection().filter((e) => e.collectionId !== WISHLIST);
-
-export function loadSetsInfo() {
-  if (!setsInfoPromise) {
-    setsInfoPromise = (async () => {
-      const cached = load(SETS_INFO_KEY, null);
-      if (cached?.sets && Date.now() - Date.parse(cached.updated) < WEEK) return cached.sets;
-      const list = await apiGet('cardsets.php', {});
-      if (!Array.isArray(list)) return cached?.sets ?? {};
-      const sets = {};
-      list.forEach((s) => {
-        const prefix = String(s?.set_code ?? '').toUpperCase();
-        if (!prefix || !s.num_of_cards) return;
-        // gleicher Code bei mehreren Sets: das größte gilt
-        if (!sets[prefix] || sets[prefix].total < s.num_of_cards) {
-          sets[prefix] = { name: s.set_name, total: s.num_of_cards, date: s.tcg_date ?? '' };
-        }
-      });
-      save(SETS_INFO_KEY, { updated: new Date().toISOString(), sets });
-      return sets;
-    })().catch((err) => {
-      setsInfoPromise = null;
-      throw err;
-    });
-  }
-  return setsInfoPromise;
-}
-
-export function progressBar(owned, total) {
-  const pct = total ? Math.min(100, Math.round((100 * owned) / total)) : 0;
-  const bar = el('div', null, { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(owned) });
-  const fill = el('span');
-  fill.style.width = `${pct}%`;
-  bar.append(fill);
-  if (pct === 100) bar.classList.add('complete');
-  return bar;
-}
 
 /* Ansicht umschalten */
 
@@ -230,34 +184,11 @@ export async function turnBinderPage(dir) {
   binderFlipping = false;
 }
 
-// Karte, für die gerade ein eigenes Foto ausgewählt wird
-let photoTarget = null;
-
 function handleBinderClick(event) {
   const pocket = targetClosest(event, '.pocket[data-id]');
   if (!pocket) return;
   const entry = getCollection().find((e) => e.id === pocket.dataset.id);
   if (entry) CardViewer.open(entry);
-}
-
-export function startBinderPhoto(id) {
-  photoTarget = id;
-  els.binderPhoto.click();
-}
-
-async function handleBinderPhoto(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
-  if (!file || !photoTarget || !file.type.startsWith('image/')) return;
-  const img = await loadImage(file);
-  await PhotoDB.set(photoTarget, enhanceCardPhoto(img));
-  photoTarget = null;
-  if (cardImageMode() === 'official') {
-    save(CARD_IMAGE_MODE_KEY, 'own'); // eigenes Foto soll man sofort sehen
-    renderCardImageSwitch();
-  }
-  renderBinder();
-  showToast(_t('Foto gespeichert.'));
 }
 
 /* Fortschritt je Set und Archetyp */
@@ -302,29 +233,6 @@ export async function renderProgress() {
   }
 
   renderArchetypes(owned);
-}
-
-const setCardsCache = new Map();
-const apiPrice = (card) => toPrice(card.card_prices?.[0]?.cardmarket_price) || null;
-
-export async function loadSetCards(prefix, info) {
-  if (setCardsCache.has(prefix)) return setCardsCache.get(prefix);
-  const res = await apiGet('cardinfo.php', { cardset: info.name });
-  const cards = [];
-  (res?.data ?? []).forEach((card) => {
-    (card.card_sets ?? []).filter((s) => s.set_name === info.name).forEach((s) => {
-      const c = splitCode(s.set_code);
-      if (!c || cards.some((x) => x.num === c.num)) return;
-      cards.push({ num: c.num, code: s.set_code, name: card.name, id: card.id, rarity: s.set_rarity ?? '', archetype: card.archetype ?? '', price: apiPrice(card) });
-    });
-  });
-  cards.sort((a, b) => a.num.localeCompare(b.num));
-  setCardsCache.set(prefix, cards);
-  return cards;
-}
-
-export function ownedSetNums(prefix, owned = ownedEntries()) {
-  return new Set(owned.map((e) => splitCode(e.code)).filter((c) => c?.prefix === prefix).map((c) => c.num));
 }
 
 async function renderMissing(prefix, info, ownedNums) {
@@ -412,22 +320,6 @@ function handleStamp(button, cards) {
   button.append(el('span', '★', { class: 'stamp-star' }));
 }
 
-export function wishCards(cards) {
-  const collection = getCollection();
-  let added = 0;
-  cards.forEach((c) => {
-    const wished = collection.some((e) => e.collectionId === WISHLIST && sameCard(e, { name: c.name, cardId: c.id }));
-    if (wished) return;
-    mergeInto(collection, sanitizeEntry({
-      id: newId(), name: c.name, cardId: c.id, code: c.code, rarity: c.rarity, archetype: c.archetype,
-      quantity: 1, price: c.price, language: els.language.value, condition: 'NM', collectionId: WISHLIST,
-    }));
-    added++;
-  });
-  saveCollection(collection);
-  showToast(added ? _tn(added, '★ {0} Karte auf die Wunschliste gesetzt', '★ {0} Karten auf die Wunschliste gesetzt') : _t('Steht schon auf der Wunschliste.'));
-}
-
 function handleProgressClick(event) {
   const setButton = targetClosest(event, '[data-set]');
   if (setButton) {
@@ -479,20 +371,6 @@ export async function fillArchetypes() {
   save('ygo.archetypeChecked', [...new Set([...checked, ...ids])].slice(-2000));
   save(CONFIG.storage.collection, collection);
   return true;
-}
-
-// Alle Karten eines Archetyps (eine Woche zwischengespeichert), für Fortschritt und Sammelziele
-export async function loadArchetypeCards(name) {
-  const cache = load(ARCH_CARDS_KEY, {}) ?? {};
-  const hit = cache[name];
-  if (hit && Array.isArray(hit.cards) && Date.now() - Date.parse(hit.updated) < WEEK) return hit.cards;
-  const res = await apiGet('cardinfo.php', { archetype: name });
-  const cards = (res?.data ?? []).map((card) => ({ id: card.id, name: card.name, archetype: name, price: apiPrice(card) }));
-  if (cards.length) {
-    cache[name] = { cards, updated: new Date().toISOString() };
-    save(ARCH_CARDS_KEY, cache);
-  }
-  return cards;
 }
 
 async function archetypeTotal(name) {
@@ -554,6 +432,8 @@ function renderBadges() {
 export function initBinder() {
   localStorage.removeItem('ygo.archetypeTotals'); // alter Zwischenspeicher, ersetzt durch ygo.archetypeCards
   Events.on('looks:changed', refreshBinder);
+  Events.on('collection:shown', refreshBinder);
+  Events.on('goals:changed', refreshBinder);
   els.viewList.addEventListener('click', () => showCollectionView('list'));
   els.viewBinder.addEventListener('click', () => showCollectionView('binder'));
   els.viewProgress.addEventListener('click', () => showCollectionView('progress'));
@@ -575,6 +455,5 @@ export function initBinder() {
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turnBinderPage(dx < 0 ? 1 : -1);
   }, { passive: true });
   els.binderGrid.addEventListener('click', handleBinderClick);
-  els.binderPhoto.addEventListener('change', handleBinderPhoto);
   els.progressView.addEventListener('click', handleProgressClick);
 }

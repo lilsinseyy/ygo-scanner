@@ -1,49 +1,23 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { el, els, euro, localDay, newId, pl, targetClosest, toPrice } from './core.js';
+import { el, els, euro, localDay, newId, pl, progressBar, targetClosest, toPrice } from './core.js';
 import { withIcon } from './icons.js';
 import { entryValue } from './collection.js';
-import { showToast } from './ui.js';
-import { getDecks } from './decks.js';
+import { markNews } from './nav.js';
+import { wishCards } from './collection-list.js';
+import { Events } from './events.js';
+import { load } from './store.js';
+import { normalizeName } from './cardtext.js';
+import { showToast } from './toast.js';
+import { euroWhole, getGoals, GOAL_TYPES, MAX_GOALS, saveGoals } from './goals-data.js';
 import {
   ARCH_CARDS_KEY, loadArchetypeCards, loadSetCards, loadSetsInfo, ownedEntries, ownedSetNums,
-  progressBar, renderProgress, SETS_INFO_KEY, splitCode, wishCards,
-} from './binder.js';
-import { invalidateCollectorStats } from './collector.js';
-import { markNews } from './nav.js';
-import { Events } from './events.js';
-import { load, save } from './store.js';
-import { normalizeName } from './cardtext.js';
+  SETS_INFO_KEY, splitCode,
+} from './sets.js';
+import { getDecks } from './decks-data.js';
 
-const GOALS_KEY = 'ygo.goals';
-const MAX_GOALS = 12;
 const CHEAP_PRICE = 1; // „günstig“ = bis 1 € (Cardmarket-Durchschnitt)
 const VALUE_STEPS = [50, 100, 250, 500, 1000, 2500, 5000, 10000];
 const CARD_STEPS = [50, 100, 250, 500, 1000, 2500, 5000];
-export const euroWhole = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
-
-const GOAL_TYPES = {
-  set: { label: () => _t('Set komplett'), input: 'text', placeholder: () => _t('Set-Code, z. B. LOB') },
-  archetype: { label: () => _t('Archetyp komplett'), input: 'text', placeholder: () => _t('z. B. Blue-Eyes') },
-  deck: { label: () => _t('Deck komplett'), input: 'deck' },
-  value: { label: () => _t('Sammlungswert'), input: 'number', placeholder: () => _t('Betrag in €') },
-  cards: { label: () => _t('Anzahl Karten'), input: 'number', placeholder: () => _t('z. B. 1000') },
-};
-
-export function getGoals() {
-  const raw = load(GOALS_KEY, []);
-  return (Array.isArray(raw) ? raw : []).filter((g) => g && GOAL_TYPES[g.type] && g.ref != null).map((g) => ({
-    id: typeof g.id === 'string' ? g.id : newId(),
-    type: g.type,
-    ref: ['value', 'cards'].includes(g.type) ? Math.max(1, Math.round(Number(g.ref)) || 1) : String(g.ref).slice(0, 80),
-    name: String(g.name ?? '').slice(0, 80),
-    done: typeof g.done === 'string' ? g.done : null,
-  })).slice(0, MAX_GOALS);
-}
-
-function saveGoals(goals) {
-  save(GOALS_KEY, goals);
-  invalidateCollectorStats();
-}
 
 function goalTitle(goal) {
   switch (goal.type) {
@@ -145,7 +119,6 @@ async function checkGoals() {
   navigator.vibrate?.([40, 60, 40, 60, 120]);
   showToast(_t('Ziel erreicht: {0}!', reached.map(goalTitle).join(', ')), { icon: 'trophy' });
   markNews('sammlung');
-  if (!els.progressView.hidden) renderProgress();
 }
 
 /* ---------- Vorschläge ---------- */

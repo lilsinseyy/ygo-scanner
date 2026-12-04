@@ -1,16 +1,10 @@
 import { _t } from './i18n.js';
-import { el, els, targetClosest } from './core.js';
+import { el, els, shuffle, targetClosest } from './core.js';
 import { setIconText } from './icons.js';
-import { showToast } from './ui.js';
-import { getDecks } from './decks.js';
-import { renderTrade } from './trade.js';
-import { renderShopping } from './shopping.js';
-import { tourneyDuelLost } from './tournament.js';
-import { game, showGameSetup } from './game.js';
-import { showBoosters } from './boosters.js';
-import { showTab } from './nav.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { showToast } from './toast.js';
+import { getDecks } from './decks-data.js';
 
 const DUEL_KEY = 'ygo.duel';
 const START_LP = 8000;
@@ -48,7 +42,10 @@ export function changeLp(player, delta) {
   navigator.vibrate?.(20);
   renderDuel();
   if (duel.lp[player] !== 0) return;
-  if (duel.match && tourneyDuelLost(duel.match, player)) {
+  // ein Turnier trägt das Ergebnis ein und meldet das zurück (recorded)
+  const report = { match: duel.match, loser: player, recorded: false };
+  if (duel.match) Events.emit('duel:lost', report);
+  if (report.recorded) {
     showToast(_t('{0} gewinnt – im Turnier eingetragen.', duelName(1 - player)));
     delete duel.match;
     save(DUEL_KEY, duel);
@@ -110,15 +107,6 @@ function flipCoin() {
 
 /* Probehand */
 
-export function shuffle(list) {
-  const a = [...list];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 function renderHandDecks() {
   const decks = getDecks();
   const current = els.handDeck.value;
@@ -145,6 +133,7 @@ function drawHand(count) {
 }
 
 export function initDuel() {
+  Events.on('view:shown', ({ view }) => { if (view === 'duel') renderHandDecks(); });
   loadDuel();
   els.duelSection.addEventListener('click', handleDuelClick);
   els.duelReset.addEventListener('click', () => startDuel());
@@ -157,41 +146,3 @@ export function initDuel() {
   renderDuel();
 }
 
-/* Unteransichten der Bereiche „Handel“ (Tausch | Einkauf | Booster)
-   und „Spielen“ (Kartenspiel & Quiz | Duell & Turnier) */
-const SUB_VIEWS = {
-  trade: ['handel', 'viewTrade', 'tradeSection'],
-  shop: ['handel', 'viewShop', 'shopSection'],
-  booster: ['handel', 'viewBooster', 'boosterSection'],
-  game: ['spielen', 'viewGame', 'gameSection'],
-  duel: ['spielen', 'viewDuel', 'duelSection'],
-};
-
-function showSubView(view) {
-  const [panel] = SUB_VIEWS[view];
-  Object.entries(SUB_VIEWS).forEach(([name, [group, button, section]]) => {
-    if (group !== panel) return;
-    els[button].setAttribute('aria-pressed', String(name === view));
-    els[section].hidden = name !== view;
-  });
-  if (view === 'trade') renderTrade();
-  if (view === 'shop') renderShopping();
-  if (view === 'duel') renderHandDecks();
-  if (view === 'game' && !game) showGameSetup();
-  if (view === 'booster') showBoosters();
-  Events.emit('view:shown', { view });
-}
-
-// Bereich öffnen und gleich die passende Unteransicht zeigen
-export function openSubView(view) {
-  if (!SUB_VIEWS[view]) {
-    showTab(view);
-    return;
-  }
-  showTab(SUB_VIEWS[view][0]);
-  showSubView(view);
-}
-
-export function initMoreViews() {
-  Object.entries(SUB_VIEWS).forEach(([view, [, button]]) => els[button].addEventListener('click', () => showSubView(view)));
-}

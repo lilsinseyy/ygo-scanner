@@ -1,7 +1,6 @@
-import { els, IS_NATIVE, targetClosest } from './core.js';
-import { nativePlugin } from './recognition.js';
+import { els, IS_NATIVE, nativePlugin, targetClosest } from './core.js';
 import { isPhoto, PhotoDB } from './photos.js';
-import { renderBinder } from './binder.js';
+import { Events } from './events.js';
 import { idbKV, load, save } from './store.js';
 
 const CARD_IMAGE_URL = (id) => `https://images.ygoprodeck.com/images/cards/${id}.jpg`;
@@ -121,7 +120,7 @@ export function initCardImages() {
     if (!button) return;
     save(CARD_IMAGE_MODE_KEY, button.dataset.img);
     renderCardImageSwitch();
-    renderBinder();
+    Events.emit('looks:changed');
   });
   renderCardImageSwitch();
 }

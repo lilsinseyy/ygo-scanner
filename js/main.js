@@ -8,7 +8,7 @@ import { CONFIG, els, IS_NATIVE, session } from './core.js';
 import { initIcons } from './icons.js';
 import { initCamera } from './camera.js';
 import './recognition.js';
-import './scan.js';
+import { initScan } from './scan.js';
 import { initScanReport } from './scanreport.js';
 import { initPrice } from './price.js';
 import { initHistory } from './history.js';
@@ -32,7 +32,7 @@ import { initWeekly } from './weekly.js';
 import { initTrade } from './trade.js';
 import { initShopping } from './shopping.js';
 import { initSpares } from './spares.js';
-import { initDuel, initMoreViews } from './duel.js';
+import { initDuel } from './duel.js';
 import { initTourney } from './tournament.js';
 import { initPageScan } from './pagescan.js';
 import { initGame } from './game.js';
@@ -71,9 +71,19 @@ import './deck-io.js';
 import './deck-odds.js';
 import './deckmath.js';
 import './game-rules.js';
-import './game-view.js';
+import { initGameView } from './game-view.js';
 import './centering.js';
 import './merge.js';
+import './toast.js';
+import './files.js';
+import './goals-data.js';
+import './openings.js';
+import './profile.js';
+import './sales.js';
+import './sets.js';
+import './decks-data.js';
+import './stats.js';
+import { initMoreViews } from './subviews.js';
 
 async function checkEnvironment() {
   const problems = [];
@@ -138,6 +148,7 @@ async function init() {
   initDuel();
   initTourney();
   initPageScan();
+  initGameView(); // zuerst: hört auf die Meldungen des Spiels
   initGame();
   initQuiz();
   initShowcase();
@@ -160,6 +171,7 @@ async function init() {
   initCollectionIO();
   initAuth();
   initCamera();
+  initScan();
   initPrice();
 
   performance.mark('ygo-ready');

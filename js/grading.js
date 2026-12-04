@@ -3,8 +3,8 @@ import { clamp, el, els, session, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { loadImage } from './camera.js';
 import { getCollection, sameCard, sanitizeGrading, saveCollection, WISHLIST } from './collection.js';
-import { showToast } from './ui.js';
 import { detectQuad, measureFrame, percentile, WARP, warpCard } from './centering.js';
+import { showToast } from './toast.js';
 
 // PSA-Zentrierung: größerer Rand in % (Vorderseite / Rückseite) → höchstmögliche Note
 const PSA_FRONT = [[55, 10], [60, 9], [65, 8], [70, 7], [80, 6], [85, 5], [90, 4]];

@@ -1,20 +1,21 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { APP_VERSION, CONFIG, el, els, IS_NATIVE, localDay, pl, targetClosest } from './core.js';
-import { nativePlugin } from './recognition.js';
+import {
+  APP_VERSION, CONFIG, el, els, IS_NATIVE, localDay, nativePlugin, pl, targetClosest,
+} from './core.js';
 import { getHistory, renderHistory } from './history.js';
 import {
-  getCollection, getCollections, sanitizeEntry, saveCollection, saveCollections,
+  ALL, getCollection, getCollections, sanitizeEntry, saveCollection, saveCollections, WISHLIST,
 } from './collection.js';
-import { showToast } from './ui.js';
-import { getDecks, sanitizeDeck, saveDecks } from './decks.js';
 import { BACKUP_PHOTO_SIDE, isPhoto, PhotoDB, shrinkPhoto } from './photos.js';
-import { getProfile } from './rewards.js';
-import { getSales } from './market.js';
-import { getOpenings } from './boosters.js';
 import { markNews } from './nav.js';
-import { downloadFile, importBackup } from './collection-io.js';
 import { logError } from './errorlog.js';
 import { forget, idbKV, load, save, Store } from './store.js';
+import { showToast } from './toast.js';
+import { downloadFile } from './files.js';
+import { getOpenings, OPENINGS_KEY } from './openings.js';
+import { getProfile, PROFILE_KEY } from './profile.js';
+import { getSales, SALES_KEY } from './sales.js';
+import { getDecks, sanitizeDeck, saveDecks } from './decks-data.js';
 
 const BACKUP = {
   remindAfterDays: 14,
@@ -262,4 +263,87 @@ export function initBackup() {
   });
   autoBackupToDocuments();
   renderBackupStatus();
+}
+
+export async function importBackup(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+
+  try {
+    if (file.size > 80 * 1024 * 1024) throw new Error(_t('Datei ist zu groß.'));
+    importBackupData(JSON.parse(await file.text()));
+  } catch (err) {
+    els.collectionStatus.textContent = _t('Import fehlgeschlagen: {0}', err instanceof SyntaxError ? _t('Datei ist kein gültiges JSON.') : err.message);
+  }
+}
+
+// Backup-Inhalt übernehmen (aus Datei, Android-Sicherung oder Google Drive); wirft bei ungültigen Daten
+// Listen mit ID zusammenführen: Vorhandenes bleibt, nur neue IDs kommen dazu
+function mergeById(current, incoming) {
+  const known = new Map(current.map((x) => [x.id, x]));
+  incoming.forEach((x) => { if (x && typeof x.id === 'string' && !known.has(x.id)) known.set(x.id, x); });
+  return [...known.values()];
+}
+
+// Nebendaten aus dem Backup: Spielstand, Verkäufe, Öffnungen, Fotos, Sammlungsnamen, Historie
+function importBackupExtras(data, entries) {
+  // Spielstand (Rang, Siege) übernehmen, wenn er weiter ist als der aktuelle
+  if (data?.game && typeof data.game === 'object') {
+    const incomingXp = Number.isInteger(data.game.xp) ? data.game.xp : 0;
+    if (incomingXp > getProfile().xp) save(PROFILE_KEY, data.game);
+  }
+  if (Array.isArray(data?.sales)) save(SALES_KEY, mergeById(getSales(), data.sales));
+  if (Array.isArray(data?.openings)) save(OPENINGS_KEY, mergeById(getOpenings(), data.openings));
+  if (data?.photos && typeof data.photos === 'object') {
+    entries.forEach((e) => { if (isPhoto(data.photos[e.id])) PhotoDB.set(e.id, data.photos[e.id]); });
+  }
+  // Sammlungs-Namen übernehmen (bestehende bleiben)
+  if (Array.isArray(data?.collections)) {
+    const known = getCollections();
+    data.collections
+      .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && ![WISHLIST, ALL].includes(c.id))
+      .forEach((c) => {
+        if (!known.some((k) => k.id === c.id)) known.push({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || _t('Sammlung') });
+      });
+    saveCollections(known);
+  }
+  if (Array.isArray(data?.history) && !getHistory().length) {
+    save(CONFIG.storage.history, data.history
+      .filter((h) => h && typeof h.date === 'string' && !Number.isNaN(Date.parse(h.date)))
+      .slice(0, CONFIG.maxHistory));
+    renderHistory();
+  }
+}
+
+// Gleiche ID → überschreiben, neue ID → hinzufügen (mehrfacher Import erzeugt keine Duplikate)
+function upsertById(current, incoming) {
+  const byId = new Map(current.map((x) => [x.id, x]));
+  let added = 0;
+  incoming.forEach((x) => {
+    if (!byId.has(x.id)) added++;
+    byId.set(x.id, x);
+  });
+  return { list: [...byId.values()], added, replaced: incoming.length - added };
+}
+
+export function importBackupData(data) {
+  const incoming = Array.isArray(data) ? data : data?.collection;
+  const incomingDecks = Array.isArray(data?.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : [];
+  if (!Array.isArray(incoming) && !incomingDecks.length) throw new Error(_t('Keine gültige Backup-Datei.'));
+  const entries = (incoming ?? []).map(sanitizeEntry).filter(Boolean);
+  if (!entries.length && !incomingDecks.length) throw new Error(_t('Backup enthält keine Karten und keine Decks.'));
+  takeSnapshot('vor Import'); // falls der Import etwas durcheinanderbringt
+
+  const cards = upsertById(getCollection(), entries);
+  importBackupExtras(data, entries);
+  const decks = upsertById(getDecks(), incomingDecks);
+  if (incomingDecks.length) saveDecks(decks.list);
+  saveCollection(cards.list);
+
+  const message = _t('Backup geladen: {0} neu, {1} aktualisiert', pl(cards.added, 'Karte', 'Karten'), cards.replaced)
+    + (incomingDecks.length ? `, ${pl(incomingDecks.length, 'Deck', 'Decks')} (${decks.added} neu)` : '') + '.';
+  els.collectionStatus.textContent = message;
+  showToast(message);
+  return message;
 }

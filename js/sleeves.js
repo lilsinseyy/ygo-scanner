@@ -1,16 +1,15 @@
 import { _t } from './i18n.js';
 import { el, els, localDay, session, UNLOCK_GROUPS } from './core.js';
-import { ALL, entryValue, getCollection, getCollections, MAIN_COLLECTION, WISHLIST } from './collection.js';
-import { showToast } from './ui.js';
-import { renderBinder, SETS_INFO_KEY, splitCode } from './binder.js';
-import { atRank, available, fillCosmeticSelect, getProfile } from './rewards.js';
-import { getOpenings } from './boosters.js';
+import { ALL, getCollections, MAIN_COLLECTION } from './collection.js';
+import { addRewardPreview, atRank, available, fillCosmeticSelect } from './rewards.js';
 import { Events } from './events.js';
 import { INTRO_COVER_KEY, INTRO_KEY } from './intro.js';
 import { load, save } from './store.js';
+import { showToast } from './toast.js';
+import { getProfile } from './profile.js';
+import { cardsAtLeast, cs, SCAN_DAYS_KEY } from './stats.js';
 
 const BINDER_STYLE_KEY = 'ygo.binderStyles'; // { [Ordner-ID]: { sleeve, cover } }
-export const SCAN_DAYS_KEY = 'ygo.scanDays';
 const COLL_UNLOCKS_KEY = 'ygo.unlocksSeen'; // ["gruppe:id", …]
 
 function recordScanDay() {
@@ -22,55 +21,6 @@ function recordScanDay() {
   save(SCAN_DAYS_KEY, [...new Set(list)].sort().slice(-800));
   checkCollectionUnlocks();
 }
-
-// längste Serie aufeinanderfolgender Scan-Tage
-export function longestScanStreak() {
-  const days = load(SCAN_DAYS_KEY, []);
-  if (!Array.isArray(days) || !days.length) return 0;
-  const sorted = [...new Set(days)].sort();
-  let best = 1;
-  let run = 1;
-  for (let i = 1; i < sorted.length; i++) {
-    const gap = Math.round((Date.parse(sorted[i]) - Date.parse(sorted[i - 1])) / 86_400_000);
-    run = gap === 1 ? run + 1 : 1;
-    best = Math.max(best, run);
-  }
-  return best;
-}
-
-function completeSets(owned) {
-  const sets = load(SETS_INFO_KEY, null)?.sets;
-  if (!sets) return 0;
-  const have = {};
-  owned.forEach((e) => {
-    const code = splitCode(e.code);
-    if (code) (have[code.prefix] ??= new Set()).add(code.num);
-  });
-  return Object.entries(have).filter(([prefix, nums]) => sets[prefix]?.total && nums.size >= sets[prefix].total).length;
-}
-
-let collStats = null;
-let collStatsAt = 0;
-
-function collectionStats() {
-  if (collStats && Date.now() - collStatsAt < 1500) return collStats;
-  const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
-  const singles = owned.filter((e) => e.kind !== 'sealed');
-  collStats = {
-    cards: singles.reduce((s, e) => s + e.quantity, 0),
-    value: owned.reduce((s, e) => s + entryValue(e), 0),
-    maxPrice: singles.reduce((m, e) => Math.max(m, Number(e.price) || 0), 0),
-    graded: owned.some((e) => e.gradeCompany),
-    openings: getOpenings().length,
-    sets: completeSets(singles),
-    streak: longestScanStreak(),
-  };
-  collStatsAt = Date.now();
-  return collStats;
-}
-
-export const cs = () => collectionStats();
-export const cardsAtLeast = (n) => () => cs().cards >= n;
 
 export const SLEEVES = [
   { id: 'standard', label: _t('Klar'), need: _t('immer verfügbar'), ok: () => true, free: true },
@@ -107,6 +57,21 @@ export function addCollectionUnlocks(...groups) {
   UNLOCK_GROUPS.push(...groups);
 }
 UNLOCK_GROUPS.push(...COLLECTION_UNLOCKS);
+
+// Hüllen und Einbände in der Vorschau „Alle Belohnungen“
+addRewardPreview(_t('Hüllen (Ordner)'), SLEEVES, (sl) => {
+  const grid = el('div', null, { class: `binder-grid sleeve-${sl.id} sleeve-preview` });
+  const pocket = el('div', null, { class: 'pocket' });
+  pocket.append(el('div', null, { class: 'pocket-sample' }));
+  grid.append(pocket);
+  return grid;
+});
+addRewardPreview(_t('Einbände (Ordner)'), COVERS, (c) => {
+  const lid = el('div', null, { class: 'cover-swatch' });
+  lid.dataset.cover = c.id;
+  lid.append(el('span', 'YGO', { class: 'lid-title' }));
+  return lid;
+});
 
 export function binderStyle(collectionId = session.activeCollection) {
   const all = load(BINDER_STYLE_KEY, {}) ?? {};
@@ -153,7 +118,6 @@ let collUnlockTimer = null;
 function checkCollectionUnlocks() {
   clearTimeout(collUnlockTimer);
   collUnlockTimer = setTimeout(() => {
-    collStats = null;
     const profile = getProfile();
     const now = COLLECTION_UNLOCKS.flatMap((g) => g.list
       .filter((item) => !item.free && item.ok(profile))
@@ -208,11 +172,11 @@ export function initSleeves() {
   if (!els.binderSleeve) return;
   els.binderSleeve.addEventListener('change', () => {
     setBinderStyle('sleeve', els.binderSleeve.value);
-    renderBinder();
+    Events.emit('looks:changed');
   });
   els.binderCover.addEventListener('change', () => {
     setBinderStyle('cover', els.binderCover.value);
-    renderBinder();
+    Events.emit('looks:changed');
     playCoverOpen();
   });
   els.binderStyleBox.addEventListener('toggle', () => { if (els.binderStyleBox.open) renderBinderStylePicker(); });

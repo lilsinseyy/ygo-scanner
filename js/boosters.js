@@ -1,33 +1,12 @@
 import { _t, LOCALE } from './i18n.js';
-import { clamp, el, els, euro, localDay, newId, pl, targetClosest, toPrice } from './core.js';
+import { el, els, euro, localDay, newId, pl, targetClosest, toPrice } from './core.js';
 import { withIcon } from './icons.js';
 import { WISHLIST } from './collection.js';
-import { showToast } from './ui.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { apiGet } from './cardapi.js';
-
-export const OPENINGS_KEY = 'ygo.openings';
-
-export function getOpenings() {
-  const list = load(OPENINGS_KEY, []);
-  return (Array.isArray(list) ? list : []).filter((o) => o && typeof o.set === 'string').map((o) => ({
-    id: typeof o.id === 'string' ? o.id : newId(),
-    set: o.set.slice(0, 120),
-    packs: clamp(Number.parseInt(o.packs, 10) || 1, 1, 999),
-    cost: toPrice(o.cost),
-    start: typeof o.start === 'string' ? o.start : new Date().toISOString(),
-    end: typeof o.end === 'string' ? o.end : null,
-    pulls: (Array.isArray(o.pulls) ? o.pulls : []).filter((p) => p && typeof p.name === 'string').map((p) => ({
-      name: p.name.slice(0, 120), code: String(p.code ?? '').slice(0, 20), rarity: String(p.rarity ?? '').slice(0, 60),
-      price: toPrice(p.price), qty: clamp(Number.parseInt(p.qty, 10) || 1, 1, 999),
-    })),
-  }));
-}
-const saveOpenings = (list) => {
-  save(OPENINGS_KEY, list.slice(-200));
-  Events.emit('openings:changed');
-};
+import { showToast } from './toast.js';
+import { getOpenings, saveOpenings } from './openings.js';
 
 // Wird beim Hinzufügen zur Sammlung aufgerufen
 function recordPull(entry, qty = 1) {
@@ -202,6 +181,7 @@ export function showBoosters() {
 }
 
 export function initBoosters() {
+  Events.on('view:shown', ({ view }) => { if (view === 'booster') showBoosters(); });
   Events.on('card:added', ({ entry, qty }) => recordPull(entry, qty));
   els.openingForm.addEventListener('submit', startOpening);
   els.boosterSection.addEventListener('click', handleBoosterClick);

@@ -1,6 +1,6 @@
 import { _t, _tn } from './i18n.js';
 import { EDITIONS, els, session, setStatus } from './core.js';
-import { rememberLastScan, setBusy } from './camera.js';
+import { rememberLastScan, setBusy, setCaptureHandler } from './camera.js';
 import { identifyCard } from './recognition.js';
 import { rememberScanReport } from './scanreport.js';
 import { lookupPrice, showArtCandidates } from './price.js';
@@ -103,4 +103,8 @@ export async function processCanvas(canvas, source) {
   } finally {
     setBusy(false);
   }
+}
+
+export function initScan() {
+  setCaptureHandler(processCanvas);
 }

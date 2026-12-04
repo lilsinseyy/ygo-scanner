@@ -1,5 +1,4 @@
-import { $, CONFIG, els, session, targetClosest } from './core.js';
-import { cameraRunning, stopCamera } from './camera.js';
+import { $, CONFIG, els, targetClosest } from './core.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 
@@ -31,7 +30,7 @@ export function showTab(name, { push = true } = {}) {
   if (name === 'einstellungen') Events.emit('view:shown', { view: name });
   $(`sub-${name}`)?.classList.remove('has-news');
   if (!document.querySelector(`.scan-switch .has-news`)) $(`tab-${group}`)?.classList.remove('has-news');
-  if (name !== 'scan' && cameraRunning() && !session.busy) stopCamera(); // Kamera & Licht aus, spart Akku
+  Events.emit('tab:shown', { tab: name });
   window.scrollTo(0, 0);
   // Zurück-Taste (auch in der Android-App) springt zum vorherigen Bereich
   if (push && location.hash !== `#${name}`) history.pushState(null, '', `#${name}`);

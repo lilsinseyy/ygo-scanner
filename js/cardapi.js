@@ -1,7 +1,8 @@
 // Zugriff auf die Kartendatenbank (YGOPRODeck)
 
 import { _t } from './i18n.js';
-import { API_LANG, CONFIG } from './core.js';
+import { API_LANG, CONFIG, session } from './core.js';
+import { extractSetCode, sameSetNum } from './cardtext.js';
 
 // Karten per ID laden (in der gewählten Sprache, sonst Englisch)
 export async function cardsByIds(ids, lang) {
@@ -57,4 +58,51 @@ export async function nameFromPasscode(passcodes, lang) {
     if (english?.data?.[0]?.name) return english.data[0].name;
   }
   return '';
+}
+
+export async function fetchCards(name, lang) {
+  const params = { fname: name };
+  if (API_LANG[lang]) params.language = API_LANG[lang];
+  const json = await apiGet('cardinfo.php', params);
+  return json?.data ?? [];
+}
+
+export function pickCard(cards, name) {
+  const lower = name.toLowerCase();
+  return cards.find((c) => c.name.toLowerCase() === lower) ?? cards[0];
+}
+
+// Sortiert Treffer: passender Set-Code > exakter Name > Name beginnt mit Suche > Rest (A–Z)
+export function rankCards(cards, query, code) {
+  const q = query.toLowerCase();
+  const rank = (c) => {
+    const n = c.name.toLowerCase();
+    if (code && findPrint(c, code)) return -1;
+    if (session.scanHints?.imageCandidates?.[0]?.id === c.id) return 0;
+    if (n === q) return 1;
+    if (n.startsWith(q)) return 2;
+    return 3;
+  };
+  return [...cards].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de'));
+}
+
+export function cardMeta(card) {
+  const stats = card.atk != null
+    ? (card.def != null ? _t('ATK {0} / DEF {1}', card.atk, card.def) : _t('ATK {0}', card.atk))
+    : null;
+  return [
+    card.type,
+    card.attribute,
+    card.level != null && _t('Stufe {0}', card.level),
+    card.linkval != null && _t('Link {0}', card.linkval),
+    stats,
+  ].filter(Boolean).join(' · ');
+}
+
+export function findPrint(card, code) {
+  if (!code || !card.card_sets) return null;
+  return card.card_sets.find((s) => {
+    const parsed = extractSetCode(s.set_code);
+    return parsed && sameSetNum(code, parsed);
+  }) ?? null;
 }

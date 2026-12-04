@@ -1,26 +1,23 @@
 import { _t, LOCALE } from './i18n.js';
 import { el, els } from './core.js';
 import { entryValue, getCollection, WISHLIST } from './collection.js';
-import { showToast } from './ui.js';
-import { foilOf } from './cardview.js';
-import { splitCode } from './binder.js';
-import { euroWhole, getGoals } from './goals.js';
 import { medalBadge, medalItem } from './medals.js';
-import { cs, longestScanStreak } from './sleeves.js';
-import { getOpenings } from './boosters.js';
 import { Events } from './events.js';
-import { load, save } from './store.js';
-import { normalizeName } from './cardtext.js';
+import { dataVersion, load, save } from './store.js';
+import { foilOf, normalizeName } from './cardtext.js';
+import { showToast } from './toast.js';
+import { euroWhole, getGoals } from './goals-data.js';
+import { getOpenings } from './openings.js';
+import { splitCode } from './sets.js';
+import { cs, longestScanStreak } from './stats.js';
 
 const COLLECTOR_KEY = 'ygo.collectorLevel';
 
 let collectorCache = null;
-let collectorCacheAt = 0;
-
-export const invalidateCollectorStats = () => { collectorCache = null; };
+let collectorCacheVersion = -1;
 
 export function collectorStats() {
-  if (collectorCache && Date.now() - collectorCacheAt < 1500) return collectorCache;
+  if (collectorCache && collectorCacheVersion === dataVersion()) return collectorCache;
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const singles = owned.filter((e) => e.kind !== 'sealed');
   const qty = (list) => list.reduce((s, e) => s + e.quantity, 0);
@@ -42,7 +39,7 @@ export function collectorStats() {
     streak: longestScanStreak(),
     goals: getGoals().filter((g) => g.done).length,
   };
-  collectorCacheAt = Date.now();
+  collectorCacheVersion = dataVersion();
   return collectorCache;
 }
 
@@ -191,7 +188,6 @@ let collectorTimer = null;
 export function initCollector() {
   if (!els.collectorBox) return;
   Events.on('collection:changed', () => {
-    invalidateCollectorStats();
     clearTimeout(collectorTimer);
     collectorTimer = setTimeout(checkCollectorLevel, 3500); // nach anderen Meldungen (Freischaltungen, Ziele)
   });
