@@ -73,6 +73,7 @@ export function addToCollection(prefill) {
     quantity: 1,
     price: prefill.price,
     priceManual: false,
+    priceKind: prefill.priceKind,
     priceUpdated: prefill.price != null ? new Date().toISOString() : null,
     auth: prefill.auth ?? null,
     cardId: prefill.cardId ?? null,

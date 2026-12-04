@@ -1684,4 +1684,11 @@ I18N_DATA.it = {
   "passt ({0})": "adatto ({0})",
   "{0} gewonnen": "{0} vinta/e",
   "{0} neu": "{0} nuovi",
+  "(manuell)": "(manuale)",
+  "ab {0}": "da {0}",
+  "hochgerechnet aus dem Preisunterschied der Seltenheiten bei TCGplayer": "stimato dalla differenza di prezzo tra le rarità su TCGplayer",
+  "für diese Seltenheit gibt es noch keinen eigenen Preis": "ancora nessun prezzo proprio per questa rarità",
+  "Seltenheit unbekannt – das ist der Preis der günstigsten Ausgabe": "rarità sconosciuta – è il prezzo della stampa più economica",
+  "Preis dieser Ausgabe: {0}": "Prezzo di questa stampa: {0}",
+  "Preis: {0}": "Prezzo: {0}",
 };

@@ -2,7 +2,8 @@
 
 import { _t, _tn } from './i18n.js';
 import {
-  clamp, CONDITIONS, CONFIG, EDITIONS, el, els, euro, LANG_NAMES, newId, session, targetClosest,
+  clamp, CONDITIONS, CONFIG, EDITIONS, el, els, euro, LANG_NAMES, newId, priceText, session,
+  targetClosest,
 } from './core.js';
 import { withIcon } from './icons.js';
 import {
@@ -215,8 +216,8 @@ function collectionItem(e, ace, gameProfile) {
   const value = el('div', null, { class: 'card-value' });
   if (e.price != null) {
     value.append(
-      el('strong', euro.format(entryValue(e))),
-      el('small', `${e.quantity} × ${euro.format(e.price)}${e.priceManual ? ' (manuell)' : ''}`),
+      el('strong', priceText(entryValue(e), e.priceKind)),
+      el('small', `${e.quantity} × ${priceText(e.price, e.priceKind)}${e.priceManual ? ` ${_t('(manuell)')}` : ''}`),
     );
   } else {
     value.append(el('strong', '–'), el('small', _t('{0} × kein Preis', e.quantity)));

@@ -1,6 +1,6 @@
 import { _t, _tn, LOCALE } from './i18n.js';
 import {
-  API_LANG, CONFIG, EDITIONS, el, els, errorText, LANG_NAMES, loadOnce, session, setLines,
+  API_LANG, CONFIG, EDITIONS, el, els, errorText, LANG_NAMES, loadOnce, priceText, session, setLines, toPrice,
   targetClosest,
 } from './core.js';
 import { renderAuthResult, setRefCard } from './auth.js';
@@ -8,7 +8,7 @@ import { seriesAdd } from './ui.js';
 import { priceHistoryChart, recordPrices } from './values.js';
 import { markNews } from './nav.js';
 import { load, save } from './store.js';
-import { apiGet, cardMeta, cardsByIds, fetchCards, findPrint, rankCards } from './cardapi.js';
+import { apiGet, cardMeta, cardsByIds, fetchCards, findPrint, printPrice, printsOf, rankCards } from './cardapi.js';
 import { normalizeName } from './cardtext.js';
 import { showToast } from './toast.js';
 
@@ -75,7 +75,8 @@ function showCard(card) {
   const { cards, lang, code } = lastResults;
   session.lastCard = card;
   const prices = card.card_prices?.[0] ?? {};
-  const print = findPrint(card, code);
+  const prints = printsOf(card, code);
+  const print = prints[0] ?? null;
   setRefCard(card, print, lang);
 
   const cmLink = el('a', _t('Auf Cardmarket ansehen'), {
@@ -90,7 +91,8 @@ function showCard(card) {
     cardMeta(card),
     _t('Cardmarket (Ø): {0}', formatPrice(prices.cardmarket_price, 'EUR')),
     _t('TCGplayer (Ø): {0}', formatPrice(prices.tcgplayer_price, 'USD')),
-    print && _t('Ausgabe: {0} · {1} · {2}', print.set_name, print.set_rarity, formatPrice(print.set_price, 'USD')),
+    prints.length > 1 && rarityPicker(prints),
+    el('span', null, { class: 'print-info' }),
     session.scanHints?.edition && _t('Auflage (Scan): {0}', EDITIONS[session.scanHints.edition]),
     _t('Durchschnittspreis über alle Ausgaben – unabhängig von Sprache und Auflage (1. Auflage ist oft mehr wert).'),
     cmLink,
@@ -103,21 +105,23 @@ function showCard(card) {
     els.priceResult.append(el('button', _t('Andere Karte wählen ({0} Treffer)', cards.length), { type: 'button', class: 'back-to-matches' }));
   }
 
-  const cmPrice = Number.parseFloat(prices.cardmarket_price ?? '');
+  const { base } = printPrice(card, code, '');
   session.lastLookup = {
     name: card.name,
     code: code?.full ?? '',
-    rarity: print?.set_rarity ?? '',
+    rarity: '',
     language: lang,
-    price: Number.isFinite(cmPrice) && cmPrice > 0 ? cmPrice : null,
+    price: null,
+    priceKind: '',
     edition: session.scanHints?.edition ?? 'unlimited',
     cardId: card.id ?? null,
     archetype: card.archetype ?? '',
     photo: session.scanHints?.photo ?? null,
     grading: session.pendingGrading,
   };
+  choosePrint(card, print);
   const historyCard = { cardId: card.id ?? null, name: card.name };
-  (session.lastLookup.price ? recordPrices([{ card: historyCard, price: session.lastLookup.price }]) : Promise.resolve())
+  (base ? recordPrices([{ card: historyCard, price: base }]) : Promise.resolve())
     .then(() => priceHistoryChart(historyCard))
     .then((chart) => { if (chart && details.isConnected) details.after(chart); });
   renderCardText(card, lang);
@@ -126,6 +130,37 @@ function showCard(card) {
   renderAuthResult();
   markNews('preis');
   seriesAdd();
+}
+
+// Eine Setnummer gibt es oft in mehreren Seltenheiten – welche hast du?
+/** @param {ApiCardSet[]} prints */
+function rarityPicker(prints) {
+  const box = el('span', null, { class: 'rarity-pick', role: 'group', 'aria-label': _t('Seltenheit') });
+  prints.forEach((s, index) => box.append(el('button', s.set_rarity, { type: 'button', 'data-print': String(index) })));
+  return box;
+}
+
+// Zeigt Ausgabe und Preis der gewählten Seltenheit; „Zur Sammlung“ übernimmt beides
+/** @param {ApiCard} card @param {ApiCardSet | null} print */
+function choosePrint(card, print) {
+  const lookup = session.lastLookup;
+  if (!lookup || !lastResults) return;
+  const rarity = print?.set_rarity ?? '';
+  const { price, priceKind } = printPrice(card, lastResults.code, rarity);
+  Object.assign(lookup, { rarity, price, priceKind });
+  els.priceResult.querySelectorAll('[data-print]').forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === rarity)));
+  const info = els.priceResult.querySelector('.print-info');
+  if (!(info instanceof HTMLElement)) return;
+  const notes = {
+    estimate: _t('hochgerechnet aus dem Preisunterschied der Seltenheiten bei TCGplayer'),
+    min: print ? _t('für diese Seltenheit gibt es noch keinen eigenen Preis') : _t('Seltenheit unbekannt – das ist der Preis der günstigsten Ausgabe'),
+  };
+  setLines(info, [
+    // ohne Preis je Ausgabe die Setnummer statt eines Strichs
+    print && _t('Ausgabe: {0} · {1} · {2}', print.set_name, rarity, toPrice(print.set_price) ? formatPrice(print.set_price, 'USD') : print.set_code),
+    price != null && (print ? _t('Preis dieser Ausgabe: {0}', priceText(price, priceKind)) : _t('Preis: {0}', priceText(price, priceKind))),
+    priceKind && el('small', notes[priceKind], { class: 'hint' }),
+  ]);
 }
 
 // Kartentext aufklappbar, mit Umschalten Deutsch ⇄ Englisch
@@ -174,6 +209,11 @@ function handlePriceResultClick(event) {
     return;
   }
   if (!lastResults) return;
+  const printButton = targetClosest(event, 'button[data-print]');
+  if (printButton && session.lastCard) {
+    choosePrint(session.lastCard, printsOf(session.lastCard, lastResults.code)[Number(printButton.dataset.print)] ?? null);
+    return;
+  }
   const match = targetClosest(event, 'button.match');
   if (match) {
     const card = lastResults.cards[Number(match.dataset.index)];

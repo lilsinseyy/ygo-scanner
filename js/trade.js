@@ -1,7 +1,7 @@
 import { _t } from './i18n.js';
 import {
-  API_LANG, asArray, clamp, EDITIONS, el, els, errorText, euro, LANG_NAMES, newId, session,
-  targetClosest, toPrice,
+  API_LANG, asArray, clamp, EDITIONS, el, els, errorText, euro, LANG_NAMES, newId, priceText,
+  session, targetClosest, toPrice,
 } from './core.js';
 import {
   defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, newEntry, removeFromWishlist, sameCard,
@@ -121,7 +121,7 @@ export function renderTrade() {
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   els.tradeFromCollection.replaceChildren(el('option', owned.length ? _t('+ Karte aus meiner Sammlung…') : _t('Sammlung ist leer'), { value: '' }));
   owned.forEach((e) => {
-    els.tradeFromCollection.append(el('option', `${e.name}${e.code ? ` (${e.code})` : ''} · ${e.quantity}× · ${e.price != null ? euro.format(e.price) : '–'}`, { value: e.id }));
+    els.tradeFromCollection.append(el('option', `${e.name}${e.code ? ` (${e.code})` : ''} · ${e.quantity}× · ${e.price != null ? priceText(e.price, e.priceKind) : '–'}`, { value: e.id }));
   });
 }
 

@@ -29,6 +29,8 @@ export function sanitizeEntry(raw) {
     quantity,
     price: toPrice(raw.price),
     priceManual: Boolean(raw.priceManual),
+    /** @type {PriceKind} */
+    priceKind: !raw.priceManual && (raw.priceKind === 'estimate' || raw.priceKind === 'min') ? raw.priceKind : '',
     priceUpdated: typeof raw.priceUpdated === 'string' ? raw.priceUpdated : null,
     note: String(raw.note ?? '').slice(0, 300),
     auth: sanitizeAuth(raw.auth),
@@ -112,6 +114,7 @@ export function mergeInto(collection, entry) {
     if (entry.price != null) {
       existing.price = entry.price;
       existing.priceManual = entry.priceManual;
+      existing.priceKind = entry.priceKind;
       existing.priceUpdated = entry.priceUpdated;
     }
     if (entry.auth) existing.auth = entry.auth;

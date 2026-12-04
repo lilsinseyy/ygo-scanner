@@ -2,13 +2,14 @@
 
 import { _t, _tn } from './i18n.js';
 import {
-  API_LANG, CONDITIONS, EDITIONS, els, LANG_NAMES, localDay, session, sleep, toPrice,
+  API_LANG, CONDITIONS, EDITIONS, els, LANG_NAMES, localDay, session, sleep,
 } from './core.js';
 import { collectionName, entryValue, getCollection, MARKS, saveCollection, WISHLIST } from './collection.js';
 import { backupNow, importBackup } from './backup.js';
 import { recordPrices } from './values.js';
 import { filteredCollection } from './collection-list.js';
-import { fetchCards, pickCard } from './cardapi.js';
+import { fetchCards, pickCard, printPrice } from './cardapi.js';
+import { extractSetCode } from './cardtext.js';
 import { downloadFile, shareText } from './files.js';
 
 export async function updateAllPrices() {
@@ -48,14 +49,16 @@ export async function updateAllPrices() {
       let cards = await fetchCards(name, language);
       if (!cards.length && API_LANG[language]) cards = await fetchCards(name, 'EN');
       const card = cards.length ? pickCard(cards, name) : null;
-      const price = toPrice(card?.card_prices?.[0]?.cardmarket_price);
-      if (price != null && price > 0) {
-        entries.forEach((e) => { e.price = price; e.priceUpdated = now; });
-        recordPrices(entries.map((e) => ({ card: e, price })));
-        updated += entries.length;
-      } else {
-        failed += entries.length;
+      let base = null;
+      for (const e of entries) {
+        // jede Ausgabe einzeln: dieselbe Karte kann als Common und als Starlight in der Sammlung sein
+        const found = printPrice(card, extractSetCode(e.code), e.rarity);
+        if (found.price == null) { failed++; continue; }
+        Object.assign(e, { price: found.price, priceKind: found.priceKind, priceUpdated: now });
+        base = found.base;
+        updated++;
       }
+      if (base) recordPrices([{ card: entries[0], price: base }]); // Verlauf gilt für die Karte, nicht die Ausgabe
     } catch {
       failed += entries.length;
     }

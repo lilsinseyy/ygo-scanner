@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { clamp, els, euro, takeFile } from './core.js';
+import { clamp, els, priceText, takeFile } from './core.js';
 import { setIconText } from './icons.js';
 import { loadImage } from './camera.js';
 import { enhanceCardPhoto, isPhoto, PhotoDB } from './photos.js';
@@ -85,7 +85,7 @@ export const CardViewer = (() => {
     showPicture(preferred);
     els.cardViewerCard.dataset.foil = foilOf(e.rarity);
     els.cardViewerName.textContent = e.name;
-    els.cardViewerMeta.textContent = [e.code, e.rarity, e.quantity > 1 ? `${e.quantity}×` : '', e.price ? euro.format(e.price) : '']
+    els.cardViewerMeta.textContent = [e.code, e.rarity, e.quantity > 1 ? `${e.quantity}×` : '', e.price ? priceText(e.price, e.priceKind) : '']
       .filter(Boolean).join(' · ');
     target = { x: -4, y: 7 };
     cur = { x: 0, y: 0 };

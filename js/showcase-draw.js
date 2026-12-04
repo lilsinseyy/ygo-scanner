@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { ctx2d, euro } from './core.js';
+import { ctx2d, euro, priceText } from './core.js';
 import { loadPicture, roundRect } from './ui.js';
 import { entryPictureSrc } from './cardimages.js';
 
@@ -604,7 +604,7 @@ async function drawShowcaseCard(g, entry, [x, y, w], settings, index) {
     drawPlaceMedal(g, index, x + w / 2, y - 46);
   }
   if (settings.prices && entry.price) {
-    const label = euro.format(entry.price);
+    const label = priceText(entry.price, entry.priceKind);
     g.font = `700 ${Math.round(Math.max(24, w / 9))}px system-ui, sans-serif`;
     const tw = g.measureText(label).width + 28;
     const th = Math.max(38, w / 6.5);

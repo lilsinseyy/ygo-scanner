@@ -427,4 +427,14 @@ EXPECT = {
         r"Nach Neustart: .* \| neue Abrufe: 0",
         r"Verbessert: Format 0\.6[89]\d? \| Helligkeit (7[5-9]|[89]\d|1\d\d) \| Ecke ist Karte \(nicht Tisch\): True",
     ],
+    "print_prices": [
+        r"Seltenheiten: \['Ultra Rare\*', 'Grand Master Rare', 'Starlight Rare'\]",
+        r"Häufigste: Ausgabe: Magnificent Maestros · Ultra Rare · MAMS-EN008 \| Preis dieser Ausgabe: 0,02\xa0€ \| \[\"Ultra Rare\", 0.02, \"\"\]",
+        r"Gewählt: \['Ultra Rare', 'Grand Master Rare\*', 'Starlight Rare'\]",
+        r"Teure Seltenheit: .* Preis dieser Ausgabe: ab 0,02\xa0€ \| für diese Seltenheit gibt es noch keinen eigenen Preis \| \[\"Grand Master Rare\", 0.02, \"min\"\]",
+        r"Eintrag: \[\"Grand Master Rare\", 0.02, \"min\"\]",
+        r"Liste: 1 × ab 0,02\xa0€",
+        r"Ansicht: MAMS-EN008 · Grand Master Rare · ab 0,02\xa0€",
+        r"Manuell: \[150, \"\", true\]",
+    ],
 }

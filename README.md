@@ -6,7 +6,9 @@ Web-App (PWA) für Yu-Gi-Oh!-Karten: scannen, Echtheit prüfen, Preise recherchi
 
 - **Scannen** per Handykamera (mit Scan-Rahmen und Taschenlampe auf Android) oder Bild-Upload
 - **Texterkennung** von Kartenname und Set-Code (Tesseract.js, läuft lokal im Browser)
-- **Preise** über die YGOPRODeck-API (Cardmarket-Durchschnitt in €, TCGplayer in $), mit Trefferauswahl
+- **Preise** über die YGOPRODeck-API (Cardmarket-Durchschnitt in €, TCGplayer in $), mit Trefferauswahl.
+  Je Ausgabe: Gibt es eine Setnummer in mehreren Seltenheiten, wählst du deine; teurere Seltenheiten
+  werden mit dem Preisverhältnis bei TCGplayer hochgerechnet („≈“) oder als Untergrenze gezeigt („ab“).
 - **Echtheits-Check**: Checkliste mit 10 gewichteten Prüfpunkten und offiziellen Vergleichsdaten
 - **Sammlung**: Anzahl, Zustand, Sprache, 1. Auflage, Gesamtwert, CSV-Export, Backup
 - **Offline nutzbar** und als App installierbar

@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { $$, API_LANG, clamp, ctx2d, el, els, euro, newId, takeFile, targetClosest, toPrice } from './core.js';
+import { $$, API_LANG, clamp, ctx2d, el, els, newId, priceText, takeFile, targetClosest } from './core.js';
 import { loadImage } from './camera.js';
 import { identifyCard } from './recognition.js';
 import {
@@ -11,7 +11,7 @@ import { recordPrices } from './values.js';
 import { markNews } from './nav.js';
 import { Events } from './events.js';
 import { recognizeArtwork } from './artwork.js';
-import { fetchCards, findPrint, pickCard } from './cardapi.js';
+import { fetchCards, findPrint, pickCard, printPrice } from './cardapi.js';
 import { detectQuad, grayOf, warpQuad } from './centering.js';
 import { showToast } from './toast.js';
 
@@ -28,6 +28,8 @@ const PAGE = { cols: 3, rows: 3, cellW: 590, cellH: 860 };
  * @property {boolean} empty
  * @property {number | null} [cardId]
  * @property {number | null} [price]
+ * @property {PriceKind} [priceKind]
+ * @property {number | null} [cardPrice]  Kartenpreis über alle Ausgaben (für den Preisverlauf)
  * @property {string} [rarity]
  * @property {string} [archetype]
  * @property {string} [language]
@@ -145,11 +147,11 @@ async function lookupCell(result, name) {
     result.price = null;
     return false;
   }
-  const print = findPrint(card, result.code);
-  const price = toPrice(card.card_prices?.[0]?.cardmarket_price);
+  const rarity = findPrint(card, result.code)?.set_rarity ?? '';
+  const { price, priceKind, base } = printPrice(card, result.code, rarity);
   Object.assign(result, {
-    name: card.name, cardId: card.id ?? null, price: price != null && price > 0 ? price : null,
-    rarity: print?.set_rarity ?? '', archetype: card.archetype ?? '', language: lang,
+    name: card.name, cardId: card.id ?? null, price, priceKind, cardPrice: base,
+    rarity, archetype: card.archetype ?? '', language: lang,
   });
   return true;
 }
@@ -222,7 +224,7 @@ function renderPageResults() {
     } else {
       const input = el('input', null, { type: 'text', value: r.name, placeholder: _t('Name eingeben'), 'data-ps-name': String(index), 'aria-label': _t('Name Karte {0}', r.n) });
       body.append(input, el('small', [
-        r.code?.full, r.rarity, r.price != null ? euro.format(r.price) : (r.cardId != null ? _t('kein Preis') : ''),
+        r.code?.full, r.rarity, r.price != null ? priceText(r.price, r.priceKind) : (r.cardId != null ? _t('kein Preis') : ''),
         r.source && _t('über {0}', r.source),
       ].filter(Boolean).join(' · ') || (pageScan.running ? _t('wird erkannt…') : _t('nicht erkannt'))));
     }
@@ -267,13 +269,13 @@ function addPageCards() {
   picked.forEach((r) => {
     const entry = mergeInto(collection, newEntry({
       id: newId(), name: r.name, cardId: r.cardId, code: r.code?.full ?? '', rarity: r.rarity, language: r.language,
-      edition: r.edition, quantity: 1, price: r.price, condition: 'NM', collectionId: target, archetype: r.archetype,
+      edition: r.edition, quantity: 1, price: r.price, priceKind: r.priceKind, condition: 'NM', collectionId: target, archetype: r.archetype,
     }));
     PhotoDB.set(entry.id, r.photo);
     Events.emit('card:added', { entry: { ...entry, quantity: 1, price: r.price ?? null, rarity: r.rarity ?? '' }, qty: 1 });
     if (target !== WISHLIST) collection = removeFromWishlist(collection, r, 1).list;
   });
-  recordPrices(picked.flatMap((r) => (r.price ? [{ card: r, price: r.price }] : [])));
+  recordPrices(picked.flatMap((r) => (r.cardPrice ? [{ card: r, price: r.cardPrice }] : [])));
   saveCollection(collection);
   showToast(_tn(picked.length, '{0} Karte zu „{1}“ hinzugefügt – mit Foto im Ordner.', '{0} Karten zu „{1}“ hinzugefügt – mit Foto im Ordner.', collectionName(target)));
   markNews('sammlung');

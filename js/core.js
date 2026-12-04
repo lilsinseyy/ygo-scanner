@@ -9,7 +9,7 @@ export const $$ = (selector, root = document) => /** @type {NodeListOf<HTMLEleme
 export const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 export const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 export const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-export const APP_VERSION = '2.4.0'; // immer zusammen mit VERSION in sw.js ändern
+export const APP_VERSION = '2.5.0'; // immer zusammen mit VERSION in sw.js ändern
 
 // els.scanButton → <… id="scanButton">, beim ersten Zugriff gesucht und gemerkt.
 // Wirft, wenn es die id nicht gibt (tests/test_checks.py prüft alle ids vorab).
@@ -109,6 +109,7 @@ export const UNLOCK_GROUPS = [];
  * @property {string} rarity
  * @property {string} language
  * @property {number | null} price
+ * @property {PriceKind} priceKind
  * @property {string} edition
  * @property {number | null} cardId
  * @property {string} archetype
@@ -239,6 +240,14 @@ export const present = (value) => value != null;
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export const euro = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR' });
+
+// Preis mit Hinweis, wie sicher er ist: „≈ 12,00 €“ hochgerechnet, „ab 0,02 €“ nur Untergrenze
+/** @param {number} price @param {PriceKind | undefined} [kind] */
+export function priceText(price, kind = '') {
+  const text = euro.format(price);
+  if (kind === 'estimate') return `≈ ${text}`;
+  return kind === 'min' ? _t('ab {0}', text) : text;
+}
 
 export function newId() {
   return window.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;

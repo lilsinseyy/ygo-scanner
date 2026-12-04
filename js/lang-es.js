@@ -1684,4 +1684,11 @@ I18N_DATA.es = {
   "passt ({0})": "encaja ({0})",
   "{0} gewonnen": "{0} ganada(s)",
   "{0} neu": "{0} nuevos",
+  "(manuell)": "(manual)",
+  "ab {0}": "desde {0}",
+  "hochgerechnet aus dem Preisunterschied der Seltenheiten bei TCGplayer": "estimado según la diferencia de precio entre rarezas en TCGplayer",
+  "für diese Seltenheit gibt es noch keinen eigenen Preis": "aún no hay precio propio para esta rareza",
+  "Seltenheit unbekannt – das ist der Preis der günstigsten Ausgabe": "rareza desconocida – es el precio de la edición más barata",
+  "Preis dieser Ausgabe: {0}": "Precio de esta edición: {0}",
+  "Preis: {0}": "Precio: {0}",
 };

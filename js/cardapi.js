@@ -1,8 +1,8 @@
 // Zugriff auf die Kartendatenbank (YGOPRODeck)
 
 import { _t } from './i18n.js';
-import { API_LANG, CONFIG, present, session } from './core.js';
-import { extractSetCode, sameSetNum } from './cardtext.js';
+import { API_LANG, CONFIG, present, session, toPrice } from './core.js';
+import { extractSetCode, rarityRank, sameSetNum } from './cardtext.js';
 
 // Karten per ID laden (in der gewählten Sprache, sonst Englisch)
 /** @param {number[]} ids @param {string} lang @returns {Promise<ApiCard[]>} */
@@ -110,11 +110,54 @@ export function cardMeta(card) {
   ].filter(Boolean).join(' · ');
 }
 
+// Alle Drucke mit dieser Setnummer, je Seltenheit einer – die häufigste zuerst
+// (eine Nummer gibt es oft in mehreren Seltenheiten; die häufigste hält man am ehesten in der Hand)
+/** @param {ApiCard} card @param {SetCode | null} code */
+export function printsOf(card, code) {
+  if (!code || !card.card_sets) return [];
+  /** @type {Map<string, ApiCardSet>} */
+  const byRarity = new Map();
+  for (const s of card.card_sets) {
+    const parsed = extractSetCode(s.set_code);
+    if (parsed && sameSetNum(code, parsed) && !byRarity.has(s.set_rarity)) byRarity.set(s.set_rarity, s);
+  }
+  const rank = (/** @type {ApiCardSet} */ s) => rarityRank(s.set_rarity) ?? 9;
+  return [...byRarity.values()].sort((a, b) => rank(a) - rank(b));
+}
+
 /** @param {ApiCard} card @param {SetCode | null} code */
 export function findPrint(card, code) {
-  if (!code || !card.card_sets) return null;
-  return card.card_sets.find((s) => {
-    const parsed = extractSetCode(s.set_code);
-    return parsed && sameSetNum(code, parsed);
-  }) ?? null;
+  return printsOf(card, code)[0] ?? null;
+}
+
+/**
+ * Preis einer bestimmten Ausgabe in Euro.
+ * Cardmarket liefert nur einen Preis pro Karte, und der passt zur günstigsten Ausgabe.
+ * Für teurere Seltenheiten wird er mit dem Preisverhältnis der Ausgaben bei TCGplayer
+ * hochgerechnet (priceKind 'estimate'). Fehlt das, ist er nur eine Untergrenze ('min').
+ * base ist der Kartenpreis selbst (für den Preisverlauf der Karte).
+ * @param {ApiCard | null} card @param {SetCode | null} code @param {string} rarity
+ * @returns {{ price: number | null, priceKind: PriceKind, base: number | null }}
+ */
+export function printPrice(card, code, rarity) {
+  const base = toPrice(card?.card_prices?.[0]?.cardmarket_price) || null;
+  /** @param {number | null} price @param {PriceKind} [priceKind] */
+  const result = (price, priceKind = '') => ({ price, priceKind, base });
+  if (!card || !base) return result(null);
+  const prints = card.card_sets ?? [];
+  const ranks = prints.map((s) => rarityRank(s.set_rarity)).filter((r) => r != null);
+  if (new Set(ranks).size <= 1) return result(base); // nur eine Seltenheit: Preis passt
+
+  const usd = (/** @type {ApiCardSet} */ s) => toPrice(s.set_price) || 0;
+  const cheapest = Math.min(...prints.map(usd).filter((p) => p > 0));
+  const same = (/** @type {ApiCardSet} */ s) => s.set_rarity.toLowerCase() === rarity.toLowerCase();
+  const own = printsOf(card, code).filter(same);
+  const ownUsd = Math.max(0, ...(own.length ? own : prints.filter(same)).map(usd));
+  if (ownUsd > 0 && Number.isFinite(cheapest)) {
+    const ratio = ownUsd / cheapest;
+    // kleine Unterschiede sind Rauschen zwischen den Märkten
+    return ratio < 1.5 ? result(base) : result(toPrice(base * ratio), 'estimate');
+  }
+  const rank = rarityRank(rarity);
+  return result(base, rank != null && rank <= Math.min(...ranks) ? '' : 'min');
 }

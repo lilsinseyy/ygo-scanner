@@ -28,6 +28,9 @@ interface ApiCardSet {
   set_price?: string;
 }
 
+/** Wie sicher ein Preis ist: '' passt zur Ausgabe, 'estimate' hochgerechnet (≈), 'min' nur Untergrenze (ab) */
+type PriceKind = '' | 'estimate' | 'min';
+
 type CollectionEntry = import('../js/collection.js').CollectionEntry;
 type Deck = import('../js/decks-data.js').Deck;
 type DeckCard = import('../js/decks-data.js').DeckCard;

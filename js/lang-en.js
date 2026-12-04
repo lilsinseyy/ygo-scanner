@@ -1684,4 +1684,11 @@ I18N_DATA.en = {
   "passt ({0})": "fits ({0})",
   "{0} gewonnen": "{0} won",
   "{0} neu": "{0} new",
+  "(manuell)": "(manual)",
+  "ab {0}": "from {0}",
+  "hochgerechnet aus dem Preisunterschied der Seltenheiten bei TCGplayer": "estimated from the price gap between rarities on TCGplayer",
+  "für diese Seltenheit gibt es noch keinen eigenen Preis": "no separate price for this rarity yet",
+  "Seltenheit unbekannt – das ist der Preis der günstigsten Ausgabe": "rarity unknown – this is the price of the cheapest printing",
+  "Preis dieser Ausgabe: {0}": "Price of this printing: {0}",
+  "Preis: {0}": "Price: {0}",
 };

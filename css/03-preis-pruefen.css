@@ -554,3 +554,27 @@
   line-height: 1.5;
   color: var(--text);
 }
+
+/* Seltenheit wählen, wenn es die Setnummer in mehreren gibt */
+
+.rarity-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.rarity-pick button {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+
+.rarity-pick button[aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--accent-text);
+}
+
+.rarity-pick + br {
+  display: none; /* die Knöpfe sind schon ein eigener Block */
+}

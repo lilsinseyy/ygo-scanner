@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { API_LANG, asArray, daysAgo, el, els, euro, localDay, sleep, toPrice } from './core.js';
+import { API_LANG, asArray, daysAgo, el, els, euro, localDay, sleep } from './core.js';
 import { withIcon } from './icons.js';
 import { entryValue, getCollection, saveCollection, WISHLIST } from './collection.js';
 import { renderBalance } from './market.js';
@@ -7,8 +7,8 @@ import { markNews } from './nav.js';
 import { logError } from './errorlog.js';
 import { Events } from './events.js';
 import { forget, idbKV, load, save, Store } from './store.js';
-import { fetchCards, pickCard } from './cardapi.js';
-import { normalizeName } from './cardtext.js';
+import { fetchCards, pickCard, printPrice } from './cardapi.js';
+import { extractSetCode, normalizeName } from './cardtext.js';
 import { showToast } from './toast.js';
 
 const PRICE_HISTORY_KEY = 'ygo.priceHistory';
@@ -247,7 +247,10 @@ async function checkPriceAlarms(force = false) {
   save(ALARM_CHECK_KEY, new Date().toISOString());
   /** @type {{ name: string, price: number, target: number }[]} */
   const hits = [];
+  /** @type {Map<string, ApiCard | null>} */
   const seen = new Map();
+  /** @type {{ card: CollectionEntry, price: number }[]} */
+  const history = [];
   for (const e of alarms) {
     if (e.target == null) continue;
     const key = `${e.name.toLowerCase()}|${e.language}`;
@@ -256,21 +259,23 @@ async function checkPriceAlarms(force = false) {
         let cards = await fetchCards(e.name, e.language);
         if (!cards.length && API_LANG[e.language]) cards = await fetchCards(e.name, 'EN');
         const card = cards.length ? pickCard(cards, e.name) : null;
-        seen.set(key, toPrice(card?.card_prices?.[0]?.cardmarket_price));
+        seen.set(key, card);
         await sleep(120);
       }
-      const price = seen.get(key);
-      if (price > 0) {
+      const card = seen.get(key);
+      const { price, priceKind, base } = printPrice(card ?? null, extractSetCode(e.code), e.rarity);
+      if (base) history.push({ card: e, price: base });
+      if (price) {
         const wasHit = e.price != null && e.price <= e.target;
-        e.price = price;
-        e.priceUpdated = new Date().toISOString();
-        if (price <= e.target && !wasHit) hits.push({ name: e.name, price, target: e.target });
+        Object.assign(e, { price, priceKind, priceUpdated: new Date().toISOString() });
+        // „ab“-Preise sind nur eine Untergrenze – damit wäre der Wunschpreis nicht wirklich erreicht
+        if (priceKind !== 'min' && price <= e.target && !wasHit) hits.push({ name: e.name, price, target: e.target });
       }
     } catch {
       /* nächstes Mal wieder */
     }
   }
-  recordPrices(alarms.flatMap((e) => (e.price != null && e.price > 0 ? [{ card: e, price: e.price }] : [])));
+  recordPrices(history);
   saveCollection(collection);
   if (hits.length) {
     showToast(hits.length === 1

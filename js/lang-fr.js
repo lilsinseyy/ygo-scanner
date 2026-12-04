@@ -1684,4 +1684,11 @@ I18N_DATA.fr = {
   "passt ({0})": "correspond ({0})",
   "{0} gewonnen": "{0} gagnée(s)",
   "{0} neu": "{0} nouveaux",
+  "(manuell)": "(manuel)",
+  "ab {0}": "à partir de {0}",
+  "hochgerechnet aus dem Preisunterschied der Seltenheiten bei TCGplayer": "estimé d’après l’écart de prix entre les raretés sur TCGplayer",
+  "für diese Seltenheit gibt es noch keinen eigenen Preis": "pas encore de prix propre pour cette rareté",
+  "Seltenheit unbekannt – das ist der Preis der günstigsten Ausgabe": "rareté inconnue – c’est le prix de l’édition la moins chère",
+  "Preis dieser Ausgabe: {0}": "Prix de cette édition : {0}",
+  "Preis: {0}": "Prix : {0}",
 };

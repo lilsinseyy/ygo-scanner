@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { ctx2d, el, els, euro, present, targetClosest } from './core.js';
+import { ctx2d, el, els, present, priceText, targetClosest } from './core.js';
 import { getCollection, WISHLIST } from './collection.js';
 import { shareCanvas } from './ui.js';
 import { quizStats } from './quiz.js';
@@ -169,7 +169,7 @@ function renderShowcasePicker(settings) {
   els.showcaseChooseList.replaceChildren(...list.slice(0, 200).map((e) => {
     const pos = settings.custom.indexOf(e.id);
     const button = el('button', null, { type: 'button', 'data-showcase-card': e.id, 'aria-pressed': String(pos >= 0) });
-    button.append(el('span', pos >= 0 ? String(pos + 1) : '+', { class: 'showcase-pos' }), el('span', e.name), el('small', e.price ? euro.format(e.price) : ''));
+    button.append(el('span', pos >= 0 ? String(pos + 1) : '+', { class: 'showcase-pos' }), el('span', e.name), el('small', e.price ? priceText(e.price, e.priceKind) : ''));
     return button;
   }));
 }

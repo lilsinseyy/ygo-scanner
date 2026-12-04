@@ -21,7 +21,7 @@ import { showToast } from './toast.js';
 let dialogAuth = null;
 /** @type {number | null} Datenbank-ID der Karte im Dialog */
 let dialogCardId = null;
-/** @type {{ photo?: string | null, archetype?: string, grading?: CollectionEntry['grading'] }} wird mit dem Dialog gespeichert */
+/** @type {{ photo?: string | null, archetype?: string, grading?: CollectionEntry['grading'], priceKind?: PriceKind }} wird mit dem Dialog gespeichert */
 let dialogExtra = {};
 /** @type {string | null} ID des Eintrags, der im Dialog bearbeitet wird */
 let editingId = null;
@@ -74,7 +74,7 @@ export function openCardDialog(prefill = {}, id = null) {
   dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
   dialogAuth = prefill.auth ?? null;
   dialogCardId = prefill.cardId ?? null;
-  dialogExtra = { photo: isPhoto(prefill.photo) ? prefill.photo : null, archetype: prefill.archetype ?? '', grading: prefill.grading ?? null };
+  dialogExtra = { photo: isPhoto(prefill.photo) ? prefill.photo : null, archetype: prefill.archetype ?? '', grading: prefill.grading ?? null, priceKind: prefill.priceKind ?? '' };
   fillCollectionOptions(els.fCollection, { value: prefill.collectionId ?? defaultTarget() });
   els.fMark.value = MARKS[prefill.mark] ? prefill.mark : '';
   els.fTargetRow.hidden = els.fCollection.value !== WISHLIST;
@@ -126,6 +126,7 @@ function buildEntryFromForm({ name, quantity, price }) {
     quantity,
     price,
     priceManual,
+    priceKind: priceManual ? '' : dialogExtra.priceKind,
     priceUpdated: price != null && !priceManual ? new Date().toISOString() : null,
     note: els.fNote.value,
     auth: dialogAuth,

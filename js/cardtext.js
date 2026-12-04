@@ -113,6 +113,19 @@ export function normalizeName(text) {
   return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ß]/g, '');
 }
 
+// Seltenheit → grobe Preisstufe (0 = Common … 5 = Starlight & Co.), null bei Unbekanntem
+/** @param {string} [rarity] @returns {number | null} */
+export function rarityRank(rarity = '') {
+  const r = String(rarity).toLowerCase();
+  if (/starlight|collector|quarter|platinum|prismatic|grand master|pharaoh/.test(r)) return 5;
+  if (/secret|ghost|ultimate/.test(r)) return 4;
+  if (/ultra/.test(r)) return 3;
+  if (/super|gold|starfoil|mosaic|shatterfoil|parallel/.test(r)) return 2;
+  if (/^rare$/.test(r)) return 1;
+  if (/common|short print/.test(r)) return 0;
+  return null;
+}
+
 // Seltenheit → Glanz: 'secret' (ganze Karte + Funkeln), 'holo' (Bildfeld), 'plain' (nur Lichtreflex)
 export function foilOf(rarity = '') {
   const r = String(rarity).toLowerCase();
