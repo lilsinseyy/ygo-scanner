@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/medals.js
    Orden: jede Belobigung, jeder Titel und jeder Rang hat ein eigenes
@@ -8,6 +6,10 @@
    antippen dreht den Orden um: hinten steht, wofür es ihn gibt.
    Feste Farben sind hier gewollt (echte Metalle und Bänder).
    ========================================================= */
+
+import { _t } from './i18n.js';
+import { el } from './core.js';
+import { withIcon } from './icons.js';
 
 // Metalle: dunkel → mittel → Glanz → mittel (für Verläufe)
 const MEDAL_METALS = {
@@ -47,7 +49,7 @@ const RIBBONS = {
 };
 
 /* Entwürfe. shape: round | hex | star5 | star8 | sun | cross | shield | laurel */
-const MEDAL_DESIGNS = {
+export const MEDAL_DESIGNS = {
   // Sammlung
   first: { shape: 'round', metal: 'bronze', enamel: 'blue', ribbon: 'royal' },
   c100: { shape: 'hex', metal: 'silver', enamel: 'green', ribbon: 'forest' },
@@ -109,7 +111,7 @@ const MEDAL_DESIGNS = {
 };
 
 // Ränge: Metall und Form steigen mit
-const RANK_DESIGNS = [
+export const RANK_DESIGNS = [
   { shape: 'round', metal: 'bronze', enamel: 'green', ribbon: 'forest' },
   { shape: 'round', metal: 'silver', enamel: 'blue', ribbon: 'ocean' },
   { shape: 'hex', metal: 'silver', enamel: 'red', ribbon: 'crimson' },
@@ -238,7 +240,7 @@ function medalSvg(design, icon) {
 /* ---------- Bausteine für die Oberfläche ---------- */
 
 // Ein Orden als <li>: vorne die Medaille, antippen dreht sie um (Rückseite: wofür es ihn gibt)
-function medalItem({ key, icon, label, need, done, design }) {
+export function medalItem({ key, icon, label, need, done, design }) {
   const li = el('li', null, { class: done ? 'badge medal done' : 'badge medal', 'data-medal': key });
   const button = el('button', null, { type: 'button', class: 'medal-flip', 'aria-label': `${label} – ${done ? _t('Erreicht') : _t('Noch nicht erreicht')}${need ? `: ${need}` : ''}` });
   const inner = el('span', null, { class: 'medal-inner' });
@@ -253,22 +255,22 @@ function medalItem({ key, icon, label, need, done, design }) {
   return li;
 }
 
-function medalList(items) {
+export function medalList(items) {
   const ul = el('ul', null, { class: 'badges medals' });
   items.forEach((item) => ul.append(medalItem(item)));
   return ul;
 }
 
 // Kleiner Orden ohne Umdrehen (z. B. Rang neben dem Namen)
-function medalBadge(design, icon, cls = 'medal-mini') {
+export function medalBadge(design, icon, cls = 'medal-mini') {
   const span = el('span', null, { class: cls, 'aria-hidden': 'true' });
   span.innerHTML = medalSvg(design, icon);
   return span;
 }
 
-const rankDesign = (index) => RANK_DESIGNS[Math.min(index, RANK_DESIGNS.length - 1)];
+export const rankDesign = (index) => RANK_DESIGNS[Math.min(index, RANK_DESIGNS.length - 1)];
 
-function initMedals() {
+export function initMedals() {
   // Antippen dreht den Orden um (überall, wo Orden stehen)
   document.addEventListener('click', (event) => {
     const button = event.target.closest('.medal-flip');

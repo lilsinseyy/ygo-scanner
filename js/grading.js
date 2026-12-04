@@ -1,13 +1,16 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/grading.js
    Grading-Check: misst die Zentrierung (Rand links/rechts, oben/unten)
    und vergleicht mit den PSA-Stufen; dazu Ecken-Lupe und Zustandsfragen.
    Ergebnis ist eine Einschätzung, keine offizielle Note.
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
+
+import { _t, LOCALE } from './i18n.js';
+import { el, els, session } from './core.js';
+import { withIcon } from './icons.js';
+import { clamp, loadImage } from './camera.js';
+import { getCollection, sameCard, saveCollection, WISHLIST } from './collection.js';
+import { showToast } from './ui.js';
 
 // PSA-Zentrierung: größerer Rand in % (Vorderseite / Rückseite) → höchstmögliche Note
 const PSA_FRONT = [[55, 10], [60, 9], [65, 8], [70, 7], [80, 6], [85, 5], [90, 4]];
@@ -15,13 +18,13 @@ const PSA_BACK = [[75, 10], [90, 9]];
 const CONDITION_CAP = { none: 10, light: 8, clear: 6 }; // grobe Richtwerte je Zustandsfrage
 const LINES = ['oL', 'oR', 'oT', 'oB', 'iL', 'iR', 'iT', 'iB'];
 
-const grading = {
+export const grading = {
   side: 'front',
   sides: { front: null, back: null }, // { src, lines: { oL: 0.03, … } }
   condition: { corners: 'none', edges: 'none', surface: 'none' },
 };
 
-function sanitizeGrading(raw) {
+export function sanitizeGrading(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const pct = (v) => (Number.isFinite(v) && v >= 50 && v <= 100 ? Math.round(v) : null);
   const ceiling = Number.isInteger(raw.ceiling) && raw.ceiling >= 1 && raw.ceiling <= 10 ? raw.ceiling : null;
@@ -36,7 +39,7 @@ const gradeFor = (worst, table, fallback) => (table.find(([limit]) => worst <= l
 
 /* Bildanalyse: Graustufen, Kanten entlang vieler Abtastlinien, Geraden-Fit */
 
-function grayOf(source, maxSide) {
+export function grayOf(source, maxSide) {
   const sw = source.naturalWidth || source.width;
   const sh = source.naturalHeight || source.height;
   const scale = Math.min(1, maxSide / Math.max(sw, sh));
@@ -127,7 +130,7 @@ const range = (from, to, n) => Array.from({ length: n }, (_, i) => Math.round(fr
 
 /* 1. Karte finden: vier Kanten als Geraden → vier Ecken (Schrägaufnahmen inklusive) */
 
-function detectQuad(img) {
+export function detectQuad(img) {
   const G = grayOf(img, 1000);
   const { w, h } = G;
   const rows = range(h * 0.15, h * 0.85, 28);
@@ -182,7 +185,7 @@ function warpCard(img, quad) {
 }
 
 // Viereck (normierte Ecken: oben links, oben rechts, unten rechts, unten links) → Rechteck W×H mit Rand M
-function warpQuad(img, quad, W, H, M = 0) {
+export function warpQuad(img, quad, W, H, M = 0) {
   const sw = img.naturalWidth || img.width;
   const sh = img.naturalHeight || img.height;
   const src = document.createElement('canvas');
@@ -621,21 +624,21 @@ function saveGrading() {
     lr: r.front?.lr, tb: r.front?.tb, backLr: r.back?.lr, backTb: r.back?.tb,
     ceiling: r.ceiling, date: new Date().toISOString(),
   });
-  pendingGrading = result;
-  if (lastLookup) lastLookup.grading = result;
+  session.pendingGrading = result;
+  if (session.lastLookup) session.lastLookup.grading = result;
 
   // Gibt es die Karte schon in der Sammlung? Dann beim zuletzt hinzugefügten Eintrag speichern
   const collection = getCollection();
-  const target = lastLookup && collection
-    .filter((e) => e.collectionId !== WISHLIST && sameCard(e, lastLookup))
+  const target = session.lastLookup && collection
+    .filter((e) => e.collectionId !== WISHLIST && sameCard(e, session.lastLookup))
     .sort((a, b) => b.added.localeCompare(a.added))[0];
   if (target) {
     target.grading = result;
     saveCollection(collection);
     showToast(_t('Grading-Einschätzung bei „{0}“ gespeichert (max. PSA {1}).', target.name, result.ceiling));
-    pendingGrading = null;
+    session.pendingGrading = null;
   } else {
-    showToast(lastLookup
+    showToast(session.lastLookup
       ? _t('Wird gespeichert, sobald du die Karte zur Sammlung hinzufügst.')
       : _t('Gemerkt – scanne oder suche die Karte, um sie mit dem Ergebnis hinzuzufügen.'));
   }
@@ -649,11 +652,11 @@ function showCheckView(view) {
   els.viewGrading.setAttribute('aria-pressed', String(isGrading));
   els.authSection.hidden = isGrading;
   els.gradingSection.hidden = !isGrading;
-  if (isGrading && !grading.sides.front && lastScanFull) loadGradingImage(lastScanFull);
+  if (isGrading && !grading.sides.front && session.lastScanFull) loadGradingImage(session.lastScanFull);
   renderGrading();
 }
 
-function initGrading() {
+export function initGrading() {
   els.viewAuth.addEventListener('click', () => showCheckView('auth'));
   els.viewGrading.addEventListener('click', () => showCheckView('grading'));
   els.gradingSides.addEventListener('click', (event) => {
@@ -665,7 +668,7 @@ function initGrading() {
     renderGrading();
   });
   els.gradingUseScan.addEventListener('click', () => {
-    if (lastScanFull) loadGradingImage(lastScanFull);
+    if (session.lastScanFull) loadGradingImage(session.lastScanFull);
     else showToast(_t('Scanne zuerst eine Karte – oder wähle ein Foto.'));
   });
   els.gradingFile.addEventListener('change', gradingFromFile);

@@ -1,14 +1,27 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/pagescan.js
    Ordnerseite scannen: ein Foto einer 9er-Seite → Ecken festlegen →
    geradeziehen → in 3×3 Felder teilen → jede Karte einzeln erkennen.
    ========================================================= */
 
+import { _t, _tn } from './i18n.js';
+import { API_LANG, el, els, Events } from './core.js';
+import { clamp, loadImage } from './camera.js';
+import { identifyCard, recognizeArtwork } from './recognition.js';
+import { fetchCards, findPrint, pickCard } from './price.js';
+import {
+  collectionName, defaultTarget, euro, fillCollectionOptions, getCollection, mergeInto, newId,
+  removeFromWishlist, sanitizeEntry, saveCollection, toPrice, WISHLIST,
+} from './collection.js';
+import { showToast } from './ui.js';
+import { encodePhoto, PhotoDB, photoQuality } from './photos.js';
+import { detectQuad, grayOf, warpQuad } from './grading.js';
+import { recordPrices } from './values.js';
+import { markNews } from './nav.js';
+
 const PAGE = { cols: 3, rows: 3, cellW: 590, cellH: 860 };
 
-const pageScan = { img: null, src: null, quad: null, results: [], running: false };
+export const pageScan = { img: null, src: null, quad: null, results: [], running: false };
 
 /* Ecken festlegen */
 
@@ -250,7 +263,7 @@ function closePageScan() {
   pageScan.img = null;
 }
 
-function initPageScan() {
+export function initPageScan() {
   els.pageScanInput.addEventListener('change', (event) => startPageScan(event).catch((err) => showToast(err.message)));
   els.psRecognize.addEventListener('click', () => recognizePage());
   els.psResults.addEventListener('change', handlePageResultChange);

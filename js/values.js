@@ -1,22 +1,31 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/values.js
    Wertverlauf: merkt sich bei jeder Preisabfrage den Preis (ein Punkt pro Tag),
    zeichnet den Wert der Sammlung, zeigt Gewinner/Verlierer und prüft Preisalarme.
    ========================================================= */
 
+import { _t, LOCALE } from './i18n.js';
+import {
+  API_LANG, daysAgo, el, els, Events, forget, idbKV, load, localDay, logError, save, Store,
+} from './core.js';
+import { withIcon } from './icons.js';
+import { fetchCards, normalizeName, pickCard } from './price.js';
+import { entryValue, euro, getCollection, saveCollection, sleep, toPrice, WISHLIST } from './collection.js';
+import { showToast } from './ui.js';
+import { renderBalance } from './market.js';
+import { markNews } from './nav.js';
+
 const PRICE_HISTORY_KEY = 'ygo.priceHistory';
-const VALUE_HISTORY_KEY = 'ygo.valueHistory';
+export const VALUE_HISTORY_KEY = 'ygo.valueHistory';
 const ALARM_CHECK_KEY = 'ygo.alarmCheck';
 const MAX_POINTS = 120;
 
-const priceKey = (card) => (card.cardId != null ? `id:${card.cardId}` : `n:${normalizeName(card.name)}`);
+export const priceKey = (card) => (card.cardId != null ? `id:${card.cardId}` : `n:${normalizeName(card.name)}`);
 
 /* Preisverlauf je Karte in einer eigenen Datenbank (ein Eintrag pro Karte):
    muss beim Start nicht geladen werden, und ein Preis-Update schreibt nur die
    betroffenen Karten statt des ganzen Verlaufs. */
-const PriceDB = idbKV('ygo-prices', 'p');
+export const PriceDB = idbKV('ygo-prices', 'p');
 let priceMigration = Promise.resolve();
 
 // Ältere Versionen: alles in einem großen Eintrag → einmalig aufteilen
@@ -33,14 +42,14 @@ async function migratePriceHistory() {
   forget(PRICE_HISTORY_KEY);
 }
 
-async function priceList(key) {
+export async function priceList(key) {
   await priceMigration;
   const list = await PriceDB.get(key);
   return Array.isArray(list) ? list : [];
 }
 
 // Ein Preis pro Karte und Tag – neuere Werte am selben Tag ersetzen ältere
-async function recordPrices(items) {
+export async function recordPrices(items) {
   await priceMigration;
   const today = localDay();
   const latest = new Map();
@@ -115,7 +124,7 @@ function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {})
 }
 
 // Preisverlauf einer einzelnen Karte (für die Preis-Ansicht)
-async function priceHistoryChart(card) {
+export async function priceHistoryChart(card) {
   const list = await priceList(priceKey(card));
   if (!Array.isArray(list) || list.length < 2) return null;
   const box = el('div', null, { class: 'price-history' });
@@ -131,7 +140,7 @@ async function priceHistoryChart(card) {
 
 /* Gewinner und Verlierer: Preis heute gegen den Preis vor ~7 Tagen (oder den ältesten bekannten) */
 
-async function movers(days = 7) {
+export async function movers(days = 7) {
   const cutoff = daysAgo(days);
   const seen = new Map();
   getCollection().filter((e) => e.collectionId !== WISHLIST).forEach((e) => {
@@ -154,7 +163,7 @@ async function movers(days = 7) {
   return out.sort((a, b) => b.diff - a.diff);
 }
 
-function renderValueView() {
+export function renderValueView() {
   if (!els.valueView || els.valueView.hidden) return;
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const value = owned.reduce((sum, e) => sum + entryValue(e), 0);
@@ -259,7 +268,7 @@ async function checkPriceAlarms(force = false) {
   }
 }
 
-function initValues() {
+export function initValues() {
   priceMigration = migratePriceHistory().catch((error) => logError('Preisverlauf umziehen', error));
   Events.on('collection:changed', recordCollectionValue);
   recordCollectionValue();

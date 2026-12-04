@@ -1,14 +1,17 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/photos.js
    Eigene Kartenfotos (für den Sammelordner) in IndexedDB –
    dort ist viel mehr Platz als im normalen Browser-Speicher.
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
 
-const PhotoDB = (() => {
+import { _t } from './i18n.js';
+import { el, els, Events, idbKV, load, pl, save } from './core.js';
+import { clamp } from './camera.js';
+import { getCollection } from './collection.js';
+import { showToast } from './ui.js';
+import { detectQuad, warpQuad } from './grading.js';
+
+export const PhotoDB = (() => {
   const kv = idbKV('ygo-photos', 'photos');
   return {
     get: kv.get,
@@ -19,7 +22,7 @@ const PhotoDB = (() => {
   };
 })();
 
-const isPhoto = (v) => typeof v === 'string' && v.startsWith('data:image/') && v.length < 12_000_000;
+export const isPhoto = (v) => typeof v === 'string' && v.startsWith('data:image/') && v.length < 12_000_000;
 
 /* Fotoqualität (längste Seite in Pixeln) – einstellbar in den Einstellungen */
 const PHOTO_QUALITY = {
@@ -27,17 +30,17 @@ const PHOTO_QUALITY = {
   high: { side: 1600, q: 0.88, label: _t('Hoch – 1600 px, ca. 400 KB je Foto') },
   max: { side: 3840, q: 0.9, label: _t('4K – bis 3840 px, ca. 2 MB je Foto') },
 };
-const PHOTO_QUALITY_KEY = 'ygo.photoQuality';
-const BACKUP_PHOTO_SIDE = 1600; // Fotos in Backups höchstens so groß (sonst werden Dateien riesig)
-const INTERNAL_PHOTO_SIDE = 600; // Android-Sicherung hat max. 25 MB
+export const PHOTO_QUALITY_KEY = 'ygo.photoQuality';
+export const BACKUP_PHOTO_SIDE = 1600; // Fotos in Backups höchstens so groß (sonst werden Dateien riesig)
+export const INTERNAL_PHOTO_SIDE = 600; // Android-Sicherung hat max. 25 MB
 
-function photoQuality() {
+export function photoQuality() {
   const id = load(PHOTO_QUALITY_KEY, 'high');
   return PHOTO_QUALITY[id] ? { id, ...PHOTO_QUALITY[id] } : { id: 'high', ...PHOTO_QUALITY.high };
 }
 
 // Bild (Canvas, Image, ImageBitmap) – optional ein Ausschnitt – als JPEG in der eingestellten Qualität
-function encodePhoto(source, crop = null, quality = photoQuality()) {
+export function encodePhoto(source, crop = null, quality = photoQuality()) {
   const sw = crop?.sw ?? (source.naturalWidth || source.width);
   const sh = crop?.sh ?? (source.naturalHeight || source.height);
   const scale = Math.min(1, quality.side / Math.max(sw, sh));
@@ -99,7 +102,7 @@ function autoLevels(canvas) {
   return true;
 }
 
-function enhanceCardPhoto(source, crop = null, quality = photoQuality()) {
+export function enhanceCardPhoto(source, crop = null, quality = photoQuality()) {
   try {
     const sw = crop?.sw ?? (source.naturalWidth || source.width);
     const sh = crop?.sh ?? (source.naturalHeight || source.height);
@@ -132,7 +135,7 @@ function enhanceCardPhoto(source, crop = null, quality = photoQuality()) {
 }
 
 // Foto verkleinern (für Backups); kleinere Fotos bleiben unverändert
-function shrinkPhoto(dataUrl, maxSide, q = 0.85) {
+export function shrinkPhoto(dataUrl, maxSide, q = 0.85) {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
@@ -177,7 +180,7 @@ async function renderPhotoQuality() {
     + _t(' In Backups werden Fotos auf höchstens {0} px verkleinert, damit die Dateien handlich bleiben.', BACKUP_PHOTO_SIDE);
 }
 
-function initPhotoQuality() {
+export function initPhotoQuality() {
   setTimeout(() => cleanupPhotos().catch(() => {}), 15000); // erst nach einem möglichen Wiederherstellen aufräumen
   Events.on('view:shown', ({ view }) => { if (view === 'einstellungen') renderPhotoQuality(); });
   els.photoQuality.addEventListener('change', () => {

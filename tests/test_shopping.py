@@ -37,9 +37,9 @@ with sync_playwright() as p:
     pg.click("#tab-handel"); pg.click("#viewShop"); pg.wait_for_timeout(200)
     pg.click("#shopSeries"); pg.wait_for_timeout(300)
     print("Serie an:", pg.evaluate("[seriesMode.checked, seriesTarget.value, location.hash]"))
-    look = lambda name, cid, price: f"lastLookup = {{ name: '{name}', cardId: {cid}, code: '', rarity: 'Common', language: 'DE', price: {price}, edition: 'unlimited' }}"
-    pg.evaluate(f"{look('Raigeki', 12580477, 2)}; seriesArmed = true; seriesAdd(); seriesArmed = true; seriesAdd()")
-    pg.evaluate(f"{look('Dunkler Magier', 46986414, 20)}; seriesArmed = true; seriesAdd()")
+    look = lambda name, cid, price: f"session.lastLookup = {{ name: '{name}', cardId: {cid}, code: '', rarity: 'Common', language: 'DE', price: {price}, edition: 'unlimited' }}"
+    pg.evaluate(f"{look('Raigeki', 12580477, 2)}; session.seriesArmed = true; seriesAdd(); session.seriesArmed = true; seriesAdd()")
+    pg.evaluate(f"{look('Dunkler Magier', 46986414, 20)}; session.seriesArmed = true; seriesAdd()")
     print("Toast:", pg.inner_text("#toastText"))
     print("Sammlung unberührt:", pg.evaluate("getCollection().length"))
     # letzter Scan + Suche

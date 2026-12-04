@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/quiz.js
    Karten-Quiz: ein vergrößerter Bildausschnitt einer Karte aus deiner
@@ -7,6 +5,17 @@
    je früher die richtige Antwort, desto mehr Punkte. 10 Fragen pro Runde.
    Punkte zählen für den Rang im Kartenspiel (gedeckelt pro Tag).
    ========================================================= */
+
+import { _t } from './i18n.js';
+import { el, els, Events, load, localDay, save } from './core.js';
+import { withIcon } from './icons.js';
+import { normalizeName } from './price.js';
+import { getCollection, WISHLIST } from './collection.js';
+import { showToast } from './ui.js';
+import { cardImage } from './cardimages.js';
+import { shuffle } from './duel.js';
+import { getProfile, rankIndex, RANKS, renderGameProfile, saveProfile, unlockAllOn } from './rewards.js';
+import { Sounds } from './sounds.js';
 
 const QUIZ_KEY = 'ygo.quiz';
 const QUIZ_QUESTIONS = 10;
@@ -17,9 +26,9 @@ const QUIZ_DAILY_XP = 120;
 const QUIZ_MIN_CARDS = 4;
 const CROPPED_IMAGE_URL = (id) => `https://images.ygoprodeck.com/images/cards_cropped/${id}.jpg`;
 
-let quiz = null;
+export let quiz = null;
 
-function quizStats() {
+export function quizStats() {
   const raw = load(QUIZ_KEY, {}) ?? {};
   const int = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
   return { best: int(raw.best), games: int(raw.games), day: typeof raw.day === 'string' ? raw.day : '', xpToday: int(raw.xpToday) };
@@ -204,7 +213,7 @@ function renderQuizInfo() {
     : stats.games ? _t('Bestleistung: {0} Punkte', stats.best) : _t('Erkennst du deine Karten am Bildausschnitt?');
 }
 
-function initQuiz() {
+export function initQuiz() {
   if (!els.quizOpen) return;
   els.quizOpen.addEventListener('click', startQuiz);
   els.quizDialog.addEventListener('cancel', (event) => {

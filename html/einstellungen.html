@@ -1,0 +1,121 @@
+    <div class="tab-panel" id="panel-einstellungen" role="tabpanel" aria-labelledby="settingsTitle" hidden>
+    <div class="settings-head">
+      <button type="button" id="settingsBack" class="settings-back" aria-label="Zurück">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2 id="settingsTitle">Einstellungen &amp; Daten</h2>
+    </div>
+
+    <section class="settings-group" aria-labelledby="settingsLookTitle">
+      <h2 id="settingsLookTitle">Darstellung &amp; Töne</h2>
+      <h3 class="backup-sub">Design</h3>
+      <button type="button" id="themeButton" class="settings-row" aria-pressed="false">Hell / Dunkel umschalten</button>
+
+      <h3 class="backup-sub">Sprache</h3>
+      <div class="sound-row">
+        <label for="appLanguage">App-Sprache</label>
+        <select id="appLanguage" data-no-i18n></select>
+      </div>
+      <p class="hint">Gilt für die App und die Kartensuche. Kartennamen gibt es auf Deutsch, Englisch, Französisch, Italienisch und Portugiesisch.</p>
+
+      <h3 class="backup-sub">Töne</h3>
+      <label class="series-toggle">
+        <input type="checkbox" id="soundToggle">
+        <span>Töne beim Erkennen einer Karte und beim Einsortieren</span>
+      </label>
+      <div class="sound-row">
+        <label for="soundVolume">Lautstärke</label>
+        <select id="soundVolume">
+          <option value="leise">Leise</option>
+          <option value="mittel">Mittel</option>
+          <option value="laut">Laut</option>
+        </select>
+      </div>
+      <div id="soundPreview" class="sound-preview" role="group" aria-label="Probehören">
+        <button type="button" data-sound="scan">▶ Erkannt</button>
+        <button type="button" data-sound="sort">▶ Einsortiert</button>
+      </div>
+
+      <h3 class="backup-sub">Startanimation</h3>
+      <label class="series-toggle">
+        <input type="checkbox" id="introToggle">
+        <span>Beim Öffnen der App den Ordner aufspringen lassen (antippen überspringt)</span>
+      </label>
+
+    </section>
+
+    <section class="settings-group" aria-labelledby="settingsScanTitle">
+      <h2 id="settingsScanTitle">Scannen</h2>
+      <h3 class="backup-sub">Fotoqualität beim Scannen</h3>
+      <label for="photoQuality" class="visually-hidden">Fotoqualität</label>
+      <select id="photoQuality"></select>
+      <p id="photoQualityInfo" class="hint"></p>
+
+    </section>
+
+    <section class="backup" aria-labelledby="backupTitle">
+      <h2 id="backupTitle">Datensicherung</h2>
+      <p id="backupStatus" class="backup-status">Noch keine Sicherung außerhalb der App.</p>
+      <p class="hint">Deine Daten liegen nur auf diesem Gerät. Sichere sie regelmäßig – z. B. in Google Drive oder per Mail an dich selbst. Das Backup enthält alle Sammlungen, die Wunschliste, Decks, deine Kartenfotos, deinen Spielstand und die Historie.</p>
+      <div class="backup-actions">
+        <button type="button" id="backupNow" class="primary">Jetzt sichern</button>
+        <label class="upload" for="backupRestoreFile">Backup laden</label>
+        <input type="file" id="backupRestoreFile" class="visually-hidden" accept="application/json,.json">
+      </div>
+      <label class="series-toggle" id="autoDocsRow" for="autoDocs" hidden>
+        <input type="checkbox" id="autoDocs">
+        <span>Automatisch sichern im Ordner <strong>Dokumente/YGO Scanner</strong> (täglich und beim Schließen der App)</span>
+      </label>
+      <p id="autoDocsStatus" class="hint" aria-live="polite"></p>
+
+      <h3 class="backup-sub">Speicher</h3>
+      <p id="storageInfo" class="hint" aria-live="polite"></p>
+
+      <h3 class="backup-sub">Automatische Schnappschüsse</h3>
+      <p class="hint">Die App merkt sich täglich einen Stand auf dem Gerät – zum Zurückholen, falls du etwas versehentlich löschst oder ein Import schiefgeht. Schützt <strong>nicht</strong> bei Verlust des Handys.</p>
+      <ul id="snapshotList" class="snapshot-list"></ul>
+    </section>
+
+
+    <section class="cloud" id="cloudSection" aria-labelledby="cloudTitle" hidden>
+      <h2 id="cloudTitle">Sicherung bei Google</h2>
+      <h3 class="backup-sub">Google Drive</h3>
+      <p id="driveStatus" class="hint" aria-live="polite"></p>
+      <p id="driveError" class="drive-error" hidden></p>
+      <div class="backup-actions">
+        <button type="button" id="driveConnect" class="primary">Mit Google Drive verbinden</button>
+        <button type="button" id="driveBackup" class="primary" hidden>Jetzt abgleichen</button>
+        <button type="button" id="driveRestore">Aus Drive laden</button>
+      </div>
+      <button type="button" id="driveDisconnect" class="link-button" hidden>Verbindung trennen</button>
+      <h3 class="backup-sub">Android-Sicherung</h3>
+      <p id="internalStatus" class="hint"></p>
+      <p class="hint">Funktioniert ohne Anmeldung: Ist auf dem Handy die Google-Sicherung an (Einstellungen → Konten und Sicherung → Google-Sicherung), kommt deine Sammlung nach einer Neuinstallation oder auf einem neuen Handy automatisch zurück.</p>
+    </section>
+
+
+    <section class="settings-group" aria-labelledby="settingsHelpTitle">
+      <h2 id="settingsHelpTitle">Hilfe &amp; Infos</h2>
+      <button type="button" id="tourButton" class="settings-row">Einführung ansehen</button>
+    <details class="history settings-more">
+      <summary id="historyTitle">Scan-Historie</summary>
+      <ul id="history"></ul>
+      <button type="button" id="clearHistory">Historie löschen</button>
+    </details>
+    <details class="error-log settings-more">
+      <summary id="errorLogTitle">Fehlerprotokoll</summary>
+      <p id="errorLogInfo" class="hint" aria-live="polite"></p>
+      <ul id="errorLogList" class="error-list"></ul>
+      <div class="backup-actions">
+        <button type="button" id="errorLogCopy">Kopieren</button>
+        <button type="button" id="errorLogClear">Leeren</button>
+      </div>
+    </details>
+
+      <div class="settings-about">
+      <p data-no-i18n>YGO Scanner – Version 1.94</p>
+      <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
+      <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
+      </div>
+    </section>
+    </div>

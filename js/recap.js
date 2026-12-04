@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/recap.js
    Jahresrückblick als Story zum Durchtippen: gesammelte Karten,
@@ -7,15 +5,29 @@
    Seltenheiten, Scan-Tage, Quartett – am Ende ein Bild zum Teilen.
    ========================================================= */
 
+import { _t, LOCALE } from './i18n.js';
+import { el, els, Events, load, save } from './core.js';
+import { setIconText, withIcon } from './icons.js';
+import { entryValue, euro, getCollection, WISHLIST } from './collection.js';
+import { loadPicture, roundRect, shareCanvas } from './ui.js';
+import { entryPictureSrc } from './cardimages.js';
+import { foilOf } from './cardview.js';
+import { splitCode } from './binder.js';
+import { VALUE_HISTORY_KEY } from './values.js';
+import { getProfile, rankIndex, RANKS } from './rewards.js';
+import { longestScanStreak, SCAN_DAYS_KEY } from './sleeves.js';
+import { getSales } from './market.js';
+import { getOpenings } from './boosters.js';
+
 const RECAP_SEEN_KEY = 'ygo.recapSeen';
 // Monatsnamen in der App-Sprache
 const monthName = (i, style = 'long') => new Date(2024, i, 15).toLocaleDateString(LOCALE, { month: style });
 
 // Dezember und Januar: Rückblick aufs (gerade endende bzw. vergangene) Jahr
-function recapYear(now = new Date()) {
+export function recapYear(now = new Date()) {
   return now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear();
 }
-const recapSeason = (now = new Date()) => now.getMonth() === 11 || now.getMonth() === 0;
+export const recapSeason = (now = new Date()) => now.getMonth() === 11 || now.getMonth() === 0;
 
 function mostCommon(values) {
   const counts = new Map();
@@ -23,7 +35,7 @@ function mostCommon(values) {
   return [...counts].sort((a, b) => b[1] - a[1])[0] ?? null;
 }
 
-function recapStats(year = recapYear()) {
+export function recapStats(year = recapYear()) {
   const y = String(year);
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const singles = owned.filter((e) => e.kind !== 'sealed');
@@ -244,7 +256,7 @@ function recapSlideSummary(box, st) {
 
 /* ---------- Story-Ansicht ---------- */
 
-const Recap = (() => {
+export const Recap = (() => {
   let slides = [];
   let index = 0;
   let timer = null;
@@ -315,7 +327,7 @@ const Recap = (() => {
 })();
 
 // Hinweis oben in der Sammlung: im Dezember/Januar, bis man ihn angesehen hat
-function renderRecapBanner() {
+export function renderRecapBanner() {
   const year = recapYear();
   const show = recapSeason() && load(RECAP_SEEN_KEY, null) !== year && getCollection().length > 0;
   els.recapBanner.hidden = !show;
@@ -325,7 +337,7 @@ function renderRecapBanner() {
 
 /* ---------- Teilen als Bild ---------- */
 
-async function recapImage(st, star) {
+export async function recapImage(st, star) {
   const c = document.createElement('canvas');
   c.width = 1080;
   c.height = 1920;

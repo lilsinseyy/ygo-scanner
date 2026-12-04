@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/cloud.js
    Sicherung über Google (nur Android-App):
@@ -9,6 +7,15 @@
    B) Google Drive: sichtbare Datei „YGO Scanner Backup.json“ in deinem Drive.
       Die App darf nur ihre eigene Datei sehen (Berechtigung drive.file).
    ========================================================= */
+
+import { _t, LOCALE } from './i18n.js';
+import { els, IS_NATIVE, load, pl, save } from './core.js';
+import { nativePlugin } from './recognition.js';
+import { getCollection, importBackupData } from './collection.js';
+import { showToast } from './ui.js';
+import { buildBackup, dataHash, hasData, markBackedUp, withPhotos } from './backup.js';
+import { INTERNAL_PHOTO_SIDE } from './photos.js';
+import { applyRemoteBackup, localSyncHash, remoteHash, saveSyncBase, syncSummary } from './sync.js';
 
 const CLOUD = {
   internalFile: 'backup/ygo-backup.json',
@@ -130,7 +137,7 @@ async function writeDriveFile(token, fileId) {
    Funktioniert mit mehreren Handys, die mit demselben Google-Konto verbunden sind. */
 let driveSyncRunning = null;
 
-function syncWithDrive(interactive = false) {
+export function syncWithDrive(interactive = false) {
   if (driveSyncRunning) return driveSyncRunning;
   driveSyncRunning = (async () => {
     const token = await driveToken(interactive);
@@ -227,7 +234,7 @@ async function autoDriveBackup() {
   renderCloudStatus();
 }
 
-function renderCloudStatus() {
+export function renderCloudStatus() {
   if (!els.cloudSection) return;
   els.cloudSection.hidden = !IS_NATIVE;
   if (!IS_NATIVE) return;
@@ -246,7 +253,7 @@ function renderCloudStatus() {
   els.driveError.hidden = !state.error;
 }
 
-function initCloud() {
+export function initCloud() {
   if (!IS_NATIVE) {
     renderCloudStatus();
     return;

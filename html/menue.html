@@ -1,0 +1,27 @@
+  <nav class="tabbar" role="tablist" aria-label="Bereiche">
+    <button type="button" role="tab" id="tab-scan" data-tab="scan" aria-controls="panel-scan" aria-selected="true">
+      <svg aria-hidden="true"><use href="#i-scan"/></svg>
+      <span>Scannen</span>
+    </button>
+    <button type="button" role="tab" id="tab-sammlung" data-tab="sammlung" aria-controls="panel-sammlung" aria-selected="false">
+      <svg aria-hidden="true"><use href="#i-collection"/></svg>
+      <span>Sammlung</span>
+    </button>
+    <button type="button" role="tab" id="tab-decks" data-tab="decks" aria-controls="panel-decks" aria-selected="false">
+      <svg aria-hidden="true"><use href="#i-deck"/></svg>
+      <span>Decks</span>
+    </button>
+    <button type="button" role="tab" id="tab-handel" data-tab="handel" aria-controls="panel-handel" aria-selected="false">
+      <svg aria-hidden="true"><use href="#i-exchange"/></svg>
+      <span>Handel</span>
+    </button>
+    <button type="button" role="tab" id="tab-spielen" data-tab="spielen" aria-controls="panel-spielen" aria-selected="false">
+      <svg aria-hidden="true"><use href="#i-play"/></svg>
+      <span>Spielen</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button type="button" id="toastUndo">Rückgängig</button>
+  </div>

@@ -1,26 +1,26 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/history.js
    Scan-Historie
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
+
+import { _t, LOCALE } from './i18n.js';
+import { CONFIG, EDITIONS, el, els, load, save, session } from './core.js';
+import { extractSetCode } from './recognition.js';
 
 /* ---------- Historie ---------- */
 
-function getHistory() {
+export function getHistory() {
   const history = load(CONFIG.storage.history, []);
   return Array.isArray(history) ? history : [];
 }
 
-function addHistory(entry) {
+export function addHistory(entry) {
   const history = [entry, ...getHistory()].slice(0, CONFIG.maxHistory);
   save(CONFIG.storage.history, history);
   renderHistory();
 }
 
-function renderHistory() {
+export function renderHistory() {
   const history = getHistory();
   els.history.replaceChildren();
   els.clearHistory.disabled = history.length === 0;
@@ -38,7 +38,7 @@ function renderHistory() {
     const button = el('button', label, { type: 'button', class: 'history-item' });
     button.addEventListener('click', () => {
       els.cardName.value = item.name || '';
-      lastSetCode = item.code ? extractSetCode(item.code) : null;
+      session.lastSetCode = item.code ? extractSetCode(item.code) : null;
       els.cardName.focus();
     });
     li.append(
@@ -56,7 +56,7 @@ function clearHistory() {
   renderHistory();
 }
 
-function initHistory() {
+export function initHistory() {
   renderHistory();
   els.clearHistory.addEventListener('click', clearHistory);
   window.addEventListener('ygo-store', ({ detail }) => {

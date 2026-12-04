@@ -1,13 +1,27 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/backup.js
    Datensicherung: vollständiges Backup, Erinnerung, automatische
    Schnappschüsse auf dem Gerät und (in der App) tägliche Sicherung
    im Ordner "Dokumente/YGO Scanner".
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
+
+import { _t, _tn, LOCALE } from './i18n.js';
+import {
+  APP_VERSION, CONFIG, el, els, forget, idbKV, IS_NATIVE, load, localDay, logError, pl, save, Store,
+} from './core.js';
+import { nativePlugin } from './recognition.js';
+import { getHistory, renderHistory } from './history.js';
+import {
+  downloadFile, getCollection, getCollections, importBackup, sanitizeEntry, saveCollection,
+  saveCollections,
+} from './collection.js';
+import { showToast } from './ui.js';
+import { getDecks, sanitizeDeck, saveDecks } from './decks.js';
+import { BACKUP_PHOTO_SIDE, isPhoto, PhotoDB, shrinkPhoto } from './photos.js';
+import { getProfile } from './rewards.js';
+import { getSales } from './market.js';
+import { getOpenings } from './boosters.js';
+import { markNews } from './nav.js';
 
 const BACKUP = {
   remindAfterDays: 14,      // ohne Sicherung nach außen → Erinnerung
@@ -24,7 +38,7 @@ const BACKUP_KEYS = {
 
 /* Inhalt eines Backups */
 
-function buildBackup() {
+export function buildBackup() {
   return {
     app: 'ygo-scanner',
     version: 2,
@@ -41,21 +55,21 @@ function buildBackup() {
 }
 
 // Kurzer Fingerabdruck des Datenstands (um unveränderte Stände nicht doppelt zu sichern)
-function dataHash(backup) {
+export function dataHash(backup) {
   const text = JSON.stringify([backup.collection, backup.collections, backup.decks, backup.sales ?? []]);
   let h = 0;
   for (let i = 0; i < text.length; i++) h = (Math.imul(31, h) + text.charCodeAt(i)) | 0;
   return `${text.length}-${h >>> 0}`;
 }
 
-const hasData = (b) => b.collection.length > 0 || b.decks.length > 0;
+export const hasData = (b) => b.collection.length > 0 || b.decks.length > 0;
 
 function daysSince(iso) {
   if (!iso) return Infinity;
   return Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
 }
 
-function markBackedUp() {
+export function markBackedUp() {
   save(BACKUP_KEYS.last, new Date().toISOString());
   renderBackupStatus();
 }
@@ -63,7 +77,7 @@ function markBackedUp() {
 /* Jetzt sichern: Datei teilen (App) bzw. herunterladen (Browser) */
 
 // Datei-Backups enthalten auch deine Kartenfotos (Schnappschüsse im Browser-Speicher nicht – zu groß)
-async function withPhotos(backup, maxSide = BACKUP_PHOTO_SIDE) {
+export async function withPhotos(backup, maxSide = BACKUP_PHOTO_SIDE) {
   const ids = new Set(backup.collection.map((e) => e.id));
   const photos = {};
   for (const [id, url] of Object.entries(await PhotoDB.all())) {
@@ -72,7 +86,7 @@ async function withPhotos(backup, maxSide = BACKUP_PHOTO_SIDE) {
   return { ...backup, photos };
 }
 
-async function backupNow() {
+export async function backupNow() {
   const backup = await withPhotos(buildBackup());
   downloadFile(`ygo-backup-${localDay()}.json`, JSON.stringify(backup, null, 2), 'application/json');
   markBackedUp();
@@ -86,12 +100,12 @@ async function backupNow() {
 const SNAPSHOT_INDEX_KEY = 'ygo.snapshotIndex';
 const SnapshotDB = idbKV('ygo-snapshots', 'snap');
 
-function getSnapshots() {
+export function getSnapshots() {
   const list = load(SNAPSHOT_INDEX_KEY, []);
   return Array.isArray(list) ? list.filter((s) => s && typeof s.date === 'string' && typeof s.id === 'string') : [];
 }
 
-function takeSnapshot(reason = 'täglich') {
+export function takeSnapshot(reason = 'täglich') {
   const backup = buildBackup();
   if (!hasData(backup)) return false;
   const list = getSnapshots();
@@ -141,7 +155,7 @@ function dailySnapshot() {
 }
 
 // Einen Stand komplett zurückholen (vorher den aktuellen sichern)
-async function restoreSnapshot(index) {
+export async function restoreSnapshot(index) {
   const snap = getSnapshots()[index];
   if (!snap) return;
   const when = new Date(snap.date).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
@@ -227,7 +241,7 @@ function renderBackupStatus() {
   });
 }
 
-function initBackup() {
+export function initBackup() {
   els.backupNow.addEventListener('click', backupNow);
   els.backupReminderButton.addEventListener('click', backupNow);
   els.backupRestoreFile.addEventListener('change', importBackup);

@@ -1,11 +1,12 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/auth.js
    Echtheits-Check (Checkliste)
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
+
+import { _t, _tn } from './i18n.js';
+import { el, els, session } from './core.js';
+import { cardMeta } from './price.js';
+import { markNews } from './nav.js';
 
 /* ---------- Echtheits-Check (Checkliste) ---------- */
 
@@ -69,7 +70,7 @@ const AUTH_OPTIONS = [
   ['bad', _t('Auffällig')],
 ];
 
-function sanitizeAuth(raw) {
+export function sanitizeAuth(raw) {
   if (!raw || typeof raw !== 'object' || typeof raw.verdict !== 'string') return null;
   const pct = (v) => (Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : null);
   return {
@@ -90,7 +91,7 @@ function evaluateAuth() {
 
   AUTH_CHECKS.forEach((check) => {
     total += check.weight;
-    const answer = authAnswers[check.id];
+    const answer = session.authAnswers[check.id];
     if (answer === 'ok') ok += check.weight;
     if (answer === 'bad') {
       bad += check.weight;
@@ -99,7 +100,7 @@ function evaluateAuth() {
     }
   });
 
-  const answered = Object.keys(authAnswers).length;
+  const answered = Object.keys(session.authAnswers).length;
   let score = ok + bad ? Math.round((100 * ok) / (ok + bad)) : null;
   // Ein kritischer Punkt (Licht/Hologramm) wiegt schwerer als viele unauffällige
   if (criticalBad && score != null) score = Math.min(score, 25);
@@ -128,7 +129,7 @@ function evaluateAuth() {
 }
 
 // Kurzfassung zum Speichern in der Sammlung (null, wenn nichts geprüft)
-function authSummary() {
+export function authSummary() {
   const r = evaluateAuth();
   if (!r.answered) return null;
   return sanitizeAuth({ verdict: r.verdict, level: r.level, score: r.score, coverage: r.coverage, date: new Date().toISOString() });
@@ -148,7 +149,7 @@ function renderAuthList() {
       const input = el('input', null, {
         type: 'radio', name: `auth-${check.id}`, id, value, 'data-check': check.id, class: 'visually-hidden',
       });
-      input.checked = authAnswers[check.id] === value;
+      input.checked = session.authAnswers[check.id] === value;
       options.append(input, el('label', label, { for: id, class: `opt opt-${value}` }));
     });
 
@@ -162,7 +163,7 @@ function renderAuthList() {
   });
 }
 
-function renderAuthResult() {
+export function renderAuthResult() {
   const r = evaluateAuth();
   const box = els.authResult;
   box.replaceChildren();
@@ -181,12 +182,12 @@ function renderAuthResult() {
 
   if (r.failed.length) box.append(el('p', _t('Auffällig: {0}', r.failed.join(', '))));
 
-  if (lastPhoto?.suspicious?.length) {
-    box.append(el('p', _t('Hinweis aus der Fotoanalyse: {0}', lastPhoto.suspicious.join(' '))));
+  if (session.lastPhoto?.suspicious?.length) {
+    box.append(el('p', _t('Hinweis aus der Fotoanalyse: {0}', session.lastPhoto.suspicious.join(' '))));
   }
 
   if (r.answered) {
-    box.append(el('p', lastLookup
+    box.append(el('p', session.lastLookup
       ? _t('Wird beim Hinzufügen zur Sammlung mitgespeichert.')
       : _t('Suche zuerst den Preis der Karte, um das Ergebnis mit ihr zu speichern.'), { class: 'hint' }));
   }
@@ -195,16 +196,16 @@ function renderAuthResult() {
   els.authReset.disabled = !r.answered;
 }
 
-function resetAuth() {
-  authAnswers = {};
+export function resetAuth() {
+  session.authAnswers = {};
   renderAuthList();
   renderAuthResult();
 }
 
 // Vergleichsdaten der gewählten Karte (offizieller Text, Werte, Ausgabe)
-function setRefCard(card, print, lang) {
-  if (refCard && refCard.name !== card.name) resetAuth(); // andere Karte → neue Prüfung
-  refCard = { ...card, print, lang };
+export function setRefCard(card, print, lang) {
+  if (session.refCard && session.refCard.name !== card.name) resetAuth(); // andere Karte → neue Prüfung
+  session.refCard = { ...card, print, lang };
 
   const box = els.authReference;
   box.replaceChildren();
@@ -236,13 +237,13 @@ function setRefCard(card, print, lang) {
   markNews('echtheit');
 }
 
-function initAuth() {
+export function initAuth() {
   renderAuthList();
   renderAuthResult();
   els.authList.addEventListener('change', (event) => {
     const input = event.target.closest('input[data-check]');
     if (!input) return;
-    authAnswers[input.dataset.check] = input.value;
+    session.authAnswers[input.dataset.check] = input.value;
     renderAuthResult();
   });
   els.authReset.addEventListener('click', () => {

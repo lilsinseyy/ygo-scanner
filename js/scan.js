@@ -1,11 +1,17 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/scan.js
    Ablauf eines Scans: Analyse → Erkennung → Preis
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
+
+import { _t, _tn } from './i18n.js';
+import { EDITIONS, els, session, setBusy, setStatus } from './core.js';
+import { rememberLastScan } from './camera.js';
+import { analyzeImage, evaluate, identifyCard, recognizeArtwork, showResult } from './recognition.js';
+import { rememberScanReport } from './scanreport.js';
+import { lookupPrice, showArtCandidates } from './price.js';
+import { addHistory } from './history.js';
+import { resetAuth } from './auth.js';
+import { seriesOn } from './ui.js';
 
 /* ---------- Ablauf eines Scans ---------- */
 
@@ -55,11 +61,11 @@ function scanResultLines(result, { art, card, ocrNote }) {
     artLine,
     ocrNote,
     tip,
-    lastCaptureInfo && _t('Aufnahme: {0}', lastCaptureInfo),
+    session.lastCaptureInfo && _t('Aufnahme: {0}', session.lastCaptureInfo),
   ];
 }
 
-async function processCanvas(canvas, source) {
+export async function processCanvas(canvas, source) {
   setBusy(true);
   els.scoreCircle.textContent = '…';
   delete els.scoreCircle.dataset.level;
@@ -67,20 +73,20 @@ async function processCanvas(canvas, source) {
 
   try {
     const result = evaluate(analyzeImage(canvas));
-    lastPhoto = result;
+    session.lastPhoto = result;
     resetAuth(); // neuer Scan = vermutlich neue Karte
     showResult(result, [_t('Bild wird erkannt…')]);
 
     const found = await recognizeScan(canvas, result);
     const { art, card } = found;
-    lastSetCode = card.code;
+    session.lastSetCode = card.code;
     if (card.name) els.cardName.value = card.name;
-    scanHints = { partial: card.partial, extraText: card.extraText, imageCandidates: art.candidates, edition: card.edition ?? null };
+    session.scanHints = { partial: card.partial, extraText: card.extraText, imageCandidates: art.candidates, edition: card.edition ?? null };
     showResult(result, scanResultLines(result, found));
 
     rememberLastScan(canvas, card.name);
     rememberScanReport({ result, found, source }); // für „Falsch erkannt?“
-    if (scanHints) scanHints.photo = lastScanPhoto; // eigenes Foto für den Sammelordner
+    if (session.scanHints) session.scanHints.photo = session.lastScanPhoto; // eigenes Foto für den Sammelordner
     addHistory({
       date: new Date().toISOString(),
       source,
@@ -92,7 +98,7 @@ async function processCanvas(canvas, source) {
     });
 
     // Serien-Scan: sicher erkannte Karten sofort, unsichere nach Antippen in der Trefferliste
-    seriesArmed = seriesOn() && Boolean(card.name || art.candidates.length);
+    session.seriesArmed = seriesOn() && Boolean(card.name || art.candidates.length);
     if (card.name) await lookupPrice(card.name, els.language.value, card.code);
     else if (art.candidates.length) await showArtCandidates(art.candidates, els.language.value, card.code);
     els.resultLinks.hidden = !(card.name || art.candidates.length);

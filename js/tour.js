@@ -1,10 +1,13 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/tour.js
    Kurze Einführung beim ersten Start (später über
    „Einführung ansehen“ in den Einstellungen erneut aufrufbar)
    ========================================================= */
+
+import { _t } from './i18n.js';
+import { CONFIG, el, els, load, save } from './core.js';
+import { icon } from './icons.js';
+import { getCollection } from './collection.js';
 
 const TOUR_KEY = 'ygo.tourDone';
 
@@ -81,7 +84,7 @@ function closeTour() {
   if (els.tourDialog.open) els.tourDialog.close();
 }
 
-function initTour() {
+export function initTour() {
   els.tourButton.addEventListener('click', showTour);
   els.tourSkip.addEventListener('click', closeTour);
   els.tourBack.addEventListener('click', () => {

@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/qr.js
    QR-Code-Erzeugung (Byte-Modus, Version 1–40, automatische Maske)
@@ -7,7 +5,9 @@
    QR.encode(bytes, 'M') → { size, modules: boolean[][] }
    ========================================================= */
 
-const QR = (() => {
+import { _t } from './i18n.js';
+
+export const QR = (() => {
   const ECL = { L: 0, M: 1, Q: 2, H: 3 };
   const FORMAT_BITS = { L: 1, M: 0, Q: 3, H: 2 };
   const ECC_PER_BLOCK = [

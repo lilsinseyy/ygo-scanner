@@ -1,10 +1,15 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/widget.js
    Daten für das Android-Startbildschirm-Widget
    (Sammlungswert, Karten, 7-Tage-Entwicklung, Tagesmissionen)
    ========================================================= */
+
+import { _t } from './i18n.js';
+import { daysAgo, Events, IS_NATIVE, load, localDay, logError, pl } from './core.js';
+import { nativePlugin } from './recognition.js';
+import { entryValue, euro, getCollection, WISHLIST } from './collection.js';
+import { VALUE_HISTORY_KEY } from './values.js';
+import { missionState } from './rewards.js';
 
 function widgetData() {
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
@@ -51,7 +56,7 @@ function widgetData() {
 let widgetTimer = null;
 
 // Nach Änderungen gebündelt melden (nur in der Android-App)
-function updateWidget(delay = 1200) {
+export function updateWidget(delay = 1200) {
   if (!IS_NATIVE) return;
   clearTimeout(widgetTimer);
   widgetTimer = setTimeout(() => {
@@ -63,7 +68,7 @@ function updateWidget(delay = 1200) {
   }, delay);
 }
 
-function initWidget() {
+export function initWidget() {
   Events.on('collection:changed', () => updateWidget());
   Events.on('missions:changed', () => updateWidget());
   updateWidget(3000);

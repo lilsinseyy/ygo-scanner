@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Erzeugt von tools/build_html.py aus html/ – bitte dort ändern. -->
 <html lang="de">
 <head>
   <meta charset="UTF-8">
@@ -39,62 +40,8 @@
   <link rel="stylesheet" href="css/10-startanimation.css">
   <link rel="stylesheet" href="css/11-karte-in-der-hand.css">
   <!-- Reihenfolge wichtig: jede Datei baut auf den vorherigen auf -->
-  <script src="js/i18n.js" defer></script>
-  <script src="js/lang-en.js" defer></script>
-  <script src="js/lang-fr.js" defer></script>
-  <script src="js/lang-it.js" defer></script>
-  <script src="js/lang-es.js" defer></script>
-  <script src="js/lang-pt.js" defer></script>
-  <script src="js/core.js" defer></script>
-  <script src="js/icons.js" defer></script>
-  <script src="js/camera.js" defer></script>
-  <script src="js/recognition.js" defer></script>
-  <script src="js/scan.js" defer></script>
-  <script src="js/scanreport.js" defer></script>
-  <script src="js/price.js" defer></script>
-  <script src="js/history.js" defer></script>
-  <script src="js/collection.js" defer></script>
-  <script src="js/auth.js" defer></script>
-  <script src="js/ui.js" defer></script>
-  <script src="js/decks.js" defer></script>
-  <script src="js/deckbuilder.js" defer></script>
-  <script src="js/banwatch.js" defer></script>
-  <script src="js/backup.js" defer></script>
-  <script src="js/photos.js" defer></script>
-  <script src="js/cardimages.js" defer></script>
-  <script src="js/cardview.js" defer></script>
-  <script src="js/grading.js" defer></script>
-  <script src="js/binder.js" defer></script>
-  <script src="js/goals.js" defer></script>
-  <script src="js/collector.js" defer></script>
-  <script src="js/values.js" defer></script>
-  <script src="js/bgalarm.js" defer></script>
-  <script src="js/weekly.js" defer></script>
-  <script src="js/trade.js" defer></script>
-  <script src="js/shopping.js" defer></script>
-  <script src="js/spares.js" defer></script>
-  <script src="js/duel.js" defer></script>
-  <script src="js/tournament.js" defer></script>
-  <script src="js/pagescan.js" defer></script>
-  <script src="js/game.js" defer></script>
-  <script src="js/quiz.js" defer></script>
-  <script src="js/medals.js" defer></script>
-  <script src="js/rewards.js" defer></script>
-  <script src="js/sleeves.js" defer></script>
-  <script src="js/recap.js" defer></script>
-  <script src="js/showcase.js" defer></script>
-  <script src="js/showcase-draw.js" defer></script>
-  <script src="js/cloud.js" defer></script>
-  <script src="js/market.js" defer></script>
-  <script src="js/boosters.js" defer></script>
-  <script src="js/qr.js" defer></script>
-  <script src="js/share.js" defer></script>
-  <script src="js/health.js" defer></script>
-  <script src="js/tour.js" defer></script>
-  <script src="js/widget.js" defer></script>
-  <script src="js/sounds.js" defer></script>
-  <script src="js/sync.js" defer></script>
-  <script src="js/main.js" defer></script>
+  <!-- Einstieg: main.js lädt alle Module über import -->
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
   <!-- Startanimation: vibrierender Ordner, der aufspringt (reines CSS, läuft sofort) -->
@@ -976,13 +923,41 @@
     </details>
 
       <div class="settings-about">
-      <p data-no-i18n>YGO Scanner – Version 1.93</p>
+      <p data-no-i18n>YGO Scanner – Version 1.94</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
       </div>
     </section>
     </div>
   </main>
+
+  <nav class="tabbar" role="tablist" aria-label="Bereiche">
+    <button type="button" role="tab" id="tab-scan" data-tab="scan" aria-controls="panel-scan" aria-selected="true">
+      <svg aria-hidden="true"><use href="#i-scan"/></svg>
+      <span>Scannen</span>
+    </button>
+    <button type="button" role="tab" id="tab-sammlung" data-tab="sammlung" aria-controls="panel-sammlung" aria-selected="false">
+      <svg aria-hidden="true"><use href="#i-collection"/></svg>
+      <span>Sammlung</span>
+    </button>
+    <button type="button" role="tab" id="tab-decks" data-tab="decks" aria-controls="panel-decks" aria-selected="false">
+      <svg aria-hidden="true"><use href="#i-deck"/></svg>
+      <span>Decks</span>
+    </button>
+    <button type="button" role="tab" id="tab-handel" data-tab="handel" aria-controls="panel-handel" aria-selected="false">
+      <svg aria-hidden="true"><use href="#i-exchange"/></svg>
+      <span>Handel</span>
+    </button>
+    <button type="button" role="tab" id="tab-spielen" data-tab="spielen" aria-controls="panel-spielen" aria-selected="false">
+      <svg aria-hidden="true"><use href="#i-play"/></svg>
+      <span>Spielen</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toastText"></span>
+    <button type="button" id="toastUndo">Rückgängig</button>
+  </div>
 
   <dialog id="recap" class="recap" aria-label="Jahresrückblick">
     <div id="recapProgress" class="rc-progress"></div>
@@ -1021,33 +996,6 @@
     </div>
   </dialog>
 
-  <nav class="tabbar" role="tablist" aria-label="Bereiche">
-    <button type="button" role="tab" id="tab-scan" data-tab="scan" aria-controls="panel-scan" aria-selected="true">
-      <svg aria-hidden="true"><use href="#i-scan"/></svg>
-      <span>Scannen</span>
-    </button>
-    <button type="button" role="tab" id="tab-sammlung" data-tab="sammlung" aria-controls="panel-sammlung" aria-selected="false">
-      <svg aria-hidden="true"><use href="#i-collection"/></svg>
-      <span>Sammlung</span>
-    </button>
-    <button type="button" role="tab" id="tab-decks" data-tab="decks" aria-controls="panel-decks" aria-selected="false">
-      <svg aria-hidden="true"><use href="#i-deck"/></svg>
-      <span>Decks</span>
-    </button>
-    <button type="button" role="tab" id="tab-handel" data-tab="handel" aria-controls="panel-handel" aria-selected="false">
-      <svg aria-hidden="true"><use href="#i-exchange"/></svg>
-      <span>Handel</span>
-    </button>
-    <button type="button" role="tab" id="tab-spielen" data-tab="spielen" aria-controls="panel-spielen" aria-selected="false">
-      <svg aria-hidden="true"><use href="#i-play"/></svg>
-      <span>Spielen</span>
-    </button>
-  </nav>
-
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
-    <span id="toastText"></span>
-    <button type="button" id="toastUndo">Rückgängig</button>
-  </div>
 
   <dialog id="collDialog" aria-labelledby="collDialogTitle">
     <form id="collForm" class="dialog-body" novalidate>

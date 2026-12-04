@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/boosters.js
    Booster-Öffnungen: Kosten gegen Wert der gezogenen Karten,
@@ -8,9 +6,17 @@
    kommt (Scan, Serien-Scan, Ordnerseite, manuell), als „gezogen“.
    ========================================================= */
 
-const OPENINGS_KEY = 'ygo.openings';
+import { _t, LOCALE } from './i18n.js';
+import { el, els, Events, load, localDay, pl, save } from './core.js';
+import { withIcon } from './icons.js';
+import { clamp } from './camera.js';
+import { apiGet } from './recognition.js';
+import { euro, newId, toPrice, WISHLIST } from './collection.js';
+import { showToast } from './ui.js';
 
-function getOpenings() {
+export const OPENINGS_KEY = 'ygo.openings';
+
+export function getOpenings() {
   const list = load(OPENINGS_KEY, []);
   return (Array.isArray(list) ? list : []).filter((o) => o && typeof o.set === 'string').map((o) => ({
     id: typeof o.id === 'string' ? o.id : newId(),
@@ -198,13 +204,13 @@ function handleBoosterClick(event) {
   renderBoosters();
 }
 
-function showBoosters() {
+export function showBoosters() {
   renderBoosters();
   renderCalendar();
   fillSetSuggestions();
 }
 
-function initBoosters() {
+export function initBoosters() {
   Events.on('card:added', ({ entry, qty }) => recordPull(entry, qty));
   els.openingForm.addEventListener('submit', startOpening);
   els.boosterSection.addEventListener('click', handleBoosterClick);

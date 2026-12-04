@@ -1,14 +1,25 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/trade.js
    Tausch-Rechner: was du gibst gegen das, was du bekommst –
    mit Cardmarket-Preisen, Fairness-Anzeige und Übernahme in die Sammlung.
    ========================================================= */
 
+import { _t } from './i18n.js';
+import { API_LANG, EDITIONS, el, els, LANG_NAMES, load, save, session } from './core.js';
+import { clamp } from './camera.js';
+import { fetchCards } from './price.js';
+import {
+  defaultTarget, euro, getCollection, MAIN_COLLECTION, mergeInto, newId, removeFromWishlist,
+  sameCard, sanitizeEntry, saveCollection, toPrice, WISHLIST,
+} from './collection.js';
+import { showToast } from './ui.js';
+import { takeSnapshot } from './backup.js';
+import { PhotoDB } from './photos.js';
+import { markNews } from './nav.js';
+
 const TRADE_KEY = 'ygo.trade';
 
-function getTrade() {
+export function getTrade() {
   const data = load(TRADE_KEY, null);
   const clean = (list) => (Array.isArray(list) ? list : []).filter((i) => i && typeof i.name === 'string').map((i) => ({
     uid: typeof i.uid === 'string' ? i.uid : newId(),
@@ -29,7 +40,7 @@ function getTrade() {
 const saveTrade = (trade) => save(TRADE_KEY, trade);
 const sideTotal = (list) => list.reduce((sum, i) => sum + (i.price ?? 0) * i.qty, 0);
 
-function addTradeItem(side, item) {
+export function addTradeItem(side, item) {
   const trade = getTrade();
   const same = trade[side].find((i) => (item.entryId ? i.entryId === item.entryId : !i.entryId && sameCard(i, item) && i.code === (item.code ?? '')));
   if (same) same.qty = Math.min(same.maxQty, same.qty + 1);
@@ -58,7 +69,7 @@ function renderTradeSide(side, listEl, totalEl) {
   totalEl.textContent = euro.format(sideTotal(trade[side]));
 }
 
-function renderTrade() {
+export function renderTrade() {
   if (!els.tradeGiveList) return;
   renderTradeSide('give', els.tradeGiveList, els.tradeGiveTotal);
   renderTradeSide('get', els.tradeGetList, els.tradeGetTotal);
@@ -92,7 +103,7 @@ function renderTrade() {
 }
 
 // Kartensuche mit Trefferliste (Tausch und Einkauf): Antippen ruft onPick(Karte, Preis, Sprache)
-async function searchCardsInto(input, box, onPick) {
+export async function searchCardsInto(input, box, onPick) {
   const query = input.value.trim();
   if (query.length < 2) return;
   box.replaceChildren(el('li', _t('Suche…'), { class: 'empty' }));
@@ -133,11 +144,11 @@ function tradeSearch(side) {
 }
 
 function tradeFromScan(side) {
-  if (!lastLookup) {
+  if (!session.lastLookup) {
     showToast(_t('Scanne zuerst eine Karte (oder suche sie im Preis-Tab).'));
     return;
   }
-  const { name, cardId, code, rarity, language, price, edition } = lastLookup;
+  const { name, cardId, code, rarity, language, price, edition } = session.lastLookup;
   addTradeItem(side, { name, cardId, code, rarity, language, price, edition });
   showToast(_t('„{0}“ hinzugefügt.', name));
 }
@@ -192,7 +203,7 @@ function completeTrade() {
   markNews('sammlung');
 }
 
-function initTrade() {
+export function initTrade() {
   els.tradeFromCollection.addEventListener('change', () => {
     const entry = getCollection().find((e) => e.id === els.tradeFromCollection.value);
     els.tradeFromCollection.value = '';

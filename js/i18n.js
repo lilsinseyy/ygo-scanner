@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/i18n.js
    Mehrsprachigkeit. Der deutsche Text ist zugleich der Schlüssel:
@@ -14,10 +12,10 @@
 
 const APP_LANGS = { de: 'Deutsch', en: 'English', fr: 'Français', it: 'Italiano', es: 'Español', pt: 'Português' };
 const APP_LANG_KEY = 'ygo.lang';
-const I18N_DATA = {};
+export const I18N_DATA = {};
 
 // Gewählte Sprache, sonst die Handysprache, sonst Englisch
-const LANG = (() => {
+export const LANG = (() => {
   try {
     const chosen = localStorage.getItem(APP_LANG_KEY);
     if (APP_LANGS[chosen]) return chosen;
@@ -33,9 +31,9 @@ const LANG = (() => {
 })();
 
 // Zahlen, Datum und Euro im Format der Sprache
-const LOCALE = { de: 'de-LU', en: 'en-GB', fr: 'fr-LU', it: 'it-IT', es: 'es-ES', pt: 'pt-PT' }[LANG];
+export const LOCALE = { de: 'de-LU', en: 'en-GB', fr: 'fr-LU', it: 'it-IT', es: 'es-ES', pt: 'pt-PT' }[LANG];
 
-function _t(text, ...args) {
+export function _t(text, ...args) {
   const dict = I18N_DATA[LANG];
   const out = (dict && dict[text]) || text.split('§')[0]; // „Wort§n“: Zusatz nur zur Unterscheidung
   return args.length ? out.replace(/\{(\d)\}/g, (match, i) => String(args[i] ?? '')) : out;
@@ -64,7 +62,7 @@ function translateDom(root = document.body) {
   if (title) document.title = title;
 }
 
-function setAppLanguage(code) {
+export function setAppLanguage(code) {
   if (!APP_LANGS[code] || code === LANG) return;
   try {
     localStorage.setItem(APP_LANG_KEY, code);
@@ -75,12 +73,12 @@ function setAppLanguage(code) {
 }
 
 // Einzahl/Mehrzahl: _tn(n, '{0} Karte', '{0} Karten') → „1 Karte“ / „3 Karten“ ({0} = n)
-function _tn(n, one, many, ...args) {
+export function _tn(n, one, many, ...args) {
   return _t(n === 1 ? one : many, n, ...args);
 }
 
 // Sprachwahl in den Einstellungen; die Kartensuche startet in der App-Sprache
-function initLanguage() {
+export function initLanguage() {
   translateDom();
   const select = document.getElementById('appLanguage');
   if (select) {

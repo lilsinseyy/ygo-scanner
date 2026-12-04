@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/cardview.js
    „Karte in der Hand“: Karte aus dem Ordner groß ansehen.
@@ -8,15 +6,24 @@
    Bewegt werden nur transform/opacity → flüssig.
    ========================================================= */
 
+import { _t } from './i18n.js';
+import { els } from './core.js';
+import { setIconText } from './icons.js';
+import { clamp } from './camera.js';
+import { euro } from './collection.js';
+import { isPhoto, PhotoDB } from './photos.js';
+import { cardImage, cardImageMode } from './cardimages.js';
+import { startBinderPhoto } from './binder.js';
+
 // Seltenheit → Glanz: 'secret' (ganze Karte + Funkeln), 'holo' (Bildfeld), 'plain' (nur Lichtreflex)
-function foilOf(rarity = '') {
+export function foilOf(rarity = '') {
   const r = String(rarity).toLowerCase();
   if (/secret|starlight|ghost|ultimate|collector|quarter|platinum|prismatic|pharaoh/.test(r)) return 'secret';
   if (/ultra|super|gold|holo/.test(r)) return 'holo';
   return 'plain';
 }
 
-const CardViewer = (() => {
+export const CardViewer = (() => {
   const MAX = 12; // maximale Neigung in Grad
   let entry = null;
   let pictures = { official: null, own: null, showing: null };

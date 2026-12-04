@@ -9,6 +9,9 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "html/**"
+      - "tools/build_html.py"
+      - "tools/module_order.py"
       - "css/**"
       - "tools/bundle.py"
       - "js/**"

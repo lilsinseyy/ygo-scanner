@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/rewards.js
    Belohnungen fürs Kartenduell:
@@ -10,10 +8,18 @@
    - Siege je Karte mit „Ass“, Spiel-Orden
    ========================================================= */
 
-const PROFILE_KEY = 'ygo.gameProfile';
+import { _t } from './i18n.js';
+import { el, els, Events, load, localDay, pl, save, UNLOCK_GROUPS, weekKey } from './core.js';
+import { setIconText, withIcon } from './icons.js';
+import { showToast } from './ui.js';
+import { collectorProgress, collectorStats } from './collector.js';
+import { MEDAL_DESIGNS, medalBadge, medalList, rankDesign } from './medals.js';
+import { COVERS, SLEEVES } from './sleeves.js';
+
+export const PROFILE_KEY = 'ygo.gameProfile';
 const MISSIONS_KEY = 'ygo.missions';
 
-const RANKS = [
+export const RANKS = [
   { name: _t('Neuling'), xp: 0, icon: '🌱' },
   { name: _t('Lehrling'), xp: 150, icon: '📘' },
   { name: _t('Duellant'), xp: 300, icon: '⚔️' },
@@ -33,7 +39,7 @@ const RANKS = [
 const rankAt = (key) => RANKS.findIndex((r) => r.key === key);
 
 // Gegnerstufen: zufällige Wertwahl, „bessere“ Stapel, Punkte-Multiplikator, nötiger Rang
-const DIFFICULTY = [
+export const DIFFICULTY = [
   { label: _t('Leicht'), randomStat: 0.4, steal: 0, xpMult: 1, minRank: 0 },
   { label: _t('Normal'), randomStat: 0.2, steal: 0, xpMult: 1.2, minRank: rankAt('Duellant') },
   { label: _t('Stark'), randomStat: 0.1, steal: 0.25, xpMult: 1.5, minRank: rankAt('Elite-Duellant') },
@@ -46,12 +52,12 @@ const ACE_MIN_WINS = 3;
 
 // Testmodus: alles ansehen und auswählen, ohne den echten Fortschritt zu verändern
 const UNLOCK_ALL_KEY = 'ygo.unlockAll';
-const unlockAllOn = () => load(UNLOCK_ALL_KEY, false) === true;
-const available = (item, profile) => unlockAllOn() || item.ok(profile);
+export const unlockAllOn = () => load(UNLOCK_ALL_KEY, false) === true;
+export const available = (item, profile) => unlockAllOn() || item.ok(profile);
 
 /* ---------- Profil ---------- */
 
-function getProfile() {
+export function getProfile() {
   const raw = load(PROFILE_KEY, {}) ?? {};
   const int = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
   const counts = (obj) => {
@@ -70,9 +76,9 @@ function getProfile() {
   };
 }
 
-const saveProfile = (profile) => save(PROFILE_KEY, { ...(load(PROFILE_KEY, {}) ?? {}), ...profile });
+export const saveProfile = (profile) => save(PROFILE_KEY, { ...(load(PROFILE_KEY, {}) ?? {}), ...profile });
 
-function rankIndex(xp) {
+export function rankIndex(xp) {
   let index = 0;
   RANKS.forEach((r, i) => { if (xp >= r.xp) index = i; });
   return index;
@@ -87,18 +93,18 @@ function rankProgress(xp) {
 }
 
 // Ass = Karte mit den meisten Siegen (mindestens 3)
-function aceEntryId(profile = getProfile()) {
+export function aceEntryId(profile = getProfile()) {
   const best = Object.entries(profile.cardWins).sort((a, b) => b[1] - a[1])[0];
   return best && best[1] >= ACE_MIN_WINS ? best[0] : null;
 }
 
-const atRank = (name) => (p) => rankIndex(p.xp) >= rankAt(name);
+export const atRank = (name) => (p) => rankIndex(p.xp) >= rankAt(name);
 const race = (name, n) => (p) => (p.raceWins[name] ?? 0) >= n;
 const stat = (name, n) => (p) => (p.statWins[name] ?? 0) >= n;
 
 /* ---------- Titel ---------- */
 
-const TITLES = [
+export const TITLES = [
   { id: 'none', name: _t('Kein Titel'), need: _t('immer verfügbar'), ok: () => true },
   { id: 'rookie', name: _t('Frischling'), need: _t('erstes Spiel'), ok: (p) => p.games >= 1 },
   { id: 'dragon', name: _t('Drachenbändiger'), need: _t('20 Runden mit Drachen gewonnen'), ok: race('Dragon', 20) },
@@ -136,7 +142,7 @@ const TITLES = [
 
 /* ---------- Freischaltbares ---------- */
 
-const FRAMES = [
+export const FRAMES = [
   { id: 'standard', label: _t('Standard'), need: _t('immer verfügbar'), ok: () => true },
   { id: 'holo', label: _t('Glanz'), need: _t('Rang Duellant'), ok: atRank('Duellant') },
   { id: 'ice', label: _t('Eisblau'), need: _t('Rang Veteran'), ok: atRank('Veteran') },
@@ -148,7 +154,7 @@ const FRAMES = [
   { id: 'royal', label: _t('Königlich'), need: _t('Rang König der Spiele'), ok: atRank('König der Spiele') },
   { id: 'rainbow', label: _t('Regenbogen'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
 ];
-const BACKS = [
+export const BACKS = [
   { id: 'standard', label: _t('Standard'), need: _t('immer verfügbar'), ok: () => true },
   { id: 'dragon', label: _t('Drachenschuppen'), need: _t('erster Sieg'), ok: (p) => p.wins >= 1 },
   { id: 'stars', label: _t('Sternenhimmel'), need: _t('10 Siege'), ok: (p) => p.wins >= 10 },
@@ -168,20 +174,21 @@ const FIELDS = [
   { id: 'temple', label: _t('Tempel'), need: _t('60 Missionen erfüllt'), ok: (p) => p.missionsDone >= 60 },
 ];
 
-const UNLOCK_GROUPS = [
+// Spiel-Belohnungen stehen in der Liste vorn – egal, wer sich vorher eingetragen hat
+UNLOCK_GROUPS.unshift(...[
   { key: 'title', label: _t('Titel'), plural: _t('Titel'), list: TITLES.map((t) => ({ ...t, label: t.name })) },
   { key: 'frame', label: _t('Kartenrahmen'), plural: _t('Kartenrahmen'), list: FRAMES },
   { key: 'back', label: _t('Rückseite'), plural: _t('Rückseiten'), list: BACKS },
   { key: 'field', label: _t('Spielfeld'), plural: _t('Spielfelder'), list: FIELDS },
-];
+]);
 
-function cosmetics(profile = getProfile()) {
+export function cosmetics(profile = getProfile()) {
   const raw = load(PROFILE_KEY, {}) ?? {};
   const pick = (list, id) => (list.find((x) => x.id === id && available(x, profile)) ?? list[0]).id;
   return { frame: pick(FRAMES, raw.frame), back: pick(BACKS, raw.back), field: pick(FIELDS, raw.field), title: pick(TITLES, raw.title) };
 }
 
-function titleName(profile = getProfile()) {
+export function titleName(profile = getProfile()) {
   const id = cosmetics(profile).title;
   return id === 'none' ? '' : TITLES.find((t) => t.id === id).name;
 }
@@ -194,7 +201,7 @@ function setCosmetic(kind, id) {
   if (kind === 'title') renderGameProfile();
 }
 
-function fillCosmeticSelect(select, list, current, profile) {
+export function fillCosmeticSelect(select, list, current, profile) {
   select.replaceChildren();
   list.forEach((item) => {
     const unlocked = available(item, profile);
@@ -215,7 +222,7 @@ function unlockedSet(profile) {
 /* ---------- Abzeichen ---------- */
 
 // Orden aus dem Kartenspiel; key = Ordensdesign in medals.js
-function gameBadges(profile = getProfile()) {
+export function gameBadges(profile = getProfile()) {
   return [
     ['win1', '⚔️', _t('Erster Sieg'), profile.wins >= 1],
     ['win10', '🏅', _t('10 Siege'), profile.wins >= 10],
@@ -283,7 +290,7 @@ function pickMissions(pool, seed, profile, n = 3) {
   return picked;
 }
 
-function missionState(profile = getProfile()) {
+export function missionState(profile = getProfile()) {
   const day = localDay();
   const week = weekKey();
   let state = load(MISSIONS_KEY, null);
@@ -299,7 +306,7 @@ function missionState(profile = getProfile()) {
 }
 
 // Fortschritt eines Spiels eintragen; gibt die gerade erfüllten Missionen zurück
-function progressMissions(ctx, profile) {
+export function progressMissions(ctx, profile) {
   const { state, daily, weekly } = missionState(profile);
   const done = [];
   daily.forEach((m) => {
@@ -366,7 +373,7 @@ function renderMissions() {
 
 /* ---------- Auswertung einer Partie ---------- */
 
-function awardGame(stats, outcome, difficulty) {
+export function awardGame(stats, outcome, difficulty) {
   const profile = getProfile();
   const beforeRank = rankIndex(profile.xp);
   const beforeBadges = new Set(gameBadges(profile).filter((b) => b.done).map((b) => b.key));
@@ -440,7 +447,7 @@ function awardGame(stats, outcome, difficulty) {
 
 /* ---------- Anzeige ---------- */
 
-function rankBlock(profile = getProfile()) {
+export function rankBlock(profile = getProfile()) {
   const p = rankProgress(profile.xp);
   const box = el('div', null, { class: 'rank-block' });
   const head = el('div', null, { class: 'rank-head' });
@@ -535,7 +542,7 @@ function previewGallery() {
   return wrap;
 }
 
-function renderGameProfile() {
+export function renderGameProfile() {
   if (!els.gameProfile) return;
   const profile = getProfile();
   els.gameProfile.replaceChildren(rankBlock(profile));
@@ -564,14 +571,14 @@ function maxDifficulty(profile, wanted) {
   return d;
 }
 
-function selectedDifficulty() {
+export function selectedDifficulty() {
   const profile = getProfile();
   const d = maxDifficulty(profile, Number.parseInt(els.gameDifficulty.value, 10) || 0);
   if (profile.difficulty !== d) saveProfile({ difficulty: d });
   return d;
 }
 
-function initRewards() {
+export function initRewards() {
   renderGameProfile();
   els.gameUnlocksBody.addEventListener('change', (event) => {
     if (event.target.id !== 'unlockAllToggle') return;

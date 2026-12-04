@@ -31,7 +31,7 @@ with sync_playwright() as p:
     # Synthetische Karte: dunkler Hintergrund, Karte 600x870 bei x=100, Bildrahmen links 30px, rechts 60px
     pg.evaluate("""(()=>{const c=document.createElement('canvas');c.width=800;c.height=1070;const g=c.getContext('2d');
       g.fillStyle='#111';g.fillRect(0,0,800,1070);g.fillStyle='#d9b45a';g.fillRect(100,100,600,870);
-      g.fillStyle='#3060a0';g.fillRect(130,140,510,770);lastScanFull=c.toDataURL('image/jpeg',0.95);})()""")
+      g.fillStyle='#3060a0';g.fillRect(130,140,510,770);session.lastScanFull=c.toDataURL('image/jpeg',0.95);})()""")
     pg.click("#tab-scan"); pg.click("#sub-echtheit"); pg.click("#viewGrading"); pg.wait_for_timeout(800)
     print("Grading:", pg.inner_text("#gradingResult").replace("\n"," | "))
     print("Estimate:", pg.inner_text("#gradingEstimate").replace("\n"," | "))
@@ -41,7 +41,7 @@ with sync_playwright() as p:
     box=pg.locator('[data-line="iR"]').bounding_box(); pg.mouse.move(box['x']+14, box['y']+100); pg.mouse.down(); pg.mouse.move(box['x']+14+20, box['y']+100, steps=4); pg.mouse.up()
     print("nach Ziehen:", pg.inner_text("#gradingResult").split("\n")[0])
     pg.select_option('select[data-cond="corners"]','light'); print("mit Ecken:", pg.inner_text("#gradingEstimate").split("\n")[0])
-    pg.evaluate("lastLookup={name:'Karte 1',cardId:1001}"); pg.click("#gradingSave"); pg.wait_for_timeout(200)
+    pg.evaluate("session.lastLookup={name:'Karte 1',cardId:1001}"); pg.click("#gradingSave"); pg.wait_for_timeout(200)
     print("Toast:", pg.text_content("#toast"))
     print("gespeichert:", pg.evaluate("JSON.stringify(getCollection().find(e=>e.id==='a').grading)"))
     # Sammlung

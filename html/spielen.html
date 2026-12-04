@@ -1,0 +1,112 @@
+    <div class="tab-panel" id="panel-spielen" role="tabpanel" aria-labelledby="tab-spielen" hidden>
+    <div class="segmented sub-switch" role="group" aria-label="Spielen">
+      <button type="button" id="viewGame" aria-pressed="true">Kartenspiel &amp; Quiz</button>
+      <button type="button" id="viewDuel" aria-pressed="false">Duell &amp; Turnier</button>
+    </div>
+
+    <section class="game" id="gameSection" aria-labelledby="gameTitle">
+      <h2 id="gameTitle">Kartenduell</h2>
+      <div id="gameSetup">
+        <div class="quiz-teaser">
+          <button type="button" id="quizOpen"><svg class="ico" aria-hidden="true"><use href="#i-quiz"/></svg>Karten-Quiz</button>
+          <small id="quizInfo" class="hint"></small>
+        </div>
+        <p class="hint">Quartett mit deinen eigenen Karten gegen den Computer. Wer den höheren Wert hat, gewinnt die Runde und bekommt beide Karten.</p>
+        <details class="game-rules">
+          <summary>Regeln</summary>
+          <ul>
+            <li><strong>Monster</strong> vergleichen ATK, DEF, Stufe oder Preis (Cardmarket-Durchschnitt deiner Karte). Wer die letzte Runde gewonnen hat, wählt.</li>
+            <li><strong>Zauber</strong> landen in deiner Zone (max. 2) und verstärken dein Monster: Normal +500, Schnell +500 (auch nach dem Aufdecken), Ausrüstung +1000 auf ATK/DEF, Feld +300 für 3 Runden, Permanent +200 bis Spielende, Ritual verdoppelt die Stufe.</li>
+            <li><strong>Passung:</strong> gleicher Archetyp = doppelter Bonus, passender Typ oder passendes Attribut = voller Bonus, allgemeiner Zauber = halber Bonus, anderer Typ = wirkungslos.</li>
+            <li><strong>Fallen</strong> lösen automatisch aus, wenn du verlierst: Normal → Unentschieden, Permanent → Unentschieden (2×), Konter → Sieg.</li>
+            <li>Gewonnen hat, wer nach 15 Runden mehr Karten hat. Wem vorher die Monster ausgehen, der verliert.</li>
+          </ul>
+        </details>
+        <div id="gameProfile"></div>
+        <div id="gameDaily" class="game-daily"></div>
+        <details id="gameUnlocks" class="game-unlocks">
+          <summary id="gameUnlocksSummary"><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Alle Belohnungen</summary>
+          <div id="gameUnlocksBody"></div>
+        </details>
+        <label for="gameTitleSelect">Titel</label>
+        <select id="gameTitleSelect"></select>
+        <label for="gameDifficulty">Gegner</label>
+        <select id="gameDifficulty"></select>
+        <label for="gameCollection">Karten aus</label>
+        <select id="gameCollection"></select>
+        <div class="row">
+          <div>
+            <label for="gameFrame">Kartenrahmen</label>
+            <select id="gameFrame"></select>
+          </div>
+          <div>
+            <label for="gameBack">Rückseite</label>
+            <select id="gameBack"></select>
+          </div>
+        </div>
+        <label for="gameField">Spielfeld</label>
+        <select id="gameField"></select>
+        <p id="gameSetupInfo" class="hint" aria-live="polite"></p>
+        <button type="button" id="gameStart" class="add-button">Spiel starten</button>
+      </div>
+      <div id="gameBoard" hidden>
+        <p id="gameScore" class="game-score"></p>
+        <div class="game-table">
+          <div id="gameMine" class="game-slot"></div>
+          <div id="gameTheirs" class="game-slot"></div>
+        </div>
+        <div id="gameInfo" class="game-info" aria-live="polite"></div>
+        <div id="gameActions" class="game-actions"></div>
+        <div id="gameZoneMine" class="game-zone"></div>
+        <div id="gameZoneTheirs" class="game-zone"></div>
+        <button type="button" id="gameQuit">Spiel beenden</button>
+      </div>
+    </section>
+
+    <section class="duel" id="duelSection" aria-labelledby="duelTitle" hidden>
+      <h2 id="duelTitle">Duell</h2>
+      <div class="lp-grid">
+        <div class="lp-player">
+          <small id="lpName1">Spieler 1</small>
+          <strong id="lp1" class="lp" aria-live="polite">8000</strong>
+          <div class="lp-buttons">
+            <button type="button" data-lp="-1000" data-player="0">−1000</button><button type="button" data-lp="-500" data-player="0">−500</button><button type="button" data-lp="-100" data-player="0">−100</button>
+            <button type="button" data-lp="1000" data-player="0">+1000</button><button type="button" data-lp="500" data-player="0">+500</button><button type="button" data-lp="half" data-player="0">½</button>
+            <button type="button" data-lp="custom" data-sign="-1" data-player="0">− Betrag</button><button type="button" data-lp="custom" data-sign="1" data-player="0">+ Betrag</button>
+          </div>
+        </div>
+        <div class="lp-player">
+          <small id="lpName2">Spieler 2</small>
+          <strong id="lp2" class="lp" aria-live="polite">8000</strong>
+          <div class="lp-buttons">
+            <button type="button" data-lp="-1000" data-player="1">−1000</button><button type="button" data-lp="-500" data-player="1">−500</button><button type="button" data-lp="-100" data-player="1">−100</button>
+            <button type="button" data-lp="1000" data-player="1">+1000</button><button type="button" data-lp="500" data-player="1">+500</button><button type="button" data-lp="half" data-player="1">½</button>
+            <button type="button" data-lp="custom" data-sign="-1" data-player="1">− Betrag</button><button type="button" data-lp="custom" data-sign="1" data-player="1">+ Betrag</button>
+          </div>
+        </div>
+      </div>
+      <label for="lpAmount" class="visually-hidden">Betrag</label>
+      <input type="number" id="lpAmount" class="lp-amount" min="1" step="50" inputmode="numeric" placeholder="Betrag, z. B. 2400">
+      <p id="duelLog" class="duel-log"></p>
+      <div class="duel-tools">
+        <button type="button" id="duelDie"><svg class="ico" aria-hidden="true"><use href="#i-dice"/></svg>Würfeln</button>
+        <button type="button" id="duelCoin"><svg class="ico" aria-hidden="true"><use href="#i-coin"/></svg>Münze</button>
+        <button type="button" id="duelReset">Neues Duell</button>
+      </div>
+      <p id="duelRandom" class="duel-random" aria-live="polite"></p>
+
+      <h3><svg class="ico" aria-hidden="true"><use href="#i-trophy"/></svg>Turnier</h3>
+      <div id="tourney" class="tourney"></div>
+
+      <h3>Probehand</h3>
+      <div class="hand-controls">
+        <label for="handDeck" class="visually-hidden">Deck</label>
+        <select id="handDeck"></select>
+        <button type="button" id="handNew">Neue Hand</button>
+        <button type="button" id="handMore" disabled>+1 ziehen</button>
+      </div>
+      <ol id="handCards" class="hand-cards"></ol>
+      <small id="handInfo" class="hint"></small>
+    </section>
+
+    </div>

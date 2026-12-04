@@ -1,0 +1,76 @@
+    <div class="tab-panel" id="panel-decks" role="tabpanel" aria-labelledby="tab-decks" hidden>
+    <section class="decks" aria-labelledby="decksTitle">
+      <h2 id="decksTitle" class="visually-hidden">Decks</h2>
+      <div class="segmented" role="group" aria-label="Ansicht">
+        <button type="button" id="viewDecks" aria-pressed="true">Meine Decks</button>
+        <button type="button" id="viewBanlist" aria-pressed="false">Bannliste</button>
+      </div>
+
+      <div id="banWatchBanner" class="recap-banner ban-banner" hidden>
+        <button type="button" id="banWatchBannerOpen" class="recap-banner-open"><strong id="banWatchBannerTitle"><svg class="ico" aria-hidden="true"><use href="#i-ban"/></svg>Neue Banlist</strong><span id="banWatchBannerText"></span></button>
+        <button type="button" id="banWatchBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
+      </div>
+
+      <!-- Liste aller Decks -->
+      <div id="deckListView">
+        <div class="deck-toolbar">
+          <button type="button" id="newDeck" class="primary">+ Neues Deck</button>
+          <label class="upload" for="importYdk">.ydk importieren</label>
+          <input type="file" id="importYdk" class="visually-hidden" accept=".ydk,text/plain">
+          <label class="upload" for="qrScanDecks"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>QR einlesen</label>
+          <input type="file" id="qrScanDecks" class="visually-hidden" accept="image/*" capture="environment">
+          <button type="button" id="autoDeckOpen"><svg class="ico" aria-hidden="true"><use href="#i-wand"/></svg>Aus Sammlung bauen</button>
+        </div>
+        <ul id="deckList" class="deck-list"></ul>
+        <p id="deckListStatus" class="hint" aria-live="polite"></p>
+      </div>
+
+      <!-- Ein Deck bearbeiten -->
+      <div id="deckEditor" hidden>
+        <div class="deck-head">
+          <button type="button" id="deckBack">← Decks</button>
+          <label for="deckName" class="visually-hidden">Deckname</label>
+          <input type="text" id="deckName" maxlength="60" autocomplete="off">
+        </div>
+        <div id="deckStats" class="deck-stats"></div>
+        <ul id="deckWarnings" class="deck-warnings"></ul>
+
+        <form id="deckSearchForm" class="deck-search">
+          <label for="deckSearch" class="visually-hidden">Karte suchen</label>
+          <input type="search" id="deckSearch" placeholder="Karte suchen und hinzufügen…" autocomplete="off" required>
+          <button type="submit">Suchen</button>
+        </form>
+        <ul id="deckSearchResults" class="deck-results"></ul>
+
+        <h3 class="deck-part-title">Main-Deck <span id="countMain">0</span></h3>
+        <ul id="deckMain" class="deck-cards" data-part="main"></ul>
+        <h3 class="deck-part-title">Extra-Deck <span id="countExtra">0</span></h3>
+        <ul id="deckExtra" class="deck-cards" data-part="extra"></ul>
+        <h3 class="deck-part-title">Side-Deck <span id="countSide">0</span></h3>
+        <ul id="deckSide" class="deck-cards" data-part="side"></ul>
+
+        <div id="deckMissing" class="deck-missing"></div>
+
+        <details class="deck-odds-box" open>
+          <summary><svg class="ico" aria-hidden="true"><use href="#i-dice"/></svg>Starthand-Chancen</summary>
+          <div id="deckOdds" class="deck-odds" aria-live="polite"></div>
+        </details>
+
+        <div class="deck-toolbar">
+          <button type="button" id="missingToWishlist">Fehlende auf Wunschliste</button>
+          <button type="button" id="exportYdk">Als .ydk exportieren</button>
+          <button type="button" id="deckQr"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg>Als QR-Code teilen</button>
+          <button type="button" id="deleteDeck" class="danger">Deck löschen</button>
+        </div>
+      </div>
+
+      <!-- Aktuelle Bannliste -->
+      <div id="banlistView" hidden>
+        <p id="banlistInfo" class="hint">Bannliste wird geladen…</p>
+        <label for="banlistSearch" class="visually-hidden">Bannliste durchsuchen</label>
+        <input type="search" id="banlistSearch" placeholder="In der Bannliste suchen…" autocomplete="off">
+        <div id="banChanges"></div>
+        <div id="banlistGroups"></div>
+      </div>
+    </section>
+    </div>

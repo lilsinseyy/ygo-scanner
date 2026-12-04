@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/binder.js
    Digitaler Sammelordner: deine eigenen Fotos auf 3×3-Seiten,
@@ -7,9 +5,30 @@
    Wunschliste und Orden.
    ========================================================= */
 
+import { _t, _tn } from './i18n.js';
+import { CONFIG, el, els, Events, load, save } from './core.js';
+import { withIcon } from './icons.js';
+import { clamp, loadImage } from './camera.js';
+import { apiGet } from './recognition.js';
+import { normalizeName } from './price.js';
+import {
+  euro, filteredCollection, getCollection, mergeInto, newId, sameCard, sanitizeEntry, saveCollection,
+  toPrice, WISHLIST,
+} from './collection.js';
+import { showToast } from './ui.js';
+import { enhanceCardPhoto, isPhoto, PhotoDB } from './photos.js';
+import { CARD_IMAGE_MODE_KEY, cardImageMode, entryPicture, renderCardImageSwitch } from './cardimages.js';
+import { CardViewer } from './cardview.js';
+import { renderGoals } from './goals.js';
+import { collectorMedals, renderCollector } from './collector.js';
+import { renderValueView } from './values.js';
+import { medalList } from './medals.js';
+import { aceEntryId, gameBadges } from './rewards.js';
+import { binderStyle, renderBinderStylePicker } from './sleeves.js';
+
 const BINDER_PAGE = 9;
-const SETS_INFO_KEY = 'ygo.setsInfo';
-const ARCH_CARDS_KEY = 'ygo.archetypeCards';
+export const SETS_INFO_KEY = 'ygo.setsInfo';
+export const ARCH_CARDS_KEY = 'ygo.archetypeCards';
 const WEEK = 7 * 86_400_000;
 
 let collectionView = 'list';
@@ -20,15 +39,15 @@ let openSetCode = null;
 /* Hilfen */
 
 // LOB-DE005 → { prefix: 'LOB', num: '005' }; Speed Duel: SGX1-DEA01 → { prefix: 'SGX1', num: 'A01' }
-function splitCode(code) {
+export function splitCode(code) {
   const m = /^([A-Z0-9]+)-[A-Z]{0,2}([A-Z]?\d{2,4})$/.exec(String(code ?? '').toUpperCase());
   if (!m) return null;
   return { prefix: m[1], num: /^\d/.test(m[2]) ? m[2].padStart(3, '0') : m[2] };
 }
 
-const ownedEntries = () => getCollection().filter((e) => e.collectionId !== WISHLIST);
+export const ownedEntries = () => getCollection().filter((e) => e.collectionId !== WISHLIST);
 
-function loadSetsInfo() {
+export function loadSetsInfo() {
   if (!setsInfoPromise) {
     setsInfoPromise = (async () => {
       const cached = load(SETS_INFO_KEY, null);
@@ -54,7 +73,7 @@ function loadSetsInfo() {
   return setsInfoPromise;
 }
 
-function progressBar(owned, total) {
+export function progressBar(owned, total) {
   const pct = total ? Math.min(100, Math.round((100 * owned) / total)) : 0;
   const bar = el('div', null, { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(owned) });
   const fill = el('span');
@@ -78,7 +97,7 @@ function showCollectionView(view) {
   refreshBinder();
 }
 
-function refreshBinder() {
+export function refreshBinder() {
   if (!els.binderView) return;
   if (collectionView === 'binder') renderBinder();
   if (collectionView === 'progress') renderProgress();
@@ -89,7 +108,7 @@ function refreshBinder() {
 
 let binderRenderSeq = 0;
 
-async function renderBinder() {
+export async function renderBinder() {
   const list = filteredCollection();
   const pages = Math.max(1, Math.ceil(list.length / BINDER_PAGE));
   binderPage = clamp(binderPage, 0, pages - 1);
@@ -158,9 +177,9 @@ function scheduleBinderRefresh() {
 
 /* Umblättern: Die alte Seite dreht sich wie ein Blatt im Ordner weg,
    darunter liegt schon die neue. Nur Drehen/Ausblenden → flüssig. */
-let binderFlipping = false;
+export let binderFlipping = false;
 
-async function turnBinderPage(dir) {
+export async function turnBinderPage(dir) {
   const pages = Math.max(1, Math.ceil(filteredCollection().length / BINDER_PAGE));
   const target = binderPage + dir;
   if (binderFlipping || target < 0 || target >= pages) return;
@@ -217,8 +236,9 @@ async function turnBinderPage(dir) {
   binderFlipping = false;
 }
 
-// Antippen einer Hülle: eigenes Foto aufnehmen/auswählen oder ersetzen
+// Karte, für die gerade ein eigenes Foto ausgewählt wird
 let photoTarget = null;
+
 // Antippen einer Hülle: Karte groß ansehen („Karte in der Hand“), dort auch eigenes Foto
 function handleBinderClick(event) {
   const pocket = event.target.closest('.pocket[data-id]');
@@ -227,7 +247,7 @@ function handleBinderClick(event) {
   if (entry) CardViewer.open(entry);
 }
 
-function startBinderPhoto(id) {
+export function startBinderPhoto(id) {
   photoTarget = id;
   els.binderPhoto.click();
 }
@@ -249,7 +269,7 @@ async function handleBinderPhoto(event) {
 
 /* Fortschritt je Set und Archetyp */
 
-async function renderProgress() {
+export async function renderProgress() {
   const owned = ownedEntries();
   renderCollector();
   renderGoals();
@@ -295,7 +315,7 @@ const setCardsCache = new Map();
 const apiPrice = (card) => toPrice(card.card_prices?.[0]?.cardmarket_price) || null;
 
 // Alle Karten eines Sets (je Nummer einmal), für Stempelkarte und Sammelziele
-async function loadSetCards(prefix, info) {
+export async function loadSetCards(prefix, info) {
   if (setCardsCache.has(prefix)) return setCardsCache.get(prefix);
   const res = await apiGet('cardinfo.php', { cardset: info.name });
   const cards = [];
@@ -312,7 +332,7 @@ async function loadSetCards(prefix, info) {
 }
 
 // Nummern eines Sets, die du besitzt
-function ownedSetNums(prefix, owned = ownedEntries()) {
+export function ownedSetNums(prefix, owned = ownedEntries()) {
   return new Set(owned.map((e) => splitCode(e.code)).filter((c) => c?.prefix === prefix).map((c) => c.num));
 }
 
@@ -401,7 +421,7 @@ function handleStamp(button, cards) {
   button.append(el('span', '★', { class: 'stamp-star' }));
 }
 
-function wishCards(cards) {
+export function wishCards(cards) {
   const collection = getCollection();
   let added = 0;
   cards.forEach((c) => {
@@ -454,7 +474,7 @@ function handleProgressClick(event) {
 
 let archetypeFill = null;
 // Ältere Einträge kennen ihren Archetyp noch nicht – einmalig nachladen (bis 50 IDs pro Anfrage)
-async function fillArchetypes() {
+export async function fillArchetypes() {
   const collection = getCollection();
   const checked = load('ygo.archetypeChecked', []);
   const ids = [...new Set(collection.filter((e) => e.cardId != null && !e.archetype && !checked.includes(e.cardId)).map((e) => e.cardId))].slice(0, 50);
@@ -471,7 +491,7 @@ async function fillArchetypes() {
 }
 
 // Alle Karten eines Archetyps (eine Woche zwischengespeichert), für Fortschritt und Sammelziele
-async function loadArchetypeCards(name) {
+export async function loadArchetypeCards(name) {
   const cache = load(ARCH_CARDS_KEY, {}) ?? {};
   const hit = cache[name];
   if (hit && Array.isArray(hit.cards) && Date.now() - Date.parse(hit.updated) < WEEK) return hit.cards;
@@ -541,7 +561,7 @@ function renderBadges() {
   els.badgesCount.textContent = `${all.filter((b) => b.done).length}/${all.length}`;
 }
 
-function initBinder() {
+export function initBinder() {
   localStorage.removeItem('ygo.archetypeTotals'); // alter Zwischenspeicher, ersetzt durch ygo.archetypeCards
   Events.on('looks:changed', refreshBinder);
   els.viewList.addEventListener('click', () => showCollectionView('list'));

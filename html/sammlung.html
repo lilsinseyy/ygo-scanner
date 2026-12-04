@@ -1,0 +1,210 @@
+    <div class="tab-panel" id="panel-sammlung" role="tabpanel" aria-labelledby="tab-sammlung" hidden>
+    <section class="collection" aria-labelledby="collectionTitle">
+      <h2 id="collectionTitle" class="visually-hidden">Sammlungen</h2>
+
+      <div id="backupReminder" class="backup-reminder" role="status" hidden>
+        <span id="backupReminderText">Deine Sammlung ist noch nie gesichert worden.</span>
+        <button type="button" id="backupReminderButton">Jetzt sichern</button>
+      </div>
+
+      <div class="coll-picker">
+        <label for="collectionSelect">Sammlung</label>
+        <select id="collectionSelect"></select>
+        <button type="button" id="collectionMenu" aria-label="Sammlung verwalten" aria-expanded="false">⋯</button>
+      </div>
+      <div id="collectionMenuBox" class="coll-menu" hidden>
+        <button type="button" id="collNew">+ Neue Sammlung</button>
+        <button type="button" id="collRename">Umbenennen</button>
+        <button type="button" id="collDelete" class="danger">Löschen</button>
+      </div>
+
+      <div class="stats">
+        <div><strong id="statCards">0</strong><small>Karten</small></div>
+        <div><strong id="statUnique">0</strong><small>Einträge</small></div>
+        <div><strong id="statValue">0,00 €</strong><small id="statValueLabel">Gesamtwert</small></div>
+      </div>
+
+      <div class="add-row">
+        <button type="button" id="addManual" class="add-button">+ Karte manuell hinzufügen</button>
+        <button type="button" id="addSealed" class="add-button">+ Versiegeltes Produkt</button>
+      </div>
+
+      <div class="segmented coll-views" role="group" aria-label="Ansicht">
+        <button type="button" id="viewList" aria-pressed="true">Liste</button>
+        <button type="button" id="viewBinder" aria-pressed="false">Ordner</button>
+        <button type="button" id="viewProgress" aria-pressed="false">Fortschritt</button>
+        <button type="button" id="viewValue" aria-pressed="false">Wert</button>
+      </div>
+
+      <div id="recapBanner" class="recap-banner" hidden>
+        <button type="button" id="recapBannerOpen" class="recap-banner-open"><strong id="recapBannerTitle"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"/></svg>Dein Sammeljahr</strong><span>Jetzt ansehen →</span></button>
+        <button type="button" id="recapBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
+      </div>
+
+      <div id="weeklyBanner" class="recap-banner weekly-banner" hidden>
+        <button type="button" id="weeklyBannerOpen" class="recap-banner-open"><strong><svg class="ico" aria-hidden="true"><use href="#i-news"/></svg>Dein Wochenbericht ist da</strong><span>Jetzt ansehen →</span></button>
+        <button type="button" id="weeklyBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
+      </div>
+
+      <div class="filters" id="collectionFilters">
+        <label for="collectionSearch" class="visually-hidden">Sammlung durchsuchen</label>
+        <input type="search" id="collectionSearch" placeholder="Suchen: Name, Set-Code, Seltenheit" autocomplete="off">
+
+        <label for="filterLanguage" class="visually-hidden">Nach Sprache filtern</label>
+        <select id="filterLanguage">
+          <option value="">Alle Sprachen</option>
+          <option value="DE">Deutsch</option>
+          <option value="EN">Englisch</option>
+          <option value="FR">Französisch</option>
+          <option value="IT">Italienisch</option>
+          <option value="ES">Spanisch</option>
+          <option value="PT">Portugiesisch</option>
+        </select>
+
+        <label for="filterEdition" class="visually-hidden">Nach Auflage filtern</label>
+        <select id="filterEdition">
+          <option value="">Alle Auflagen</option>
+          <option value="first">1. Auflage</option>
+          <option value="unlimited">Unlimited</option>
+          <option value="limited">Limited Edition</option>
+        </select>
+
+        <label for="filterMark" class="visually-hidden">Nach Markierung filtern</label>
+        <select id="filterMark">
+          <option value="">Alle Markierungen</option>
+          <option value="trade">Zum Tauschen</option>
+          <option value="sell">Zu verkaufen</option>
+          <option value="none">Ohne Markierung</option>
+        </select>
+
+        <label for="sortCollection" class="visually-hidden">Sortieren</label>
+        <select id="sortCollection">
+          <option value="date">Neueste zuerst</option>
+          <option value="name">Name A–Z</option>
+          <option value="value">Wert absteigend</option>
+          <option value="set">Set-Code</option>
+        </select>
+      </div>
+
+      <ul id="collectionList"></ul>
+
+      <div id="binderView" class="binder" hidden>
+        <div id="binderImageSwitch" class="segmented binder-img-switch" role="group" aria-label="Bilder im Ordner">
+          <button type="button" data-img="official" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>Offizielles Bild</button>
+          <button type="button" data-img="own" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Mein Foto</button>
+        </div>
+        <details id="binderStyleBox" class="binder-style">
+          <summary><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg>Ordner gestalten</summary>
+          <div class="row">
+            <label>Hülle
+              <select id="binderSleeve"></select>
+            </label>
+            <label>Einband
+              <select id="binderCover"></select>
+            </label>
+          </div>
+          <p id="binderStyleHint" class="hint"></p>
+        </details>
+        <div id="binderGrid" class="binder-grid"></div>
+        <div class="binder-nav">
+          <button type="button" id="binderPrev" aria-label="Vorherige Seite">‹</button>
+          <span id="binderPageLabel">Seite 1 / 1</span>
+          <button type="button" id="binderNext" aria-label="Nächste Seite">›</button>
+        </div>
+        <p class="hint">Tippe auf eine Karte, um sie groß anzusehen – neige dann dein Handy. Dort kannst du auch ein eigenes Foto aufnehmen. Neue Scans landen automatisch mit Foto im Ordner.</p>
+        <input type="file" id="binderPhoto" class="visually-hidden" accept="image/*" capture="environment" aria-label="Foto der Karte aufnehmen">
+      </div>
+
+      <div id="valueView" class="value-view" hidden>
+        <div class="value-reports">
+          <button type="button" id="weeklyOpen" class="report-tile"><span class="tile-icon" aria-hidden="true"><svg class="ico"><use href="#i-news"/></svg></span><strong>Wochenbericht</strong><small>diese Woche</small></button>
+          <button type="button" id="recapOpen" class="report-tile"><span class="tile-icon" aria-hidden="true"><svg class="ico"><use href="#i-sparkle"/></svg></span><strong>Jahresrückblick</strong><small id="recapOpenYear" data-no-i18n></small></button>
+          <button type="button" id="showcaseOpen" class="report-tile"><span class="tile-icon" aria-hidden="true"><svg class="ico"><use href="#i-image"/></svg></span><strong>Vitrine</strong><small>zum Teilen</small></button>
+        </div>
+        <div id="valueSummary" class="value-summary"></div>
+        <div id="valueChart" class="value-chart"></div>
+        <h3>Gewinner (7 Tage)</h3>
+        <ul id="winners" class="mover-list"></ul>
+        <h3>Verlierer (7 Tage)</h3>
+        <ul id="losers" class="mover-list"></ul>
+        <h3><svg class="ico" aria-hidden="true"><use href="#i-euro"/></svg>Bilanz</h3>
+        <div id="balanceBox" class="balance-box"></div>
+        <label for="budgetInput" class="budget-label">Monatsbudget (€)</label>
+        <input type="number" id="budgetInput" min="0" step="1" inputmode="decimal" placeholder="optional, z. B. 50">
+        <h3 id="salesTitle" hidden>Letzte Verkäufe</h3>
+        <ul id="salesList" class="mover-list sales-list"></ul>
+        <h3><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg>Preisalarme</h3>
+        <ul id="alarmList" class="mover-list"></ul>
+        <button type="button" id="alarmCheck">Jetzt prüfen</button>
+        <div id="bgAlarmBox" class="bg-alarm" hidden>
+          <label class="series-toggle" for="bgAlarm">
+            <input type="checkbox" id="bgAlarm">
+            <span><strong>Auch bei geschlossener App</strong> – das Handy prüft zweimal am Tag und meldet sich per Benachrichtigung</span>
+          </label>
+          <p id="bgAlarmStatus" class="hint" aria-live="polite"></p>
+          <button type="button" id="bgAlarmTest">Test-Benachrichtigung</button>
+        </div>
+        <p id="alarmHint" class="hint">Die App prüft Preisalarme einmal am Tag beim Öffnen. Bei geschlossener App gibt es keine Meldung.</p>
+      </div>
+
+      <div id="progressView" class="progress-view" hidden>
+        <div id="collectorBox" class="collector">
+          <div class="collector-head">
+            <span id="collectorMedal" class="collector-medal-box"></span>
+            <div class="collector-title">
+              <strong id="collectorLevel"></strong>
+              <span id="collectorRank"></span>
+            </div>
+          </div>
+          <div id="collectorBar" class="collector-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt zum nächsten Sammler-Level"><span></span></div>
+          <small id="collectorXp" class="collector-line"></small>
+          <small id="collectorNext" class="collector-line"></small>
+          <details class="collector-details">
+            <summary>Woher die Sammelpunkte kommen</summary>
+            <ul id="collectorParts" class="collector-parts"></ul>
+          </details>
+          <details class="collector-details">
+            <summary>Alle Sammler-Ränge</summary>
+            <div id="collectorRanks"></div>
+          </details>
+        </div>
+        <div id="goalSection" class="goal-section">
+          <div class="goal-top">
+            <h3><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg>Sammelziele</h3>
+            <button type="button" id="goalNew">+ Neues Ziel</button>
+          </div>
+          <form id="goalForm" class="goal-form" hidden>
+            <select id="goalType" aria-label="Art des Ziels"></select>
+            <input type="text" id="goalRef" list="goalOptions" autocomplete="off" aria-label="Ziel">
+            <datalist id="goalOptions"></datalist>
+            <select id="goalDeck" aria-label="Deck" hidden></select>
+            <button type="submit" id="goalAdd" class="primary">Ziel anlegen</button>
+            <p id="goalError" class="form-error" aria-live="polite"></p>
+          </form>
+          <p id="goalEmpty" class="hint">Setz dir eigene Ziele – ein Set komplett, alle Karten eines Archetyps, ein Deck oder einen Sammlungswert. Die App zeigt, was fehlt und was davon gerade günstig ist.</p>
+          <div id="goalSuggest" class="goal-suggest"></div>
+          <ul id="goalList" class="progress-list goal-list"></ul>
+        </div>
+        <h3><svg class="ico" aria-hidden="true"><use href="#i-medal"/></svg>Orden <small id="badgesCount" class="medal-count"></small></h3>
+        <p class="hint medal-hint">Antippen dreht einen Orden um.</p>
+        <div id="badges" class="medal-groups"></div>
+        <h3>Sets</h3>
+        <ul id="setProgress" class="progress-list"></ul>
+        <h3>Archetypen</h3>
+        <ul id="archetypeProgress" class="progress-list"></ul>
+      </div>
+
+      <div class="collection-actions">
+        <button type="button" id="shareList">Liste teilen</button>
+        <button type="button" id="updatePrices">Preise aktualisieren</button>
+        <button type="button" id="exportCsv">CSV exportieren</button>
+        <button type="button" id="cmWantlist">Wunschliste → Cardmarket</button>
+        <button type="button" id="cmSell">Verkaufsliste teilen</button>
+        <button type="button" id="exportBackup">Backup speichern</button>
+        <label class="upload" for="importBackup">Backup laden</label>
+        <input type="file" id="importBackup" class="visually-hidden" accept="application/json,.json">
+      </div>
+      <p id="collectionStatus" aria-live="polite"></p>
+    </section>
+
+    </div>

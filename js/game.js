@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/game.js
    Kartenduell im Quartett-Stil mit deinen eigenen Karten.
@@ -7,6 +5,23 @@
    Zauber = Verstärker (Wirkung nach Zauberart, Bonus je nachdem,
    wie gut der Zauber zum Monster passt). Fallen = Schutz bei Niederlage.
    ========================================================= */
+
+import { _t, _tn } from './i18n.js';
+import { API_LANG, CONFIG, el, els, load, pl, save } from './core.js';
+import { withIcon } from './icons.js';
+import { apiGet } from './recognition.js';
+import { fetchCards, pickCard } from './price.js';
+import {
+  ALL, euro, fillCollectionOptions, getCollection, renderCollection, sleep, toPrice, WISHLIST,
+} from './collection.js';
+import { isPhoto, PhotoDB } from './photos.js';
+import { entryPicture } from './cardimages.js';
+import { shuffle } from './duel.js';
+import { MEDAL_DESIGNS, medalBadge } from './medals.js';
+import {
+  awardGame, cosmetics, DIFFICULTY, rankBlock, renderGameProfile, selectedDifficulty, titleName,
+  unlockAllOn,
+} from './rewards.js';
 
 const GAME_CARDS_KEY = 'ygo.gameCards';
 const GAME = { maxDeck: 20, maxRounds: 15, zoneSize: 2, minMonsters: 6 };
@@ -43,11 +58,11 @@ const TRAP_TYPES = {
   Counter: { label: _t('Konter'), uses: 1, effect: 'win', text: _t('Niederlage → Sieg') },
 };
 
-let game = null;
+export let game = null;
 
 /* ---------- Kartendaten ---------- */
 
-function cardKind(info) {
+export function cardKind(info) {
   if (info.frameType === 'spell' || /Spell Card/.test(info.type)) return 'spell';
   if (info.frameType === 'trap' || /Trap Card/.test(info.type)) return 'trap';
   if (/Monster/.test(info.type ?? '')) return 'monster';
@@ -71,7 +86,7 @@ function spellTargets(desc, archetype) {
   return { races, attrs, archetypes: [...new Set(archetypes)] };
 }
 
-function compactInfo(card) {
+export function compactInfo(card) {
   const kind = cardKind(card);
   const info = {
     kind,
@@ -129,7 +144,7 @@ const raceLabel = (race) => RACE_DE[race] ?? race;
 const attrLabel = (attr) => ATTR_DE[attr] ?? attr;
 
 // Wie gut passt ein Zauber zu einem Monster? → { mult, label }
-function spellFit(spell, monster) {
+export function spellFit(spell, monster) {
   const t = spell.info.targets ?? { races: [], attrs: [], archetypes: [] };
   if (monster.info.arch && t.archetypes.some((a) => a.toLowerCase() === monster.info.arch.toLowerCase())) {
     return { mult: 2, label: _t('Volltreffer ({0})', monster.info.arch) };
@@ -149,7 +164,7 @@ const spellType = (spell) => SPELL_TYPES[spell.info.race] ?? SPELL_TYPES.Normal;
 const trapType = (trap) => TRAP_TYPES[trap.info.race] ?? TRAP_TYPES.Normal;
 
 // Bonus eines Zaubers für Monster + Wert (ohne Passung: null)
-function spellBonus(spell, monster, stat) {
+export function spellBonus(spell, monster, stat) {
   const type = spellType(spell);
   const fit = spellFit(spell, monster);
   if (!fit.mult) return { value: 0, fit, usable: false };
@@ -693,7 +708,7 @@ function handleGameClick(event) {
   if (action === 'restart') showGameSetup();
 }
 
-function showGameSetup() {
+export function showGameSetup() {
   game = null;
   renderGameProfile();
   els.gameBoard.hidden = true;
@@ -708,7 +723,7 @@ function showGameSetup() {
     : _t('{0} in deinen Sammlungen – die Werte werden beim Start geladen.', pl(owned.length, 'Karte', 'Karten'));
 }
 
-function initGame() {
+export function initGame() {
   els.gameStart.addEventListener('click', startGame);
   els.gameBoard.addEventListener('click', handleGameClick);
   els.gameQuit.addEventListener('click', () => {

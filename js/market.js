@@ -1,16 +1,25 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/market.js
    Handeln: Einkaufspreise, Verkäufe und Gewinn, Monatsbudget,
    Lagerorte sowie Export für Cardmarket (Wantlist, Verkaufsliste).
    ========================================================= */
 
-const SALES_KEY = 'ygo.sales';
+import { _t, _tn, LOCALE } from './i18n.js';
+import { CONDITIONS, EDITIONS, el, els, LANG_NAMES, load, localDay, pl, save } from './core.js';
+import { clamp } from './camera.js';
+import { apiGet } from './recognition.js';
+import {
+  entryValue, euro, getCollection, movingId, newId, saveCollection, shareText, toPrice, WISHLIST,
+} from './collection.js';
+import { showToast } from './ui.js';
+import { PhotoDB } from './photos.js';
+import { loadSetsInfo, splitCode } from './binder.js';
+
+export const SALES_KEY = 'ygo.sales';
 const BUDGET_KEY = 'ygo.budget';
 const EN_NAMES_KEY = 'ygo.enNames';
 
-function getSales() {
+export function getSales() {
   const list = load(SALES_KEY, []);
   return (Array.isArray(list) ? list : []).filter((s) => s && typeof s.name === 'string').map((s) => ({
     id: typeof s.id === 'string' ? s.id : newId(),
@@ -72,7 +81,7 @@ function handleSell(event) {
 
 const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
 
-function renderBalance() {
+export function renderBalance() {
   if (!els.balanceBox) return;
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const bought = owned.filter((e) => e.purchase != null);
@@ -139,7 +148,7 @@ function renderBalance() {
 
 /* ---------- Lagerorte ---------- */
 
-function fillLocationSuggestions() {
+export function fillLocationSuggestions() {
   const places = [...new Set(getCollection().map((e) => e.location).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
   els.locationList.replaceChildren(...places.map((p) => el('option', null, { value: p })));
 }
@@ -210,7 +219,7 @@ async function exportSellList() {
   }
 }
 
-function initMarket() {
+export function initMarket() {
   els.moveSell.addEventListener('click', openSellDialog);
   els.sellForm.addEventListener('submit', handleSell);
   els.sellCancel.addEventListener('click', () => els.sellDialog.close());

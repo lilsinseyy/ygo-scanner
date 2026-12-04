@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/shopping.js
    Einkaufs-Rechner für Börse und Flohmarkt: den Stapel eines
@@ -10,8 +8,23 @@
    Einkaufspreis in die Sammlung.
    ========================================================= */
 
+import { _t, _tn } from './i18n.js';
+import { EDITIONS, el, els, Events, LANG_NAMES, load, localDay, pl, save, session } from './core.js';
+import { setIconText } from './icons.js';
+import { clamp } from './camera.js';
+import { normalizeName } from './price.js';
+import {
+  collectionName, defaultTarget, euro, getCollection, MAIN_COLLECTION, mergeInto, newId,
+  removeFromWishlist, sameCard, sanitizeEntry, saveCollection, toPrice, WISHLIST,
+} from './collection.js';
+import { showToast } from './ui.js';
+import { takeSnapshot } from './backup.js';
+import { searchCardsInto } from './trade.js';
+import { deckNeeds } from './spares.js';
+import { markNews, showTab } from './nav.js';
+
 const SHOP_KEY = 'ygo.shopping';
-const SHOP_TARGET = 'shopping'; // Ziel im Serien-Scan
+export const SHOP_TARGET = 'shopping'; // Ziel im Serien-Scan
 
 // Bewertung: Angebot im Verhältnis zum Marktwert
 const SHOP_LEVELS = [
@@ -22,7 +35,7 @@ const SHOP_LEVELS = [
 ];
 const shopLevel = (ratio) => SHOP_LEVELS.find((l) => ratio <= l.upTo);
 
-function getShopping() {
+export function getShopping() {
   const data = load(SHOP_KEY, null);
   const items = (Array.isArray(data?.items) ? data.items : []).filter((i) => i && typeof i.name === 'string').map((i) => ({
     uid: typeof i.uid === 'string' ? i.uid : newId(),
@@ -90,7 +103,7 @@ function shareBundle(items, bundle) {
 }
 
 // Preis je Stück, den du tatsächlich zahlst
-function shopPaid(shop) {
+export function shopPaid(shop) {
   if (shop.bundle != null && shop.items.length) return shareBundle(shop.items, shop.bundle);
   return new Map(shop.items.map((i) => [i.uid, i.ask]));
 }
@@ -188,7 +201,7 @@ function shopListKey(shop) {
   return shop.items.map((i) => `${i.uid}:${i.qty}`).join('|');
 }
 
-function renderShopping() {
+export function renderShopping() {
   if (!els.shopList) return;
   const shop = getShopping();
   const paid = shopPaid(shop);
@@ -249,16 +262,16 @@ function completePurchase() {
 /* ---------- Bedienung ---------- */
 
 function shopFromScan() {
-  if (!lastLookup) {
+  if (!session.lastLookup) {
     showToast(_t('Scanne zuerst eine Karte (oder suche sie im Preis-Tab).'));
     return;
   }
-  addShopItem(shopItemFromLookup(lastLookup));
-  showToast(_t('„{0}“ hinzugefügt.', lastLookup.name));
+  addShopItem(shopItemFromLookup(session.lastLookup));
+  showToast(_t('„{0}“ hinzugefügt.', session.lastLookup.name));
 }
 
 // Serien-Scan mit Ziel „Einkaufsliste“: jede erkannte Karte landet hier
-function shopSeriesAdd(lookup) {
+export function shopSeriesAdd(lookup) {
   const uid = addShopItem(shopItemFromLookup(lookup));
   return () => removeShopItem(uid);
 }
@@ -274,7 +287,7 @@ function handleShopInput(event) {
   renderShopping();
 }
 
-function initShopping() {
+export function initShopping() {
   if (!els.shopSection) return;
   els.shopSection.addEventListener('click', (event) => {
     const button = event.target.closest('[data-shop]');

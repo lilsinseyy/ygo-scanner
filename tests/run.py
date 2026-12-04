@@ -451,12 +451,13 @@ def wait_for_server():
 
 
 def check_global_names():
-    """Alle Skripte teilen sich einen Namensraum: derselbe Name zweimal = App startet nicht."""
+    """Jeder Name auf oberster Ebene kommt im Projekt nur einmal vor. Die Module brauchen das
+    nicht, aber das Android-Bündel (tools/bundle.py) setzt alle Module zu einem Skript zusammen."""
     import re, glob, collections
     seen = collections.defaultdict(list)
     for f in sorted(glob.glob(os.path.join(ROOT, "js", "*.js"))):
         for line in open(f, encoding="utf-8"):
-            m = re.match(r"^(?:const|let|var|function|async function|class)\s+([A-Za-z_$][\w$]*)", line)
+            m = re.match(r"^(?:export )?(?:const|let|var|function|async function|class)\s+([A-Za-z_$][\w$]*)", line)
             if m:
                 seen[m.group(1)].append(os.path.basename(f))
     dupes = {k: v for k, v in seen.items() if len(v) > 1}
@@ -465,6 +466,13 @@ def check_global_names():
         return False
     print(f"✓ Globale Namen eindeutig ({len(seen)})")
     return True
+
+
+def check_html_built():
+    """index.html entspricht den Bausteinen in html/ (tools/build_html.py)."""
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_html.py"), "--check"], capture_output=True, text=True)
+    print(("✓ " if r.returncode == 0 else "✗ ") + (r.stdout or r.stderr).strip())
+    return r.returncode == 0
 
 
 def check_element_ids():
@@ -510,14 +518,17 @@ def check_i18n():
 
 def main():
     only = sys.argv[1:]
-    if not check_global_names() or not check_element_ids() or not check_lint() or not check_i18n():
+    if not check_html_built() or not check_global_names() or not check_element_ids() or not check_lint() or not check_i18n():
         sys.exit(1)
     server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     failed = []
     try:
         wait_for_server()
-        env = {**os.environ, "BASE_URL": f"http://localhost:{PORT}"}
+        # tests/support/sitecustomize.py macht die Modul-Exporte im Browser für die Tests sichtbar
+        support = os.path.join(ROOT, "tests", "support")
+        env = {**os.environ, "BASE_URL": f"http://localhost:{PORT}",
+               "PYTHONPATH": os.pathsep.join(filter(None, [support, os.environ.get("PYTHONPATH")]))}
         for name, patterns in EXPECT.items():
             if only and name not in only:
                 continue

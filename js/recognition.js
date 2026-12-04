@@ -1,15 +1,15 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/recognition.js
    Bildanalyse, Texterkennung (Tesseract + Google ML Kit), Bilderkennung, Set-Code/Kartennummer
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
+
+import { _t } from './i18n.js';
+import { API_LANG, CODE_LANG, CONFIG, els, IS_NATIVE, loadScript, setStatus } from './core.js';
+import { clamp } from './camera.js';
 
 /* ---------- Bildanalyse ---------- */
 
-function analyzeImage(source) {
+export function analyzeImage(source) {
   // Für die Analyse auf max. 400 px verkleinern (schnell genug fürs Handy)
   const scale = Math.min(1, 400 / Math.max(source.width, source.height));
   const w = Math.max(3, Math.round(source.width * scale));
@@ -61,7 +61,7 @@ function analyzeImage(source) {
   };
 }
 
-function evaluate(m) {
+export function evaluate(m) {
   const quality = [];     // Probleme mit dem Foto
   const suspicious = [];  // mögliche Hinweise auf die Karte selbst
   const info = [];
@@ -117,7 +117,7 @@ function evaluate(m) {
   return { score, status, level, findings: [...quality, ...suspicious, ...info], suspicious, isCropped };
 }
 
-function showResult(result, extraLines = []) {
+export function showResult(result, extraLines = []) {
   els.scoreCircle.textContent = result.score;
   els.scoreCircle.dataset.level = result.level;
   setStatus(
@@ -154,7 +154,7 @@ const fixDigits = (text) => text.replace(/[ODQILZSBG]/g, (c) => DIGIT_FIX[c]);
 // (SGX1-DEA01 aus Box A, SGX1-DES01 = Skill-Karte, SS01-DEB12 aus Starter-Deck B)
 const SET_NUM = '([0-9ODQILZSBG]{3}|[A-Z][0-9ODQILZSBG]{2})';
 
-function extractSetCode(text) {
+export function extractSetCode(text) {
   const t = text.toUpperCase().replace(/[–—_~]/g, '-');
   // Normalfall mit Bindestrich: MAMS-EN122, LOB-DE005, LOB-005, SGX1-DEA01
   let match = t.match(new RegExp(`\\b([A-Z0-9]{2,5}) ?- ?([A-Z]{0,2})${SET_NUM}\\b`));
@@ -180,7 +180,7 @@ function extractSetCode(text) {
 }
 
 // Gleiche Karte? (Nummer oder – bei Speed Duel – die Buchstaben-Variante)
-const sameSetNum = (code, parsed) => parsed.set === code.set && (parsed.num === code.num || (code.alt != null && parsed.num === code.alt));
+export const sameSetNum = (code, parsed) => parsed.set === code.set && (parsed.num === code.num || (code.alt != null && parsed.num === code.alt));
 
 // Kartennummer (Passcode): 8 Ziffern unten links auf der Karte, eindeutig pro Karte
 function extractPasscodes(text) {
@@ -391,7 +391,7 @@ function setLanguageFromCode(code) {
 
 /* Google-Texterkennung (ML Kit) – nur in der Android-App, deutlich besser bei kleiner Schrift */
 
-function nativePlugin(name) {
+export function nativePlugin(name) {
   const cap = window.Capacitor;
   return cap?.Plugins?.[name] ?? (typeof cap?.registerPlugin === 'function' ? cap.registerPlugin(name) : null);
 }
@@ -436,7 +436,7 @@ const nameFromPasscodes = (passcodes) => (passcodes.length ? nameFromPasscode(pa
 // Sichere Bilderkennung: Name in der eingestellten Sprache, sonst der englische
 const nameFromArt = async (art) => (await nameFromPasscode([String(art.best.id)], els.language.value).catch(() => '')) || art.best.name;
 
-async function identifyCard(canvas, isCropped, art, onStep) {
+export async function identifyCard(canvas, isCropped, art, onStep) {
   // In der Android-App zuerst die Google-Texterkennung, bei Problemen Tesseract
   if (IS_NATIVE) {
     try {
@@ -548,7 +548,7 @@ async function identifyFullPhoto(worker, canvas, onStep) {
 }
 
 // Lädt Texterkennung und Bild-Datenbank vorab, damit der erste Scan nicht warten muss
-function warmUp() {
+export function warmUp() {
   if (!IS_NATIVE) getWorker().catch(() => {}); // die Android-App nutzt die Google-Texterkennung
   loadCardIndex().catch(() => {});
 }
@@ -741,7 +741,7 @@ function matchArtwork(fps, index) {
 }
 
 // Bilderkennung für einen Scan: { status, best?, candidates }
-async function recognizeArtwork(canvas) {
+export async function recognizeArtwork(canvas) {
   const index = await loadCardIndex();
   if (!index) return { status: 'unavailable', candidates: [] };
   const fps = [];
@@ -763,7 +763,7 @@ async function recognizeArtwork(canvas) {
 }
 
 // Karten per ID laden (in der gewählten Sprache, sonst Englisch)
-async function cardsByIds(ids, lang) {
+export async function cardsByIds(ids, lang) {
   const cards = await Promise.all(ids.map(async (id) => {
     let json = API_LANG[lang] ? await apiGet('cardinfo.php', { id, language: API_LANG[lang] }).catch(() => null) : null;
     if (!json?.data?.length) json = await apiGet('cardinfo.php', { id }).catch(() => null);
@@ -774,7 +774,7 @@ async function cardsByIds(ids, lang) {
 
 /* Set-Code → Kartenname: funktioniert auch, wenn der Name glänzt */
 
-async function apiGet(endpoint, params) {
+export async function apiGet(endpoint, params) {
   let res;
   try {
     res = await fetch(`${CONFIG.api}/${endpoint}?${new URLSearchParams(params)}`, {
@@ -793,7 +793,7 @@ async function apiGet(endpoint, params) {
   return res.json();
 }
 
-async function nameFromSetCode(code, lang) {
+export async function nameFromSetCode(code, lang) {
   // Datenbank führt Codes auf Englisch: LOB-DE005 → LOB-EN005 (alte Karten: LOB-005)
   const nums = [code.num, code.alt].filter(Boolean);
   const candidates = [...new Set(nums.flatMap((num) => [`${code.set}-EN${num}`, `${code.set}-${num}`, `${code.set}-E${num}`]))];

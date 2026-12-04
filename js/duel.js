@@ -1,15 +1,25 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/duel.js
    Duell-Werkzeuge: Lebenspunkte für zwei Spieler, Würfel, Münze
    und Probehand aus deinen Decks.
    ========================================================= */
 
+import { _t } from './i18n.js';
+import { el, els, Events, load, save } from './core.js';
+import { setIconText } from './icons.js';
+import { showToast } from './ui.js';
+import { getDecks } from './decks.js';
+import { renderTrade } from './trade.js';
+import { renderShopping } from './shopping.js';
+import { tourneyDuelLost } from './tournament.js';
+import { game, showGameSetup } from './game.js';
+import { showBoosters } from './boosters.js';
+import { showTab } from './nav.js';
+
 const DUEL_KEY = 'ygo.duel';
 const START_LP = 8000;
 
-let duel = { lp: [START_LP, START_LP], log: [] };
+export let duel = { lp: [START_LP, START_LP], log: [] };
 let testHand = { deckId: null, pile: [], hand: [] };
 
 function loadDuel() {
@@ -22,7 +32,7 @@ function loadDuel() {
 }
 
 // Neues Duell, optional mit Namen und Turnierspiel (siehe tournament.js)
-function startDuel(names = null, match = null) {
+export function startDuel(names = null, match = null) {
   duel = { lp: [START_LP, START_LP], log: [] };
   if (names) duel.names = names;
   if (match) duel.match = match;
@@ -33,7 +43,7 @@ function startDuel(names = null, match = null) {
 
 const duelName = (player) => duel.names?.[player] ?? _t('Spieler {0}', player + 1);
 
-function changeLp(player, delta) {
+export function changeLp(player, delta) {
   if (!delta) return;
   const before = duel.lp[player];
   duel.lp[player] = Math.max(0, before + delta);
@@ -105,7 +115,7 @@ function flipCoin() {
 
 /* Probehand */
 
-function shuffle(list) {
+export function shuffle(list) {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) {
     const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1);
@@ -139,7 +149,7 @@ function drawHand(count) {
   els.handMore.disabled = !testHand.pile.length;
 }
 
-function initDuel() {
+export function initDuel() {
   loadDuel();
   els.duelSection.addEventListener('click', handleDuelClick);
   els.duelReset.addEventListener('click', () => startDuel());
@@ -178,7 +188,7 @@ function showSubView(view) {
 }
 
 // Bereich öffnen und gleich die passende Unteransicht zeigen
-function openSubView(view) {
+export function openSubView(view) {
   if (!SUB_VIEWS[view]) {
     showTab(view);
     return;
@@ -187,6 +197,6 @@ function openSubView(view) {
   showSubView(view);
 }
 
-function initMoreViews() {
+export function initMoreViews() {
   Object.entries(SUB_VIEWS).forEach(([view, [, button]]) => els[button].addEventListener('click', () => showSubView(view)));
 }

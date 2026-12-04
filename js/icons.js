@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/icons.js
    Eigene Linien-Symbole im Stil der Menüleiste (24 × 24,
@@ -65,7 +63,7 @@ const ICONS = {
 };
 
 // Ein Symbol als SVG-Element (dekorativ, für Screenreader verborgen)
-function icon(name, extraClass = '') {
+export function icon(name, extraClass = '') {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', `ico${extraClass ? ` ${extraClass}` : ''}`);
   svg.setAttribute('aria-hidden', 'true');
@@ -76,17 +74,17 @@ function icon(name, extraClass = '') {
 }
 
 // Symbol vor den Inhalt eines Elements setzen: withIcon(el('strong', 'Text'), 'bell')
-function withIcon(node, name) {
+export function withIcon(node, name) {
   if (name) node.prepend(icon(name));
   return node;
 }
 
 // Text eines Elements samt Symbol neu setzen (statt textContent, das das Symbol löschen würde)
-function setIconText(node, name, text) {
+export function setIconText(node, name, text) {
   node.replaceChildren(...(name ? [icon(name)] : []), text);
 }
 
-function initIcons() {
+export function initIcons() {
   const symbols = Object.entries(ICONS)
     .map(([name, body]) => `<symbol id="i-${name}" viewBox="0 0 24 24">${body}</symbol>`).join('');
   const sprite = document.createElementNS(SVG_NS, 'svg');

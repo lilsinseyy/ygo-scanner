@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/sleeves.js
    Sammelobjekte für den Ordner: Hüllen (Sleeves) und
@@ -7,8 +5,18 @@
    durch Ränge im Quartett. Pro Ordner einstellbar.
    ========================================================= */
 
+import { _t } from './i18n.js';
+import {
+  el, els, Events, INTRO_COVER_KEY, INTRO_KEY, load, localDay, save, session, UNLOCK_GROUPS,
+} from './core.js';
+import { ALL, entryValue, getCollection, getCollections, MAIN_COLLECTION, WISHLIST } from './collection.js';
+import { showToast } from './ui.js';
+import { renderBinder, SETS_INFO_KEY, splitCode } from './binder.js';
+import { atRank, available, fillCosmeticSelect, getProfile } from './rewards.js';
+import { getOpenings } from './boosters.js';
+
 const BINDER_STYLE_KEY = 'ygo.binderStyles'; // { [Ordner-ID]: { sleeve, cover } }
-const SCAN_DAYS_KEY = 'ygo.scanDays';
+export const SCAN_DAYS_KEY = 'ygo.scanDays';
 const COLL_UNLOCKS_KEY = 'ygo.unlocksSeen'; // ["gruppe:id", …]
 
 /* ---------- Kennzahlen der Sammlung (für Meilensteine) ---------- */
@@ -24,7 +32,7 @@ function recordScanDay() {
 }
 
 // längste Serie aufeinanderfolgender Scan-Tage
-function longestScanStreak() {
+export function longestScanStreak() {
   const days = load(SCAN_DAYS_KEY, []);
   if (!Array.isArray(days) || !days.length) return 0;
   const sorted = [...new Set(days)].sort();
@@ -69,12 +77,12 @@ function collectionStats() {
   return collStats;
 }
 
-const cs = () => collectionStats();
-const cardsAtLeast = (n) => () => cs().cards >= n;
+export const cs = () => collectionStats();
+export const cardsAtLeast = (n) => () => cs().cards >= n;
 
 /* ---------- Hüllen & Einbände ---------- */
 
-const SLEEVES = [
+export const SLEEVES = [
   { id: 'standard', label: _t('Klar'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'matte', label: _t('Matt Schwarz'), need: _t('25 Karten gesammelt'), ok: cardsAtLeast(25) },
   { id: 'gold', label: _t('Gold-Rand'), need: _t('100 Karten gesammelt'), ok: cardsAtLeast(100) },
@@ -86,7 +94,7 @@ const SLEEVES = [
   { id: 'millennium', label: _t('Millennium'), need: _t('Quartett: Rang Duell-Meister'), ok: (p) => atRank('Duell-Meister')(p) },
 ];
 
-const COVERS = [
+export const COVERS = [
   { id: 'standard', label: _t('Leder braun'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'black', label: _t('Schwarzes Leder & Gold'), need: _t('50 Karten gesammelt'), ok: cardsAtLeast(50) },
   { id: 'ice', label: _t('Eisblau'), need: _t('Quartett: Rang Duellant'), ok: (p) => atRank('Duellant')(p) },
@@ -104,13 +112,13 @@ const COLLECTION_UNLOCKS = [
   { key: 'cover', label: _t('Einband'), plural: _t('Einbände (Ordner)'), list: COVERS, where: _t('Unter Sammlung → Ordner → „Ordner gestalten“.') },
 ];
 
-function addCollectionUnlocks(...groups) {
+export function addCollectionUnlocks(...groups) {
   COLLECTION_UNLOCKS.push(...groups);
   UNLOCK_GROUPS.push(...groups);
 }
 UNLOCK_GROUPS.push(...COLLECTION_UNLOCKS);
 
-function binderStyle(collectionId = activeCollection) {
+export function binderStyle(collectionId = session.activeCollection) {
   const all = load(BINDER_STYLE_KEY, {}) ?? {};
   const raw = all[collectionId] ?? all['*'] ?? {};
   const profile = getProfile();
@@ -120,8 +128,8 @@ function binderStyle(collectionId = activeCollection) {
 
 function setBinderStyle(kind, id) {
   const all = load(BINDER_STYLE_KEY, {}) ?? {};
-  const current = all[activeCollection] ?? {};
-  all[activeCollection] = { ...current, [kind]: id };
+  const current = all[session.activeCollection] ?? {};
+  all[session.activeCollection] = { ...current, [kind]: id };
   save(BINDER_STYLE_KEY, all);
   rememberIntroCover();
 }
@@ -135,12 +143,12 @@ function rememberIntroCover() {
   }
 }
 
-function folderName(id = activeCollection) {
+function folderName(id = session.activeCollection) {
   if (id === ALL) return _t('Alle Sammlungen');
   return getCollections().find((c) => c.id === id)?.name ?? _t('Meine Sammlung');
 }
 
-function renderBinderStylePicker() {
+export function renderBinderStylePicker() {
   if (!els.binderSleeve) return;
   const profile = getProfile();
   const style = binderStyle();
@@ -200,7 +208,7 @@ function playCoverOpen() {
   anim.finished.catch(() => {}).finally(() => lid.remove());
 }
 
-function initSleeves() {
+export function initSleeves() {
   Events.on('collection:changed', checkCollectionUnlocks);
   Events.on('openings:changed', checkCollectionUnlocks);
   Events.on('scan:recognized', recordScanDay);

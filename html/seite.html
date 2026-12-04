@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Yu-Gi-Oh! Kartenscanner: Sammlung verwalten, Echtheit prüfen, Preise recherchieren.">
+  <meta name="theme-color" content="#0c0a08">
+  <!-- Sicherheit: erlaubt nur Code/Daten von der eigenen Seite, der Preis-API und dem OCR-CDN -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval';
+    worker-src 'self' blob:;
+    connect-src 'self' https://db.ygoprodeck.com https://api.github.com https://cdn.jsdelivr.net https://tessdata.projectnaptha.com https://www.googleapis.com https://images.ygoprodeck.com;
+    img-src 'self' data: blob: https://images.ygoprodeck.com;
+    media-src 'self' blob: mediastream:;
+    style-src 'self' https://fonts.googleapis.com;
+    font-src 'self' https://fonts.gstatic.com;
+    manifest-src 'self';
+    object-src 'none';
+    base-uri 'self';
+    form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <title>YGO Card Scanner</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;display=swap">
+  <link rel="stylesheet" href="css/01-grundlagen.css">
+  <link rel="stylesheet" href="css/02-scannen.css">
+  <link rel="stylesheet" href="css/03-preis-pruefen.css">
+  <link rel="stylesheet" href="css/04-sammlung.css">
+  <link rel="stylesheet" href="css/05-ordner.css">
+  <link rel="stylesheet" href="css/06-decks.css">
+  <link rel="stylesheet" href="css/07-tausch-duell-daten.css">
+  <link rel="stylesheet" href="css/08-spiel.css">
+  <link rel="stylesheet" href="css/09-vitrine-rueckblick.css">
+  <link rel="stylesheet" href="css/10-startanimation.css">
+  <link rel="stylesheet" href="css/11-karte-in-der-hand.css">
+  <!-- Reihenfolge wichtig: jede Datei baut auf den vorherigen auf -->
+  <!-- Einstieg: main.js lädt alle Module über import -->
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- Startanimation: vibrierender Ordner, der aufspringt (reines CSS, läuft sofort) -->
+  <!-- @include startanimation.html -->
+
+  <main class="app">
+    <div id="saveWarning" class="save-warning" role="alert" hidden>
+      <p><strong><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg>Speichern fehlgeschlagen.</strong> Der Gerätespeicher ist vermutlich voll. Deine letzten Änderungen sind nur bis zum Schließen der App sicher – bitte jetzt eine Sicherung machen und Platz schaffen.</p>
+      <div class="backup-actions">
+        <button type="button" id="saveWarningBackup" class="primary">Jetzt sichern</button>
+        <button type="button" id="saveWarningClose">Später</button>
+      </div>
+    </div>
+    <header class="app-header">
+      <h1>YGO SCANNER</h1>
+      <p>Kartensammlung &amp; Echtheitsprüfung</p>
+      <button type="button" id="tab-einstellungen" class="settings-open" data-goto="einstellungen" aria-label="Einstellungen und Daten">
+        <svg aria-hidden="true"><use href="#i-gear"/></svg>
+      </button>
+    </header>
+
+    <div id="updateBanner" class="update-banner" role="status" hidden>
+      <span id="updateText">Neue Version verfügbar</span>
+      <a id="updateLink" class="update-link" target="_blank" rel="noopener">Herunterladen</a>
+      <button type="button" id="updateDismiss" class="update-dismiss" aria-label="Hinweis schließen">✕</button>
+    </div>
+
+    <div id="scanSwitch" class="segmented sub-switch scan-switch" role="group" aria-label="Scannen">
+      <button type="button" id="sub-scan" data-goto="scan" aria-pressed="true">Scannen</button>
+      <button type="button" id="sub-preis" data-goto="preis" aria-pressed="false">Suchen</button>
+      <button type="button" id="sub-echtheit" data-goto="echtheit" aria-pressed="false">Prüfen</button>
+    </div>
+
+    <!-- @include scannen.html -->
+
+    <!-- @include sammlung.html -->
+
+    <!-- @include decks.html -->
+
+    <!-- @include handel.html -->
+
+    <!-- @include spielen.html -->
+
+    <!-- @include einstellungen.html -->
+  </main>
+
+  <!-- @include menue.html -->
+
+  <!-- @include dialoge.html -->
+</body>
+</html>

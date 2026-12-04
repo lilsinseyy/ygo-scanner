@@ -37,9 +37,9 @@ with sync_playwright() as p:
     print("Deckel weg:", pg.evaluate("document.querySelectorAll('.binder-lid').length"))
     print("Hinweis:", pg.text_content("#binderStyleHint")[:40])
     # anderer Ordner: eigener Stil
-    pg.evaluate("activeCollection='wishlist'; renderBinder()"); pg.wait_for_timeout(300)
+    pg.evaluate("session.activeCollection='wishlist'; renderBinder()"); pg.wait_for_timeout(300)
     print("Wunschliste:", pg.evaluate("[els.binderGrid.className, els.binderView.dataset.cover]"))
-    pg.evaluate("activeCollection='main'; renderBinder()"); pg.wait_for_timeout(300)
+    pg.evaluate("session.activeCollection='main'; renderBinder()"); pg.wait_for_timeout(300)
     print("Zurück:", pg.evaluate("els.binderGrid.className"))
     # Testmodus zeigt alles; Übersicht enthält Hüllen und Einbände
     pg.click("#tab-spielen"); pg.click("#viewGame"); pg.wait_for_timeout(300)

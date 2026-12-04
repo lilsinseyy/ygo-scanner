@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/showcase-draw.js
    Zeichnet das Vitrinen-Bild: Wand (Hintergrund), Messingschild
@@ -8,6 +6,12 @@
    Spiegelungen. Feste Farben sind hier gewollt: es wird ein
    echtes Möbelstück nachgebildet, kein Teil der Oberfläche.
    ========================================================= */
+
+import { _t, LOCALE } from './i18n.js';
+import { euro } from './collection.js';
+import { loadPicture, roundRect } from './ui.js';
+import { entryPictureSrc } from './cardimages.js';
+import { SC_H, SC_W, SHOWCASE_LAYOUTS, showcaseCards, showcaseSettings } from './showcase.js';
 
 const SC_CASE = { x: 40, y: 200, w: 1000, h: 1010, border: 34 };
 const CARD_RATIO = 86 / 59;
@@ -578,7 +582,7 @@ async function drawShowcaseCard(g, entry, [x, y, w], settings, index) {
 
 /* ---------- Ganzes Bild ---------- */
 
-async function renderShowcaseCanvas(settings = showcaseSettings()) {
+export async function renderShowcaseCanvas(settings = showcaseSettings()) {
   const c = document.createElement('canvas');
   c.width = SC_W;
   c.height = SC_H;

@@ -1,0 +1,373 @@
+  <dialog id="recap" class="recap" aria-label="Jahresrückblick">
+    <div id="recapProgress" class="rc-progress"></div>
+    <button type="button" id="recapClose" class="rc-close" aria-label="Schließen">✕</button>
+    <div id="recapBody" class="rc-body"></div>
+  </dialog>
+
+  <dialog id="cardViewer" class="card-viewer" aria-label="Karte ansehen">
+    <button type="button" id="cardViewerClose" class="cv-close" aria-label="Schließen">✕</button>
+    <div id="cardViewerStage" class="cv-stage">
+      <div id="cardViewerCard" class="cv-card" data-foil="plain">
+        <img id="cardViewerImg" alt="" draggable="false">
+        <div id="cardViewerEmpty" class="cv-empty" hidden></div>
+        <div class="cv-foil-clip"><div id="cardViewerHolo" class="cv-holo"></div></div>
+        <div id="cardViewerGlare" class="cv-glare"></div>
+      </div>
+    </div>
+    <div class="cv-info">
+      <h2 id="cardViewerName"></h2>
+      <p id="cardViewerMeta"></p>
+    </div>
+    <div class="cv-actions">
+      <button type="button" id="cardViewerSwitch" hidden><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Mein Foto zeigen</button>
+      <button type="button" id="cardViewerPhoto"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Eigenes Foto aufnehmen</button>
+    </div>
+    <p id="cardViewerHint" class="hint cv-hint"></p>
+  </dialog>
+
+  <dialog id="tourDialog" class="tour" aria-labelledby="tourTitle">
+    <div id="tourSlide" class="tour-slide" aria-live="polite"></div>
+    <div id="tourDots" class="tour-dots" aria-hidden="true"></div>
+    <div class="tour-actions">
+      <button type="button" id="tourSkip">Überspringen</button>
+      <button type="button" id="tourBack" hidden>Zurück</button>
+      <button type="button" id="tourNext" class="primary" autofocus>Weiter</button>
+    </div>
+  </dialog>
+
+
+  <dialog id="collDialog" aria-labelledby="collDialogTitle">
+    <form id="collForm" class="dialog-body" novalidate>
+      <h2 id="collDialogTitle">Neue Sammlung</h2>
+      <label for="collName">Name</label>
+      <input type="text" id="collName" maxlength="40" autocomplete="off" placeholder="z. B. Ordner 1, Tauschbox …">
+      <p id="collError" class="form-error" aria-live="assertive"></p>
+      <div class="dialog-actions">
+        <button type="button" id="collCancel">Abbrechen</button>
+        <button type="submit" class="primary">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="moveDialog" aria-labelledby="moveTitle">
+    <form id="moveForm" class="dialog-body" novalidate>
+      <h2 id="moveTitle">Verschieben</h2>
+      <p id="moveCard" class="hint"></p>
+      <label for="moveTarget">Nach</label>
+      <select id="moveTarget"></select>
+      <label for="moveQty">Anzahl</label>
+      <input type="number" id="moveQty" min="1" value="1" inputmode="numeric">
+      <div class="dialog-actions">
+        <button type="button" id="moveCancel">Abbrechen</button>
+        <button type="submit" class="primary">Verschieben</button>
+      </div>
+      <button type="button" id="moveSell" class="sell-button"><svg class="ico" aria-hidden="true"><use href="#i-euro"/></svg>Verkauft …</button>
+    </form>
+  </dialog>
+
+  <dialog id="sellDialog" aria-labelledby="sellTitle">
+    <form id="sellForm" class="dialog-body" novalidate>
+      <h2 id="sellTitle">Verkauft</h2>
+      <p id="sellCard" class="hint"></p>
+      <div class="row">
+        <div>
+          <label for="sellQty">Anzahl</label>
+          <input type="number" id="sellQty" min="1" value="1" inputmode="numeric">
+        </div>
+        <div>
+          <label for="sellPrice">Preis/Stück (€)</label>
+          <input type="number" id="sellPrice" min="0" step="0.01" inputmode="decimal">
+        </div>
+      </div>
+      <label for="sellDate">Datum</label>
+      <input type="date" id="sellDate">
+      <p id="sellError" class="form-error" aria-live="assertive"></p>
+      <div class="dialog-actions">
+        <button type="button" id="sellCancel">Abbrechen</button>
+        <button type="submit" class="primary">Verkauf speichern</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="qrDialog" aria-labelledby="qrTitle">
+    <div class="dialog-body">
+      <h2 id="qrTitle">QR-Code</h2>
+      <div id="qrBox" class="qr-box"></div>
+      <p id="qrHint" class="hint"></p>
+      <p class="hint">Ohne App: mit der Handykamera scannen – die Liste öffnet sich im Browser.</p>
+      <div class="dialog-actions">
+        <button type="button" id="qrShareLink">Als Link teilen</button>
+        <button type="button" id="qrClose" class="primary">Fertig</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="importDialog" aria-labelledby="importTitle">
+    <div class="dialog-body">
+      <h2 id="importTitle">Geteilte Liste</h2>
+      <p id="importInfo" class="hint"></p>
+      <ul id="importList" class="import-list"></ul>
+      <div id="importActions" class="import-actions"></div>
+      <button type="button" id="importClose">Schließen</button>
+    </div>
+  </dialog>
+
+  <dialog id="quizDialog" class="quiz" aria-labelledby="quizTitle">
+    <div class="quiz-head">
+      <h2 id="quizTitle"><svg class="ico" aria-hidden="true"><use href="#i-quiz"/></svg>Karten-Quiz</h2>
+      <button type="button" id="quizClose" aria-label="Schließen">✕</button>
+    </div>
+    <p id="quizProgress" class="quiz-progress" aria-live="polite"></p>
+    <div id="quizStage" class="quiz-stage"></div>
+    <p id="quizPoints" class="quiz-points"></p>
+    <div id="quizOptions" class="quiz-options"></div>
+  </dialog>
+
+  <dialog id="showcaseDialog" class="showcase" aria-labelledby="showcaseTitleHead">
+    <div class="dialog-body">
+      <div class="quiz-head">
+        <h2 id="showcaseTitleHead"><svg class="ico" aria-hidden="true"><use href="#i-image"/></svg>Vitrine</h2>
+        <button type="button" id="showcaseClose" aria-label="Schließen">✕</button>
+      </div>
+      <canvas id="showcasePreview" class="showcase-preview" width="1080" height="1350" aria-label="Vorschau deiner Vitrine"></canvas>
+      <div class="showcase-controls">
+        <label class="showcase-wide">Karten<select id="showcasePick"></select></label>
+        <label>Gehäuse<select id="showcaseCase"></select></label>
+        <label>Anordnung<select id="showcaseLayout"></select></label>
+        <label>Hintergrund<select id="showcaseBg"></select></label>
+        <label>Rahmen<select id="showcaseFrame"></select></label>
+        <label class="showcase-wide">Titel<input type="text" id="showcaseTitle" maxlength="30" placeholder="Meine Vitrine"></label>
+        <label class="showcase-wide showcase-check"><input type="checkbox" id="showcasePrices"> Preise zeigen</label>
+      </div>
+      <div id="showcaseChoose" class="showcase-choose" hidden>
+        <p id="showcaseChooseInfo" class="hint"></p>
+        <div id="showcaseChooseList" class="showcase-choose-list"></div>
+      </div>
+      <p id="showcaseUnlocks" class="hint"></p>
+      <button type="button" id="showcaseShare" class="primary"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>Bild teilen</button>
+    </div>
+  </dialog>
+
+  <dialog id="scanReportDialog" class="weekly" aria-labelledby="scanReportTitle">
+    <div class="dialog-body">
+      <div class="quiz-head">
+        <h2 id="scanReportTitle"><svg class="ico" aria-hidden="true"><use href="#i-report"/></svg>Falsch erkannt?</h2>
+        <button type="button" id="scanReportCancel" aria-label="Schließen">✕</button>
+      </div>
+      <p id="scanReportSummary" class="scan-report-summary"></p>
+      <img id="scanReportPreview" class="scan-report-preview" alt="Foto des Scans">
+      <label class="scan-report-field">Welche Karte ist es wirklich?
+        <input type="text" id="scanReportName" placeholder="Name oder Set-Code, z. B. LOB-DE001" autocomplete="off">
+      </label>
+      <label class="scan-report-field">Was ist dir aufgefallen? <small>(freiwillig)</small>
+        <textarea id="scanReportNote" rows="3" placeholder="z. B. Holo-Karte, schlechtes Licht, Speed Duel …"></textarea>
+      </label>
+      <label class="series-toggle" for="scanReportPhoto">
+        <input type="checkbox" id="scanReportPhoto" checked>
+        <span>Foto mitschicken</span>
+      </label>
+      <p class="hint">Der Bericht ist eine kleine Datei mit dem Foto und dem, was die Erkennung gelesen hat. Es wird nichts automatisch verschickt – du teilst sie selbst.</p>
+      <button type="button" id="scanReportSend" class="primary"><svg class="ico" aria-hidden="true"><use href="#i-share"/></svg>Bericht teilen</button>
+    </div>
+  </dialog>
+
+  <dialog id="banWatchDialog" class="weekly" aria-labelledby="banWatchTitle">
+    <div class="dialog-body">
+      <div class="quiz-head">
+        <h2 id="banWatchTitle"><svg class="ico" aria-hidden="true"><use href="#i-ban"/></svg>Neue Banlist</h2>
+        <button type="button" id="banWatchClose" aria-label="Schließen">✕</button>
+      </div>
+      <p class="hint">Diese Karten in deinen Decks haben einen neuen Status. Tippe auf ein Deck, um es anzupassen.</p>
+      <div id="banWatchBody"></div>
+    </div>
+  </dialog>
+
+  <dialog id="weeklyDialog" class="weekly" aria-labelledby="weeklyTitle">
+    <div class="dialog-body">
+      <div class="quiz-head">
+        <h2 id="weeklyTitle"><svg class="ico" aria-hidden="true"><use href="#i-news"/></svg>Wochenbericht</h2>
+        <button type="button" id="weeklyClose" aria-label="Schließen">✕</button>
+      </div>
+      <p id="weeklyRange" class="hint"></p>
+      <div id="weeklyBody" aria-live="polite"></div>
+    </div>
+  </dialog>
+
+  <dialog id="autoDeckDialog" aria-labelledby="autoDeckTitle">
+    <div class="dialog-body">
+      <h2 id="autoDeckTitle"><svg class="ico" aria-hidden="true"><use href="#i-wand"/></svg>Deck aus deiner Sammlung</h2>
+      <p class="hint">Wähle einen Archetyp. Die App nimmt zuerst Karten, die du schon hast, und füllt bis 40 mit den beliebtesten fehlenden Karten auf – die kannst du danach auf die Wunschliste setzen.</p>
+      <ul id="autoDeckList" class="deck-pick-list auto-deck-list"></ul>
+      <p id="autoDeckStatus" class="hint" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" id="autoDeckCancel">Abbrechen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="deckPickDialog" aria-labelledby="deckPickTitle">
+    <div class="dialog-body">
+      <h2 id="deckPickTitle">Zu welchem Deck?</h2>
+      <p id="deckPickCard" class="hint"></p>
+      <ul id="deckPickList" class="deck-pick-list"></ul>
+      <div class="dialog-actions">
+        <button type="button" id="deckPickNew">+ Neues Deck</button>
+        <button type="button" id="deckPickCancel">Abbrechen</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="cardDialog" aria-labelledby="dialogTitle">
+    <form id="cardForm" novalidate>
+      <h2 id="dialogTitle">Karte hinzufügen</h2>
+
+      <div class="segmented kind-switch" id="fKind" role="group" aria-label="Art">
+        <button type="button" data-kind="card" aria-pressed="true">Einzelkarte</button>
+        <button type="button" data-kind="sealed" aria-pressed="false">Versiegeltes Produkt</button>
+      </div>
+
+      <label for="fName" id="fNameLabel">Kartenname *</label>
+      <input type="text" id="fName" required autocomplete="off">
+
+      <div class="sealed-only" hidden>
+        <label for="fProduct">Produkt</label>
+        <select id="fProduct">
+          <option value="booster">Booster</option>
+          <option value="display">Display / Booster-Box</option>
+          <option value="structure">Structure Deck</option>
+          <option value="tin">Tin / Mega-Tin</option>
+          <option value="collection">Collection Box / Sonderedition</option>
+          <option value="other">Sonstiges</option>
+        </select>
+      </div>
+
+      <div class="row card-only">
+        <div>
+          <label for="fCode">Set-Code</label>
+          <input type="text" id="fCode" placeholder="LOB-DE001" autocomplete="off" autocapitalize="characters">
+        </div>
+        <div>
+          <label for="fRarity">Seltenheit</label>
+          <input type="text" id="fRarity" list="rarityList" autocomplete="off">
+        </div>
+      </div>
+      <datalist id="rarityList">
+        <option value="Common"></option>
+        <option value="Rare"></option>
+        <option value="Super Rare"></option>
+        <option value="Ultra Rare"></option>
+        <option value="Secret Rare"></option>
+        <option value="Ultimate Rare"></option>
+        <option value="Ghost Rare"></option>
+        <option value="Starlight Rare"></option>
+        <option value="Collector's Rare"></option>
+        <option value="Quarter Century Secret Rare"></option>
+      </datalist>
+
+      <div class="row">
+        <div>
+          <label for="fLanguage">Sprache</label>
+          <select id="fLanguage">
+            <option value="DE">Deutsch</option>
+            <option value="EN">Englisch</option>
+            <option value="FR">Französisch</option>
+            <option value="IT">Italienisch</option>
+            <option value="ES">Spanisch</option>
+            <option value="PT">Portugiesisch</option>
+          </select>
+        </div>
+        <div class="card-only">
+          <label for="fCondition">Zustand</label>
+          <select id="fCondition">
+            <option value="MT">Mint</option>
+            <option value="NM" selected>Near Mint</option>
+            <option value="EX">Excellent</option>
+            <option value="GD">Good</option>
+            <option value="LP">Light Played</option>
+            <option value="PL">Played</option>
+            <option value="PO">Poor</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="fQuantity">Anzahl</label>
+          <input type="number" id="fQuantity" min="1" max="999" step="1" value="1" inputmode="numeric">
+        </div>
+        <div>
+          <label for="fPrice">Preis/Stück (€)</label>
+          <input type="number" id="fPrice" min="0" step="0.01" inputmode="decimal" placeholder="0,00">
+        </div>
+      </div>
+
+      <div id="fTargetRow" hidden>
+        <label for="fTarget"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg>Preisalarm, wenn unter (€)</label>
+        <input type="number" id="fTarget" min="0" step="0.01" inputmode="decimal" placeholder="leer = kein Alarm">
+      </div>
+
+      <div class="card-only">
+        <label for="fEdition">Auflage</label>
+        <select id="fEdition">
+          <option value="unlimited">Unlimited</option>
+          <option value="first">1. Auflage (1st Edition)</option>
+          <option value="limited">Limited Edition</option>
+        </select>
+
+        <label for="fGradeCompany"><svg class="ico" aria-hidden="true"><use href="#i-slab"/></svg>Gegradet</label>
+        <div class="row grade-row">
+          <select id="fGradeCompany" aria-label="Grading-Firma">
+            <option value="">Nein</option>
+            <option value="PSA">PSA</option>
+            <option value="BGS">BGS (Beckett)</option>
+            <option value="CGC">CGC</option>
+            <option value="SGC">SGC</option>
+            <option value="TAG">TAG</option>
+            <option value="ACE">ACE</option>
+          </select>
+          <input type="text" id="fGrade" inputmode="decimal" maxlength="4" placeholder="Note, z. B. 10" aria-label="Note">
+          <input type="text" id="fCert" inputmode="numeric" maxlength="20" placeholder="Zertifikat-Nr." aria-label="Zertifikatsnummer">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="fCollection">Sammlung</label>
+          <select id="fCollection"></select>
+        </div>
+        <div>
+          <label for="fMark">Markierung</label>
+          <select id="fMark">
+            <option value="">Keine</option>
+            <option value="trade">Zum Tauschen</option>
+            <option value="sell">Zu verkaufen</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="fPurchase">Einkaufspreis/Stück (€)</label>
+          <input type="number" id="fPurchase" min="0" step="0.01" inputmode="decimal" placeholder="optional">
+        </div>
+        <div>
+          <label for="fPurchased">Gekauft am</label>
+          <input type="date" id="fPurchased">
+        </div>
+      </div>
+
+      <label for="fLocation"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>Lagerort</label>
+      <input type="text" id="fLocation" maxlength="60" list="locationList" placeholder="z. B. Ordner 2, Seite 4 · Box Rot" autocomplete="off">
+      <datalist id="locationList"></datalist>
+
+      <label for="fNote">Notiz</label>
+      <textarea id="fNote" rows="2" maxlength="300"></textarea>
+
+      <p id="formError" class="form-error" aria-live="assertive"></p>
+
+      <div class="dialog-actions">
+        <button type="button" id="cancelDialog">Abbrechen</button>
+        <button type="submit" id="saveCard">Speichern</button>
+      </div>
+    </form>
+  </dialog>

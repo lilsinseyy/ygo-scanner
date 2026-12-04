@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/showcase.js
    Vitrine: deine schönsten Karten hinter Glas als Bild zum Teilen
@@ -9,15 +7,27 @@
    Sammeln, Scannen, das Quiz und den Rang im Kartenspiel frei.
    ========================================================= */
 
-const SHOWCASE_KEY = 'ygo.showcase';
-const SC_W = 1080;
-const SC_H = 1350;
+import { _t } from './i18n.js';
+import { el, els, load, save } from './core.js';
+import { normalizeName } from './price.js';
+import { euro, getCollection, WISHLIST } from './collection.js';
+import { shareCanvas, showToast } from './ui.js';
+import { foilOf } from './cardview.js';
+import { getGoals } from './goals.js';
+import { quizStats } from './quiz.js';
+import { atRank, available, fillCosmeticSelect, getProfile } from './rewards.js';
+import { addCollectionUnlocks, cardsAtLeast, cs } from './sleeves.js';
+import { renderShowcaseCanvas } from './showcase-draw.js';
+
+export const SHOWCASE_KEY = 'ygo.showcase';
+export const SC_W = 1080;
+export const SC_H = 1350;
 
 /* ---------- Freischaltbares ---------- */
 
 const quizBest = () => quizStats().best;
 
-const SHOWCASE_LAYOUTS = [
+export const SHOWCASE_LAYOUTS = [
   { id: 'grid9', label: _t('3 × 3'), need: _t('immer verfügbar'), ok: () => true, free: true, count: 9 },
   { id: 'grid4', label: _t('2 × 2'), need: _t('immer verfügbar'), ok: () => true, free: true, count: 4 },
   { id: 'hero', label: _t('Star + 4'), need: _t('50 Karten gesammelt'), ok: cardsAtLeast(50), count: 5 },
@@ -36,7 +46,7 @@ const SHOWCASE_BACKGROUNDS = [
   { id: 'millennium', label: _t('Millennium-Gold'), need: _t('erstes komplettes Set'), ok: () => cs().sets >= 1 },
 ];
 
-const SHOWCASE_FRAMES = [
+export const SHOWCASE_FRAMES = [
   { id: 'plain', label: _t('Schlicht'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'gold', label: _t('Goldrahmen'), need: _t('25 Karten gesammelt'), ok: cardsAtLeast(25) },
   { id: 'holo', label: _t('Holo'), need: _t('eine Karte über 50 €'), ok: () => cs().maxPrice >= 50 },
@@ -68,7 +78,7 @@ const SHOWCASE_PICKS = [
 
 /* ---------- Einstellungen ---------- */
 
-function showcaseSettings() {
+export function showcaseSettings() {
   const raw = load(SHOWCASE_KEY, {}) ?? {};
   const profile = getProfile();
   const pick = (list, id) => (list.find((x) => x.id === id && available(x, profile)) ?? list[0]).id;
@@ -94,7 +104,7 @@ function showcaseCandidates() {
   return getCollection().filter((e) => e.collectionId !== WISHLIST && e.kind !== 'sealed');
 }
 
-function showcaseCards(settings) {
+export function showcaseCards(settings) {
   const count = SHOWCASE_LAYOUTS.find((l) => l.id === settings.layout).count;
   const all = showcaseCandidates();
   if (settings.pick === 'custom') {
@@ -193,7 +203,7 @@ async function shareShowcase() {
   }
 }
 
-function initShowcase() {
+export function initShowcase() {
   if (!els.showcaseOpen) return;
   els.showcaseOpen.addEventListener('click', openShowcase);
   els.showcaseClose.addEventListener('click', () => els.showcaseDialog.close());

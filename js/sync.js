@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/sync.js
    Abgleich zwischen mehreren Handys über dieselbe Datei in
@@ -12,6 +10,20 @@
    denselben Eintrag verändert, gewinnt die hiesige Version
    (bei Decks die zuletzt bearbeitete).
    ========================================================= */
+
+import { _t } from './i18n.js';
+import { load, save } from './core.js';
+import {
+  getCollection, getCollections, sanitizeEntry, saveCollection, saveCollections,
+} from './collection.js';
+import {
+  currentDeckId, getDecks, renderDeckEditor, renderDeckList, sanitizeDeck, saveDecks,
+} from './decks.js';
+import { buildBackup, dataHash, takeSnapshot } from './backup.js';
+import { isPhoto, PhotoDB } from './photos.js';
+import { getProfile, PROFILE_KEY } from './rewards.js';
+import { getSales, SALES_KEY } from './market.js';
+import { getOpenings, OPENINGS_KEY } from './boosters.js';
 
 const SYNC_BASE_KEY = 'ygo.syncBase';
 
@@ -76,7 +88,7 @@ function merge3(local, remote, base = {}, { hash = itemHash, resolve = (l) => l 
 const validIdList = (list) => (Array.isArray(list) ? list.filter((x) => x && typeof x === 'object' && typeof x.id === 'string' && x.id) : []);
 
 // Stand aus Drive in die App übernehmen; gibt eine Zusammenfassung zurück
-function applyRemoteBackup(remote) {
+export function applyRemoteBackup(remote) {
   const base = load(SYNC_BASE_KEY, null) ?? {};
   const total = { added: 0, changed: 0, removed: 0, conflicts: 0 };
   const add = (c) => Object.keys(total).forEach((k) => { total[k] += c[k]; });
@@ -120,7 +132,7 @@ function applyRemoteBackup(remote) {
 }
 
 // Nach erfolgreichem Abgleich: jetzigen Stand als neue Basis merken
-function saveSyncBase() {
+export function saveSyncBase() {
   save(SYNC_BASE_KEY, {
     collection: hashMap(getCollection()),
     decks: hashMap(getDecks()),
@@ -141,9 +153,9 @@ function syncHash(data) {
   });
 }
 
-const localSyncHash = () => syncHash(buildBackup());
+export const localSyncHash = () => syncHash(buildBackup());
 
-function remoteHash(remote) {
+export function remoteHash(remote) {
   return syncHash({
     collection: (Array.isArray(remote.collection) ? remote.collection : []).map(sanitizeEntry).filter(Boolean),
     collections: validIdList(remote.collections).map((c) => ({ id: c.id.slice(0, 64), name: String(c.name ?? '').trim().slice(0, 40) || _t('Sammlung') })),
@@ -152,7 +164,7 @@ function remoteHash(remote) {
   });
 }
 
-function syncSummary(report) {
+export function syncSummary(report) {
   if (!report) return '';
   const parts = [];
   if (report.added) parts.push(`${report.added} neu`);

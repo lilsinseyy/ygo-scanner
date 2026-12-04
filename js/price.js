@@ -1,27 +1,31 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/price.js
    Preisabfrage, Trefferauswahl, fehlertolerante Suche
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
+
+import { _t, _tn, LOCALE } from './i18n.js';
+import { API_LANG, CONFIG, EDITIONS, el, els, LANG_NAMES, load, save, session, setLines } from './core.js';
+import { apiGet, cardsByIds, extractSetCode, sameSetNum } from './recognition.js';
+import { renderAuthResult, setRefCard } from './auth.js';
+import { seriesAdd, showToast } from './ui.js';
+import { priceHistoryChart, recordPrices } from './values.js';
+import { markNews } from './nav.js';
 
 /* ---------- Preisabfrage ---------- */
 
-async function fetchCards(name, lang) {
+export async function fetchCards(name, lang) {
   const params = { fname: name };
   if (API_LANG[lang]) params.language = API_LANG[lang];
   const json = await apiGet('cardinfo.php', params);
   return json?.data ?? [];
 }
 
-function pickCard(cards, name) {
+export function pickCard(cards, name) {
   const lower = name.toLowerCase();
   return cards.find((c) => c.name.toLowerCase() === lower) ?? cards[0];
 }
 
-function findPrint(card, code) {
+export function findPrint(card, code) {
   if (!code || !card.card_sets) return null;
   return card.card_sets.find((s) => {
     const parsed = extractSetCode(s.set_code);
@@ -36,12 +40,12 @@ function formatPrice(value, currency) {
 }
 
 // Sortiert Treffer: passender Set-Code > exakter Name > Name beginnt mit Suche > Rest (A–Z)
-function rankCards(cards, query, code) {
+export function rankCards(cards, query, code) {
   const q = query.toLowerCase();
   const rank = (c) => {
     const n = c.name.toLowerCase();
     if (code && findPrint(c, code)) return -1;
-    if (scanHints?.imageCandidates?.[0]?.id === c.id) return 0;
+    if (session.scanHints?.imageCandidates?.[0]?.id === c.id) return 0;
     if (n === q) return 1;
     if (n.startsWith(q)) return 2;
     return 3;
@@ -49,7 +53,7 @@ function rankCards(cards, query, code) {
   return [...cards].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de'));
 }
 
-function cardMeta(card) {
+export function cardMeta(card) {
   const stats = card.atk != null
     ? (card.def != null ? _t('ATK {0} / DEF {1}', card.atk, card.def) : _t('ATK {0}', card.atk))
     : null;
@@ -66,16 +70,16 @@ function showMessage(text) {
   els.priceResult.textContent = text;
   els.addFromPrice.hidden = true;
   els.addToDeck.hidden = true;
-  lastLookup = null;
+  session.lastLookup = null;
   renderAuthResult();
 }
 
 // Liste zum Antippen, wenn die Suche mehrere Karten findet
 function showMatches() {
-  const { cards, query } = lastResults;
+  const { cards, query } = session.lastResults;
   els.addFromPrice.hidden = true;
   els.addToDeck.hidden = true;
-  lastLookup = null;
+  session.lastLookup = null;
 
   const list = el('ul', null, { class: 'match-list' });
   cards.slice(0, CONFIG.maxMatches).forEach((card, index) => {
@@ -91,10 +95,10 @@ function showMatches() {
   });
 
   els.priceResult.replaceChildren(
-    el('strong', lastResults.image
+    el('strong', session.lastResults.image
       ? _t('Bilderkennung: mögliche Karten')
-      : lastResults.fuzzy ? _t('Unsicher erkannt: „{0}“', query) : _t('{0} Treffer für „{1}“', cards.length, query)),
-    el('p', lastResults.fuzzy ? _t('Welche ist es? (wahrscheinlichste zuerst)') : _t('Tippe die richtige Karte an:'), { class: 'hint' }),
+      : session.lastResults.fuzzy ? _t('Unsicher erkannt: „{0}“', query) : _t('{0} Treffer für „{1}“', cards.length, query)),
+    el('p', session.lastResults.fuzzy ? _t('Welche ist es? (wahrscheinlichste zuerst)') : _t('Tippe die richtige Karte an:'), { class: 'hint' }),
     list,
   );
   if (cards.length > CONFIG.maxMatches) {
@@ -105,8 +109,8 @@ function showMatches() {
 
 // Detailansicht einer Karte inkl. Preis und "Zur Sammlung"
 function showCard(card) {
-  const { cards, lang, code } = lastResults;
-  lastCard = card;
+  const { cards, lang, code } = session.lastResults;
+  session.lastCard = card;
   const prices = card.card_prices?.[0] ?? {};
   const print = findPrint(card, code);
   setRefCard(card, print, lang);
@@ -124,7 +128,7 @@ function showCard(card) {
     _t('Cardmarket (Ø): {0}', formatPrice(prices.cardmarket_price, 'EUR')),
     _t('TCGplayer (Ø): {0}', formatPrice(prices.tcgplayer_price, 'USD')),
     print && _t('Ausgabe: {0} · {1} · {2}', print.set_name, print.set_rarity, formatPrice(print.set_price, 'USD')),
-    scanHints?.edition && _t('Auflage (Scan): {0}', EDITIONS[scanHints.edition]),
+    session.scanHints?.edition && _t('Auflage (Scan): {0}', EDITIONS[session.scanHints.edition]),
     _t('Durchschnittspreis über alle Ausgaben – unabhängig von Sprache und Auflage (1. Auflage ist oft mehr wert).'),
     cmLink,
   ]);
@@ -137,20 +141,20 @@ function showCard(card) {
   }
 
   const cmPrice = Number.parseFloat(prices.cardmarket_price);
-  lastLookup = {
+  session.lastLookup = {
     name: card.name,
     code: code?.full ?? '',
     rarity: print?.set_rarity ?? '',
     language: lang,
     price: Number.isFinite(cmPrice) && cmPrice > 0 ? cmPrice : null,
-    edition: scanHints?.edition ?? 'unlimited',
+    edition: session.scanHints?.edition ?? 'unlimited',
     cardId: card.id ?? null,
     archetype: card.archetype ?? '',
-    photo: scanHints?.photo ?? null,
-    grading: pendingGrading,
+    photo: session.scanHints?.photo ?? null,
+    grading: session.pendingGrading,
   };
   const historyCard = { cardId: card.id ?? null, name: card.name };
-  (lastLookup.price ? recordPrices([{ card: historyCard, price: lastLookup.price }]) : Promise.resolve())
+  (session.lastLookup.price ? recordPrices([{ card: historyCard, price: session.lastLookup.price }]) : Promise.resolve())
     .then(() => priceHistoryChart(historyCard))
     .then((chart) => { if (chart && details.isConnected) details.after(chart); });
   renderCardText(card, lang);
@@ -200,10 +204,10 @@ function handlePriceResultClick(event) {
     switchCardText(textButton);
     return;
   }
-  if (!lastResults) return;
+  if (!session.lastResults) return;
   const match = event.target.closest('button.match');
   if (match) {
-    const card = lastResults.cards[Number(match.dataset.index)];
+    const card = session.lastResults.cards[Number(match.dataset.index)];
     if (card) {
       showCard(card);
       els.priceResult.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -215,7 +219,7 @@ function handlePriceResultClick(event) {
 
 /* Fehlertolerante Suche für ungenau erkannte Namen */
 
-function normalizeName(text) {
+export function normalizeName(text) {
   return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ß]/g, '');
 }
 
@@ -241,7 +245,7 @@ function similarity(a, b) {
 }
 
 async function fuzzySearch(query, lang) {
-  const hints = scanHints ?? {};
+  const hints = session.scanHints ?? {};
   // Wortteile aus der Suche und aus allen gelesenen Namensvarianten
   const words = `${query} ${hints.extraText ?? ''}`.match(/[A-Za-zÀ-ÿß]{4,}/g) ?? [];
   // Lange OCR-Wörter enthalten oft Fehler oder verschmolzene Wörter ("MADAMEAVERRE") –
@@ -289,18 +293,18 @@ async function fuzzySearch(query, lang) {
     .map((x) => x.card);
 }
 
-async function showArtCandidates(candidates, lang, code) {
+export async function showArtCandidates(candidates, lang, code) {
   showMessage(_t('Lade mögliche Karten…'));
   const cards = await cardsByIds(candidates.map((c) => c.id), lang);
   if (!cards.length) {
     showMessage(_t('Keine Karte sicher erkannt – gib den Namen manuell ein.'));
     return;
   }
-  lastResults = { cards, query: _t('Bilderkennung'), lang, code, fuzzy: true, image: true };
+  session.lastResults = { cards, query: _t('Bilderkennung'), lang, code, fuzzy: true, image: true };
   showMatches();
 }
 
-async function lookupPrice(name, lang, code = null) {
+export async function lookupPrice(name, lang, code = null) {
   name = name.trim();
   if (name.length < 2) {
     showMessage(_t('Bitte mindestens 2 Zeichen eingeben.'));
@@ -308,7 +312,7 @@ async function lookupPrice(name, lang, code = null) {
   }
 
   showMessage(_t('Suche Preis…'));
-  lastResults = null;
+  session.lastResults = null;
 
   try {
     let cards = await fetchCards(name, lang);
@@ -319,7 +323,7 @@ async function lookupPrice(name, lang, code = null) {
       showMessage(_t('Keine exakte Karte zu „{0}“ – suche ähnliche…', name));
       const similar = await fuzzySearch(name, lang);
       if (similar.length) {
-        lastResults = { cards: similar, query: name, lang, code, fuzzy: true };
+        session.lastResults = { cards: similar, query: name, lang, code, fuzzy: true };
         showMatches();
       } else {
         showMessage(_t('Keine Karte zu „{0}“ gefunden. Prüfe die Schreibweise oder wähle eine andere Sprache.', name));
@@ -328,7 +332,7 @@ async function lookupPrice(name, lang, code = null) {
     }
 
     cards = rankCards(cards, name, code);
-    lastResults = { cards, query: name, lang, code };
+    session.lastResults = { cards, query: name, lang, code };
 
     // Eindeutig: nur ein Treffer, exakter Name oder passender Set-Code → direkt anzeigen
     const top = cards[0];
@@ -348,9 +352,9 @@ async function lookupPrice(name, lang, code = null) {
 
 function handlePriceSubmit(event) {
   event.preventDefault();
-  seriesArmed = false; // manuelle Suche fügt nie automatisch hinzu
-  if (busy) return;
-  lookupPrice(els.cardName.value, els.language.value, lastSetCode);
+  session.seriesArmed = false; // manuelle Suche fügt nie automatisch hinzu
+  if (session.busy) return;
+  lookupPrice(els.cardName.value, els.language.value, session.lastSetCode);
 }
 
 /* ---------- In welchen Ausgaben (Sets) gibt es die Karte? ---------- */
@@ -440,9 +444,9 @@ function renderGradingLinks(card, print, lang) {
   }
 }
 
-function initPrice() {
+export function initPrice() {
   els.priceForm.addEventListener('submit', handlePriceSubmit);
   els.priceResult.addEventListener('click', handlePriceResultClick);
   // neuer Name von Hand → Hinweise aus dem letzten Scan gelten nicht mehr
-  els.cardName.addEventListener('input', () => { lastSetCode = null; scanHints = null; seriesArmed = false; });
+  els.cardName.addEventListener('input', () => { session.lastSetCode = null; session.scanHints = null; session.seriesArmed = false; });
 }

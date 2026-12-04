@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/sounds.js
    Soundeffekte, direkt per Klangsynthese erzeugt (Web Audio) –
@@ -8,11 +6,15 @@
      sort   Karte gleitet in die Hülle + leises „Tock“
    ========================================================= */
 
+import { _t } from './i18n.js';
+import { els, Events, load, logError, save } from './core.js';
+import { showToast } from './ui.js';
+
 const SOUND_KEY = 'ygo.sound';           // an/aus
 const SOUND_VOLUME_KEY = 'ygo.soundVolume';
 const SOUND_LEVELS = { leise: 0.35, mittel: 0.7, laut: 1 };
 
-const Sounds = (() => {
+export const Sounds = (() => {
   let ctx = null;
   let master = null;
   let noise = null;
@@ -149,7 +151,7 @@ const Sounds = (() => {
   };
 })();
 
-function initSounds() {
+export function initSounds() {
   window.addEventListener('pointerdown', Sounds.unlock, { capture: true, passive: true });
   Events.on('scan:recognized', () => Sounds.play('scan'));
   Events.on('card:added', () => Sounds.play('sort'));

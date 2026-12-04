@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/scanreport.js
    „Falsch erkannt?“: nach jedem Scan lässt sich ein Bericht teilen –
@@ -9,6 +7,11 @@
    Der Bericht ist eine JSON-Datei; es wird nichts automatisch verschickt.
    ========================================================= */
 
+import { _t } from './i18n.js';
+import { APP_VERSION, els, IS_NATIVE, session } from './core.js';
+import { downloadFile } from './collection.js';
+import { showToast } from './ui.js';
+
 let lastScanReport = null;
 
 // nur einfache Werte übernehmen (keine Bilder/Canvas-Objekte)
@@ -16,14 +19,14 @@ function plainValues(obj) {
   return Object.fromEntries(Object.entries(obj ?? {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v) || v === null));
 }
 
-function rememberScanReport({ result, found, source }) {
+export function rememberScanReport({ result, found, source }) {
   const { art, card, ocrNote } = found;
   lastScanReport = {
     app: APP_VERSION,
     native: IS_NATIVE,
     at: new Date().toISOString(),
     source,
-    capture: lastCaptureInfo,
+    capture: session.lastCaptureInfo,
     language: els.language.value,
     quality: plainValues(result),
     recognized: {
@@ -48,7 +51,7 @@ function rememberScanReport({ result, found, source }) {
 // Foto für den Bericht: höchstens 1200 px hoch, damit die Datei handlich bleibt
 function reportPhoto() {
   return new Promise((resolve) => {
-    if (!lastScanFull) {
+    if (!session.lastScanFull) {
       resolve(null);
       return;
     }
@@ -62,7 +65,7 @@ function reportPhoto() {
       resolve(c.toDataURL('image/jpeg', 0.85));
     };
     img.onerror = () => resolve(null);
-    img.src = lastScanFull;
+    img.src = session.lastScanFull;
   });
 }
 
@@ -75,8 +78,8 @@ function openScanReport() {
   els.scanReportName.value = '';
   els.scanReportNote.value = '';
   els.scanReportPhoto.checked = true;
-  els.scanReportPreview.src = lastScanFull ?? '';
-  els.scanReportPreview.hidden = !lastScanFull;
+  els.scanReportPreview.src = session.lastScanFull ?? '';
+  els.scanReportPreview.hidden = !session.lastScanFull;
   els.scanReportDialog.showModal();
 }
 
@@ -94,7 +97,7 @@ async function sendScanReport() {
   showToast(_t('Bericht erstellt – du kannst die Datei jetzt weiterschicken.'));
 }
 
-function initScanReport() {
+export function initScanReport() {
   if (!els.scanReport) return;
   els.scanReport.addEventListener('click', openScanReport);
   els.scanReportSend.addEventListener('click', sendScanReport);

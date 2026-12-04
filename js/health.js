@@ -1,10 +1,14 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/health.js
    Speicher-Warnung, Speicheranzeige und Fehlerprotokoll
    (Einstellungen & Daten)
    ========================================================= */
+
+import { _t, LOCALE } from './i18n.js';
+import { APP_VERSION, el, els, ERROR_LOG_KEY, Events, getErrorLog, IS_NATIVE, pl, Store } from './core.js';
+import { shareText } from './collection.js';
+import { showToast } from './ui.js';
+import { backupNow } from './backup.js';
 
 const MB = 1024 * 1024;
 
@@ -46,7 +50,7 @@ async function renderStorageInfo() {
 
 /* ---------- Fehlerprotokoll ---------- */
 
-function errorLogText() {
+export function errorLogText() {
   const list = getErrorLog();
   const head = [
     _t('YGO Scanner {0}{1}', APP_VERSION, IS_NATIVE ? _t(' (Android-App)') : _t(' (Browser)')),
@@ -76,7 +80,7 @@ function renderErrorLog() {
   els.errorLogClear.disabled = !list.length;
 }
 
-function initHealth() {
+export function initHealth() {
   Events.on('view:shown', ({ view }) => {
     if (view !== 'einstellungen') return;
     renderStorageInfo();

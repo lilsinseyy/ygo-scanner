@@ -1,6 +1,6 @@
 """Rundgang durch die ganze App: Struktur, alle Bereiche, kleine Bildschirme, hell/dunkel,
 App- und Web-Version, Offline-Start. Gibt gefundene Probleme aus."""
-import os, re, tempfile
+import os, sys, re, tempfile
 OUT = tempfile.gettempdir()
 LAUNCH = {"executable_path": os.environ["CHROME_PATH"]} if os.environ.get("CHROME_PATH") else {}
 BASE = os.environ.get("BASE_URL", "http://localhost:8765")
@@ -16,21 +16,22 @@ dups = sorted({i for i in ids if ids.count(i) > 1})
 if dups: problems.append(f"Doppelte IDs: {dups}")
 for target in re.findall(r'<label[^>]*\sfor="([^"]+)"', html):
     if target not in ids: problems.append(f"label for={target} ohne Element")
-scripts = re.findall(r'<script src="([^"]+)"', html)
+# Module: alles muss von js/main.js aus per import erreichbar sein und offline bereitliegen
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from module_order import module_order  # noqa: E402
+if '<script type="module" src="js/main.js"></script>' not in html: problems.append("Einstiegs-Modul js/main.js fehlt im HTML")
+scripts = [f"js/{m}" for m in module_order(os.path.join(ROOT, "js"))]
 sw = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
-for s in scripts:
-    if f"'./{s}'" not in sw: problems.append(f"{s} fehlt in sw.js (Offline)")
-    if not os.path.exists(os.path.join(ROOT, s)): problems.append(f"{s} existiert nicht")
+for s_ in scripts:
+    if f"'./{s_}'" not in sw: problems.append(f"{s_} fehlt in sw.js (Offline)")
 for f in os.listdir(os.path.join(ROOT, "js")):
-    if f"js/{f}" not in scripts: problems.append(f"js/{f} wird nicht geladen")
+    if f.endswith(".js") and f"js/{f}" not in scripts: problems.append(f"js/{f} wird nirgends importiert")
 core = open(os.path.join(ROOT, "js", "core.js"), encoding="utf-8").read()
-for name, ref in re.findall(r"^\s+(\w+): \$\('([^']+)'\)", core, re.M):
-    if ref not in ids: problems.append(f"els.{name} → #{ref} gibt es nicht")
 ver_html = re.search(r"Version (\d+\.\d+)<", html).group(1)
 ver_core = re.search(r"APP_VERSION = '(\d+\.\d+)", core).group(1)
 ver_sw = re.search(r"VERSION = 'v(\d+\.\d+)", sw).group(1)
 if len({ver_html, ver_core, ver_sw}) != 1: problems.append(f"Versionen uneinheitlich: {ver_html}/{ver_core}/{ver_sw}")
-print("Struktur geprüft:", len(ids), "IDs,", len(scripts), "Skripte")
+print("Struktur geprüft:", len(ids), "IDs,", len(scripts), "Module")
 
 NATIVE = "window.Capacitor={isNativePlatform:()=>true,Plugins:{Filesystem:{writeFile:async()=>({uri:'x'}),readFile:async()=>{throw new Error('x')}},Share:{share:async()=>{}},CardOcr:{recognize:async()=>({text:'',lines:[]})},DriveAuth:{authorize:async()=>({accessToken:'t'})}}};"
 

@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/banwatch.js
    Banlist-Wächter: Sobald die App eine neue TCG-Banlist lädt
@@ -9,7 +7,13 @@
    stehen zusätzlich alle Änderungen der letzten neuen Liste.
    ========================================================= */
 
-const BAN_REPORT_KEY = 'ygo.banReport';
+import { _t, _tn, LOCALE } from './i18n.js';
+import { el, els, Events, load, save } from './core.js';
+import { setIconText, withIcon } from './icons.js';
+import { BAN_LABEL, BAN_LIMIT, getDecks, openDeck, showDeckView } from './decks.js';
+import { markNews } from './nav.js';
+
+export const BAN_REPORT_KEY = 'ygo.banReport';
 const banLimitOf = (status) => BAN_LIMIT[status] ?? 3;
 const banLabelOf = (status) => BAN_LABEL[status] ?? _t('Unbegrenzt');
 
@@ -40,7 +44,7 @@ function affectedDecks(changes, decks = getDecks()) {
   }).filter((d) => d.cards.length);
 }
 
-function getBanReport() {
+export function getBanReport() {
   const r = load(BAN_REPORT_KEY, null);
   return r && Array.isArray(r.changes) ? r : null;
 }
@@ -126,7 +130,7 @@ function renderBanWatch() {
   renderBanChanges();
 }
 
-function initBanWatch() {
+export function initBanWatch() {
   if (!els.banWatchBanner) return;
   Events.on('banlist:changed', onBanlistChanged);
   els.banWatchBannerOpen.addEventListener('click', openBanReport);

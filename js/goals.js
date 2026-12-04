@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/goals.js
    Sammelziele: eigene Ziele wie „Set LOB komplett“, „alle
@@ -9,12 +7,26 @@
    werden gefeiert und bleiben als Trophäe stehen.
    ========================================================= */
 
+import { _t, _tn, LOCALE } from './i18n.js';
+import { el, els, Events, load, localDay, pl, save } from './core.js';
+import { withIcon } from './icons.js';
+import { normalizeName } from './price.js';
+import { entryValue, euro, newId, toPrice } from './collection.js';
+import { showToast } from './ui.js';
+import { getDecks } from './decks.js';
+import {
+  ARCH_CARDS_KEY, loadArchetypeCards, loadSetCards, loadSetsInfo, ownedEntries, ownedSetNums,
+  progressBar, renderProgress, SETS_INFO_KEY, splitCode, wishCards,
+} from './binder.js';
+import { invalidateCollectorStats } from './collector.js';
+import { markNews } from './nav.js';
+
 const GOALS_KEY = 'ygo.goals';
 const MAX_GOALS = 12;
 const CHEAP_PRICE = 1; // „günstig“ = bis 1 € (Cardmarket-Durchschnitt)
 const VALUE_STEPS = [50, 100, 250, 500, 1000, 2500, 5000, 10000];
 const CARD_STEPS = [50, 100, 250, 500, 1000, 2500, 5000];
-const euroWhole = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+export const euroWhole = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 
 const GOAL_TYPES = {
   set: { label: () => _t('Set komplett'), input: 'text', placeholder: () => _t('Set-Code, z. B. LOB') },
@@ -24,7 +36,7 @@ const GOAL_TYPES = {
   cards: { label: () => _t('Anzahl Karten'), input: 'number', placeholder: () => _t('z. B. 1000') },
 };
 
-function getGoals() {
+export function getGoals() {
   const raw = load(GOALS_KEY, []);
   return (Array.isArray(raw) ? raw : []).filter((g) => g && GOAL_TYPES[g.type] && g.ref != null).map((g) => ({
     id: typeof g.id === 'string' ? g.id : newId(),
@@ -314,7 +326,7 @@ function renderGoalRow(goal, p) {
 
 const goalCache = new Map(); // letzte Berechnung je Ziel (für Wunschlisten-Knöpfe)
 
-async function renderGoals() {
+export async function renderGoals() {
   if (!els.goalList) return;
   const run = ++goalsRun;
   const goals = getGoals();
@@ -357,7 +369,7 @@ function handleGoalClick(event) {
   }
 }
 
-function initGoals() {
+export function initGoals() {
   if (!els.goalList) return;
   els.goalType.replaceChildren(...Object.entries(GOAL_TYPES).map(([id, t]) => el('option', t.label(), { value: id })));
   els.goalNew.addEventListener('click', () => {

@@ -1,7 +1,7 @@
-'use strict';
-
 /* YGO Scanner – Übersetzung: Italienisch.
    Schlüssel = deutscher Text (siehe js/i18n.js); fehlt ein Eintrag, erscheint der deutsche Text. */
+
+import { I18N_DATA } from './i18n.js';
 
 I18N_DATA.it = {
   "Lichttest": "Test della luce",

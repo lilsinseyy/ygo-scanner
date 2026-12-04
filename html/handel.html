@@ -1,0 +1,118 @@
+    <div class="tab-panel" id="panel-handel" role="tabpanel" aria-labelledby="tab-handel" hidden>
+    <div class="segmented sub-switch" role="group" aria-label="Handel">
+      <button type="button" id="viewTrade" aria-pressed="true">Tausch</button>
+      <button type="button" id="viewShop" aria-pressed="false">Einkauf</button>
+      <button type="button" id="viewBooster" aria-pressed="false">Booster</button>
+    </div>
+
+    <section class="trade" id="tradeSection" aria-labelledby="tradeTitle">
+      <h2 id="tradeTitle">Tausch-Rechner</h2>
+      <div class="trade-side">
+        <div class="trade-head"><h3>Ich gebe</h3><strong id="tradeGiveTotal">0,00 €</strong></div>
+        <ul id="tradeGiveList" class="trade-list"></ul>
+        <label for="tradeFromCollection" class="visually-hidden">Karte aus meiner Sammlung</label>
+        <select id="tradeFromCollection"></select>
+        <div class="trade-add">
+          <label for="tradeGiveSearch" class="visually-hidden">Karte suchen</label>
+          <input type="search" id="tradeGiveSearch" placeholder="Kartenname suchen" autocomplete="off">
+          <button type="button" id="tradeGiveSearchBtn">Suchen</button>
+          <button type="button" id="tradeGiveScan">Letzter Scan</button>
+        </div>
+        <ul id="tradeGiveResults" class="trade-results"></ul>
+      </div>
+      <div class="trade-side">
+        <div class="trade-head"><h3>Ich bekomme</h3><strong id="tradeGetTotal">0,00 €</strong></div>
+        <ul id="tradeGetList" class="trade-list"></ul>
+        <div class="trade-add">
+          <label for="tradeGetSearch" class="visually-hidden">Karte suchen</label>
+          <input type="search" id="tradeGetSearch" placeholder="Kartenname suchen" autocomplete="off">
+          <button type="button" id="tradeGetSearchBtn">Suchen</button>
+          <button type="button" id="tradeGetScan">Letzter Scan</button>
+        </div>
+        <ul id="tradeGetResults" class="trade-results"></ul>
+      </div>
+      <div id="tradeVerdict" class="trade-verdict" aria-live="polite"></div>
+      <div class="trade-actions">
+        <button type="button" id="tradeDone" class="primary">Tausch abschließen</button>
+        <button type="button" id="tradeClear">Leeren</button>
+      </div>
+      <h3><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg>Listen austauschen</h3>
+      <div class="qr-actions">
+        <button type="button" id="qrWish">Meine Wunschliste als QR</button>
+        <button type="button" id="qrTrade">Meine Tauschkarten als QR</button>
+        <label class="upload" for="qrScanTrade"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>QR des Partners einlesen</label>
+        <input type="file" id="qrScanTrade" class="visually-hidden" accept="image/*" capture="environment">
+      </div>
+      <p class="hint">Tipp: Karten deines Partners scannen, dann hier „Letzter Scan“ tippen. Preise sind Cardmarket-Durchschnitte – Auflage und Zustand können viel ausmachen.</p>
+
+      <h3><svg class="ico" aria-hidden="true"><use href="#i-copies"/></svg>Doppelte Karten</h3>
+      <p class="hint">Was du öfter hast, als du brauchst. Behalten wird je Karte die gewählte Anzahl – oder so viele, wie dein größtes Deck davon braucht.</p>
+      <div class="sound-row">
+        <label for="spareKeep">Behalten pro Karte</label>
+        <select id="spareKeep">
+          <option value="1">1</option>
+          <option value="3">3 (Playset)</option>
+        </select>
+      </div>
+      <p id="spareSummary" class="spare-summary" aria-live="polite"></p>
+      <div id="spareActions" class="qr-actions">
+        <button type="button" id="spareMarkTrade">⇄ Alle zum Tauschen</button>
+        <button type="button" id="spareMarkSell"><svg class="ico" aria-hidden="true"><use href="#i-euro"/></svg>Alle zum Verkaufen</button>
+      </div>
+      <ul id="spareList" class="mover-list spare-list"></ul>
+    </section>
+
+    <section class="trade shop" id="shopSection" aria-labelledby="shopTitle" hidden>
+      <h2 id="shopTitle">Einkaufs-Rechner</h2>
+      <p class="hint">Für Börse und Flohmarkt: Karten des Verkäufers erfassen, seinen Preis eingeben – die App vergleicht mit Cardmarket.</p>
+      <button type="button" id="shopSeries" class="primary shop-series"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Stapel scannen</button>
+      <div class="trade-add">
+        <label for="shopSearch" class="visually-hidden">Karte suchen</label>
+        <input type="search" id="shopSearch" placeholder="Kartenname suchen" autocomplete="off">
+        <button type="button" id="shopSearchBtn">Suchen</button>
+        <button type="button" id="shopScan">Letzter Scan</button>
+      </div>
+      <ul id="shopResults" class="trade-results"></ul>
+      <p id="shopWishInfo" class="shop-wish" hidden></p>
+      <div class="trade-side">
+        <div class="trade-head"><h3>Angebot</h3><strong id="shopMarket">0,00 €</strong></div>
+        <ul id="shopList" class="trade-list shop-list"></ul>
+        <label class="shop-bundle" for="shopBundle">Preis für alles zusammen <small>(statt Einzelpreisen)</small>
+          <input type="text" id="shopBundle" inputmode="decimal" placeholder="z. B. 20" autocomplete="off">
+        </label>
+      </div>
+      <div id="shopVerdict" class="trade-verdict" aria-live="polite"></div>
+      <div class="trade-actions">
+        <button type="button" id="shopBuy" class="primary">Gekauft – in Sammlung</button>
+        <button type="button" id="shopClear">Leeren</button>
+      </div>
+      <p class="hint">Preise sind Cardmarket-Durchschnitte – Zustand, Auflage und Sprache können viel ausmachen. Beim Kauf wird der bezahlte Preis als Einkaufspreis gespeichert.</p>
+    </section>
+
+    <section class="booster" id="boosterSection" aria-labelledby="boosterTitle" hidden>
+      <h2 id="boosterTitle">Booster öffnen</h2>
+      <div id="openingLive"></div>
+      <form id="openingForm" class="opening-form">
+        <p class="hint">Starte eine Öffnung, dann scanne die gezogenen Karten. Die App rechnet aus, ob sich die Packungen gelohnt haben.</p>
+        <label for="openingSet">Set</label>
+        <input type="text" id="openingSet" list="openingSets" placeholder="z. B. Legend of Blue Eyes White Dragon" autocomplete="off" required>
+        <datalist id="openingSets"></datalist>
+        <div class="row">
+          <div>
+            <label for="openingPacks">Anzahl Booster</label>
+            <input type="number" id="openingPacks" min="1" max="999" value="1" inputmode="numeric">
+          </div>
+          <div>
+            <label for="openingCost">Bezahlt gesamt (€)</label>
+            <input type="number" id="openingCost" min="0" step="0.01" inputmode="decimal" placeholder="z. B. 4,50">
+          </div>
+        </div>
+        <button type="submit" class="add-button"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Öffnung starten</button>
+      </form>
+      <h3 id="openingHistoryTitle" hidden>Bisherige Öffnungen</h3>
+      <div id="openingHistory"></div>
+      <h3><svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg>Erscheinungstermine</h3>
+      <ul id="releaseList" class="release-list"></ul>
+    </section>
+
+    </div>

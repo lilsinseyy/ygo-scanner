@@ -1,28 +1,37 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/decks.js
    Decks & Bannliste
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
+
+import { _t, _tn, LOCALE } from './i18n.js';
+import { API_LANG, CONFIG, el, els, Events, load, pl, save, session } from './core.js';
+import { clamp } from './camera.js';
+import { apiGet, cardsByIds } from './recognition.js';
+import { cardMeta, fetchCards, normalizeName, rankCards } from './price.js';
+import {
+  downloadFile, euro, getCollection, mergeInto, newId, sameCard, sanitizeEntry, saveCollection,
+  sleep, toPrice, WISHLIST,
+} from './collection.js';
+import { showToast } from './ui.js';
+import { takeSnapshot } from './backup.js';
+import { markNews } from './nav.js';
 
 /* ---------- Decks & Bannliste ---------- */
 
 const DECK_LIMITS = { main: [40, 60], extra: [0, 15], side: [0, 15] };
-const BAN_LIMIT = { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 };
-const BAN_LABEL = { Forbidden: _t('Verboten'), Limited: _t('Limitiert'), 'Semi-Limited': _t('Semi-limitiert') };
+export const BAN_LIMIT = { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 };
+export const BAN_LABEL = { Forbidden: _t('Verboten'), Limited: _t('Limitiert'), 'Semi-Limited': _t('Semi-limitiert') };
 const EXTRA_FRAMES = ['fusion', 'synchro', 'xyz', 'link', 'fusion_pendulum', 'synchro_pendulum', 'xyz_pendulum'];
 const PART_NAMES = { main: _t('Main'), extra: _t('Extra'), side: _t('Side') };
 
-let currentDeckId = null;
+export let currentDeckId = null;
 let banlist = null; // { updated, dbDate, cards: { id: { name, status } } }
 
-const isExtraCard = (card) => EXTRA_FRAMES.includes(card.frameType)
+export const isExtraCard = (card) => EXTRA_FRAMES.includes(card.frameType)
   || /fusion|synchro|xyz|link/i.test(card.type ?? '');
 
 // Nur das Nötigste einer Karte im Deck speichern
-function deckCardFromApi(card) {
+export function deckCardFromApi(card) {
   return {
     id: card.id,
     name: card.name,
@@ -44,7 +53,7 @@ function sanitizeDeckCard(raw) {
   };
 }
 
-function sanitizeDeck(raw) {
+export function sanitizeDeck(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const part = (list) => (Array.isArray(list) ? list.map(sanitizeDeckCard).filter(Boolean) : []);
   return {
@@ -59,7 +68,7 @@ function sanitizeDeck(raw) {
   };
 }
 
-function getDecks() {
+export function getDecks() {
   const data = load(CONFIG.storage.decks, []);
   if (!Array.isArray(data)) return [];
   const list = data.map(sanitizeDeck).filter(Boolean);
@@ -67,11 +76,11 @@ function getDecks() {
   return list;
 }
 
-function saveDecks(decks) {
+export function saveDecks(decks) {
   save(CONFIG.storage.decks, decks);
 }
 
-function updateDeck(id, change) {
+export function updateDeck(id, change) {
   const decks = getDecks();
   const deck = decks.find((d) => d.id === id);
   if (!deck) return null;
@@ -83,13 +92,13 @@ function updateDeck(id, change) {
 
 const partCount = (list) => list.reduce((sum, c) => sum + c.qty, 0);
 
-function banStatus(id) {
+export function banStatus(id) {
   return banlist?.cards?.[id]?.status ?? null;
 }
 
 /* Bannliste laden (einmal am Tag aktualisieren) */
 
-async function loadBanlist(force = false) {
+export async function loadBanlist(force = false) {
   const cached = load(CONFIG.storage.banlist, null);
   if (cached?.cards) banlist = cached;
   const fresh = cached?.updated && Date.now() - Date.parse(cached.updated) < 24 * 3600e3;
@@ -184,7 +193,7 @@ function checkDeck(deck) {
 /* Abgleich mit der Sammlung */
 
 // Zählt über alle Sammlungen – ohne Wunschliste und ohne Karten "zu verkaufen"
-function ownedCount(card, collection) {
+export function ownedCount(card, collection) {
   const name = normalizeName(card.name);
   return collection
     .filter((e) => e.collectionId !== WISHLIST && e.mark !== 'sell')
@@ -192,7 +201,7 @@ function ownedCount(card, collection) {
     .reduce((sum, e) => sum + e.quantity, 0);
 }
 
-function missingCards(deck) {
+export function missingCards(deck) {
   const collection = getCollection();
   const needed = new Map();
   ['main', 'extra', 'side'].forEach((part) => deck[part].forEach((c) => {
@@ -231,7 +240,7 @@ function addMissingToWishlist() {
 
 /* Ansichten */
 
-function showDeckView(view) {
+export function showDeckView(view) {
   const banView = view === 'banlist';
   els.viewDecks.setAttribute('aria-pressed', String(!banView));
   els.viewBanlist.setAttribute('aria-pressed', String(banView));
@@ -244,7 +253,7 @@ function showDeckView(view) {
   }
 }
 
-function renderDeckList() {
+export function renderDeckList() {
   const decks = getDecks().sort((a, b) => b.updated.localeCompare(a.updated));
   els.deckList.replaceChildren();
   if (!decks.length) {
@@ -305,7 +314,7 @@ function renderDeckPart(list, part, deck, collection) {
   });
 }
 
-function renderDeckEditor() {
+export function renderDeckEditor() {
   const deck = getDecks().find((d) => d.id === currentDeckId);
   if (!deck) {
     currentDeckId = null;
@@ -430,7 +439,7 @@ function renderDeckOdds(deck) {
   box.append(single);
 }
 
-function openDeck(id) {
+export function openDeck(id) {
   currentDeckId = id;
   els.deckSearchResults.replaceChildren();
   els.deckSearch.value = '';
@@ -445,7 +454,7 @@ function closeDeck() {
   renderDeckList();
 }
 
-function createDeck(name = _t('Neues Deck')) {
+export function createDeck(name = _t('Neues Deck')) {
   const deck = sanitizeDeck({ id: newId(), name, main: [], extra: [], side: [] });
   saveDecks([deck, ...getDecks()]);
   return deck;
@@ -573,7 +582,7 @@ async function importYdk(event) {
 }
 
 // .ydk-Text als neues Deck anlegen (Datei-Import und QR-Code)
-async function importYdkText(text, name) {
+export async function importYdkText(text, name) {
   {
     const parts = { main: [], extra: [], side: [] };
     let part = 'main';
@@ -618,8 +627,8 @@ async function importYdkText(text, name) {
 /* Aus der Preissuche heraus einem Deck hinzufügen */
 
 function openDeckPicker() {
-  if (!lastCard) return;
-  const item = deckCardFromApi(lastCard);
+  if (!session.lastCard) return;
+  const item = deckCardFromApi(session.lastCard);
   els.deckPickCard.textContent = item.name;
   els.deckPickList.replaceChildren();
   const decks = getDecks().sort((a, b) => b.updated.localeCompare(a.updated));
@@ -644,7 +653,7 @@ function openDeckPicker() {
   els.deckPickDialog.showModal();
 }
 
-function initDecks() {
+export function initDecks() {
   // Besitz-Anzeige im Deck folgt der Sammlung
   Events.on('collection:changed', () => {
     if (currentDeckId) renderDeckEditor();

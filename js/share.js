@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/share.js
    Teilen per QR-Code – ganz ohne Server:
@@ -8,6 +6,20 @@
    Mit der App einlesen (Foto vom Code) – oder mit der Handykamera,
    dann öffnet sich die Liste in der Web-Version.
    ========================================================= */
+
+import { _t, _tn } from './i18n.js';
+import { el, els, pl } from './core.js';
+import { clamp, loadImage } from './camera.js';
+import { apiGet, nativePlugin } from './recognition.js';
+import { normalizeName } from './price.js';
+import {
+  getCollection, mergeInto, newId, sanitizeEntry, saveCollection, shareText, WISHLIST,
+} from './collection.js';
+import { showToast } from './ui.js';
+import { currentDeckId, getDecks, importYdkText } from './decks.js';
+import { addTradeItem } from './trade.js';
+import { openSubView } from './duel.js';
+import { QR } from './qr.js';
 
 const SHARE_URL = 'https://lilsinseyy.github.io/ygo-scanner/';
 const SHARE_MAX_BYTES = 1800; // darüber werden QR-Codes zu dicht zum Abfotografieren
@@ -30,7 +42,7 @@ async function packPayload(obj) {
   return `${SHARE_URL}#s=${toB64Url(await deflate(JSON.stringify(obj)))}`;
 }
 
-async function unpackPayload(text) {
+export async function unpackPayload(text) {
   const match = /#s=([A-Za-z0-9_-]+)/.exec(String(text ?? ''));
   if (!match) throw new Error(_t('Das ist kein QR-Code der YGO-Scanner-App.'));
   let data;
@@ -59,7 +71,7 @@ function sanitizePayload(data) {
 
 /* ---------- QR anzeigen ---------- */
 
-let currentShareLink = '';
+export let currentShareLink = '';
 
 async function showQr(obj, title, hint) {
   let link = await packPayload(obj);
@@ -257,7 +269,7 @@ async function checkSharedLink() {
   }
 }
 
-function initShare() {
+export function initShare() {
   els.qrShareLink.addEventListener('click', () => shareText(els.qrTitle.textContent, currentShareLink));
   els.qrClose.addEventListener('click', () => els.qrDialog.close());
   els.importClose.addEventListener('click', () => els.importDialog.close());

@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/bgalarm.js
    Preisalarm im Hintergrund (nur Android-App): gibt die Wunschkarten
@@ -7,6 +5,12 @@
    (PriceAlarmWorker.java) zweimal am Tag die Cardmarket-Preise und
    schickt eine Benachrichtigung, auch wenn die App geschlossen ist.
    ========================================================= */
+
+import { _t, LOCALE } from './i18n.js';
+import { els, Events, IS_NATIVE, load, logError, pl, save } from './core.js';
+import { nativePlugin } from './recognition.js';
+import { getCollection, WISHLIST } from './collection.js';
+import { showToast } from './ui.js';
 
 const BG_ALARM_KEY = 'ygo.bgAlarm';
 
@@ -101,7 +105,7 @@ async function testBgAlarm() {
   setTimeout(() => { els.bgAlarmTest.disabled = false; }, 30_000);
 }
 
-function initBgAlarm() {
+export function initBgAlarm() {
   if (!bgAlarmPlugin() || !els.bgAlarmBox) return;
   els.bgAlarmBox.hidden = false;
   els.bgAlarm.addEventListener('change', toggleBgAlarm);

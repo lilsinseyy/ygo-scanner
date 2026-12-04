@@ -1,17 +1,13 @@
 // Code-Prüfung (ESLint, „flat config“). Aufruf:  eslint js
-// Alle Skripte teilen sich einen Namensraum: Jede Datei darf die Namen der anderen
-// Dateien benutzen – Tippfehler in Namen fallen trotzdem auf (no-undef).
+// Jede Datei ist ein ES-Modul: Namen aus anderen Dateien kommen nur per import herein,
+// Tippfehler in Namen fallen auf (no-undef), unbenutzte Importe ebenso (no-unused-vars).
 import fs from 'node:fs';
-import path from 'node:path';
 
 const browser = [
   ...JSON.parse(fs.readFileSync('tools/browser-globals.json', 'utf8')),
   // nur in sicheren Umgebungen (https/App) vorhanden, daher nicht in der Liste
   'ImageCapture', 'BarcodeDetector',
 ];
-const files = fs.readdirSync('js').filter((f) => f.endsWith('.js'));
-const DECL = /^(?:const|let|var|function|async function|class)\s+([A-Za-z_$][\w$]*)/gm;
-const own = Object.fromEntries(files.map((f) => [f, [...fs.readFileSync(path.join('js', f), 'utf8').matchAll(DECL)].map((m) => m[1])]));
 
 const rules = {
   // echte Fehler
@@ -46,7 +42,7 @@ const rules = {
   'no-unused-private-class-members': 'error',
   'no-shadow': ['error', { builtinGlobals: false, hoist: 'functions' }],
   // Aufräumen
-  'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }],
+  'no-unused-vars': ['error', { vars: 'all', args: 'none', caughtErrors: 'none' }],
   'no-useless-catch': 'error',
   'no-useless-escape': 'error',
   'no-extra-boolean-cast': 'error',
@@ -55,16 +51,13 @@ const rules = {
   eqeqeq: ['error', 'smart'],
 };
 
-export default files.map((f) => {
-  const globals = Object.fromEntries(browser.map((n) => [n, 'readonly']));
-  for (const [other, names] of Object.entries(own)) {
-    if (other !== f) names.forEach((n) => { globals[n] = 'writable'; });
-  }
-  return {
-    files: [`js/${f}`],
-    languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals },
-    linterOptions: { reportUnusedDisableDirectives: 'error' },
-    // core.js hält den gemeinsamen Zustand – andere Dateien weisen neu zu
-    rules: f === 'core.js' ? { ...rules, 'prefer-const': 'off' } : rules,
-  };
-});
+export default [{
+  files: ['js/**/*.js'],
+  languageOptions: {
+    ecmaVersion: 2024,
+    sourceType: 'module',
+    globals: Object.fromEntries(browser.map((n) => [n, 'readonly'])),
+  },
+  linterOptions: { reportUnusedDisableDirectives: 'error' },
+  rules,
+}];

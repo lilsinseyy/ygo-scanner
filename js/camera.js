@@ -1,11 +1,14 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/camera.js
    Kamera, Kamera-Auswahl, Licht, Belichtung, Aufnahme, Upload
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
+
+import { _t, LOCALE } from './i18n.js';
+import { CONFIG, el, els, Events, load, save, session, setBusy, setStatus } from './core.js';
+import { warmUp } from './recognition.js';
+import { processCanvas } from './scan.js';
+import { sleep } from './collection.js';
+import { enhanceCardPhoto } from './photos.js';
 
 /* ---------- Kamera ---------- */
 
@@ -14,7 +17,7 @@
    und merkt sie sich. Über die Auswahl im Kamerabild lässt sich jede Kamera wählen. */
 
 // Bis 4K: schärfere Fotos und mehr Details für Erkennung und Grading
-const CAMERA_SIZE = { width: { ideal: 3840 }, height: { ideal: 2160 } };
+export const CAMERA_SIZE = { width: { ideal: 3840 }, height: { ideal: 2160 } };
 
 function openCamera(deviceId) {
   const video = deviceId
@@ -65,20 +68,20 @@ async function fillCameraSelect() {
     const option = el('option', _t('Kamera {0}', i + 1), { value: cam.deviceId });
     els.cameraSelect.append(option);
   });
-  els.cameraSelect.value = streamDeviceId(stream) ?? '';
+  els.cameraSelect.value = streamDeviceId(session.stream) ?? '';
   els.cameraSelect.hidden = cams.length < 2;
 }
 
 function attachStream(newStream) {
-  stream = newStream;
-  els.camera.srcObject = stream;
+  session.stream = newStream;
+  els.camera.srcObject = session.stream;
   els.cameraWrap.classList.add('active');
   setCameraButton(true);
-  els.scanButton.disabled = busy;
+  els.scanButton.disabled = session.busy;
 }
 
 async function toggleCamera() {
-  if (stream) {
+  if (session.stream) {
     stopCamera();
     return;
   }
@@ -128,27 +131,27 @@ async function toggleCamera() {
 // Manuelle Auswahl im Kamerabild
 async function switchCamera() {
   const deviceId = els.cameraSelect.value;
-  if (!deviceId || deviceId === streamDeviceId(stream)) return;
-  stopStream(stream);
-  torchOn = false;
+  if (!deviceId || deviceId === streamDeviceId(session.stream)) return;
+  stopStream(session.stream);
+  session.torchOn = false;
   try {
     attachStream(await openCamera(deviceId));
     save(CONFIG.storage.camera, deviceId);
-    setStatus(_t('Kamera gewechselt'), streamHasTorch(stream) ? _t('Diese Kamera hat Licht.') : _t('Prüfe, ob „Licht an“ erscheint.'));
+    setStatus(_t('Kamera gewechselt'), streamHasTorch(session.stream) ? _t('Diese Kamera hat Licht.') : _t('Prüfe, ob „Licht an“ erscheint.'));
   } catch {
     stopCamera();
     setStatus(_t('Kamerafehler'), _t('Diese Kamera ließ sich nicht starten. Wähle eine andere.'));
   }
 }
 
-function stopCamera() {
-  stream?.getTracks().forEach((track) => track.stop()); // schaltet auch das Licht aus
-  stream = null;
+export function stopCamera() {
+  session.stream?.getTracks().forEach((track) => track.stop()); // schaltet auch das Licht aus
+  session.stream = null;
   els.camera.srcObject = null;
   els.cameraWrap.classList.remove('active');
   els.cameraSelect.hidden = true;
   els.exposureBox.hidden = true;
-  torchOn = false;
+  session.torchOn = false;
   els.torchButton.hidden = true;
   updateTorchButton();
   setCameraButton(false);
@@ -158,7 +161,7 @@ function stopCamera() {
 /* Taschenlampe – nur wo der Browser sie anbietet (Chrome auf Android, nicht iPhone) */
 
 function videoTrack() {
-  return stream?.getVideoTracks()[0] ?? null;
+  return session.stream?.getVideoTracks()[0] ?? null;
 }
 
 function hasTorch() {
@@ -233,7 +236,7 @@ async function setupExposure() {
   els.exposureSlider.max = max;
   els.exposureSlider.step = exposureState.ec?.step || 0.1;
   // Gespeicherten Wert wiederherstellen (pro Kamera)
-  const saved = load(CONFIG.storage.exposure, {})[streamDeviceId(stream)] ?? 0;
+  const saved = load(CONFIG.storage.exposure, {})[streamDeviceId(session.stream)] ?? 0;
   const value = clamp(saved, min, max);
   els.exposureSlider.value = value;
   els.exposureValue.textContent = formatExposure(value);
@@ -248,7 +251,7 @@ function onExposureInput() {
   exposureTimer = setTimeout(() => {
     applyExposure(value);
     const all = load(CONFIG.storage.exposure, {});
-    all[streamDeviceId(stream)] = value;
+    all[streamDeviceId(session.stream)] = value;
     save(CONFIG.storage.exposure, all);
   }, 120); // nicht bei jeder Bewegung neu setzen
 }
@@ -275,25 +278,25 @@ function meanLuma(source, crop) {
 
 function setupTorch() {
   setupExposure();
-  torchOn = false;
+  session.torchOn = false;
   updateTorchButton();
   els.torchButton.hidden = !hasTorch();
   [500, 1500, 3000].forEach((ms) => setTimeout(() => {
-    if (stream && hasTorch()) els.torchButton.hidden = false;
+    if (session.stream && hasTorch()) els.torchButton.hidden = false;
   }, ms));
 }
 
 function updateTorchButton() {
-  els.torchButton.textContent = torchOn ? _t('Licht aus') : _t('Licht an');
-  els.torchButton.setAttribute('aria-pressed', String(torchOn));
+  els.torchButton.textContent = session.torchOn ? _t('Licht aus') : _t('Licht an');
+  els.torchButton.setAttribute('aria-pressed', String(session.torchOn));
 }
 
 async function toggleTorch() {
   const track = videoTrack();
   if (!track) return;
   try {
-    await track.applyConstraints({ advanced: [{ torch: !torchOn }] });
-    torchOn = !torchOn;
+    await track.applyConstraints({ advanced: [{ torch: !session.torchOn }] });
+    session.torchOn = !session.torchOn;
     updateTorchButton();
   } catch {
     // Knopf nicht verstecken – oft klappt es beim nächsten Versuch
@@ -303,7 +306,7 @@ async function toggleTorch() {
 
 /* Aufnahme: nur den Bereich im Scan-Rahmen ausschneiden */
 
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 function frameCropRect(video) {
   const vw = video.videoWidth;
@@ -379,13 +382,13 @@ async function captureCard() {
   ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, canvas.width, canvas.height);
   // Kartenfoto für Sammlung/Ordner direkt aus der vollen Auflösung (bis 4K je nach Einstellung)
   try {
-    lastCapturePhoto = enhanceCardPhoto(source, crop);
+    session.lastCapturePhoto = enhanceCardPhoto(source, crop);
   } catch {
-    lastCapturePhoto = null;
+    session.lastCapturePhoto = null;
   }
   photo?.close?.();
 
-  lastCaptureInfo = `${mode} ${canvas.width}×${canvas.height}`;
+  session.lastCaptureInfo = `${mode} ${canvas.width}×${canvas.height}`;
   return canvas;
 }
 
@@ -400,7 +403,7 @@ async function takeFullPhoto() {
     const blob = await capture.takePhoto(settings);
     const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
     // Manche Geräte schalten beim Foto das Licht aus → wieder einschalten
-    if (torchOn) track.applyConstraints({ advanced: [{ torch: true }] }).catch(() => {});
+    if (session.torchOn) track.applyConstraints({ advanced: [{ torch: true }] }).catch(() => {});
     return bitmap;
   } catch (err) {
     console.warn('Foto nicht möglich, nutze Video-Standbild', err);
@@ -425,7 +428,7 @@ function mapToPhoto(norm, vw, vh, pw, ph) {
 
 /* ---------- Upload ---------- */
 
-function loadImage(file) {
+export function loadImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -438,7 +441,7 @@ function loadImage(file) {
 async function handleUpload(event) {
   const file = event.target.files?.[0];
   event.target.value = ''; // dieselbe Datei erneut wählbar machen
-  if (!file || busy) return;
+  if (!file || session.busy) return;
 
   if (!file.type.startsWith('image/')) {
     setStatus(_t('Ungültige Datei'), _t('Bitte wähle ein Bild aus.'));
@@ -452,7 +455,7 @@ async function handleUpload(event) {
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    lastCaptureInfo = `Upload ${canvas.width}×${canvas.height}`;
+    session.lastCaptureInfo = `Upload ${canvas.width}×${canvas.height}`;
     await processCanvas(canvas, 'Upload');
   } catch (err) {
     setStatus(_t('Fehler'), err.message);
@@ -460,7 +463,7 @@ async function handleUpload(event) {
 }
 
 async function handleScan() {
-  if (busy) return;
+  if (session.busy) return;
   setBusy(true);
   setStatus(_t('Aufnahme…'), _t('Karte ruhig halten.'));
   let canvas = null;
@@ -480,7 +483,7 @@ async function handleScan() {
 
 const LAST_SCAN_KEY = 'ygo.lastScan';
 
-function rememberLastScan(canvas, name) {
+export function rememberLastScan(canvas, name) {
   try {
     const scale = Math.min(1, 360 / canvas.height); // kleines Vorschaubild reicht
     const thumb = document.createElement('canvas');
@@ -488,9 +491,9 @@ function rememberLastScan(canvas, name) {
     thumb.height = Math.round(canvas.height * scale);
     thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height);
     const preview = thumb.toDataURL('image/jpeg', 0.8);
-    lastScanPhoto = lastCapturePhoto ?? enhanceCardPhoto(canvas);
-    lastCapturePhoto = null;
-    lastScanFull = canvas.toDataURL('image/jpeg', 0.92);
+    session.lastScanPhoto = session.lastCapturePhoto ?? enhanceCardPhoto(canvas);
+    session.lastCapturePhoto = null;
+    session.lastScanFull = canvas.toDataURL('image/jpeg', 0.92);
     save(LAST_SCAN_KEY, { image: preview, name: name || '' });
     if (name) Events.emit('scan:recognized', { name });
   } catch {
@@ -520,9 +523,9 @@ function setCameraButton(on) {
   if (on) els.cameraWrap.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
-function initCamera() {
+export function initCamera() {
   els.startCamera.addEventListener('click', toggleCamera);
-  els.cameraPlaceholder.addEventListener('click', () => { if (!stream) toggleCamera(); }); // Platzhalter antippen = Kamera an
+  els.cameraPlaceholder.addEventListener('click', () => { if (!session.stream) toggleCamera(); }); // Platzhalter antippen = Kamera an
   renderCameraPlaceholder();
   els.torchButton.addEventListener('click', toggleTorch);
   els.cameraSelect.addEventListener('change', switchCamera);
@@ -535,6 +538,6 @@ function initCamera() {
 
   // Kamera freigeben, wenn die App in den Hintergrund geht
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && stream) stopCamera();
+    if (document.hidden && session.stream) stopCamera();
   });
 }

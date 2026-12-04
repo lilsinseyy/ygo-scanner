@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/cardimages.js
    Offizielle Kartenbilder für Ordner und Quartett-Spiel.
@@ -8,12 +6,17 @@
    Eigene Fotos bleiben unberührt.
    ========================================================= */
 
+import { els, idbKV, IS_NATIVE, load, save } from './core.js';
+import { nativePlugin } from './recognition.js';
+import { isPhoto, PhotoDB } from './photos.js';
+import { renderBinder } from './binder.js';
+
 const CARD_IMAGE_URL = (id) => `https://images.ygoprodeck.com/images/cards/${id}.jpg`;
-const CARD_IMAGE_MODE_KEY = 'ygo.binderImages'; // 'official' | 'own'
+export const CARD_IMAGE_MODE_KEY = 'ygo.binderImages'; // 'official' | 'own'
 
-const CardImageDB = idbKV('ygo-cardimages', 'img');
+export const CardImageDB = idbKV('ygo-cardimages', 'img');
 
-function cardImageMode() {
+export function cardImageMode() {
   return load(CARD_IMAGE_MODE_KEY, 'official') === 'own' ? 'own' : 'official';
 }
 
@@ -75,7 +78,7 @@ function pumpCardImages() {
 }
 
 // Gespeichertes Bild sofort; sonst (wenn gewünscht) herunterladen
-async function cardImage(id, { download = true } = {}) {
+export async function cardImage(id, { download = true } = {}) {
   if (!Number.isInteger(id)) return null;
   const cached = await CardImageDB.get(id);
   if (isPhoto(cached)) return cached;
@@ -93,7 +96,7 @@ async function cardImage(id, { download = true } = {}) {
 /* Bestes Bild für einen Sammlungseintrag – je nach Einstellung.
    Gibt sofort zurück, was da ist; fehlende offizielle Bilder werden im
    Hintergrund geladen und melden sich über onLoaded. */
-async function entryPicture(entry, ownPhoto, onLoaded = null) {
+export async function entryPicture(entry, ownPhoto, onLoaded = null) {
   const own = isPhoto(ownPhoto) ? ownPhoto : null;
   const id = Number.isInteger(entry.cardId) ? entry.cardId : null;
   const official = id != null ? await cardImage(id, { download: false }) : null;
@@ -105,12 +108,12 @@ async function entryPicture(entry, ownPhoto, onLoaded = null) {
 }
 
 // Nur die Bildquelle eines Eintrags (eigenes Foto wird dafür aus der Datenbank geholt)
-async function entryPictureSrc(entry) {
+export async function entryPictureSrc(entry) {
   const own = await PhotoDB.get(entry.id).catch(() => null);
   return (await entryPicture(entry, own)).src;
 }
 
-function renderCardImageSwitch() {
+export function renderCardImageSwitch() {
   if (!els.binderImageSwitch) return;
   const mode = cardImageMode();
   els.binderImageSwitch.querySelectorAll('button[data-img]').forEach((button) => {
@@ -118,7 +121,7 @@ function renderCardImageSwitch() {
   });
 }
 
-function initCardImages() {
+export function initCardImages() {
   if (!els.binderImageSwitch) return;
   els.binderImageSwitch.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-img]');

@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/collector.js
    Sammler-Level und Sammler-Orden – gedacht auch für riesige Sammlungen:
@@ -10,6 +8,18 @@
    - Sammler-Orden in Stufen (z. B. 100 … 100.000 Karten)
    ========================================================= */
 
+import { _t, LOCALE } from './i18n.js';
+import { el, els, Events, load, save } from './core.js';
+import { normalizeName } from './price.js';
+import { entryValue, getCollection, WISHLIST } from './collection.js';
+import { showToast } from './ui.js';
+import { foilOf } from './cardview.js';
+import { splitCode } from './binder.js';
+import { euroWhole, getGoals } from './goals.js';
+import { medalBadge, medalItem } from './medals.js';
+import { cs, longestScanStreak } from './sleeves.js';
+import { getOpenings } from './boosters.js';
+
 const COLLECTOR_KEY = 'ygo.collectorLevel'; // zuletzt gefeiertes Level
 
 /* ---------- Kennzahlen ---------- */
@@ -18,9 +28,9 @@ let collectorCache = null;
 let collectorCacheAt = 0;
 
 // Nach Änderungen an Sammlung oder Zielen neu rechnen
-const invalidateCollectorStats = () => { collectorCache = null; };
+export const invalidateCollectorStats = () => { collectorCache = null; };
 
-function collectorStats() {
+export function collectorStats() {
   if (collectorCache && Date.now() - collectorCacheAt < 1500) return collectorCache;
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const singles = owned.filter((e) => e.kind !== 'sealed');
@@ -71,8 +81,8 @@ function collectorXp(stats = collectorStats()) {
 
 // Level n braucht insgesamt 40·(n−1)² Punkte: Level 10 = 3.240, Level 50 = 96.040, Level 100 = 392.040
 const LEVEL_STEP = 40;
-const xpForLevel = (level) => LEVEL_STEP * (level - 1) ** 2;
-const levelForXp = (xp) => Math.floor(Math.sqrt(Math.max(0, xp) / LEVEL_STEP)) + 1;
+export const xpForLevel = (level) => LEVEL_STEP * (level - 1) ** 2;
+export const levelForXp = (xp) => Math.floor(Math.sqrt(Math.max(0, xp) / LEVEL_STEP)) + 1;
 
 // Sammler-Ränge: ab Level … (jeder mit eigenem Orden)
 const COLLECTOR_RANKS = [
@@ -94,7 +104,7 @@ function collectorRank(level) {
   return [...COLLECTOR_RANKS].reverse().find((r) => level >= r.level) ?? COLLECTOR_RANKS[0];
 }
 
-function collectorProgress(stats = collectorStats()) {
+export function collectorProgress(stats = collectorStats()) {
   const xp = collectorXp(stats);
   const level = levelForXp(xp.total);
   const from = xpForLevel(level);
@@ -130,14 +140,14 @@ const COLLECTOR_MEDALS = [
   ['goals', '🎯', 'round', 'red', 'crimson', [1, 5, 25, 100], (n) => (n === 1 ? _t('Erstes Sammelziel erreicht') : _t('{0} Sammelziele erreicht', n))],
 ];
 
-function tierDesign(shape, enamel, ribbon, tier, tiers) {
+export function tierDesign(shape, enamel, ribbon, tier, tiers) {
   const step = Math.min(MEDAL_TIER_METALS.length - 1, Math.floor((tier / Math.max(1, tiers - 1)) * (MEDAL_TIER_METALS.length - 1)));
   const top = tier === tiers - 1 && tiers > 2;
   return { shape: top ? 'laurel' : shape, metal: MEDAL_TIER_METALS[step], enamel, ribbon };
 }
 
 // Alle Sammler-Orden; je Kennzahl die erreichten Stufen und die nächste offene
-function collectorMedals(stats = collectorStats(), { all = false } = {}) {
+export function collectorMedals(stats = collectorStats(), { all = false } = {}) {
   const out = [];
   COLLECTOR_MEDALS.forEach(([key, icon, shape, enamel, ribbon, tiers, label]) => {
     const have = stats[key];
@@ -157,7 +167,7 @@ function collectorMedals(stats = collectorStats(), { all = false } = {}) {
 
 /* ---------- Anzeige im Fortschritt ---------- */
 
-function renderCollector() {
+export function renderCollector() {
   if (!els.collectorBox) return;
   const p = collectorProgress();
   els.collectorMedal.replaceChildren(medalBadge(p.rank.design, p.rank.icon, 'collector-medal'));
@@ -194,7 +204,7 @@ function checkCollectorLevel() {
 }
 
 let collectorTimer = null;
-function initCollector() {
+export function initCollector() {
   if (!els.collectorBox) return;
   Events.on('collection:changed', () => {
     invalidateCollectorStats();

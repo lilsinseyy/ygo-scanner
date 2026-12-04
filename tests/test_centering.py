@@ -9,7 +9,7 @@ DRAW = """(([rot, skew])=>{const c=document.createElement('canvas');c.width=1200
   // Karte 590x860: Rand links 20, rechts 40 (=> 67/33), oben 25, unten 25 (=> 50/50)
   g.fillStyle='#caa24e';g.fillRect(0,0,590,860);g.fillStyle='#2b5aa0';g.fillRect(20,25,530,810);
   g.fillStyle='#e8e0c8';g.fillRect(60,120,450,400);
-  lastScanFull=c.toDataURL('image/jpeg',0.95);})"""
+  session.lastScanFull=c.toDataURL('image/jpeg',0.95);})"""
 with sync_playwright() as p:
     b=p.chromium.launch(**LAUNCH)
     pg=b.new_context(locale="de-DE", viewport={"width":390,"height":844},service_workers="block").new_page(); errs=[]
@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg.screenshot(path=OUT + "/g_corner.png")
     pg.click("#gradingWarp"); pg.wait_for_timeout(1500); print("zurück:", pg.evaluate("grading.sides.front.mode"))
     # Nicht erkennbares Bild → Ecken-Modus
-    pg.evaluate("(()=>{const c=document.createElement('canvas');c.width=600;c.height=600;const g=c.getContext('2d');g.fillStyle='#777';g.fillRect(0,0,600,600);lastScanFull=c.toDataURL();grading.sides.front=null})()")
+    pg.evaluate("(()=>{const c=document.createElement('canvas');c.width=600;c.height=600;const g=c.getContext('2d');g.fillStyle='#777';g.fillRect(0,0,600,600);session.lastScanFull=c.toDataURL();grading.sides.front=null})()")
     pg.click("#gradingUseScan"); pg.wait_for_timeout(800); print("Unklar:", pg.evaluate("grading.sides.front.mode"))
     pg.evaluate(DRAW,[2,0]); pg.click("#gradingUseScan"); pg.wait_for_timeout(1500)
     pg.screenshot(path=OUT + "/g_lines.png", full_page=False)

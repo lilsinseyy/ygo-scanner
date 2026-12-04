@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/weekly.js
    Preis-Wochenbericht: was hat sich in den letzten 7 Tagen getan?
@@ -8,6 +6,14 @@
    Zum Wochenstart erscheint ein Hinweis in der Sammlung;
    jederzeit abrufbar unter Sammlung → Wert.
    ========================================================= */
+
+import { _t, LOCALE } from './i18n.js';
+import { daysAgo, el, els, load, localDay, pl, save, weekKey } from './core.js';
+import { withIcon } from './icons.js';
+import { entryValue, euro, getCollection, updateAllPrices, WISHLIST } from './collection.js';
+import { movers, priceKey, priceList, VALUE_HISTORY_KEY } from './values.js';
+import { getSales } from './market.js';
+import { markNews } from './nav.js';
 
 const WEEKLY_SEEN_KEY = 'ygo.weeklySeen';
 const WEEK_MS = 7 * 86_400_000;
@@ -133,7 +139,7 @@ function openWeekly() {
   renderWeekly();
 }
 
-function initWeekly() {
+export function initWeekly() {
   if (!els.weeklyDialog) return;
   els.weeklyOpen.addEventListener('click', openWeekly);
   els.weeklyBannerOpen.addEventListener('click', openWeekly);

@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/spares.js
    Doppelte Karten: was du öfter hast, als du brauchst.
@@ -9,11 +7,20 @@
    „Zu verkaufen“ markieren – passende Einträge werden dafür geteilt.
    ========================================================= */
 
+import { _t, _tn } from './i18n.js';
+import { el, els, Events, load, pl, save } from './core.js';
+import { withIcon } from './icons.js';
+import { normalizeName } from './price.js';
+import { euro, getCollection, MARKS, newId, saveCollection, WISHLIST } from './collection.js';
+import { showToast } from './ui.js';
+import { getDecks } from './decks.js';
+import { markNews } from './nav.js';
+
 const SPARE_KEEP_KEY = 'ygo.spareKeep';
 const spareKeep = () => (load(SPARE_KEEP_KEY, 1) === 3 ? 3 : 1);
 
 // Größter Bedarf je Karte in einem einzelnen Deck
-function deckNeeds() {
+export function deckNeeds() {
   const needs = new Map();
   getDecks().forEach((deck) => {
     const inDeck = new Map();
@@ -26,7 +33,7 @@ function deckNeeds() {
 }
 
 // Einzelkarten (ohne Wunschliste, versiegelte Produkte und gegradete Karten) nach Karte gruppiert
-function spareGroups(collection = getCollection(), keep = spareKeep()) {
+export function spareGroups(collection = getCollection(), keep = spareKeep()) {
   const needs = deckNeeds();
   const groups = new Map();
   collection
@@ -140,7 +147,7 @@ function renderSpares() {
   });
 }
 
-function initSpares() {
+export function initSpares() {
   if (!els.spareList) return;
   els.spareKeep.addEventListener('change', () => {
     save(SPARE_KEEP_KEY, Number(els.spareKeep.value) === 3 ? 3 : 1);

@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/deckbuilder.js
    „Deck aus der Sammlung“: Archetyp wählen → die App baut ein
@@ -8,6 +6,19 @@
    kommen die beliebtesten fehlenden Archetyp-Karten dazu –
    die setzt „Fehlende auf Wunschliste“ dann auf die Wunschliste.
    ========================================================= */
+
+import { _t } from './i18n.js';
+import { el, els, pl } from './core.js';
+import { apiGet } from './recognition.js';
+import { normalizeName } from './price.js';
+import { getCollection, WISHLIST } from './collection.js';
+import { showToast } from './ui.js';
+import {
+  BAN_LIMIT, banStatus, createDeck, deckCardFromApi, isExtraCard, loadBanlist, openDeck, ownedCount,
+  updateDeck,
+} from './decks.js';
+import { fillArchetypes } from './binder.js';
+import { markNews } from './nav.js';
 
 const AUTO_DECK_SIZE = 40;
 const AUTO_EXTRA_MAX = 15;
@@ -138,7 +149,7 @@ async function openAutoDeck() {
   });
 }
 
-function initDeckBuilder() {
+export function initDeckBuilder() {
   if (!els.autoDeckOpen) return;
   els.autoDeckOpen.addEventListener('click', openAutoDeck);
   els.autoDeckCancel.addEventListener('click', () => els.autoDeckDialog.close());

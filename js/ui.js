@@ -1,11 +1,22 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/ui.js
    Update-Hinweis, Hinweise unten, Serien-Scan
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
+
+import { _t } from './i18n.js';
+import {
+  APK_URL, APP_VERSION, CONFIG, el, els, Events, IS_NATIVE, load, logError, RELEASE_API, save,
+  session,
+} from './core.js';
+import { setIconText } from './icons.js';
+import {
+  collectionName, defaultTarget, getCollection, mergeKey, newId, removeFromWishlist, sanitizeEntry,
+  saveCollection, WISHLIST,
+} from './collection.js';
+import { authSummary } from './auth.js';
+import { isPhoto, PhotoDB } from './photos.js';
+import { SHOP_TARGET, shopSeriesAdd } from './shopping.js';
+import { markNews } from './nav.js';
 
 /* ---------- Update-Hinweis (nur Android-App) ---------- */
 
@@ -47,7 +58,7 @@ async function checkForUpdate() {
 
 let toastTimer = null;
 
-function showToast(text, { undo = null, icon: name = null } = {}) {
+export function showToast(text, { undo = null, icon: name = null } = {}) {
   setIconText(els.toastText, name, text);
   els.toastUndo.hidden = !undo;
   els.toastUndo.onclick = () => {
@@ -61,10 +72,9 @@ function showToast(text, { undo = null, icon: name = null } = {}) {
 
 /* ---------- Serien-Scan ---------- */
 
-let seriesArmed = false; // der laufende Scan darf automatisch hinzufügen
 let seriesCount = 0;
 
-function seriesOn() {
+export function seriesOn() {
   return els.seriesMode.checked;
 }
 
@@ -74,7 +84,7 @@ function updateSeriesInfo() {
 }
 
 // Fügt eine Karte hinzu bzw. erhöht die Anzahl; liefert eine Rückgängig-Funktion
-function addToCollection(prefill) {
+export function addToCollection(prefill) {
   const data = sanitizeEntry({
     id: newId(),
     name: prefill.name,
@@ -121,17 +131,17 @@ function addToCollection(prefill) {
   return { undo, total, entryId };
 }
 
-function seriesAdd() {
-  if (!seriesArmed || !lastLookup) return;
-  seriesArmed = false;
+export function seriesAdd() {
+  if (!session.seriesArmed || !session.lastLookup) return;
+  session.seriesArmed = false;
   const toShop = els.seriesTarget.value === SHOP_TARGET;
-  const { undo, total } = toShop ? { undo: shopSeriesAdd(lastLookup), total: 1 } : addToCollection({ ...lastLookup, auth: authSummary() });
+  const { undo, total } = toShop ? { undo: shopSeriesAdd(session.lastLookup), total: 1 } : addToCollection({ ...session.lastLookup, auth: authSummary() });
   seriesCount += 1;
   updateSeriesInfo();
   if (!toShop) markNews('sammlung');
   navigator.vibrate?.([30, 40, 30]);
   const where = toShop ? _t('Einkaufsliste') : collectionName(els.seriesTarget.value);
-  showToast(`✓ ${lastLookup.name} → ${where}${total > 1 ? _t(' (jetzt {0}×)', total) : ''}`, {
+  showToast(`✓ ${session.lastLookup.name} → ${where}${total > 1 ? _t(' (jetzt {0}×)', total) : ''}`, {
     undo: () => {
       undo();
       seriesCount = Math.max(0, seriesCount - 1);
@@ -142,7 +152,7 @@ function seriesAdd() {
 
 /* ---------- Bilder zeichnen und teilen (Jahresrückblick, Vitrine) ---------- */
 
-function roundRect(g, x, y, w, h, r) {
+export function roundRect(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y);
   g.arcTo(x + w, y, x + w, y + h, r);
@@ -153,7 +163,7 @@ function roundRect(g, x, y, w, h, r) {
 }
 
 // Bild laden; bei Fehler null statt Ausnahme
-const loadPicture = (src) => new Promise((resolve) => {
+export const loadPicture = (src) => new Promise((resolve) => {
   if (!src) {
     resolve(null);
     return;
@@ -165,7 +175,7 @@ const loadPicture = (src) => new Promise((resolve) => {
 });
 
 // Canvas als PNG teilen: in der App über das Teilen-Menü, im Browser per Web-Share oder Download
-async function shareCanvas(canvas, name, title, dialogTitle = title) {
+export async function shareCanvas(canvas, name, title, dialogTitle = title) {
   try {
     if (IS_NATIVE) {
       const { Filesystem, Share } = window.Capacitor.Plugins;
@@ -195,7 +205,7 @@ async function shareCanvas(canvas, name, title, dialogTitle = title) {
 }
 
 // Serien-Scan: mehrere Karten nacheinander ohne Nachfragen aufnehmen
-function initSeries() {
+export function initSeries() {
   els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));
   updateSeriesInfo();
   els.seriesMode.addEventListener('change', () => {
@@ -205,7 +215,7 @@ function initSeries() {
   });
 }
 
-function initUpdate() {
+export function initUpdate() {
   if (!IS_NATIVE && /Android/i.test(navigator.userAgent)) {
     els.appDownload.href = APK_URL;
     els.appDownload.hidden = false;

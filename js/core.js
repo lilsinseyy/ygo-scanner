@@ -1,26 +1,24 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/core.js
    Grundlagen: Elemente, Einstellungen, Zustand, Hilfsfunktionen
-   Alle Dateien teilen sich einen gemeinsamen Bereich und werden
-   in fester Reihenfolge geladen (siehe index.html).
    ========================================================= */
 
-const $ = (id) => document.getElementById(id);
+import { _t, LANG } from './i18n.js';
+
+export const $ = (id) => document.getElementById(id);
 
 // Läuft die App als installierte Android-App (Capacitor) statt im Browser?
-const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
-const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
-const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-const APP_VERSION = '1.93.0'; // immer zusammen mit VERSION in sw.js ändern
+export const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
+export const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
+export const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
+export const APP_VERSION = '1.94.0'; // immer zusammen mit VERSION in sw.js ändern
 
 // Bauteile der Seite über ihre id: els.scanButton ist <… id="scanButton">.
 // Jedes Modul holt sich so genau die Elemente, die es benutzt – beim
 // ersten Zugriff gesucht, danach gemerkt. Fehlt eine id im HTML, gibt es
 // sofort einen klaren Fehler statt eines stillen null (tests/run.py prüft
 // außerdem vorab, dass jede benutzte id im HTML steht).
-const els = new Proxy({}, {
+export const els = new Proxy({}, {
   get(found, id) {
     if (typeof id !== 'string') return undefined;
     if (!(id in found)) {
@@ -32,7 +30,7 @@ const els = new Proxy({}, {
   },
 });
 
-const CONFIG = {
+export const CONFIG = {
   api: 'https://db.ygoprodeck.com/api/v7',
   // Feste Version: ein Update des CDN-Pakets kann die App nicht unbemerkt verändern
   tesseractUrl: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
@@ -48,41 +46,50 @@ const CONFIG = {
   storage: { history: 'ygo.history', theme: 'ygo.theme', collection: 'ygo.collection', camera: 'ygo.camera', exposure: 'ygo.exposure', series: 'ygo.series', updateDismissed: 'ygo.updateDismissed', decks: 'ygo.decks', banlist: 'ygo.banlist', collections: 'ygo.collections', activeCollection: 'ygo.activeCollection', target: 'ygo.target' },
 };
 
-const LANG_NAMES = { DE: _t('Deutsch'), EN: _t('Englisch'), FR: _t('Französisch'), IT: _t('Italienisch'), ES: _t('Spanisch'), PT: _t('Portugiesisch') };
+export const LANG_NAMES = { DE: _t('Deutsch'), EN: _t('Englisch'), FR: _t('Französisch'), IT: _t('Italienisch'), ES: _t('Spanisch'), PT: _t('Portugiesisch') };
 // Auflage: 1st Edition, Unlimited oder Limited Edition (steht links unter dem Kartenbild)
-const EDITIONS = { first: _t('1. Auflage'), unlimited: _t('Unlimited'), limited: _t('Limited Edition') };
-const CONDITIONS = { MT: _t('Mint'), NM: _t('Near Mint'), EX: _t('Excellent'), GD: _t('Good'), LP: _t('Light Played'), PL: _t('Played'), PO: _t('Poor') };
+export const EDITIONS = { first: _t('1. Auflage'), unlimited: _t('Unlimited'), limited: _t('Limited Edition') };
+export const CONDITIONS = { MT: _t('Mint'), NM: _t('Near Mint'), EX: _t('Excellent'), GD: _t('Good'), LP: _t('Light Played'), PL: _t('Played'), PO: _t('Poor') };
 
 // YGOPRODeck unterstützt diese Sprachen; EN ist Standard, ES wird nicht unterstützt.
-const API_LANG = { DE: 'de', FR: 'fr', IT: 'it', PT: 'pt' };
+export const API_LANG = { DE: 'de', FR: 'fr', IT: 'it', PT: 'pt' };
 
 // Sprachkürzel im Set-Code (z. B. LOB-DE001, alt: LOB-G001) → Auswahlwert
-const CODE_LANG = {
+export const CODE_LANG = {
   DE: 'DE', G: 'DE', EN: 'EN', E: 'EN', '': 'EN',
   FR: 'FR', F: 'FR', IT: 'IT', I: 'IT', SP: 'ES', S: 'ES', PT: 'PT', P: 'PT',
 };
 
-let stream = null;
-let torchOn = false;
-let scanHints = null;      // Zusatzinfos vom letzten Scan für die unscharfe Suche
-let lastCaptureInfo = '';  // z. B. "Foto 1400×2040" – hilft bei der Fehlersuche
-let busy = false;
-let lastSetCode = null;
-let lastLookup = null;     // letzte erfolgreiche Preisabfrage – Vorlage für "Zur Sammlung"
-let lastResults = null;    // alle Treffer der letzten Suche { cards, query, lang, code }
-let lastPhoto = null;      // Ergebnis der letzten Fotoanalyse
-let refCard = null;        // gewählte Karte als Vergleich für den Echtheits-Check
-let authAnswers = {};      // Antworten der Checkliste { checkId: 'ok' | 'unsure' | 'bad' }
-let dialogAuth = null;     // Check-Ergebnis, das mit dem Dialog gespeichert wird
-let dialogCardId = null;   // Datenbank-ID der Karte im Dialog
-let dialogExtra = {};      // Foto, Archetyp, Grading – werden mit dem Dialog gespeichert
-let lastScanPhoto = null;  // Vorschaubild des letzten Scans (für den Sammelordner)
-let lastCapturePhoto = null; // Kartenfoto in voller Auflösung vom letzten Kamera-Scan
-let pendingGrading = null; // Grading-Ergebnis, das beim nächsten Hinzufügen mitgespeichert wird
-let lastScanFull = null;   // letzter Scan in voller Auflösung (für den Grading-Check, nur im Speicher)
-let lastCard = null;       // zuletzt angezeigte Karte (vollständige Daten, für Decks)
-let editingId = null;      // ID des Eintrags, der im Dialog bearbeitet wird
-let dialogApiPrice = null; // vorbefüllter API-Preis, um manuelle Änderungen zu erkennen
+// Alle freischaltbaren Belohnungen, nach Gruppen. Die Liste liegt hier, weil sich
+// mehrere Module schon beim Laden eintragen (rewards.js, sleeves.js, showcase.js).
+export const UNLOCK_GROUPS = [];
+
+// Zustand der laufenden Sitzung, den mehrere Module lesen und ändern
+export const session = {
+  stream: null,
+  torchOn: false,
+  scanHints: null, // Zusatzinfos vom letzten Scan für die unscharfe Suche
+  lastCaptureInfo: '', // z. B. "Foto 1400×2040" – hilft bei der Fehlersuche
+  busy: false,
+  lastSetCode: null,
+  lastLookup: null, // letzte erfolgreiche Preisabfrage – Vorlage für "Zur Sammlung"
+  lastResults: null, // alle Treffer der letzten Suche { cards, query, lang, code }
+  lastPhoto: null, // Ergebnis der letzten Fotoanalyse
+  refCard: null, // gewählte Karte als Vergleich für den Echtheits-Check
+  authAnswers: {}, // Antworten der Checkliste { checkId: 'ok' | 'unsure' | 'bad' }
+  dialogAuth: null, // Check-Ergebnis, das mit dem Dialog gespeichert wird
+  dialogCardId: null, // Datenbank-ID der Karte im Dialog
+  dialogExtra: {}, // Foto, Archetyp, Grading – werden mit dem Dialog gespeichert
+  lastScanPhoto: null, // Vorschaubild des letzten Scans (für den Sammelordner)
+  lastCapturePhoto: null, // Kartenfoto in voller Auflösung vom letzten Kamera-Scan
+  pendingGrading: null, // Grading-Ergebnis, das beim nächsten Hinzufügen mitgespeichert wird
+  lastScanFull: null, // letzter Scan in voller Auflösung (für den Grading-Check, nur im Speicher)
+  lastCard: null, // zuletzt angezeigte Karte (vollständige Daten, für Decks)
+  editingId: null, // ID des Eintrags, der im Dialog bearbeitet wird
+  dialogApiPrice: null, // vorbefüllter API-Preis, um manuelle Änderungen zu erkennen
+  seriesArmed: false, // der laufende Serien-Scan darf automatisch hinzufügen
+  activeCollection: 'main', // angezeigte Sammlung (beim Start aus dem Speicher geladen)
+};
 
 /* ---------- Hilfsfunktionen ---------- */
 
@@ -93,10 +100,10 @@ let dialogApiPrice = null; // vorbefüllter API-Preis, um manuelle Änderungen z
    Ältere Daten aus localStorage werden beim Start einmalig übernommen.
    Ohne IndexedDB arbeitet die App wie früher mit localStorage weiter. */
 
-const ERROR_LOG_KEY = 'ygo.errorLog';
+export const ERROR_LOG_KEY = 'ygo.errorLog';
 // bleiben bewusst in localStorage (klein, müssen auch vor dem Start funktionieren)
-const INTRO_KEY = 'ygo.intro';
-const INTRO_COVER_KEY = 'ygo.introCover';
+export const INTRO_KEY = 'ygo.intro';
+export const INTRO_COVER_KEY = 'ygo.introCover';
 const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test', INTRO_KEY, INTRO_COVER_KEY]);
 
 /* ---------- Ereignisse ----------
@@ -112,7 +119,7 @@ const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test', INTRO_KEY, INTRO_COV
      openings:changed              Booster-Öffnungen gespeichert
      looks:changed                 Rahmen/Testmodus geändert → Ordner neu zeichnen
      view:shown      {view}        Unteransicht (Handel/Spielen) oder Einstellungen geöffnet */
-const Events = (() => {
+export const Events = (() => {
   const listeners = new Map();
   return {
     on(name, fn) {
@@ -158,7 +165,7 @@ function idbRun(db, store, mode, action) {
 }
 
 // Einfacher Speicher: get/set/remove/keys/count/entries – Fehler ergeben null bzw. leere Werte
-function idbKV(name, store) {
+export function idbKV(name, store) {
   let dbPromise = null;
   const db = () => {
     dbPromise ??= idbOpen(name, store).catch((err) => {
@@ -196,7 +203,7 @@ function idbKV(name, store) {
   };
 }
 
-const Store = (() => {
+export const Store = (() => {
   const DB_NAME = 'ygo-data';
   const OS = 'kv';
   const cache = new Map();   // Schlüssel → JSON-Text
@@ -328,7 +335,7 @@ const Store = (() => {
   };
 })();
 
-function load(key, fallback) {
+export function load(key, fallback) {
   try {
     const value = Store.get(key);
     return value ? JSON.parse(value) : fallback;
@@ -338,7 +345,7 @@ function load(key, fallback) {
 }
 
 // Gibt false zurück, wenn sofort klar ist, dass nicht gespeichert werden konnte
-function save(key, value, options) {
+export function save(key, value, options) {
   let json;
   try {
     json = JSON.stringify(value);
@@ -349,7 +356,7 @@ function save(key, value, options) {
   return Store.set(key, json, options);
 }
 
-function forget(key) {
+export function forget(key) {
   Store.remove(key);
 }
 
@@ -359,7 +366,7 @@ function forget(key) {
 
 const ERROR_LOG_MAX = 40;
 
-function getErrorLog() {
+export function getErrorLog() {
   try {
     const list = JSON.parse(localStorage.getItem(ERROR_LOG_KEY) ?? '[]');
     return Array.isArray(list) ? list : [];
@@ -368,7 +375,7 @@ function getErrorLog() {
   }
 }
 
-function logError(where, error) {
+export function logError(where, error) {
   try {
     const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error ?? '');
     const stack = error instanceof Error && error.stack ? String(error.stack).split('\n').slice(1, 4).map((l) => l.trim()).join(' | ') : '';
@@ -396,26 +403,26 @@ window.addEventListener('unhandledrejection', (event) => logError('Promise', eve
 
 // Zahl mit passender Einzahl/Mehrzahl: pl(1, 'Karte', 'Karten') → „1 Karte“
 /* Datum: Kalendertage immer in Ortszeit als JJJJ-MM-TT (so sortieren sie als Text richtig) */
-const localDay = (date = new Date()) => date.toLocaleDateString('sv');
-const daysAgo = (days) => localDay(new Date(Date.now() - days * 86_400_000));
+export const localDay = (date = new Date()) => date.toLocaleDateString('sv');
+export const daysAgo = (days) => localDay(new Date(Date.now() - days * 86_400_000));
 // Woche = Montag dieser Woche
-function weekKey(date = new Date()) {
+export function weekKey(date = new Date()) {
   const monday = new Date(date);
   monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
   return localDay(monday);
 }
 
 // „3 Karten“ – Schlüssel mit §1/§n, weil z. B. „Booster“ im Englischen eine Mehrzahl braucht
-const pl = (n, one, many) => `${n} ${_t(n === 1 ? `${one}§1` : `${many}§n`)}`;
+export const pl = (n, one, many) => `${n} ${_t(n === 1 ? `${one}§1` : `${many}§n`)}`;
 
-function el(tag, text, attrs = {}) {
+export function el(tag, text, attrs = {}) {
   const node = document.createElement(tag);
   if (text != null) node.textContent = text;
   Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
   return node;
 }
 
-function setLines(target, lines) {
+export function setLines(target, lines) {
   target.replaceChildren();
   lines.filter(Boolean).forEach((line, i) => {
     if (i > 0) target.append(el('br'));
@@ -423,19 +430,19 @@ function setLines(target, lines) {
   });
 }
 
-function setStatus(title, ...lines) {
+export function setStatus(title, ...lines) {
   els.statusText.textContent = title;
   setLines(els.details, lines);
 }
 
-function setBusy(state) {
-  busy = state;
-  els.scanButton.disabled = state || !stream;
+export function setBusy(state) {
+  session.busy = state;
+  els.scanButton.disabled = state || !session.stream;
   els.priceButton.disabled = state;
   els.imageInput.disabled = state;
 }
 
-function loadScript(src) {
+export function loadScript(src) {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = src;
@@ -476,7 +483,7 @@ function loadScript(src) {
 })();
 
 // Wird am Ende des App-Starts aufgerufen: erst jetzt ist die App wirklich auf dem Bildschirm
-function startIntro() {
+export function startIntro() {
   const intro = document.getElementById('intro');
   if (!intro || intro.classList.contains('play')) return;
   // zwei Bilder abwarten, damit der stehende Ordner sicher sichtbar war

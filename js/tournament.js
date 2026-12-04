@@ -1,5 +1,3 @@
-'use strict';
-
 /* =========================================================
    YGO Scanner – js/tournament.js
    Turnier für den Spieleabend: Spieler eintragen, die App lost aus.
@@ -9,11 +7,17 @@
    verliert das Spiel im Turnier automatisch.
    ========================================================= */
 
+import { _t } from './i18n.js';
+import { el, els, load, save } from './core.js';
+import { withIcon } from './icons.js';
+import { showToast } from './ui.js';
+import { shuffle, startDuel } from './duel.js';
+
 const TOURNEY_KEY = 'ygo.tournament';
 const TOURNEY_MAX_PLAYERS = 16;
 const BYE = null; // Freilos
 
-let tourney = { format: 'league', players: [], rounds: [], started: false };
+export let tourney = { format: 'league', players: [], rounds: [], started: false };
 
 function loadTourney() {
   const data = load(TOURNEY_KEY, null);
@@ -102,7 +106,7 @@ function advanceKo() {
   }
 }
 
-function setResult(r, i, result) {
+export function setResult(r, i, result) {
   const match = tourney.rounds[r]?.[i];
   if (!match || match.a === BYE || match.b === BYE) return;
   if (tourney.format === 'ko') {
@@ -124,7 +128,7 @@ function setResult(r, i, result) {
 
 /* ---------- Auswertung ---------- */
 
-function leagueTable() {
+export function leagueTable() {
   const rows = tourney.players.map((name, id) => ({ id, name, played: 0, won: 0, drawn: 0, lost: 0, points: 0 }));
   tourney.rounds.flat().forEach((m) => {
     if (!m.winner || m.a === BYE || m.b === BYE) return;
@@ -144,7 +148,7 @@ function leagueTable() {
   return rows.sort((x, y) => y.points - x.points || y.won - x.won || (beat(y.id, x.id) ? 1 : beat(x.id, y.id) ? -1 : 0) || x.name.localeCompare(y.name));
 }
 
-function tourneyChampion() {
+export function tourneyChampion() {
   if (!tourney.started) return null;
   if (tourney.format === 'ko') {
     const last = tourney.rounds.at(-1);
@@ -155,7 +159,7 @@ function tourneyChampion() {
   return leagueTable()[0].id;
 }
 
-function roundTitle(r) {
+export function roundTitle(r) {
   if (tourney.format !== 'ko') return _t('Runde {0} von {1}', r + 1, tourney.rounds.length);
   const left = koRoundCount(tourney.players.length) - r;
   if (left === 1) return _t('Finale');
@@ -284,7 +288,7 @@ function duelFromMatch(r, i) {
 }
 
 // Vom Duell gemeldet: player (0/1) hat keine Lebenspunkte mehr
-function tourneyDuelLost(ref, loser) {
+export function tourneyDuelLost(ref, loser) {
   const m = tourney.rounds[ref?.round]?.[ref?.match];
   if (!m || m.winner) return false;
   setResult(ref.round, ref.match, loser === 0 ? 'b' : 'a');
@@ -323,7 +327,7 @@ function handleTourneyClick(event) {
   renderTourney();
 }
 
-function initTourney() {
+export function initTourney() {
   if (!els.tourney) return;
   loadTourney();
   els.tourney.addEventListener('click', handleTourneyClick);

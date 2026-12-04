@@ -25,8 +25,9 @@ with sync_playwright() as p:
     # Ordner: eigenes Foto in 4K
     pg.evaluate("save(PHOTO_QUALITY_KEY,'max')")
     pg.click("#tab-sammlung"); pg.click("#viewBinder"); pg.wait_for_timeout(300)
-    pg.evaluate("photoTarget='a'")
-    pg.set_input_files("#binderPhoto", OUT + "/big.jpg"); pg.wait_for_timeout(1500)
+    with pg.expect_file_chooser() as chooser:
+        pg.evaluate("startBinderPhoto('a')")
+    chooser.value.set_files(OUT + "/big.jpg"); pg.wait_for_timeout(1500)
     print("Ordnerfoto:", pg.evaluate(f"PhotoDB.get('a').then({SIZE})"))
     # Backups verkleinern
     sizes = pg.evaluate(f"""(async()=>{{const b=await withPhotos(buildBackup());const i=await withPhotos(buildBackup(), INTERNAL_PHOTO_SIDE);
