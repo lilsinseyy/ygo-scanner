@@ -101,7 +101,7 @@ async function renderWeekly() {
     _t('Keine Karte ist billiger geworden.')));
   body.push(weeklySection(_t('Wunschliste'), 'star', r.wish.map((w) => [
     w.name,
-    w.hit ? _t('Wunschpreis {0} erreicht', euro.format(w.target)) : _t('vorher {0}', euro.format(w.from)),
+    w.hit && w.target != null ? _t('Wunschpreis {0} erreicht', euro.format(w.target)) : _t('vorher {0}', euro.format(w.from)),
     w.to != null ? euro.format(w.to) : '–', 'up', w.hit ? 'bell' : null,
   ]), _t('Keine Wunschkarte ist günstiger geworden.')));
   if (r.sales) body.push(withIcon(el('p', _t('Diese Woche verkauft: {0} für {1}', pl(r.sales, 'Karte', 'Karten'), euro.format(r.soldFor)), { class: 'weekly-note' }), 'euro'));

@@ -231,6 +231,7 @@ async function checkPriceAlarms(force = false) {
   const alarms = collection.filter((e) => e.collectionId === WISHLIST && e.target != null);
   if (!alarms.length) return;
   save(ALARM_CHECK_KEY, new Date().toISOString());
+  /** @type {{ name: string, price: number, target: number }[]} */
   const hits = [];
   const seen = new Map();
   for (const e of alarms) {
@@ -249,7 +250,7 @@ async function checkPriceAlarms(force = false) {
         const wasHit = e.price != null && e.price <= e.target;
         e.price = price;
         e.priceUpdated = new Date().toISOString();
-        if (price <= e.target && !wasHit) hits.push(e);
+        if (price <= e.target && !wasHit) hits.push({ name: e.name, price, target: e.target });
       }
     } catch {
       /* nächstes Mal wieder */

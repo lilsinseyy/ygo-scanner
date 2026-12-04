@@ -216,10 +216,10 @@ export function measureFrame(canvas) {
   const cols = range(oL + W * 0.12, oR - W * 0.12, 30);
   const near = 0.006;
   const far = 0.14; // auch stark verschobene Drucke (bis 14 % Rand) werden erfasst
-  const lr = rows.map((y) => [y, scanEdge(G, y, true, oL + W * near, oL + W * far), scanEdge(G, y, true, oR - W * near, oR - W * far)])
-    .filter(([, l, r]) => l != null && r != null);
-  const tb = cols.map((x) => [x, scanEdge(G, x, false, oT + H * near, oT + H * far), scanEdge(G, x, false, oB - H * near, oB - H * far)])
-    .filter(([, t, b]) => t != null && b != null);
+  // Messpunkt nur, wenn beide Kanten gefunden wurden: [Position, erste Kante, zweite Kante]
+  const pair = (pos, a, b) => (a != null && b != null ? [[pos, a, b]] : []);
+  const lr = rows.flatMap((y) => pair(y, scanEdge(G, y, true, oL + W * near, oL + W * far), scanEdge(G, y, true, oR - W * near, oR - W * far)));
+  const tb = cols.flatMap((x) => pair(x, scanEdge(G, x, false, oT + H * near, oT + H * far), scanEdge(G, x, false, oB - H * near, oB - H * far)));
   if (lr.length < 8 || tb.length < 8) return null;
 
   const iL = median(lr.map((p) => p[1]));

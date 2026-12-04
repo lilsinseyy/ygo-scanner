@@ -28,19 +28,17 @@ export async function loadBanlist(force = false) {
     if (!json?.data?.length) json = await apiGet('cardinfo.php', { banlist: 'tcg' });
     if (!json?.data?.length) return banlist;
     const version = await apiGet('checkDBVer.php', {}).catch(() => null);
+    /** @type {Record<string, { name: string, status: string }>} */
     const cards = {};
     json.data.forEach((c) => {
       const status = c.banlist_info?.ban_tcg;
       if (BAN_LIMIT[status] !== undefined) cards[c.id] = { name: c.name, status };
     });
-    banlist = {
-      updated: new Date().toISOString(),
-      dbDate: Array.isArray(version) ? version[0]?.last_update ?? null : null,
-      cards,
-    };
+    const dbDate = Array.isArray(version) ? version[0]?.last_update ?? null : null;
+    banlist = { updated: new Date().toISOString(), dbDate, cards };
     save(CONFIG.storage.banlist, banlist);
     // Banlist-Wächter (banwatch.js): nur wenn es schon eine ältere Liste gab
-    if (cached?.cards) Events.emit('banlist:changed', { before: cached.cards, after: cards, dbDate: banlist.dbDate });
+    if (cached?.cards) Events.emit('banlist:changed', { before: cached.cards, after: cards, dbDate });
   } catch (err) {
     console.warn('Bannliste nicht geladen', err);
   }

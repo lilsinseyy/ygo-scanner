@@ -125,6 +125,7 @@ export const Store = (() => {
       const [keys, values] = await Promise.all([req(tx.objectStore(OS).getAllKeys()), req(tx.objectStore(OS).getAll())]);
       keys.forEach((key, i) => cache.set(key, values[i]));
       // localStorage → Datenbank (erstes Update oder Daten, die von außen hineingelegt wurden)
+      /** @type {[string, string | null][]} */
       const moved = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
