@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/showcase.js
-   Vitrine: deine schönsten Karten hinter Glas als Bild zum Teilen
-   (1080 × 1350, passt für WhatsApp und Instagram). Selbst gestaltbar:
-   Auswahl der Karten, Gehäuse, Anordnung, Hintergrund, Rahmen, Titel.
-   Mehr Hintergründe, Rahmen und Anordnungen schaltest du durch
-   Sammeln, Scannen, das Quiz und den Rang im Kartenspiel frei.
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { el, els, load, save } from './core.js';
 import { normalizeName } from './price.js';
@@ -22,8 +13,6 @@ import { renderShowcaseCanvas } from './showcase-draw.js';
 export const SHOWCASE_KEY = 'ygo.showcase';
 export const SC_W = 1080;
 export const SC_H = 1350;
-
-/* ---------- Freischaltbares ---------- */
 
 const quizBest = () => quizStats().best;
 
@@ -76,8 +65,6 @@ const SHOWCASE_PICKS = [
   ['custom', _t('Eigene Wahl')],
 ];
 
-/* ---------- Einstellungen ---------- */
-
 export function showcaseSettings() {
   const raw = load(SHOWCASE_KEY, {}) ?? {};
   const profile = getProfile();
@@ -95,8 +82,6 @@ export function showcaseSettings() {
 }
 
 const saveShowcase = (patch) => save(SHOWCASE_KEY, { ...showcaseSettings(), ...patch });
-
-/* ---------- Karten auswählen ---------- */
 
 const FOIL_RANK = { secret: 2, holo: 1, plain: 0 };
 
@@ -128,8 +113,6 @@ export function showcaseCards(settings) {
 }
 
 /* Zeichnen: siehe js/showcase-draw.js */
-
-/* ---------- Dialog ---------- */
 
 let showcaseDraw = 0;
 async function refreshShowcase() {

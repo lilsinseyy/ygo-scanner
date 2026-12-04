@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/icons.js
-   Eigene Linien-Symbole im Stil der Menüleiste (24 × 24,
-   Strichstärke über CSS, Farbe = currentColor). Sie werden
-   einmal als SVG-Sprite eingefügt und überall per
-   <svg class="ico"><use href="#i-name"/></svg> benutzt –
-   im HTML direkt, im Code über icon(), withIcon() und setIconText().
-   ========================================================= */
-
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const ICONS = {
@@ -62,7 +53,6 @@ const ICONS = {
   trendDown: '<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
 };
 
-// Ein Symbol als SVG-Element (dekorativ, für Screenreader verborgen)
 export function icon(name, extraClass = '') {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', `ico${extraClass ? ` ${extraClass}` : ''}`);

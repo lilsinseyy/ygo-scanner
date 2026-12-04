@@ -1,9 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/health.js
-   Speicher-Warnung, Speicheranzeige und Fehlerprotokoll
-   (Einstellungen & Daten)
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { APP_VERSION, el, els, ERROR_LOG_KEY, Events, getErrorLog, IS_NATIVE, pl, Store } from './core.js';
 import { shareText } from './collection.js';
@@ -19,15 +13,11 @@ function formatBytes(bytes) {
   return `${(bytes / MB).toFixed(bytes < 10 * MB ? 1 : 0)} MB`;
 }
 
-/* ---------- Warnung, wenn Speichern fehlschlägt ---------- */
-
 function showSaveWarning() {
   if (!els.saveWarning) return;
   els.saveWarning.hidden = false;
   window.scrollTo(0, 0);
 }
-
-/* ---------- Speicheranzeige ---------- */
 
 async function renderStorageInfo() {
   if (!els.storageInfo) return;
@@ -47,8 +37,6 @@ async function renderStorageInfo() {
     : _t('Einfacher Speicher (ca. 5 MB) – bei sehr großen Sammlungen bitte regelmäßig sichern.');
   els.storageInfo.textContent = `${parts.join(' · ')}. ${where}`;
 }
-
-/* ---------- Fehlerprotokoll ---------- */
 
 export function errorLogText() {
   const list = getErrorLog();

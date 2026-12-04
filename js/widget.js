@@ -1,9 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/widget.js
-   Daten für das Android-Startbildschirm-Widget
-   (Sammlungswert, Karten, 7-Tage-Entwicklung, Tagesmissionen)
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { daysAgo, Events, IS_NATIVE, load, localDay, logError, pl } from './core.js';
 import { nativePlugin } from './recognition.js';

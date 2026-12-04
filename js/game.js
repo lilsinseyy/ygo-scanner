@@ -1,11 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/game.js
-   Kartenduell im Quartett-Stil mit deinen eigenen Karten.
-   Monster vergleichen ATK, DEF, Stufe oder Preis.
-   Zauber = Verstärker (Wirkung nach Zauberart, Bonus je nachdem,
-   wie gut der Zauber zum Monster passt). Fallen = Schutz bei Niederlage.
-   ========================================================= */
-
 import { _t, _tn } from './i18n.js';
 import { API_LANG, CONFIG, el, els, load, pl, save } from './core.js';
 import { withIcon } from './icons.js';
@@ -69,7 +61,6 @@ export function cardKind(info) {
   return 'other';
 }
 
-// Welche Typen/Attribute nennt ein Zaubertext?
 function spellTargets(desc, archetype) {
   let text = ` ${desc ?? ''} `;
   const races = [];
@@ -369,7 +360,6 @@ function cpuChooseStat() {
   return Object.keys(STATS).sort((a, b) => card.info[b] / game.avg[b] - card.info[a] / game.avg[a])[0];
 }
 
-// Computer setzt Zauber vor dem Aufdecken ein (einfache Taktik)
 function cpuPreSpells() {
   const p = game.cpu;
   const strength = p.card.info[game.stat] / game.avg[game.stat];
@@ -490,13 +480,12 @@ function endGame() {
   game.outcome = mine > his ? 'win' : his > mine ? 'loss' : 'draw';
   game.final = { mine, his };
   game.reward = unlockAllOn() ? null : awardGame(game.stats, game.outcome, game.difficulty);
-  renderCollection(); // Siege und Ass in Sammlung/Ordner aktualisieren
+  renderCollection();
   renderGame();
 }
 
 /* ---------- Anzeige ---------- */
 
-// Karte dreht sich räumlich von der Rückseite auf die Vorderseite
 function flipIn(tile) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || typeof tile.animate !== 'function') return;
   tile.animate([
@@ -585,7 +574,6 @@ function renderGame() {
   if (log.length) els.gameInfo.append(el('small', log.join(' '), { class: 'game-log' }));
 }
 
-// Kopfzeile: Runde und Kartenstand beider Seiten
 function gameScoreLine() {
   const total = (side) => cardsLeft(side) + game[side].zone.length;
   const me = (titleName() ? _t('Du („{0}“)', titleName()) : _t('Du')) + (unlockAllOn() ? _t(' (Testmodus)') : '');

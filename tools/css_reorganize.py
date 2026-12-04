@@ -167,7 +167,7 @@ def render(items):
         bucket.append(dict(it))
     texts = {}
     for name, desc, _ in BUCKETS:
-        lines = [f'/* YGO Scanner – {name}.css\n   {desc}.\n   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */\n']
+        lines = [f'/* {desc}. */\n']
         open_ctx = ()
         for it in out[name]:
             ctx = it['ctx']

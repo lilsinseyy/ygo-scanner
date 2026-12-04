@@ -1,15 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/i18n.js
-   Mehrsprachigkeit. Der deutsche Text ist zugleich der Schlüssel:
-     _t('Karte hinzufügen')            → „Add card“ (auf Englisch)
-     _t('{0} Karten gefunden', n)      → Platzhalter {0}, {1} … werden ersetzt
-   Fehlt eine Übersetzung, bleibt der deutsche Text stehen.
-   Ein Zusatz nach „§“ unterscheidet gleiche deutsche Wörter (z. B. Mehrzahl).
-   Neue Texte: in allen js/lang-xx.js ergänzen – tools/i18n_check.py zeigt, was fehlt.
-   Die Wörterbücher liegen in js/lang-xx.js und werden vor dem
-   übrigen Code geladen. Die Sprache gilt je Gerät (localStorage).
-   ========================================================= */
-
 const APP_LANGS = { de: 'Deutsch', en: 'English', fr: 'Français', it: 'Italiano', es: 'Español', pt: 'Português' };
 const APP_LANG_KEY = 'ygo.lang';
 export const I18N_DATA = {};
@@ -77,7 +65,6 @@ export function _tn(n, one, many, ...args) {
   return _t(n === 1 ? one : many, n, ...args);
 }
 
-// Sprachwahl in den Einstellungen; die Kartensuche startet in der App-Sprache
 export function initLanguage() {
   translateDom();
   const select = document.getElementById('appLanguage');

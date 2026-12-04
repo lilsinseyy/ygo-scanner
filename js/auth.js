@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/auth.js
-   Echtheits-Check (Checkliste)
-   ========================================================= */
-
 import { _t, _tn } from './i18n.js';
 import { el, els, session } from './core.js';
 import { cardMeta } from './price.js';
@@ -204,7 +199,7 @@ export function resetAuth() {
 
 // Vergleichsdaten der gewählten Karte (offizieller Text, Werte, Ausgabe)
 export function setRefCard(card, print, lang) {
-  if (session.refCard && session.refCard.name !== card.name) resetAuth(); // andere Karte → neue Prüfung
+  if (session.refCard && session.refCard.name !== card.name) resetAuth();
   session.refCard = { ...card, print, lang };
 
   const box = els.authReference;

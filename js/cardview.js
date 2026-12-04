@@ -1,11 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/cardview.js
-   „Karte in der Hand“: Karte aus dem Ordner groß ansehen.
-   Neigt man das Handy (Lagesensor) oder zieht mit dem Finger,
-   kippt die Karte mit; Holo-Karten glänzen je nach Seltenheit.
-   Bewegt werden nur transform/opacity → flüssig.
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { els } from './core.js';
 import { setIconText } from './icons.js';
@@ -29,7 +21,7 @@ export const CardViewer = (() => {
   let pictures = { official: null, own: null, showing: null };
   let target = { x: 0, y: 0 };
   let cur = { x: 0, y: 0 };
-  let base = null; // Haltung beim Öffnen = „gerade“
+  let base = null;
   let sensor = false;
   let dragging = false;
   let frame = null;
@@ -94,7 +86,7 @@ export const CardViewer = (() => {
     els.cardViewerName.textContent = e.name;
     els.cardViewerMeta.textContent = [e.code, e.rarity, e.quantity > 1 ? `${e.quantity}×` : '', e.price ? euro.format(e.price) : '']
       .filter(Boolean).join(' · ');
-    target = { x: -4, y: 7 }; // kleiner Schwung beim Öffnen
+    target = { x: -4, y: 7 };
     cur = { x: 0, y: 0 };
     base = null;
     sensor = false;

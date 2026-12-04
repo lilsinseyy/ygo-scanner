@@ -1,11 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/bgalarm.js
-   Preisalarm im Hintergrund (nur Android-App): gibt die Wunschkarten
-   mit Wunschpreis an das Handy weiter. Dort prüft ein Hintergrund-Job
-   (PriceAlarmWorker.java) zweimal am Tag die Cardmarket-Preise und
-   schickt eine Benachrichtigung, auch wenn die App geschlossen ist.
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { els, Events, IS_NATIVE, load, logError, pl, save } from './core.js';
 import { nativePlugin } from './recognition.js';

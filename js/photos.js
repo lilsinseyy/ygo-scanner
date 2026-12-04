@@ -1,9 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/photos.js
-   Eigene Kartenfotos (für den Sammelordner) in IndexedDB –
-   dort ist viel mehr Platz als im normalen Browser-Speicher.
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { el, els, Events, idbKV, load, pl, save } from './core.js';
 import { clamp } from './camera.js';

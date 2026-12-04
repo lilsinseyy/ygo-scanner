@@ -1,11 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/boosters.js
-   Booster-Öffnungen: Kosten gegen Wert der gezogenen Karten,
-   Trefferquoten je Seltenheit – und ein Kalender mit neuen Sets.
-   Während eine Öffnung läuft, zählt jede Karte, die zur Sammlung
-   kommt (Scan, Serien-Scan, Ordnerseite, manuell), als „gezogen“.
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { el, els, Events, load, localDay, pl, save } from './core.js';
 import { withIcon } from './icons.js';
@@ -55,8 +47,6 @@ function openingStats(o) {
   const best = [...o.pulls].sort((a, b) => (b.price ?? 0) - (a.price ?? 0))[0] ?? null;
   return { value, cards, rarities, best, profit: o.cost != null ? value - o.cost : null };
 }
-
-/* ---------- Anzeige ---------- */
 
 const signedEuro = (v) => `${v >= 0 ? '+' : '−'}${euro.format(Math.abs(v))}`;
 

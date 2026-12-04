@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/nav.js
-   Menü (fünf Bereiche, Unteransichten, Zahnrad) und Hell/Dunkel
-   ========================================================= */
-
 import { $, CONFIG, els, Events, load, save, session } from './core.js';
 import { stopCamera } from './camera.js';
 
@@ -40,7 +35,6 @@ export function showTab(name, { push = true } = {}) {
   if (push && location.hash !== `#${name}`) history.pushState(null, '', `#${name}`);
 }
 
-// Punkt am Menü: dort gibt es etwas Neues (z. B. Preis nach einem Scan)
 export function markNews(name) {
   if (!$(`panel-${name}`)?.hidden) return;
   $(`tab-${tabGroup(name)}`)?.classList.add('has-news');
@@ -63,8 +57,6 @@ export function initTabs() {
   window.addEventListener('popstate', () => showTab(location.hash.slice(1), { push: false }));
   showTab(location.hash.slice(1), { push: false });
 }
-
-/* ---------- Theme ---------- */
 
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;

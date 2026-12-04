@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/share.js
-   Teilen per QR-Code – ganz ohne Server:
-   Deck, Wunschliste oder Tauschkarten werden komprimiert in einen
-   Link gepackt (…/ygo-scanner/#s=…) und als QR-Code angezeigt.
-   Mit der App einlesen (Foto vom Code) – oder mit der Handykamera,
-   dann öffnet sich die Liste in der Web-Version.
-   ========================================================= */
-
 import { _t, _tn } from './i18n.js';
 import { el, els, pl } from './core.js';
 import { clamp, loadImage } from './camera.js';

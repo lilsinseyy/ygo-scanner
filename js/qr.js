@@ -1,10 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/qr.js
-   QR-Code-Erzeugung (Byte-Modus, Version 1–40, automatische Maske)
-   nach dem Verfahren der Norm ISO/IEC 18004 – ohne fremde Bibliothek.
-   QR.encode(bytes, 'M') → { size, modules: boolean[][] }
-   ========================================================= */
-
 import { _t } from './i18n.js';
 
 export const QR = (() => {
@@ -164,7 +157,7 @@ export const QR = (() => {
       for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i));
       set(8, size - 8, true);
     };
-    drawFormat(0); // reserviert die Felder
+    drawFormat(0);
     if (ver >= 7) {
       let rem = ver;
       for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
@@ -273,7 +266,7 @@ export const QR = (() => {
         bestScore = s;
         best = m;
       }
-      applyMask(m); // rückgängig
+      applyMask(m);
     }
     if (forceMask != null) best = forceMask;
     applyMask(best);
@@ -281,7 +274,6 @@ export const QR = (() => {
     return { size, modules, version: ver };
   }
 
-  // Als Canvas zeichnen (mit Ruhezone)
   function toCanvas(qr, scale = 8, border = 4) {
     const c = document.createElement('canvas');
     const n = (qr.size + border * 2) * scale;

@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/medals.js
-   Orden: jede Belobigung, jeder Titel und jeder Rang hat ein eigenes
-   Ordensdesign – Form, Metall, Emaille, Ordensband und Motiv passend
-   zum Namen. Gezeichnet als SVG mit Licht und Schatten (plastisch),
-   antippen dreht den Orden um: hinten steht, wofür es ihn gibt.
-   Feste Farben sind hier gewollt (echte Metalle und Bänder).
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { el } from './core.js';
 import { withIcon } from './icons.js';
@@ -150,7 +141,6 @@ function medalStarPoints(n, outer, inner, rotate = -Math.PI / 2) {
   return pts;
 }
 
-// Umriss der Ordensform als SVG-Pfad
 function medalShapePath(shape) {
   switch (shape) {
     case 'hex': return medalPolygon(Array.from({ length: 6 }, (_, i) => {
@@ -176,7 +166,6 @@ function medalShapePath(shape) {
   }
 }
 
-// Lorbeerkranz um eine runde Scheibe
 function laurelLeaves(fill) {
   let out = '';
   for (const side of [-1, 1]) {
@@ -204,7 +193,6 @@ function ribbonSvg(id, colors) {
     <path d="M36,52 H64 L62,47 H38 Z" fill="#000" opacity=".3"/>`;
 }
 
-// Fertiges Ordens-SVG als Text
 function medalSvg(design, icon) {
   const id = `md${++medalSeq}`;
   const [dark, mid, shine, mid2] = MEDAL_METALS[design.metal] ?? MEDAL_METALS.bronze;
@@ -245,7 +233,7 @@ export function medalItem({ key, icon, label, need, done, design }) {
   const button = el('button', null, { type: 'button', class: 'medal-flip', 'aria-label': `${label} – ${done ? _t('Erreicht') : _t('Noch nicht erreicht')}${need ? `: ${need}` : ''}` });
   const inner = el('span', null, { class: 'medal-inner' });
   const front = el('span', null, { class: 'medal-front' });
-  front.innerHTML = medalSvg(design ?? MEDAL_DESIGNS[key] ?? MEDAL_DESIGNS.first, icon); // eigenes, festes SVG
+  front.innerHTML = medalSvg(design ?? MEDAL_DESIGNS[key] ?? MEDAL_DESIGNS.first, icon);
   if (!done) front.append(withIcon(el('span', null, { class: 'medal-lock' }), 'lock'));
   const back = el('span', null, { class: 'medal-back' });
   back.append(el('strong', done ? _t('✓ Erreicht') : _t('Noch offen')), el('small', need || label));
@@ -261,7 +249,6 @@ export function medalList(items) {
   return ul;
 }
 
-// Kleiner Orden ohne Umdrehen (z. B. Rang neben dem Namen)
 export function medalBadge(design, icon, cls = 'medal-mini') {
   const span = el('span', null, { class: cls, 'aria-hidden': 'true' });
   span.innerHTML = medalSvg(design, icon);

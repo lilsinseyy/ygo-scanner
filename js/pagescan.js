@@ -1,9 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/pagescan.js
-   Ordnerseite scannen: ein Foto einer 9er-Seite → Ecken festlegen →
-   geradeziehen → in 3×3 Felder teilen → jede Karte einzeln erkennen.
-   ========================================================= */
-
 import { _t, _tn } from './i18n.js';
 import { API_LANG, el, els, Events } from './core.js';
 import { clamp, loadImage } from './camera.js';

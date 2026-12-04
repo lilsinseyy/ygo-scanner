@@ -1,16 +1,8 @@
-/* =========================================================
-   YGO Scanner – js/sounds.js
-   Soundeffekte, direkt per Klangsynthese erzeugt (Web Audio) –
-   keine Sounddateien, keine Lizenzen, kaum Speicher.
-     scan   heller „Bling“: Karte erkannt
-     sort   Karte gleitet in die Hülle + leises „Tock“
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { els, Events, load, logError, save } from './core.js';
 import { showToast } from './ui.js';
 
-const SOUND_KEY = 'ygo.sound';           // an/aus
+const SOUND_KEY = 'ygo.sound';
 const SOUND_VOLUME_KEY = 'ygo.soundVolume';
 const SOUND_LEVELS = { leise: 0.35, mittel: 0.7, laut: 1 };
 
@@ -94,7 +86,7 @@ export const Sounds = (() => {
         tone(f * 2, t + dt, { peak: 0.04, decay: 0.25 });
         tone(f * 3.01, t + dt, { peak: 0.015, decay: 0.12 });
       });
-      noiseBurst(t, 0.05, { peak: 0.03, filter: 'highpass', from: 6000, to: 6000, q: 0.7 }); // feines Funkeln
+      noiseBurst(t, 0.05, { peak: 0.03, filter: 'highpass', from: 6000, to: 6000, q: 0.7 });
     },
     // Karte gleitet in die Hülle: Wischen von hell nach dunkel, dann „Tock“
     sort(t) {

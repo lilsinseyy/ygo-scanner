@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/showcase-draw.js
-   Zeichnet das Vitrinen-Bild: Wand (Hintergrund), Messingschild
-   mit Titel, Gehäuse mit Rückwand, Licht von oben, Glasböden
-   bzw. Podeste, die Karten – und davor eine Glasscheibe mit
-   Spiegelungen. Feste Farben sind hier gewollt: es wird ein
-   echtes Möbelstück nachgebildet, kein Teil der Oberfläche.
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { euro } from './collection.js';
 import { loadPicture, roundRect } from './ui.js';
@@ -66,7 +57,7 @@ function paintBackground(g, id) {
         g.stroke();
       }
       break;
-    default: // Samt
+    default:
       fill([[0, '#2a0f14'], [1, '#0d0507']]);
   }
 }
@@ -94,7 +85,7 @@ function materialFill(g, material, x0, y0, x1, y1) {
 /* Räumliche Tiefe: der Innenraum als Kasten mit Fluchtpunkt etwas über der Mitte.
    caseDepth(inner, t) = Querschnitt in der Tiefe t (0 = Glasscheibe vorn, 1 = Rückwand). */
 const CASE_DEPTH = 0.74; // Rückwand im Verhältnis zur Öffnung vorn
-const CARD_DEPTH = 0.45; // Karten stehen etwa in der Mitte
+const CARD_DEPTH = 0.45;
 
 function caseDepth(inner, t) {
   const vx = (inner.left + inner.right) / 2;
@@ -143,9 +134,9 @@ function drawCaseBack(g, inner, bg, material) {
   const tr = (r) => [r.right, r.top];
   const bl = (r) => [r.left, r.bottom];
   const br = (r) => [r.right, r.bottom];
-  wall([tl(front), tl(back), bl(back), bl(front)], front.left, 0, back.left, 0, 0.72, 0.5); // links
-  wall([tr(front), tr(back), br(back), br(front)], front.right, 0, back.right, 0, 0.72, 0.5); // rechts
-  wall([tl(front), tr(front), tr(back), tl(back)], 0, front.top, 0, back.top, 0.85, 0.6); // Decke
+  wall([tl(front), tl(back), bl(back), bl(front)], front.left, 0, back.left, 0, 0.72, 0.5);
+  wall([tr(front), tr(back), br(back), br(front)], front.right, 0, back.right, 0, 0.72, 0.5);
+  wall([tl(front), tr(front), tr(back), tl(back)], 0, front.top, 0, back.top, 0.85, 0.6);
   // Boden aus dem Material des Gehäuses
   fillPolygon(g, [bl(front), br(front), br(back), bl(back)], materialFill(g, material, front.left, back.bottom, front.right, front.bottom));
   wall([bl(front), br(front), br(back), bl(back)], 0, back.bottom, 0, front.bottom, 0.55, 0.2);
@@ -162,7 +153,6 @@ function drawCaseBack(g, inner, bg, material) {
   g.restore();
 }
 
-// Licht von oben: Leiste vorn unter der Decke und warme Lichtkegel auf die Rückwand
 function drawCaseLights(g, inner, columns) {
   const front = caseDepth(inner, 0);
   const back = caseDepth(inner, 1);
@@ -206,14 +196,13 @@ function drawGlassShelf(g, inner, v, pass) {
     g.fillRect(front.left, Math.max(fy, by) + 4, front.w, 40);
   } else {
     g.fillStyle = 'rgba(210,240,255,0.28)';
-    g.fillRect(front.left, fy, front.w, 8); // Glaskante
+    g.fillRect(front.left, fy, front.w, 8);
     g.fillStyle = 'rgba(240,252,255,0.8)';
     g.fillRect(front.left, fy, front.w, 2);
   }
   g.restore();
 }
 
-// Kleiner Acryl-Ständer unter einer Karte
 function drawStand(g, x, y, w) {
   g.save();
   fillPolygon(g, [[x + w * 0.12, y - 10], [x + w * 0.88, y - 10], [x + w * 0.96, y + 8], [x + w * 0.04, y + 8]], 'rgba(210,240,255,0.22)');
@@ -264,7 +253,6 @@ function drawPodiumStep(g, inner, x, y, w, rank, material) {
   g.restore();
 }
 
-// Glasscheibe davor: leichte Tönung, schräge Spiegelstreifen, Glanz oben, Kante
 function drawGlassPane(g, inner) {
   const { left, top, right, bottom } = inner;
   const height = bottom - top;
@@ -308,7 +296,6 @@ function drawGlassPane(g, inner) {
   g.restore();
 }
 
-// Rahmen des Gehäuses (vor der Scheibe), mit Maserung beim Holz, Griff und Schlüsselloch
 function drawCaseFrame(g, material) {
   const { x, y, w, h, border } = SC_CASE;
   const inner = caseInner();
@@ -361,7 +348,6 @@ function drawCaseFrame(g, material) {
   g.restore();
 }
 
-// Messingschild mit Titel an der Wand über der Vitrine
 function drawPlaque(g, title) {
   g.save();
   g.font = '700 64px Georgia, serif';
@@ -392,7 +378,7 @@ function drawPlaque(g, title) {
   });
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillStyle = 'rgba(255,248,220,0.6)'; // eingravierte Schrift: helle Kante darunter
+  g.fillStyle = 'rgba(255,248,220,0.6)';
   g.fillText(title, SC_W / 2, y + h / 2 + 3, w - 80);
   g.fillStyle = '#3a2706';
   g.fillText(title, SC_W / 2, y + h / 2, w - 80);
@@ -423,7 +409,7 @@ function layoutSlots(id, inner, count = SHOWCASE_LAYOUTS.find((l) => l.id === id
     const y0 = top + (bottom - top - (rows * h + (rows - 1) * gapY)) / 2;
     const out = [];
     for (let r = 0; r < rows; r++) {
-      const inRow = Math.min(cols, n - r * cols); // letzte Reihe mittig
+      const inRow = Math.min(cols, n - r * cols);
       const x0 = left + (width - (inRow * w + (inRow - 1) * gapX)) / 2;
       for (let c = 0; c < inRow; c++) out.push([x0 + c * (w + gapX), y0 + r * (h + gapY), w]);
     }
@@ -452,7 +438,6 @@ function layoutSlots(id, inner, count = SHOWCASE_LAYOUTS.find((l) => l.id === id
   return grid(count, ...gaps);
 }
 
-// Glasböden unter jeder Kartenreihe (Raster) bzw. Ständer/Treppchen
 function drawFixtures(g, settings, slots, inner, material) {
   if (settings.layout === 'podium') {
     // hintere Klötze zuerst (die Seiten der äußeren Klötze liegen hinter dem mittleren)

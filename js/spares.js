@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/spares.js
-   Doppelte Karten: was du öfter hast, als du brauchst.
-   Behalten wird je Karte 1 Exemplar (oder ein Playset aus 3)
-   bzw. so viele, wie dein größtes Deck davon braucht.
-   Der Rest lässt sich mit einem Tipp als „Zum Tauschen“ oder
-   „Zu verkaufen“ markieren – passende Einträge werden dafür geteilt.
-   ========================================================= */
-
 import { _t, _tn } from './i18n.js';
 import { el, els, Events, load, pl, save } from './core.js';
 import { withIcon } from './icons.js';
@@ -19,7 +10,6 @@ import { markNews } from './nav.js';
 const SPARE_KEEP_KEY = 'ygo.spareKeep';
 const spareKeep = () => (load(SPARE_KEEP_KEY, 1) === 3 ? 3 : 1);
 
-// Größter Bedarf je Karte in einem einzelnen Deck
 export function deckNeeds() {
   const needs = new Map();
   getDecks().forEach((deck) => {

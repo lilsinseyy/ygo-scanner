@@ -1,6 +1,4 @@
-/* YGO Scanner – 04-sammlung.css
-   Sammlungsliste, Filter, Kartenformular, Wert, Preisalarme, Verkäufe, versiegelte Produkte, doppelte Karten.
-   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+/* Sammlungsliste, Filter, Kartenformular, Wert, Preisalarme, Verkäufe, versiegelte Produkte, doppelte Karten. */
 
 .collection {
   padding: 16px;

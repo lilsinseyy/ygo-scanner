@@ -1,6 +1,4 @@
-/* YGO Scanner – 11-karte-in-der-hand.css
-   Karte in der Hand: große Kartenansicht mit Neigung, Holo-Glanz und Kartenkante.
-   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+/* Karte in der Hand: große Kartenansicht mit Neigung, Holo-Glanz und Kartenkante. */
 
 .cv-close {
   position: absolute;

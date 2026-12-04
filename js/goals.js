@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/goals.js
-   Sammelziele: eigene Ziele wie „Set LOB komplett“, „alle
-   Blauäugigen“, „Deck X komplett“, „Sammlung 500 € wert“ oder
-   „1000 Karten“ – mit Fortschrittsbalken, was noch fehlt und
-   was davon gerade günstig zu haben ist. Erreichte Ziele
-   werden gefeiert und bleiben als Trophäe stehen.
-   ========================================================= */
-
 import { _t, _tn, LOCALE } from './i18n.js';
 import { el, els, Events, load, localDay, pl, save } from './core.js';
 import { withIcon } from './icons.js';
@@ -49,7 +40,7 @@ export function getGoals() {
 
 function saveGoals(goals) {
   save(GOALS_KEY, goals);
-  invalidateCollectorStats(); // erreichte Ziele zählen für Sammler-Level und Orden
+  invalidateCollectorStats();
 }
 
 function goalTitle(goal) {
@@ -152,7 +143,7 @@ async function checkGoals() {
   navigator.vibrate?.([40, 60, 40, 60, 120]);
   showToast(_t('Ziel erreicht: {0}!', reached.map(goalTitle).join(', ')), { icon: 'trophy' });
   markNews('sammlung');
-  if (!els.progressView.hidden) renderProgress(); // Ziele und Orden
+  if (!els.progressView.hidden) renderProgress();
 }
 
 /* ---------- Vorschläge ---------- */
@@ -324,7 +315,7 @@ function renderGoalRow(goal, p) {
   return li;
 }
 
-const goalCache = new Map(); // letzte Berechnung je Ziel (für Wunschlisten-Knöpfe)
+const goalCache = new Map();
 
 export async function renderGoals() {
   if (!els.goalList) return;

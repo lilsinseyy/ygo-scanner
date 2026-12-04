@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/decks.js
-   Decks & Bannliste
-   ========================================================= */
-
 import { _t, _tn, LOCALE } from './i18n.js';
 import { API_LANG, CONFIG, el, els, Events, load, pl, save, session } from './core.js';
 import { clamp } from './camera.js';
@@ -581,7 +576,6 @@ async function importYdk(event) {
   }
 }
 
-// .ydk-Text als neues Deck anlegen (Datei-Import und QR-Code)
 export async function importYdkText(text, name) {
   {
     const parts = { main: [], extra: [], side: [] };

@@ -1,11 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/cardimages.js
-   Offizielle Kartenbilder für Ordner und Quartett-Spiel.
-   Jedes Bild wird nur EINMAL aus der Kartendatenbank geladen
-   und dann auf dem Handy gespeichert (danach auch offline).
-   Eigene Fotos bleiben unberührt.
-   ========================================================= */
-
 import { els, idbKV, IS_NATIVE, load, save } from './core.js';
 import { nativePlugin } from './recognition.js';
 import { isPhoto, PhotoDB } from './photos.js';

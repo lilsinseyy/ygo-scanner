@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/ui.js
-   Update-Hinweis, Hinweise unten, Serien-Scan
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import {
   APK_URL, APP_VERSION, CONFIG, el, els, Events, IS_NATIVE, load, logError, RELEASE_API, save,
@@ -17,8 +12,6 @@ import { authSummary } from './auth.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { SHOP_TARGET, shopSeriesAdd } from './shopping.js';
 import { markNews } from './nav.js';
-
-/* ---------- Update-Hinweis (nur Android-App) ---------- */
 
 function compareVersions(a, b) {
   const pa = a.split('.').map(Number);
@@ -41,7 +34,7 @@ async function checkForUpdate() {
     if (!res.ok) return;
     const latest = /v(\d+(?:\.\d+)+)/.exec((await res.json()).name ?? '')?.[1];
     if (!latest || compareVersions(latest, APP_VERSION) <= 0) return;
-    if (load(CONFIG.storage.updateDismissed, null) === latest) return; // für diese Version weggeklickt
+    if (load(CONFIG.storage.updateDismissed, null) === latest) return;
     els.updateText.textContent = _t('Neue Version {0} verfügbar (du hast {1})', latest, APP_VERSION);
     els.updateLink.href = APK_URL;
     els.updateBanner.hidden = false;
@@ -53,8 +46,6 @@ async function checkForUpdate() {
     /* offline o. Ä. – beim nächsten Start wieder */
   }
 }
-
-/* ---------- Hinweis unten mit "Rückgängig" ---------- */
 
 let toastTimer = null;
 
@@ -69,8 +60,6 @@ export function showToast(text, { undo = null, icon: name = null } = {}) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { els.toast.hidden = true; }, 6000);
 }
-
-/* ---------- Serien-Scan ---------- */
 
 let seriesCount = 0;
 
@@ -150,8 +139,6 @@ export function seriesAdd() {
   });
 }
 
-/* ---------- Bilder zeichnen und teilen (Jahresrückblick, Vitrine) ---------- */
-
 export function roundRect(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y);
@@ -204,7 +191,6 @@ export async function shareCanvas(canvas, name, title, dialogTitle = title) {
   }
 }
 
-// Serien-Scan: mehrere Karten nacheinander ohne Nachfragen aufnehmen
 export function initSeries() {
   els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));
   updateSeriesInfo();

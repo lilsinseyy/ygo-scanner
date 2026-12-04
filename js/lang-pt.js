@@ -1,5 +1,4 @@
-/* YGO Scanner – Übersetzung: Portugiesisch.
-   Schlüssel = deutscher Text (siehe js/i18n.js); fehlt ein Eintrag, erscheint der deutsche Text. */
+// Portugiesisch. Schlüssel ist der deutsche Text; fehlt einer, bleibt es deutsch.
 
 import { I18N_DATA } from './i18n.js';
 

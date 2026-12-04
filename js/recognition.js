@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/recognition.js
-   Bildanalyse, Texterkennung (Tesseract + Google ML Kit), Bilderkennung, Set-Code/Kartennummer
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { API_LANG, CODE_LANG, CONFIG, els, IS_NATIVE, loadScript, setStatus } from './core.js';
 import { clamp } from './camera.js';
@@ -62,8 +57,8 @@ export function analyzeImage(source) {
 }
 
 export function evaluate(m) {
-  const quality = [];     // Probleme mit dem Foto
-  const suspicious = [];  // mögliche Hinweise auf die Karte selbst
+  const quality = [];
+  const suspicious = [];
   const info = [];
   let score = 100;
 
@@ -186,7 +181,7 @@ export const sameSetNum = (code, parsed) => parsed.set === code.set && (parsed.n
 function extractPasscodes(text) {
   const tokens = text.toUpperCase().match(/(?<![0-9A-Z])[0-9ODQILZSBG]{8}(?![0-9A-Z])/g) ?? [];
   const codes = tokens
-    .filter((tok) => tok.replace(/\D/g, '').length >= 6) // überwiegend echte Ziffern
+    .filter((tok) => tok.replace(/\D/g, '').length >= 6)
     .map(fixDigits);
   return [...new Set(codes)];
 }
@@ -480,7 +475,6 @@ async function identifyCardNative(canvas, isCropped, art, onStep) {
   return { ...out, name, nameSource: name ? _t('Texterkennung, unsicher') : '' };
 }
 
-// Bei zugeschnittenen Karten: die längste plausible Zeile oben in der Namensleiste
 function nativeNameLine(lines, isCropped, res, canvas) {
   if (!isCropped) return '';
   const H = res?.height || canvas.height;
@@ -591,7 +585,6 @@ function areaResize(values, w, h, channels, size) {
   return out;
 }
 
-// Fingerabdruck eines Bildausschnitts (zone in Anteilen der Quelle)
 function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 }) {
   const zx = Math.round(source.width * zone.left);
   const zy = Math.round(source.height * zone.top);

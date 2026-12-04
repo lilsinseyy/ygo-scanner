@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/collection.js
-   Sammlungen, Wunschliste, Markierungen, Dialoge, Export/Import
-   ========================================================= */
-
 import { _t, _tn, LOCALE } from './i18n.js';
 import {
   API_LANG, CONDITIONS, CONFIG, EDITIONS, el, els, Events, IS_NATIVE, LANG_NAMES, load, localDay, pl,
@@ -67,10 +62,10 @@ export function sanitizeEntry(raw) {
     archetype: typeof raw.archetype === 'string' ? raw.archetype.slice(0, 60) : '',
     grading: sanitizeGrading(raw.grading),
     target: toPrice(raw.target), // Preisalarm (nur Wunschliste)
-    purchase: toPrice(raw.purchase), // Einkaufspreis pro Stück
+    purchase: toPrice(raw.purchase),
     purchased: typeof raw.purchased === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw.purchased) ? raw.purchased.slice(0, 10) : null,
     location: String(raw.location ?? '').trim().slice(0, 60), // Lagerort, z. B. „Ordner 2, S. 4“
-    kind: raw.kind === 'sealed' ? 'sealed' : 'card', // Einzelkarte oder versiegeltes Produkt
+    kind: raw.kind === 'sealed' ? 'sealed' : 'card',
     product: PRODUCTS[raw.product] ? raw.product : (raw.kind === 'sealed' ? 'other' : ''),
     gradeCompany: GRADERS.includes(raw.gradeCompany) ? raw.gradeCompany : '',
     grade: GRADERS.includes(raw.gradeCompany) && /^\d{1,2}(\.5)?$/.test(String(raw.grade ?? '').replace(',', '.')) ? String(raw.grade).replace(',', '.') : '',
@@ -297,7 +292,6 @@ function readCardForm() {
   return { name, quantity, price };
 }
 
-// Aus den Formularfeldern einen bereinigten Sammlungseintrag bauen
 function buildEntryFromForm({ name, quantity, price }) {
   const priceManual = price != null && price !== session.dialogApiPrice;
   const hasPurchase = els.fPurchase.value.trim() !== '';
@@ -865,7 +859,6 @@ function exportCsv() {
   setCollectionStatus(_t('CSV exportiert.'));
 }
 
-// Vollständiges Backup (Sammlungen, Decks, Historie) – siehe js/backup.js
 function exportBackup() {
   backupNow();
 }

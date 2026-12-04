@@ -1,6 +1,4 @@
-/* YGO Scanner – 05-ordner.css
-   Sammelordner mit Taschen, Hüllen und Einbänden, Umblättern, Stempelkarte, Fortschritt mit Sammelzielen und Orden.
-   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+/* Sammelordner mit Taschen, Hüllen und Einbänden, Umblättern, Stempelkarte, Fortschritt mit Sammelzielen und Orden. */
 
 .set-list {
   margin: 6px 0 0;

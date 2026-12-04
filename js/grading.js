@@ -1,10 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/grading.js
-   Grading-Check: misst die Zentrierung (Rand links/rechts, oben/unten)
-   und vergleicht mit den PSA-Stufen; dazu Ecken-Lupe und Zustandsfragen.
-   Ergebnis ist eine Einschätzung, keine offizielle Note.
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { el, els, session } from './core.js';
 import { withIcon } from './icons.js';
@@ -15,7 +8,7 @@ import { showToast } from './ui.js';
 // PSA-Zentrierung: größerer Rand in % (Vorderseite / Rückseite) → höchstmögliche Note
 const PSA_FRONT = [[55, 10], [60, 9], [65, 8], [70, 7], [80, 6], [85, 5], [90, 4]];
 const PSA_BACK = [[75, 10], [90, 9]];
-const CONDITION_CAP = { none: 10, light: 8, clear: 6 }; // grobe Richtwerte je Zustandsfrage
+const CONDITION_CAP = { none: 10, light: 8, clear: 6 };
 const LINES = ['oL', 'oR', 'oT', 'oB', 'iL', 'iR', 'iT', 'iB'];
 
 export const grading = {
@@ -413,7 +406,6 @@ function renderGrading() {
   els.gradingSave.disabled = !r.ceiling;
 }
 
-// Vier Ecken vergrößert – zum Prüfen auf weiße Stellen und Knicke
 function renderCorners() {
   els.cornerZoom.replaceChildren();
   const state = currentState();

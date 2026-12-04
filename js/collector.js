@@ -1,13 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/collector.js
-   Sammler-Level und Sammler-Orden – gedacht auch für riesige Sammlungen:
-   - Sammelpunkte aus der Sammlung (Karten, verschiedene Karten, Wert,
-     komplette Sets, Erstauflagen, Seltenheiten, Booster, Ziele …)
-   - Level ohne Obergrenze; je höher, desto mehr Punkte braucht das nächste
-   - Sammler-Ränge alle paar Level, jeder mit eigenem Orden
-   - Sammler-Orden in Stufen (z. B. 100 … 100.000 Karten)
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { el, els, Events, load, save } from './core.js';
 import { normalizeName } from './price.js';
@@ -20,14 +10,11 @@ import { medalBadge, medalItem } from './medals.js';
 import { cs, longestScanStreak } from './sleeves.js';
 import { getOpenings } from './boosters.js';
 
-const COLLECTOR_KEY = 'ygo.collectorLevel'; // zuletzt gefeiertes Level
-
-/* ---------- Kennzahlen ---------- */
+const COLLECTOR_KEY = 'ygo.collectorLevel';
 
 let collectorCache = null;
 let collectorCacheAt = 0;
 
-// Nach Änderungen an Sammlung oder Zielen neu rechnen
 export const invalidateCollectorStats = () => { collectorCache = null; };
 
 export function collectorStats() {
@@ -56,8 +43,6 @@ export function collectorStats() {
   collectorCacheAt = Date.now();
   return collectorCache;
 }
-
-/* ---------- Sammelpunkte und Level ---------- */
 
 // Woher die Punkte kommen: [Kennzahl, Punkte je Einheit, Beschriftung]
 const COLLECTOR_XP = [
@@ -114,8 +99,6 @@ export function collectorProgress(stats = collectorStats()) {
   return { ...xp, level, from, to, pct: Math.round(((xp.total - from) / (to - from)) * 100), rank, nextRank };
 }
 
-/* ---------- Sammler-Orden (in Stufen) ---------- */
-
 const fmtInt = (n) => n.toLocaleString(LOCALE);
 const MEDAL_TIER_METALS = ['bronze', 'silver', 'gold', 'platinum', 'rose', 'obsidian'];
 
@@ -146,7 +129,6 @@ export function tierDesign(shape, enamel, ribbon, tier, tiers) {
   return { shape: top ? 'laurel' : shape, metal: MEDAL_TIER_METALS[step], enamel, ribbon };
 }
 
-// Alle Sammler-Orden; je Kennzahl die erreichten Stufen und die nächste offene
 export function collectorMedals(stats = collectorStats(), { all = false } = {}) {
   const out = [];
   COLLECTOR_MEDALS.forEach(([key, icon, shape, enamel, ribbon, tiers, label]) => {
@@ -164,8 +146,6 @@ export function collectorMedals(stats = collectorStats(), { all = false } = {}) 
   });
   return out;
 }
-
-/* ---------- Anzeige im Fortschritt ---------- */
 
 export function renderCollector() {
   if (!els.collectorBox) return;

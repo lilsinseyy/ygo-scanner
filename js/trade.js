@@ -1,9 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/trade.js
-   Tausch-Rechner: was du gibst gegen das, was du bekommst –
-   mit Cardmarket-Preisen, Fairness-Anzeige und Übernahme in die Sammlung.
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { API_LANG, EDITIONS, el, els, LANG_NAMES, load, save, session } from './core.js';
 import { clamp } from './camera.js';
@@ -167,7 +161,6 @@ function handleTradeClick(event) {
   renderTrade();
 }
 
-// Tausch übernehmen: Gegebenes aus der Sammlung nehmen, Bekommenes hinzufügen
 function completeTrade() {
   const trade = getTrade();
   if (!window.confirm(_t('Tausch abschließen? Die gegebenen Karten werden aus deiner Sammlung entfernt, die bekommenen hinzugefügt.'))) return;

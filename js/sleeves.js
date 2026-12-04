@@ -1,10 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/sleeves.js
-   Sammelobjekte für den Ordner: Hüllen (Sleeves) und
-   Einbände. Freigeschaltet durch Sammeln (Meilensteine) und
-   durch Ränge im Quartett. Pro Ordner einstellbar.
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import {
   el, els, Events, INTRO_COVER_KEY, INTRO_KEY, load, localDay, save, session, UNLOCK_GROUPS,
@@ -18,8 +11,6 @@ import { getOpenings } from './boosters.js';
 const BINDER_STYLE_KEY = 'ygo.binderStyles'; // { [Ordner-ID]: { sleeve, cover } }
 export const SCAN_DAYS_KEY = 'ygo.scanDays';
 const COLL_UNLOCKS_KEY = 'ygo.unlocksSeen'; // ["gruppe:id", …]
-
-/* ---------- Kennzahlen der Sammlung (für Meilensteine) ---------- */
 
 function recordScanDay() {
   const days = load(SCAN_DAYS_KEY, []);
@@ -79,8 +70,6 @@ function collectionStats() {
 
 export const cs = () => collectionStats();
 export const cardsAtLeast = (n) => () => cs().cards >= n;
-
-/* ---------- Hüllen & Einbände ---------- */
 
 export const SLEEVES = [
   { id: 'standard', label: _t('Klar'), need: _t('immer verfügbar'), ok: () => true, free: true },
@@ -181,8 +170,6 @@ function checkCollectionUnlocks() {
     }
   }, 800);
 }
-
-/* ---------- Ordner aufklappen ---------- */
 
 function playCoverOpen() {
   const grid = els.binderGrid;

@@ -1,10 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/backup.js
-   Datensicherung: vollständiges Backup, Erinnerung, automatische
-   Schnappschüsse auf dem Gerät und (in der App) tägliche Sicherung
-   im Ordner "Dokumente/YGO Scanner".
-   ========================================================= */
-
 import { _t, _tn, LOCALE } from './i18n.js';
 import {
   APP_VERSION, CONFIG, el, els, forget, idbKV, IS_NATIVE, load, localDay, logError, pl, save, Store,
@@ -24,13 +17,13 @@ import { getOpenings } from './boosters.js';
 import { markNews } from './nav.js';
 
 const BACKUP = {
-  remindAfterDays: 14,      // ohne Sicherung nach außen → Erinnerung
-  maxSnapshots: 7,          // automatische Stände auf dem Gerät
+  remindAfterDays: 14,
+  maxSnapshots: 7,
   docsFolder: 'YGO Scanner',
 };
 
 const BACKUP_KEYS = {
-  last: 'ygo.lastBackup',         // letzte Sicherung nach außen (Datei/Teilen/Dokumente)
+  last: 'ygo.lastBackup',
   snapshots: 'ygo.snapshots',     // alt (bis 1.56): Schnappschüsse komplett – wird beim Start umgezogen
   autoDocs: 'ygo.autoDocs',       // tägliche Sicherung in Dokumente (nur App)
   lastDocsHash: 'ygo.lastDocsHash',
@@ -48,7 +41,7 @@ export function buildBackup() {
     collections: getCollections(),
     decks: getDecks(),
     history: getHistory(),
-    game: getProfile(), // Rang, Punkte, Siege je Karte
+    game: getProfile(),
     sales: getSales(),
     openings: getOpenings(),
   };

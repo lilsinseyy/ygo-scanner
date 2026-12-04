@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/deckbuilder.js
-   „Deck aus der Sammlung“: Archetyp wählen → die App baut ein
-   Deck zuerst aus Karten, die du schon hast (Archetyp-Karten,
-   dann bekannte Allrounder). Reicht das nicht für 40 Karten,
-   kommen die beliebtesten fehlenden Archetyp-Karten dazu –
-   die setzt „Fehlende auf Wunschliste“ dann auf die Wunschliste.
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { el, els, pl } from './core.js';
 import { apiGet } from './recognition.js';

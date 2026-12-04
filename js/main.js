@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/main.js
-   Umgebungsprüfung und Start: verbindet alle Module in fester Reihenfolge
-   ========================================================= */
-
 import { _t, initLanguage } from './i18n.js';
 import './lang-en.js';
 import './lang-fr.js';
@@ -60,8 +55,6 @@ import { initSounds } from './sounds.js';
 import './sync.js';
 import { initTabs, initTheme } from './nav.js';
 
-/* ---------- Umgebungsprüfung & PWA ---------- */
-
 async function checkEnvironment() {
   const problems = [];
   if (!window.isSecureContext) problems.push(_t('kein HTTPS (Kamera gesperrt)'));
@@ -77,7 +70,7 @@ async function checkEnvironment() {
   }
 
   let offline = false;
-  if ('serviceWorker' in navigator && window.isSecureContext && !IS_NATIVE) { // App bringt alles selbst mit
+  if ('serviceWorker' in navigator && window.isSecureContext && !IS_NATIVE) {
     try {
       await navigator.serviceWorker.register('sw.js');
       offline = true;
@@ -90,8 +83,6 @@ async function checkEnvironment() {
     ? _t('Systemprüfung: {0}', problems.join(' · '))
     : _t('Systemprüfung OK{0}', offline ? _t(' · Offline bereit') : '');
 }
-
-/* ---------- Start ---------- */
 
 async function init() {
   initIcons(); // Symbol-Sprite zuerst, das HTML verweist darauf

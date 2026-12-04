@@ -1,13 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/shopping.js
-   Einkaufs-Rechner für Börse und Flohmarkt: den Stapel eines
-   Verkäufers scannen (Serien-Scan mit Ziel „Einkaufsliste“)
-   oder suchen, seinen Preis eingeben – pro Karte oder für alles.
-   Die App vergleicht mit Cardmarket, zeigt Wunschlisten-Treffer
-   und was deinen Decks noch fehlt, und übernimmt den Kauf samt
-   Einkaufspreis in die Sammlung.
-   ========================================================= */
-
 import { _t, _tn } from './i18n.js';
 import { EDITIONS, el, els, Events, LANG_NAMES, load, localDay, pl, save, session } from './core.js';
 import { setIconText } from './icons.js';
@@ -24,7 +14,7 @@ import { deckNeeds } from './spares.js';
 import { markNews, showTab } from './nav.js';
 
 const SHOP_KEY = 'ygo.shopping';
-export const SHOP_TARGET = 'shopping'; // Ziel im Serien-Scan
+export const SHOP_TARGET = 'shopping';
 
 // Bewertung: Angebot im Verhältnis zum Marktwert
 const SHOP_LEVELS = [
@@ -74,7 +64,6 @@ function removeShopItem(uid) {
   renderShopping();
 }
 
-// Aus dem letzten Scan bzw. der letzten Preisabfrage
 const shopItemFromLookup = ({ name, cardId, code, rarity, language, price, edition }) => ({ name, cardId, code, rarity, language, edition, market: price });
 
 /* ---------- Rechnen ---------- */
@@ -102,7 +91,6 @@ function shareBundle(items, bundle) {
   return shares;
 }
 
-// Preis je Stück, den du tatsächlich zahlst
 export function shopPaid(shop) {
   if (shop.bundle != null && shop.items.length) return shareBundle(shop.items, shop.bundle);
   return new Map(shop.items.map((i) => [i.uid, i.ask]));
@@ -270,7 +258,6 @@ function shopFromScan() {
   showToast(_t('„{0}“ hinzugefügt.', session.lastLookup.name));
 }
 
-// Serien-Scan mit Ziel „Einkaufsliste“: jede erkannte Karte landet hier
 export function shopSeriesAdd(lookup) {
   const uid = addShopItem(shopItemFromLookup(lookup));
   return () => removeShopItem(uid);

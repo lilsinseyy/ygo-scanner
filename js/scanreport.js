@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/scanreport.js
-   „Falsch erkannt?“: nach jedem Scan lässt sich ein Bericht teilen –
-   Foto, was die Erkennung gelesen hat (Set-Code, Kartennummer, Name,
-   Bilderkennung mit Kandidaten), Aufnahme- und Bildqualität und die
-   richtige Karte. Damit lässt sich gezielt nachbessern, woran es lag.
-   Der Bericht ist eine JSON-Datei; es wird nichts automatisch verschickt.
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { APP_VERSION, els, IS_NATIVE, session } from './core.js';
 import { downloadFile } from './collection.js';

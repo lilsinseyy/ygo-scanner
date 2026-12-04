@@ -1,9 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/market.js
-   Handeln: Einkaufspreise, Verkäufe und Gewinn, Monatsbudget,
-   Lagerorte sowie Export für Cardmarket (Wantlist, Verkaufsliste).
-   ========================================================= */
-
 import { _t, _tn, LOCALE } from './i18n.js';
 import { CONDITIONS, EDITIONS, el, els, LANG_NAMES, load, localDay, pl, save } from './core.js';
 import { clamp } from './camera.js';
@@ -32,8 +26,6 @@ export function getSales() {
   }));
 }
 const saveSales = (list) => save(SALES_KEY, list.slice(-1000));
-
-/* ---------- Verkaufen ---------- */
 
 let sellingId = null;
 
@@ -76,8 +68,6 @@ function handleSell(event) {
   const profit = entry.purchase != null ? (price - entry.purchase) * qty : null;
   showToast(_t('{0}× {1} für {2} verkauft{3}.', qty, entry.name, euro.format(price * qty), profit != null ? ` (${profit >= 0 ? '+' : '−'}${euro.format(Math.abs(profit))})` : ''));
 }
-
-/* ---------- Bilanz (Ansicht „Wert“) ---------- */
 
 const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
 
@@ -146,14 +136,10 @@ export function renderBalance() {
   els.salesTitle.hidden = !sales.length;
 }
 
-/* ---------- Lagerorte ---------- */
-
 export function fillLocationSuggestions() {
   const places = [...new Set(getCollection().map((e) => e.location).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
   els.locationList.replaceChildren(...places.map((p) => el('option', null, { value: p })));
 }
-
-/* ---------- Cardmarket ---------- */
 
 // Cardmarket führt Karten unter dem englischen Namen → einmalig nachschlagen und merken
 async function englishNames(entries) {

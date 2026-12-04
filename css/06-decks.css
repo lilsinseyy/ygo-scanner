@@ -1,6 +1,4 @@
-/* YGO Scanner – 06-decks.css
-   Decks, Deckbauer, Banlist und Banlist-Wächter, Testhand.
-   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+/* Decks, Deckbauer, Banlist und Banlist-Wächter, Testhand. */
 
 .decks {
   padding: 16px;

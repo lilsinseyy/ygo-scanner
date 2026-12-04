@@ -1,10 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/binder.js
-   Digitaler Sammelordner: deine eigenen Fotos auf 3×3-Seiten,
-   Fortschritt je Set und Archetyp, fehlende Karten auf die
-   Wunschliste und Orden.
-   ========================================================= */
-
 import { _t, _tn } from './i18n.js';
 import { CONFIG, el, els, Events, load, save } from './core.js';
 import { withIcon } from './icons.js';
@@ -239,7 +232,6 @@ export async function turnBinderPage(dir) {
 // Karte, für die gerade ein eigenes Foto ausgewählt wird
 let photoTarget = null;
 
-// Antippen einer Hülle: Karte groß ansehen („Karte in der Hand“), dort auch eigenes Foto
 function handleBinderClick(event) {
   const pocket = event.target.closest('.pocket[data-id]');
   if (!pocket) return;
@@ -314,7 +306,6 @@ export async function renderProgress() {
 const setCardsCache = new Map();
 const apiPrice = (card) => toPrice(card.card_prices?.[0]?.cardmarket_price) || null;
 
-// Alle Karten eines Sets (je Nummer einmal), für Stempelkarte und Sammelziele
 export async function loadSetCards(prefix, info) {
   if (setCardsCache.has(prefix)) return setCardsCache.get(prefix);
   const res = await apiGet('cardinfo.php', { cardset: info.name });
@@ -331,7 +322,6 @@ export async function loadSetCards(prefix, info) {
   return cards;
 }
 
-// Nummern eines Sets, die du besitzt
 export function ownedSetNums(prefix, owned = ownedEntries()) {
   return new Set(owned.map((e) => splitCode(e.code)).filter((c) => c?.prefix === prefix).map((c) => c.num));
 }
@@ -547,7 +537,6 @@ async function renderArchetypes(owned) {
 
 /* Orden (Zeichnung in medals.js) */
 
-// Orden in Gruppen: Sammlung (in Stufen, siehe collector.js) und Kartenspiel
 function renderBadges() {
   const groups = [
     [_t('Sammlung'), collectorMedals()],

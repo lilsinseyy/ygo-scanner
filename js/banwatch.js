@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/banwatch.js
-   Banlist-Wächter: Sobald die App eine neue TCG-Banlist lädt
-   (siehe loadBanlist in decks.js), vergleicht sie alte und neue
-   Liste. Betrifft eine Änderung deine Decks, erscheint ein Hinweis
-   im Decks-Tab mit allen betroffenen Karten. Unter „Bannliste“
-   stehen zusätzlich alle Änderungen der letzten neuen Liste.
-   ========================================================= */
-
 import { _t, _tn, LOCALE } from './i18n.js';
 import { el, els, Events, load, save } from './core.js';
 import { setIconText, withIcon } from './icons.js';
@@ -76,7 +67,6 @@ function renderBanBanner() {
     : _t('Alle bleiben legal – Details ansehen →');
 }
 
-// Liste der Änderungen unter „Bannliste“
 function renderBanChanges() {
   const report = getBanReport();
   els.banChanges.replaceChildren();

@@ -1,16 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/sync.js
-   Abgleich zwischen mehreren Handys über dieselbe Datei in
-   Google Drive (gleiches Google-Konto).
-
-   Drei-Wege-Abgleich: Für jeden Eintrag wird verglichen, wie er
-   beim letzten Abgleich aussah (Basis), wie er jetzt hier aussieht
-   und wie er in Drive aussieht. So kommen neue Karten, Änderungen
-   UND Löschungen von beiden Seiten richtig an. Haben beide Seiten
-   denselben Eintrag verändert, gewinnt die hiesige Version
-   (bei Decks die zuletzt bearbeitete).
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { load, save } from './core.js';
 import {

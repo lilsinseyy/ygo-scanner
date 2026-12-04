@@ -1,13 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/rewards.js
-   Belohnungen fürs Kartenduell:
-   - Ränge (Punkte) – schalten stärkere Gegner frei
-   - Titel (für besondere Leistungen, frei wählbar)
-   - Tages- und Wochenmissionen
-   - Freischaltbares: Kartenrahmen, Rückseiten, Spielfelder
-   - Siege je Karte mit „Ass“, Spiel-Orden
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { el, els, Events, load, localDay, pl, save, UNLOCK_GROUPS, weekKey } from './core.js';
 import { setIconText, withIcon } from './icons.js';
@@ -465,7 +455,6 @@ export function rankBlock(profile = getProfile()) {
   return box;
 }
 
-// Übersicht aller Belohnungen mit Fortschritt
 function renderUnlockOverview(profile) {
   if (!els.gameUnlocks) return;
   const total = UNLOCK_GROUPS.reduce((s, g) => s + g.list.length, 0);
@@ -500,7 +489,6 @@ function renderUnlockOverview(profile) {
   }))));
 }
 
-// Vorschau aller Rahmen, Rückseiten und Spielfelder (bewegt)
 function previewGallery() {
   const wrap = el('div', null, { class: 'preview-gallery' });
   const section = (title, items, make) => {

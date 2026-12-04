@@ -1,9 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/duel.js
-   Duell-Werkzeuge: Lebenspunkte für zwei Spieler, Würfel, Münze
-   und Probehand aus deinen Decks.
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { el, els, Events, load, save } from './core.js';
 import { setIconText } from './icons.js';
@@ -31,7 +25,6 @@ function loadDuel() {
   }
 }
 
-// Neues Duell, optional mit Namen und Turnierspiel (siehe tournament.js)
 export function startDuel(names = null, match = null) {
   duel = { lp: [START_LP, START_LP], log: [] };
   if (names) duel.names = names;

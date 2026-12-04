@@ -1,11 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/quiz.js
-   Karten-Quiz: ein vergrößerter Bildausschnitt einer Karte aus deiner
-   Sammlung – welche ist es? Das Bild zoomt mit der Zeit heraus;
-   je früher die richtige Antwort, desto mehr Punkte. 10 Fragen pro Runde.
-   Punkte zählen für den Rang im Kartenspiel (gedeckelt pro Tag).
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { el, els, Events, load, localDay, save } from './core.js';
 import { withIcon } from './icons.js';
@@ -20,8 +12,8 @@ import { Sounds } from './sounds.js';
 const QUIZ_KEY = 'ygo.quiz';
 const QUIZ_QUESTIONS = 10;
 const QUIZ_STEP_MS = 4000;
-const QUIZ_ZOOMS = [3, 2.2, 1.5, 1]; // Vergrößerung je Stufe
-const QUIZ_POINTS = [40, 30, 20, 10]; // Punkte je Stufe
+const QUIZ_ZOOMS = [3, 2.2, 1.5, 1];
+const QUIZ_POINTS = [40, 30, 20, 10];
 const QUIZ_DAILY_XP = 120;
 const QUIZ_MIN_CARDS = 4;
 const CROPPED_IMAGE_URL = (id) => `https://images.ygoprodeck.com/images/cards_cropped/${id}.jpg`;
@@ -34,7 +26,6 @@ export function quizStats() {
   return { best: int(raw.best), games: int(raw.games), day: typeof raw.day === 'string' ? raw.day : '', xpToday: int(raw.xpToday) };
 }
 
-// Verschiedene Karten (mit Karten-ID) aus allen Sammlungen außer der Wunschliste
 function quizPool() {
   const seen = new Map();
   getCollection()

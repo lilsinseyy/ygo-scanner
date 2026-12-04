@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/tournament.js
-   Turnier für den Spieleabend: Spieler eintragen, die App lost aus.
-   - „Jeder gegen jeden“: alle Runden auf einmal, Sieg 3 / Unentschieden 1 Punkt
-   - „K.-o.-System“: Freilose füllen auf 2, 4, 8 …; Sieger kommen eine Runde weiter
-   Ein Tipp auf die gekreuzten Schwerter startet das Duell mit Lebenspunkte-Rechner; wer dort auf 0 fällt,
-   verliert das Spiel im Turnier automatisch.
-   ========================================================= */
-
 import { _t } from './i18n.js';
 import { el, els, load, save } from './core.js';
 import { withIcon } from './icons.js';
@@ -15,7 +6,7 @@ import { shuffle, startDuel } from './duel.js';
 
 const TOURNEY_KEY = 'ygo.tournament';
 const TOURNEY_MAX_PLAYERS = 16;
-const BYE = null; // Freilos
+const BYE = null;
 
 export let tourney = { format: 'league', players: [], rounds: [], started: false };
 
@@ -45,7 +36,7 @@ function leagueRounds(count) {
     for (let i = 0; i < n / 2; i++) {
       const a = order[i];
       const b = order[n - 1 - i];
-      round.push(r % 2 ? { a: b, b: a, winner: null } : { a, b, winner: null }); // Seiten abwechseln
+      round.push(r % 2 ? { a: b, b: a, winner: null } : { a, b, winner: null });
     }
     rounds.push(round);
     ring = [ring.at(-1), ...ring.slice(0, -1)];
@@ -65,7 +56,6 @@ function koFirstRound(count) {
 
 const koRoundCount = (count) => Math.ceil(Math.log2(Math.max(2, count)));
 
-// Freilos = automatisch weiter
 function settleByes(round) {
   round.forEach((m) => {
     if (m.winner == null && (m.a === BYE || m.b === BYE)) m.winner = m.a === BYE ? 'b' : 'a';
@@ -93,7 +83,6 @@ function startTourney() {
   renderTourney();
 }
 
-// Ist eine K.-o.-Runde fertig, entsteht die nächste aus den Siegern
 function advanceKo() {
   for (;;) {
     const last = tourney.rounds.at(-1);
@@ -279,7 +268,6 @@ function renderTourney() {
   else renderTourneySetup(box);
 }
 
-// Schwerter-Knopf: Lebenspunkte-Rechner mit den Namen der beiden Spieler starten
 function duelFromMatch(r, i) {
   const m = tourney.rounds[r]?.[i];
   if (!m) return;

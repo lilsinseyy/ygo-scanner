@@ -1,13 +1,6 @@
-/* =========================================================
-   YGO Scanner – js/history.js
-   Scan-Historie
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { CONFIG, EDITIONS, el, els, load, save, session } from './core.js';
 import { extractSetCode } from './recognition.js';
-
-/* ---------- Historie ---------- */
 
 export function getHistory() {
   const history = load(CONFIG.storage.history, []);

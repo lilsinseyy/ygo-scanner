@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/camera.js
-   Kamera, Kamera-Auswahl, Licht, Belichtung, Aufnahme, Upload
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { CONFIG, el, els, Events, load, save, session, setBusy, setStatus } from './core.js';
 import { warmUp } from './recognition.js';
@@ -128,7 +123,6 @@ async function toggleCamera() {
   }
 }
 
-// Manuelle Auswahl im Kamerabild
 async function switchCamera() {
   const deviceId = els.cameraSelect.value;
   if (!deviceId || deviceId === streamDeviceId(session.stream)) return;
@@ -485,7 +479,7 @@ const LAST_SCAN_KEY = 'ygo.lastScan';
 
 export function rememberLastScan(canvas, name) {
   try {
-    const scale = Math.min(1, 360 / canvas.height); // kleines Vorschaubild reicht
+    const scale = Math.min(1, 360 / canvas.height);
     const thumb = document.createElement('canvas');
     thumb.width = Math.round(canvas.width * scale);
     thumb.height = Math.round(canvas.height * scale);
@@ -514,7 +508,6 @@ function renderCameraPlaceholder() {
     : _t('Karte danach in den Rahmen legen');
 }
 
-// Kamera-Knopf in der Leiste: Beschriftung und Zustand
 function setCameraButton(on) {
   els.startCameraLabel.textContent = on ? _t('Kamera aus') : _t('Kamera an');
   els.startCamera.setAttribute('aria-pressed', String(on));

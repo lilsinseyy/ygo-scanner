@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/scan.js
-   Ablauf eines Scans: Analyse → Erkennung → Preis
-   ========================================================= */
-
 import { _t, _tn } from './i18n.js';
 import { EDITIONS, els, session, setBusy, setStatus } from './core.js';
 import { rememberLastScan } from './camera.js';
@@ -12,8 +7,6 @@ import { lookupPrice, showArtCandidates } from './price.js';
 import { addHistory } from './history.js';
 import { resetAuth } from './auth.js';
 import { seriesOn } from './ui.js';
-
-/* ---------- Ablauf eines Scans ---------- */
 
 // Erkennung: zuerst das Bild (schnell, sprachunabhängig), dann Text (Kartennummer, Set-Code, Name)
 async function recognizeScan(canvas, result) {
@@ -85,8 +78,8 @@ export async function processCanvas(canvas, source) {
     showResult(result, scanResultLines(result, found));
 
     rememberLastScan(canvas, card.name);
-    rememberScanReport({ result, found, source }); // für „Falsch erkannt?“
-    if (session.scanHints) session.scanHints.photo = session.lastScanPhoto; // eigenes Foto für den Sammelordner
+    rememberScanReport({ result, found, source });
+    if (session.scanHints) session.scanHints.photo = session.lastScanPhoto;
     addHistory({
       date: new Date().toISOString(),
       source,

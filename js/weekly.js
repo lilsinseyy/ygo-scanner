@@ -1,12 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/weekly.js
-   Preis-Wochenbericht: was hat sich in den letzten 7 Tagen getan?
-   Wert der Sammlung, Neuzugänge, größte Gewinner und Verlierer,
-   günstiger gewordene Wunschkarten und Verkäufe.
-   Zum Wochenstart erscheint ein Hinweis in der Sammlung;
-   jederzeit abrufbar unter Sammlung → Wert.
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { daysAgo, el, els, load, localDay, pl, save, weekKey } from './core.js';
 import { withIcon } from './icons.js';

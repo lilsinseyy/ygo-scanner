@@ -1,10 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/recap.js
-   Jahresrückblick als Story zum Durchtippen: gesammelte Karten,
-   wertvollste Karte, Wertentwicklung, Lieblings-Archetyp, Booster,
-   Seltenheiten, Scan-Tage, Quartett – am Ende ein Bild zum Teilen.
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { el, els, Events, load, save } from './core.js';
 import { setIconText, withIcon } from './icons.js';
@@ -20,7 +13,6 @@ import { getSales } from './market.js';
 import { getOpenings } from './boosters.js';
 
 const RECAP_SEEN_KEY = 'ygo.recapSeen';
-// Monatsnamen in der App-Sprache
 const monthName = (i, style = 'long') => new Date(2024, i, 15).toLocaleDateString(LOCALE, { month: style });
 
 // Dezember und Januar: Rückblick aufs (gerade endende bzw. vergangene) Jahr
@@ -92,7 +84,6 @@ export function recapStats(year = recapYear()) {
 
 /* ---------- Folien ---------- */
 
-// Zahl, die beim Erscheinen hochzählt
 function countUp(node, to, format = (n) => Math.round(n).toLocaleString(LOCALE)) {
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (calm) { node.textContent = format(to); return; }
@@ -141,7 +132,6 @@ function recapSlideIntro(box, st) {
   );
 }
 
-// Säulen: neue Karten je Monat, der fleißigste Monat leuchtet
 function recapMonthBars(st) {
   const bars = el('div', null, { class: 'rc-bars' });
   const max = Math.max(1, ...st.months);
@@ -194,7 +184,6 @@ function recapSlideValue(box, st) {
   );
 }
 
-// Lieblings-Archetyp (oder meistgesammeltes Set) und glänzende Karten
 function recapSlideStyle(box, st) {
   box.append(el('p', _t('Dein Stil'), { class: 'rc-kicker' }));
   const favourite = st.archetype
@@ -222,7 +211,6 @@ function recapSlideBoosters(box, st) {
   );
 }
 
-// Scan-Tage, Kartenspiel und Verkäufe
 function recapSlideMore(box, st) {
   box.append(el('p', _t('Und sonst so'), { class: 'rc-kicker' }));
   if (st.scanDays) {
@@ -233,7 +221,6 @@ function recapSlideMore(box, st) {
   if (st.sold) box.append(withIcon(el('p', _t('{0} Karten für {1} verkauft', st.sold, euro.format(st.soldFor)), { class: 'rc-small' }), 'euro'));
 }
 
-// Letzte Seite: alles auf einen Blick und als Bild teilen
 function recapSlideSummary(box, st) {
   const star = recapStar(st);
   const lines = [

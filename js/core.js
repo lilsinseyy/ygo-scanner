@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/core.js
-   Grundlagen: Elemente, Einstellungen, Zustand, Hilfsfunktionen
-   ========================================================= */
-
 import { _t, LANG } from './i18n.js';
 
 export const $ = (id) => document.getElementById(id);
@@ -11,13 +6,10 @@ export const $ = (id) => document.getElementById(id);
 export const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 export const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 export const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-export const APP_VERSION = '1.94.0'; // immer zusammen mit VERSION in sw.js ändern
+export const APP_VERSION = '1.95.0'; // immer zusammen mit VERSION in sw.js ändern
 
-// Bauteile der Seite über ihre id: els.scanButton ist <… id="scanButton">.
-// Jedes Modul holt sich so genau die Elemente, die es benutzt – beim
-// ersten Zugriff gesucht, danach gemerkt. Fehlt eine id im HTML, gibt es
-// sofort einen klaren Fehler statt eines stillen null (tests/run.py prüft
-// außerdem vorab, dass jede benutzte id im HTML steht).
+// els.scanButton → <… id="scanButton">, beim ersten Zugriff gesucht und gemerkt.
+// Wirft, wenn es die id nicht gibt (tests/run.py prüft alle ids vorab).
 export const els = new Proxy({}, {
   get(found, id) {
     if (typeof id !== 'string') return undefined;
@@ -405,7 +397,6 @@ window.addEventListener('unhandledrejection', (event) => logError('Promise', eve
 /* Datum: Kalendertage immer in Ortszeit als JJJJ-MM-TT (so sortieren sie als Text richtig) */
 export const localDay = (date = new Date()) => date.toLocaleDateString('sv');
 export const daysAgo = (days) => localDay(new Date(Date.now() - days * 86_400_000));
-// Woche = Montag dieser Woche
 export function weekKey(date = new Date()) {
   const monday = new Date(date);
   monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));

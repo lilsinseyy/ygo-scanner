@@ -1,6 +1,4 @@
-/* YGO Scanner – 08-spiel.css
-   Kartenspiel (Quartett), Rahmen, Rückseiten, Spielfelder, Missionen, Belohnungen, Karten-Quiz.
-   (sortiert von tools/css_reorganize.py; Farben nur über die Design-Variablen) */
+/* Kartenspiel (Quartett), Rahmen, Rückseiten, Spielfelder, Missionen, Belohnungen, Karten-Quiz. */
 
 .game {
   padding: 16px;

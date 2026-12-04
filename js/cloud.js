@@ -1,13 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/cloud.js
-   Sicherung über Google (nur Android-App):
-   A) Android-Sicherung: täglich eine Backup-Datei im internen App-Speicher.
-      Android lädt diesen Speicher automatisch ins Google-Konto hoch und
-      stellt ihn bei Neuinstallation/neuem Handy wieder her.
-   B) Google Drive: sichtbare Datei „YGO Scanner Backup.json“ in deinem Drive.
-      Die App darf nur ihre eigene Datei sehen (Berechtigung drive.file).
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import { els, IS_NATIVE, load, pl, save } from './core.js';
 import { nativePlugin } from './recognition.js';
@@ -108,7 +98,6 @@ async function findDriveFile(token) {
   return (await res.json()).files?.[0] ?? null;
 }
 
-// Datei in Drive schreiben (vorhandene aktualisieren oder neu anlegen)
 async function writeDriveFile(token, fileId) {
   const body = JSON.stringify(await withPhotos(buildBackup()));
   if (fileId) {

@@ -1,9 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/values.js
-   Wertverlauf: merkt sich bei jeder Preisabfrage den Preis (ein Punkt pro Tag),
-   zeichnet den Wert der Sammlung, zeigt Gewinner/Verlierer und prüft Preisalarme.
-   ========================================================= */
-
 import { _t, LOCALE } from './i18n.js';
 import {
   API_LANG, daysAgo, el, els, Events, forget, idbKV, load, localDay, logError, save, Store,
@@ -123,7 +117,6 @@ function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {})
   return svg;
 }
 
-// Preisverlauf einer einzelnen Karte (für die Preis-Ansicht)
 export async function priceHistoryChart(card) {
   const list = await priceList(priceKey(card));
   if (!Array.isArray(list) || list.length < 2) return null;

@@ -1,8 +1,3 @@
-/* =========================================================
-   YGO Scanner – js/price.js
-   Preisabfrage, Trefferauswahl, fehlertolerante Suche
-   ========================================================= */
-
 import { _t, _tn, LOCALE } from './i18n.js';
 import { API_LANG, CONFIG, EDITIONS, el, els, LANG_NAMES, load, save, session, setLines } from './core.js';
 import { apiGet, cardsByIds, extractSetCode, sameSetNum } from './recognition.js';
@@ -74,7 +69,6 @@ function showMessage(text) {
   renderAuthResult();
 }
 
-// Liste zum Antippen, wenn die Suche mehrere Karten findet
 function showMatches() {
   const { cards, query } = session.lastResults;
   els.addFromPrice.hidden = true;
@@ -107,7 +101,6 @@ function showMatches() {
   markNews('preis');
 }
 
-// Detailansicht einer Karte inkl. Preis und "Zur Sammlung"
 function showCard(card) {
   const { cards, lang, code } = session.lastResults;
   session.lastCard = card;
@@ -270,7 +263,6 @@ async function fuzzySearch(query, lang) {
   }));
   lists.forEach((cards) => cards.slice(0, 300).forEach((c) => found.set(c.id ?? c.name, c)));
 
-  // Kandidaten aus der Bilderkennung dazunehmen
   const imageIds = (hints.imageCandidates ?? []).map((c) => c.id);
   const missing = imageIds.filter((id) => ![...found.values()].some((c) => c.id === id)).slice(0, 3);
   (await cardsByIds(missing, lang).catch(() => [])).forEach((c) => found.set(c.id, c));
@@ -316,7 +308,7 @@ export async function lookupPrice(name, lang, code = null) {
 
   try {
     let cards = await fetchCards(name, lang);
-    if (!cards.length && API_LANG[lang]) cards = await fetchCards(name, 'EN'); // Fallback
+    if (!cards.length && API_LANG[lang]) cards = await fetchCards(name, 'EN');
 
     if (!cards.length) {
       // Fehlertolerant weitersuchen: mit Wortteilen, dann nach Ähnlichkeit sortieren
@@ -362,7 +354,6 @@ function handlePriceSubmit(event) {
 const SET_DATES_KEY = 'ygo.setDates';
 let setDatesPromise = null;
 
-// Erscheinungsdaten aller Sets (einmal pro Woche aktualisiert)
 function loadSetDates() {
   if (!setDatesPromise) {
     setDatesPromise = (async () => {
