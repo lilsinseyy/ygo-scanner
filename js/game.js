@@ -555,52 +555,40 @@ function zoneList(side, interactive) {
 
 function renderGame() {
   if (!game) return;
-  const total = (side) => cardsLeft(side) + game[side].zone.length;
-  const me = (titleName() ? _t('Du („{0}“)', titleName()) : _t('Du')) + (unlockAllOn() ? _t(' (Testmodus)') : '');
-  els.gameScore.textContent = _t('Runde {0}/{1} · {2} {3} · Computer {4}', Math.min(game.round, GAME.maxRounds), GAME.maxRounds, me, pl(total('me'), 'Karte', 'Karten'), pl(total('cpu'), 'Karte', 'Karten'));
+  els.gameScore.textContent = gameScoreLine();
   els.gameMine.replaceChildren();
   els.gameTheirs.replaceChildren();
   els.gameActions.replaceChildren();
   els.gameInfo.replaceChildren();
-
   if (game.phase === 'over') {
-    const { mine, his } = game.final;
-    const outcome = { win: _t('Du gewinnst!'), loss: _t('Der Computer gewinnt.'), draw: _t('Unentschieden!') }[game.outcome];
-    els.gameInfo.append(withIcon(el('strong', outcome, { class: 'game-outcome' }), game.outcome === 'win' ? 'trophy' : null),
-      el('small', _t('Endstand: {0} zu {1} · gewonnene Runden {2}:{3}', mine, pl(his, 'Karte', 'Karten'), game.me.won, game.cpu.won)));
-    const r = game.reward;
-    if (!r) els.gameInfo.append(withIcon(el('small', _t('Testmodus – diese Partie zählt nicht für Rang, Missionen und Titel.')), 'flask'));
-    if (r) {
-      els.gameInfo.append(el('strong', _t('+{0} Punkte', r.xp), { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
-      if (r.rankUp) els.gameInfo.append(el('strong', _t('Neuer Rang: {0} {1}!', r.rankUp.icon, r.rankUp.name), { class: 'rank-up' }));
-      if (r.unlocked) els.gameInfo.append(el('small', _t('Freigeschaltet: Gegner „{0}“', r.unlocked.label)));
-      r.missions.forEach((m) => els.gameInfo.append(withIcon(el('small', _t('{0} erfüllt: {1} (+{2})', _t(m.kind), m.text, m.xp), { class: 'new-badge' }), 'target')));
-      r.newUnlocks.forEach((u) => els.gameInfo.append(withIcon(el('small', _t('Freigeschaltet – {0}', u), { class: 'new-badge' }), 'unlock')));
-      r.newBadges.forEach((b) => {
-        const line = el('small', null, { class: 'new-badge' });
-        line.append(medalBadge(MEDAL_DESIGNS[b.key], b.icon), _t('Neuer Orden: {0}', b.label));
-        els.gameInfo.append(line);
-      });
-      if (r.mvp) {
-        const entry = getCollection().find((e) => e.id === r.mvp[0]);
-        if (entry) els.gameInfo.append(withIcon(el('small', _tn(r.mvp[1], 'Held der Partie: {1} ({0} Runde gewonnen)', 'Held der Partie: {1} ({0} Runden gewonnen)', entry.name)), 'star'));
-      }
-      els.gameInfo.append(rankBlock(r.profile));
-    }
-    els.gameActions.append(el('button', _t('Nochmal spielen'), { type: 'button', 'data-game': 'restart', class: 'primary' }));
-    els.gameZoneMine.replaceChildren();
-    els.gameZoneTheirs.replaceChildren();
+    renderGameOver();
     return;
   }
+  renderGameTable();
+  GAME_PHASES[game.phase]?.();
+  const log = game.log.slice(-3);
+  if (log.length) els.gameInfo.append(el('small', log.join(' '), { class: 'game-log' }));
+}
 
+// Kopfzeile: Runde und Kartenstand beider Seiten
+function gameScoreLine() {
+  const total = (side) => cardsLeft(side) + game[side].zone.length;
+  const me = (titleName() ? _t('Du („{0}“)', titleName()) : _t('Du')) + (unlockAllOn() ? _t(' (Testmodus)') : '');
+  return _t('Runde {0}/{1} · {2} {3} · Computer {4}', Math.min(game.round, GAME.maxRounds), GAME.maxRounds,
+    me, pl(total('me'), 'Karte', 'Karten'), pl(total('cpu'), 'Karte', 'Karten'));
+}
+
+// Spielfeld: beide Karten (die des Computers erst nach dem Aufdecken) und die Zonen
+function renderGameTable() {
   const result = game.phase === 'result' ? game.result : null;
-  const mineCard = result ? result.a : game.me.card;
-  const hisCard = result ? result.b : game.cpu.card;
   const showHis = game.phase === 'revealed' || game.phase === 'result';
-  const myTotal = game.stat && showHis ? (result ? result.mine.value : totalValue('me', game.stat).value) : null;
-  const hisTotal = game.stat && showHis ? (result ? result.his.value : totalValue('cpu', game.stat).value) : null;
-  els.gameMine.append(el('small', _t('Deine Karte')), gameCardTile(mineCard, { stat: game.stat, total: myTotal, own: true }));
-  const hisTile = gameCardTile(hisCard, { hidden: !showHis, stat: game.stat, total: hisTotal });
+  const shownTotal = (side, done) => {
+    if (!game.stat || !showHis) return null;
+    return result ? done.value : totalValue(side, game.stat).value;
+  };
+  els.gameMine.append(el('small', _t('Deine Karte')),
+    gameCardTile(result ? result.a : game.me.card, { stat: game.stat, total: shownTotal('me', result?.mine), own: true }));
+  const hisTile = gameCardTile(result ? result.b : game.cpu.card, { hidden: !showHis, stat: game.stat, total: shownTotal('cpu', result?.his) });
   els.gameTheirs.append(el('small', _t('Computer')), hisTile);
   if (game.justRevealed && showHis) {
     game.justRevealed = false;
@@ -608,33 +596,76 @@ function renderGame() {
   }
   els.gameZoneMine.replaceChildren(el('small', _t('Deine Zauber & Fallen')), zoneList('me', !result));
   els.gameZoneTheirs.replaceChildren(el('small', _t('Zone Computer')), zoneList('cpu', false));
+}
 
-  if (game.phase === 'choose') {
+const gameButton = (label, action) => el('button', label, { type: 'button', 'data-game': action, class: 'primary' });
+
+// Hinweis und Knöpfe je nach Spielabschnitt
+const GAME_PHASES = {
+  choose() {
     els.gameInfo.append(el('strong', _t('Du bist dran – wähle einen Wert:')));
     Object.entries(STATS).forEach(([key, s]) => {
       const v = key === 'price' ? euro.format(game.me.card.info.price) : game.me.card.info[key];
       els.gameActions.append(el('button', `${s.label} ${v}`, { type: 'button', 'data-stat': key }));
     });
-  } else if (game.phase === 'prepare') {
-    els.gameInfo.append(el('strong', game.chooser === 'cpu' ? _t('Computer wählt {0}.', STATS[game.stat].label) : _t('Du vergleichst {0}.', STATS[game.stat].label)),
+  },
+  prepare() {
+    const stat = STATS[game.stat].label;
+    els.gameInfo.append(el('strong', game.chooser === 'cpu' ? _t('Computer wählt {0}.', stat) : _t('Du vergleichst {0}.', stat)),
       el('small', _t('Willst du vorher einen Zauber einsetzen? Dann tippe bei ihm auf „Einsetzen“.')));
     const mine = totalValue('me', game.stat);
     if (mine.parts.length) els.gameInfo.append(el('small', _t('Dein Wert: {0} ({1})', fmtStat(game.stat, mine.value), mine.parts.join(', '))));
-    els.gameActions.append(el('button', _t('Aufdecken'), { type: 'button', 'data-game': 'reveal', class: 'primary' }));
-  } else if (game.phase === 'revealed') {
+    els.gameActions.append(gameButton(_t('Aufdecken'), 'reveal'));
+  },
+  revealed() {
     els.gameInfo.append(el('strong', _t('Aufgedeckt! Du kannst noch einen Schnellzauber einsetzen.')));
-    els.gameActions.append(el('button', _t('Auswerten'), { type: 'button', 'data-game': 'resolve', class: 'primary' }));
-  } else if (result) {
-    const text = result.winner === 'me' ? _t('Runde gewonnen! Beide Karten gehören dir.')
-      : result.winner === 'cpu' ? _t('Runde verloren – der Computer nimmt beide Karten.') : _t('Unentschieden – jeder behält seine Karte.');
+    els.gameActions.append(gameButton(_t('Auswerten'), 'resolve'));
+  },
+  result() {
+    const result = game.result;
+    const text = {
+      me: _t('Runde gewonnen! Beide Karten gehören dir.'),
+      cpu: _t('Runde verloren – der Computer nimmt beide Karten.'),
+    }[result.winner] ?? _t('Unentschieden – jeder behält seine Karte.');
     els.gameInfo.append(el('strong', text, { class: `round-${result.winner}` }));
     if (result.trapNote) els.gameInfo.append(el('small', result.trapNote, { class: 'trap-note' }));
     const detail = (label, t) => `${label}: ${fmtStat(game.stat, t.value)}${t.parts.length ? ` (${t.parts.join(', ')})` : ''}`;
     els.gameInfo.append(el('small', `${STATS[game.stat].label} – ${detail(_t('Du'), result.mine)} · ${detail(_t('Computer'), result.his)}`));
-    els.gameActions.append(el('button', _t('Nächste Runde'), { type: 'button', 'data-game': 'next', class: 'primary' }));
+    els.gameActions.append(gameButton(_t('Nächste Runde'), 'next'));
+  },
+};
+
+// Ende der Partie: Ergebnis, Belohnungen, Rang und „Nochmal spielen“
+function renderGameOver() {
+  const { mine, his } = game.final;
+  const outcome = { win: _t('Du gewinnst!'), loss: _t('Der Computer gewinnt.'), draw: _t('Unentschieden!') }[game.outcome];
+  els.gameInfo.append(withIcon(el('strong', outcome, { class: 'game-outcome' }), game.outcome === 'win' ? 'trophy' : null),
+    el('small', _t('Endstand: {0} zu {1} · gewonnene Runden {2}:{3}', mine, pl(his, 'Karte', 'Karten'), game.me.won, game.cpu.won)));
+  if (game.reward) renderGameReward(game.reward);
+  else els.gameInfo.append(withIcon(el('small', _t('Testmodus – diese Partie zählt nicht für Rang, Missionen und Titel.')), 'flask'));
+  els.gameActions.append(gameButton(_t('Nochmal spielen'), 'restart'));
+  els.gameZoneMine.replaceChildren();
+  els.gameZoneTheirs.replaceChildren();
+}
+
+function renderGameReward(r) {
+  const info = els.gameInfo;
+  const news = (text, iconName) => info.append(withIcon(el('small', text, { class: 'new-badge' }), iconName));
+  info.append(el('strong', _t('+{0} Punkte', r.xp), { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
+  if (r.rankUp) info.append(el('strong', _t('Neuer Rang: {0} {1}!', r.rankUp.icon, r.rankUp.name), { class: 'rank-up' }));
+  if (r.unlocked) info.append(el('small', _t('Freigeschaltet: Gegner „{0}“', r.unlocked.label)));
+  r.missions.forEach((m) => news(_t('{0} erfüllt: {1} (+{2})', _t(m.kind), m.text, m.xp), 'target'));
+  r.newUnlocks.forEach((u) => news(_t('Freigeschaltet – {0}', u), 'unlock'));
+  r.newBadges.forEach((b) => {
+    const line = el('small', null, { class: 'new-badge' });
+    line.append(medalBadge(MEDAL_DESIGNS[b.key], b.icon), _t('Neuer Orden: {0}', b.label));
+    info.append(line);
+  });
+  const hero = r.mvp && getCollection().find((e) => e.id === r.mvp[0]);
+  if (hero) {
+    info.append(withIcon(el('small', _tn(r.mvp[1], 'Held der Partie: {1} ({0} Runde gewonnen)', 'Held der Partie: {1} ({0} Runden gewonnen)', hero.name)), 'star'));
   }
-  const log = game.log.slice(-3);
-  if (log.length) els.gameInfo.append(el('small', log.join(' '), { class: 'game-log' }));
+  info.append(rankBlock(r.profile));
 }
 
 function handleGameClick(event) {

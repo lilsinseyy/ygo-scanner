@@ -1681,4 +1681,5 @@ I18N_DATA.fr = {
   "Deck aus deiner Sammlung": "Deck à partir de ta collection",
   "Preisalarm, wenn unter (€)": "Alerte de prix si en dessous de (€)",
   "Gegradet": "Gradée",
+  "{0} sind dazugekommen": "Nouveautés {0}",
 };

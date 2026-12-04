@@ -100,101 +100,146 @@ function bigNumber(value, format) {
   return n;
 }
 
+// Die Seiten des Rückblicks: [Farbe, gibt es die Seite für dieses Jahr?, Inhalt]
+const RECAP_SLIDES = [
+  ['gold', () => true, recapSlideIntro],
+  ['blue', (st) => st.cards, recapSlideNewCards],
+  ['purple', (st) => recapStar(st)?.price, recapSlideTopCard],
+  ['green', (st) => st.valueNow, recapSlideValue],
+  ['red', (st) => st.archetype || st.set || st.rare, recapSlideStyle],
+  ['orange', (st) => st.openings, recapSlideBoosters],
+  ['ice', (st) => st.scanDays || st.games, recapSlideMore],
+  ['gold', () => true, recapSlideSummary],
+];
+
 function recapSlides(st) {
-  const slides = [];
-  const add = (theme, build) => slides.push({ theme, build });
-  add('gold', (box) => box.append(
+  return RECAP_SLIDES
+    .filter(([, shown]) => shown(st))
+    .map(([theme, , build]) => ({ theme, build: (box) => build(box, st) }));
+}
+
+// Die Top-Karte: lieber der wertvollste Neuzugang des Jahres, sonst die wertvollste Karte
+const recapStar = (st) => (st.topNew?.price ? st.topNew : st.topCard);
+
+function recapSlideIntro(box, st) {
+  box.append(
     el('p', _t('Dein Sammeljahr'), { class: 'rc-kicker' }),
     el('div', String(st.year), { class: 'rc-year' }),
     el('p', _t('Tippe rechts für weiter, links für zurück.'), { class: 'rc-small' }),
-  ));
-  if (st.cards) {
-    add('blue', (box) => {
-      const bars = el('div', null, { class: 'rc-bars' });
-      const max = Math.max(1, ...st.months);
-      st.months.forEach((m, i) => {
-        const col = el('div', null, { class: `rc-bar${i === st.bestMonth && m ? ' best' : ''}` });
-        const fill = el('span');
-        fill.style.transform = `scaleY(${(m / max).toFixed(3)})`;
-        fill.style.animationDelay = `${i * 50}ms`;
-        col.append(fill, el('small', monthName(i, 'narrow')));
-        bars.append(col);
-      });
-      box.append(
-        el('p', `${st.year} sind dazugekommen`, { class: 'rc-kicker' }),
-        bigNumber(st.cards),
-        el('p', st.cards === 1 ? _t('Karte') : _t('Karten'), { class: 'rc-unit' }),
-        bars,
-        el('p', st.months[st.bestMonth] ? _t('Am fleißigsten warst du im {0}.', monthName(st.bestMonth)) : '', { class: 'rc-small' }),
-      );
-    });
-  }
-  const star = st.topNew?.price ? st.topNew : st.topCard;
-  if (star?.price) {
-    add('purple', (box) => {
-      const card = el('div', null, { class: 'rc-card' });
-      const img = el('img', null, { alt: '' });
-      card.append(img);
-      entryPictureSrc(star).then((src) => { if (src) img.src = src; else card.classList.add('empty'); });
-      box.append(
-        el('p', star === st.topNew ? _t('Dein wertvollster Neuzugang') : _t('Deine wertvollste Karte'), { class: 'rc-kicker' }),
-        card,
-        el('h3', star.name, { class: 'rc-name' }),
-        bigNumber(star.price, (n) => euro.format(n)),
-        el('p', [star.rarity, star.code].filter(Boolean).join(' · '), { class: 'rc-small' }),
-      );
-    });
-  }
-  if (st.valueNow) {
-    add('green', (box) => {
-      const diff = st.valueStart != null ? st.valueNow - st.valueStart : null;
-      box.append(
-        el('p', _t('Deine Sammlung ist jetzt wert'), { class: 'rc-kicker' }),
-        bigNumber(st.valueNow, (n) => euro.format(n)),
-        el('p', diff == null ? _t('{0} Karten insgesamt', st.totalCards.toLocaleString(LOCALE))
-          : _t('{0}{1} seit dem ersten Eintrag {2}', diff >= 0 ? '▲ +' : '▼ −', euro.format(Math.abs(diff)), st.year), { class: `rc-unit ${diff == null ? '' : diff >= 0 ? 'up' : 'down'}` }),
-      );
-    });
-  }
-  if (st.archetype || st.set || st.rare) {
-    add('red', (box) => {
-      box.append(el('p', _t('Dein Stil'), { class: 'rc-kicker' }));
-      if (st.archetype) box.append(el('p', _t('Lieblings-Archetyp'), { class: 'rc-small' }), el('div', st.archetype[0], { class: 'rc-word' }), el('p', _t('{0}× gesammelt', st.archetype[1]), { class: 'rc-small' }));
-      else if (st.set) box.append(el('p', _t('Meistgesammeltes Set'), { class: 'rc-small' }), el('div', st.set[0], { class: 'rc-word' }), el('p', _t('{0} Karten', st.set[1]), { class: 'rc-small' }));
-      if (st.rare) box.append(withIcon(el('p', _t('{0} glänzende Karten{1}', st.rare, st.secret ? _t(', davon {0} Secret Rare & Co.', st.secret) : ''), { class: 'rc-unit' }), 'sparkle'));
-    });
-  }
-  if (st.openings) {
-    add('orange', (box) => box.append(
-      el('p', _t('Booster geöffnet'), { class: 'rc-kicker' }),
-      bigNumber(st.packs || st.openings),
-      el('p', st.packs === 1 ? _t('Packung') : _t('Packungen'), { class: 'rc-unit' }),
-      el('p', st.bestPull ? _t('Bester Zug: {0}{1}', st.bestPull.name, st.bestPull.price ? ` (${euro.format(st.bestPull.price)})` : '') : '', { class: 'rc-small' }),
-    ));
-  }
-  if (st.scanDays || st.games) {
-    add('ice', (box) => {
-      box.append(el('p', _t('Und sonst so'), { class: 'rc-kicker' }));
-      if (st.scanDays) box.append(bigNumber(st.scanDays), el('p', _t('Tage gescannt · längste Serie {0} {1}', st.streak, st.streak === 1 ? _t('Tag') : _t('Tage')), { class: 'rc-unit' }));
-      if (st.games) box.append(withIcon(el('p', _t('Quartett: {0} Siege in {1} Partien · Rang {2}', st.wins, st.games, st.rank), { class: 'rc-small' }), 'dice'));
-      if (st.sold) box.append(withIcon(el('p', _t('{0} Karten für {1} verkauft', st.sold, euro.format(st.soldFor)), { class: 'rc-small' }), 'euro'));
-    });
-  }
-  add('gold', (box) => {
-    const lines = [
-      st.cards ? [`${st.cards.toLocaleString(LOCALE)}`, _t('neue Karten')] : null,
-      st.valueNow ? [euro.format(st.valueNow), _t('Sammlungswert')] : null,
-      star?.price ? [star.name, _t('Top-Karte · {0}', euro.format(star.price))] : null,
-      st.openings ? [String(st.packs || st.openings), _t('Booster')] : null,
-    ].filter(Boolean);
-    const list = el('div', null, { class: 'rc-summary' });
-    lines.forEach(([a, b]) => { const row = el('div'); row.append(el('strong', a), el('span', b)); list.append(row); });
-    const share = withIcon(el('button', _t('Als Bild teilen'), { type: 'button', class: 'primary rc-share' }), 'share');
-    share.addEventListener('click', (event) => { event.stopPropagation(); shareRecapImage(st, star); });
-    box.append(el('p', _t('Das war {0}', st.year), { class: 'rc-kicker' }), list, share,
-      el('p', _t('Auf ein starkes nächstes Sammeljahr!'), { class: 'rc-small' }));
+  );
+}
+
+// Säulen: neue Karten je Monat, der fleißigste Monat leuchtet
+function recapMonthBars(st) {
+  const bars = el('div', null, { class: 'rc-bars' });
+  const max = Math.max(1, ...st.months);
+  st.months.forEach((m, i) => {
+    const col = el('div', null, { class: `rc-bar${i === st.bestMonth && m ? ' best' : ''}` });
+    const fill = el('span');
+    fill.style.transform = `scaleY(${(m / max).toFixed(3)})`;
+    fill.style.animationDelay = `${i * 50}ms`;
+    col.append(fill, el('small', monthName(i, 'narrow')));
+    bars.append(col);
   });
-  return slides;
+  return bars;
+}
+
+function recapSlideNewCards(box, st) {
+  box.append(
+    el('p', _t('{0} sind dazugekommen', st.year), { class: 'rc-kicker' }),
+    bigNumber(st.cards),
+    el('p', st.cards === 1 ? _t('Karte') : _t('Karten'), { class: 'rc-unit' }),
+    recapMonthBars(st),
+    el('p', st.months[st.bestMonth] ? _t('Am fleißigsten warst du im {0}.', monthName(st.bestMonth)) : '', { class: 'rc-small' }),
+  );
+}
+
+function recapSlideTopCard(box, st) {
+  const star = recapStar(st);
+  const card = el('div', null, { class: 'rc-card' });
+  const img = el('img', null, { alt: '' });
+  card.append(img);
+  entryPictureSrc(star).then((src) => { if (src) img.src = src; else card.classList.add('empty'); });
+  box.append(
+    el('p', star === st.topNew ? _t('Dein wertvollster Neuzugang') : _t('Deine wertvollste Karte'), { class: 'rc-kicker' }),
+    card,
+    el('h3', star.name, { class: 'rc-name' }),
+    bigNumber(star.price, (n) => euro.format(n)),
+    el('p', [star.rarity, star.code].filter(Boolean).join(' · '), { class: 'rc-small' }),
+  );
+}
+
+function recapSlideValue(box, st) {
+  const diff = st.valueStart != null ? st.valueNow - st.valueStart : null;
+  const change = diff == null
+    ? _t('{0} Karten insgesamt', st.totalCards.toLocaleString(LOCALE))
+    : _t('{0}{1} seit dem ersten Eintrag {2}', diff >= 0 ? '▲ +' : '▼ −', euro.format(Math.abs(diff)), st.year);
+  const trend = diff == null ? '' : diff >= 0 ? 'up' : 'down';
+  box.append(
+    el('p', _t('Deine Sammlung ist jetzt wert'), { class: 'rc-kicker' }),
+    bigNumber(st.valueNow, (n) => euro.format(n)),
+    el('p', change, { class: `rc-unit ${trend}` }),
+  );
+}
+
+// Lieblings-Archetyp (oder meistgesammeltes Set) und glänzende Karten
+function recapSlideStyle(box, st) {
+  box.append(el('p', _t('Dein Stil'), { class: 'rc-kicker' }));
+  const favourite = st.archetype
+    ? [_t('Lieblings-Archetyp'), st.archetype[0], _t('{0}× gesammelt', st.archetype[1])]
+    : st.set ? [_t('Meistgesammeltes Set'), st.set[0], _t('{0} Karten', st.set[1])] : null;
+  if (favourite) {
+    const [label, word, count] = favourite;
+    box.append(el('p', label, { class: 'rc-small' }), el('div', word, { class: 'rc-word' }), el('p', count, { class: 'rc-small' }));
+  }
+  if (st.rare) {
+    const secret = st.secret ? _t(', davon {0} Secret Rare & Co.', st.secret) : '';
+    box.append(withIcon(el('p', _t('{0} glänzende Karten{1}', st.rare, secret), { class: 'rc-unit' }), 'sparkle'));
+  }
+}
+
+function recapSlideBoosters(box, st) {
+  const best = st.bestPull
+    ? _t('Bester Zug: {0}{1}', st.bestPull.name, st.bestPull.price ? ` (${euro.format(st.bestPull.price)})` : '')
+    : '';
+  box.append(
+    el('p', _t('Booster geöffnet'), { class: 'rc-kicker' }),
+    bigNumber(st.packs || st.openings),
+    el('p', st.packs === 1 ? _t('Packung') : _t('Packungen'), { class: 'rc-unit' }),
+    el('p', best, { class: 'rc-small' }),
+  );
+}
+
+// Scan-Tage, Kartenspiel und Verkäufe
+function recapSlideMore(box, st) {
+  box.append(el('p', _t('Und sonst so'), { class: 'rc-kicker' }));
+  if (st.scanDays) {
+    const streak = _t('Tage gescannt · längste Serie {0} {1}', st.streak, st.streak === 1 ? _t('Tag') : _t('Tage'));
+    box.append(bigNumber(st.scanDays), el('p', streak, { class: 'rc-unit' }));
+  }
+  if (st.games) box.append(withIcon(el('p', _t('Quartett: {0} Siege in {1} Partien · Rang {2}', st.wins, st.games, st.rank), { class: 'rc-small' }), 'dice'));
+  if (st.sold) box.append(withIcon(el('p', _t('{0} Karten für {1} verkauft', st.sold, euro.format(st.soldFor)), { class: 'rc-small' }), 'euro'));
+}
+
+// Letzte Seite: alles auf einen Blick und als Bild teilen
+function recapSlideSummary(box, st) {
+  const star = recapStar(st);
+  const lines = [
+    st.cards ? [`${st.cards.toLocaleString(LOCALE)}`, _t('neue Karten')] : null,
+    st.valueNow ? [euro.format(st.valueNow), _t('Sammlungswert')] : null,
+    star?.price ? [star.name, _t('Top-Karte · {0}', euro.format(star.price))] : null,
+    st.openings ? [String(st.packs || st.openings), _t('Booster')] : null,
+  ].filter(Boolean);
+  const list = el('div', null, { class: 'rc-summary' });
+  lines.forEach(([a, b]) => {
+    const row = el('div');
+    row.append(el('strong', a), el('span', b));
+    list.append(row);
+  });
+  const share = withIcon(el('button', _t('Als Bild teilen'), { type: 'button', class: 'primary rc-share' }), 'share');
+  share.addEventListener('click', (event) => { event.stopPropagation(); shareRecapImage(st, star); });
+  box.append(el('p', _t('Das war {0}', st.year), { class: 'rc-kicker' }), list, share,
+    el('p', _t('Auf ein starkes nächstes Sammeljahr!'), { class: 'rc-small' }));
 }
 
 /* ---------- Story-Ansicht ---------- */

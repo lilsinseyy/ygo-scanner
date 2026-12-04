@@ -406,62 +406,36 @@ function detectEdition(text) {
   return 'unlimited';
 }
 
-async function identifyCardNative(canvas, isCropped, art, onStep) {
-  const plugin = nativePlugin('CardOcr');
-  if (!plugin?.recognize) throw new Error('CardOcr nicht verfügbar');
-  onStep(_t('Text wird gelesen…'));
-  const image = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
-  const res = await plugin.recognize({ image });
-  const lines = Array.isArray(res?.lines) ? res.lines : [];
-  const H = res?.height || canvas.height;
-  const W = res?.width || canvas.width;
-  const allText = res?.text ?? lines.map((l) => l.text).join('\n');
-  const lang = () => els.language.value;
+/* ---------- Karte erkennen ----------
+   Reihenfolge nach Tempo und Zuverlässigkeit: Set-Code → Bild → Kartennummer → Name.
+   Sobald ein Schritt die Karte sicher kennt, hören wir auf. */
 
-  // Set-Codes (je Zeile, dann Gesamttext), Kartennummern (untere Zeilen zuerst)
+// Set-Codes aus mehreren gelesenen Texten, ohne Doppelte
+function uniqueSetCodes(texts) {
   const codes = [];
-  [...lines.map((l) => l.text), allText].forEach((t) => {
+  texts.forEach((t) => {
     const c = extractSetCode(t);
     if (c && !codes.some((x) => x.full === c.full)) codes.push(c);
   });
-  const byBottom = [...lines].sort((a, b) => (b.y ?? 0) - (a.y ?? 0));
-  const passcodes = [...new Set([...byBottom.flatMap((l) => extractPasscodes(l.text)), ...extractPasscodes(allText)])];
-  const partial = lines.map((l) => extractPartialCode(l.text)).find(Boolean) ?? null;
-
-  // Name: bei zugeschnittenen Karten die Zeile oben in der Namensleiste
-  let name = '';
-  if (isCropped) {
-    const top = lines
-      .filter((l) => l.y != null && l.y + l.h / 2 < H * 0.13 && l.x < W * 0.8 && plausibleName(l.text))
-      .sort((a, b) => b.text.length - a.text.length)[0];
-    if (top) name = cleanName(top.text);
-  }
-  if (name.length < 3) name = guessName(allText);
-
-  const out = {
-    name: '', nameSource: '', code: codes[0] ?? null, passcodes, partial,
-    extraText: allText.replace(/\n/g, ' '), edition: detectEdition(allText),
-    raw: { engine: 'mlkit', lines: lines.slice(0, 60).map((l) => ({ text: l.text, x: l.x, y: l.y, w: l.w, h: l.h })) }, // für den Fehlerbericht
-  };
-
-  for (const code of codes.slice(0, 3)) {
-    setLanguageFromCode(code);
-    const resolved = await nameFromSetCode(code, lang()).catch(() => '');
-    if (resolved) return { ...out, name: resolved, nameSource: _t('Set-Code'), code };
-  }
-  if (art.status === 'strong') {
-    const resolved = await nameFromPasscode([String(art.best.id)], lang()).catch(() => '') || art.best.name;
-    return { ...out, name: resolved, nameSource: _t('Bilderkennung') };
-  }
-  if (passcodes.length) {
-    const resolved = await nameFromPasscode(passcodes, lang()).catch(() => '');
-    if (resolved) return { ...out, name: resolved, nameSource: _t('Kartennummer') };
-  }
-  return { ...out, name, nameSource: name ? _t('Texterkennung, unsicher') : '' };
+  return codes;
 }
 
-// Erkennt die Karte Schritt für Schritt und hört auf, sobald sie sicher feststeht.
-// Reihenfolge nach Tempo und Zuverlässigkeit: Set-Code → Kartennummer → Bild → Name.
+// Erster von höchstens drei Set-Codes, zu dem die Datenbank einen Namen kennt.
+// Der Code legt auch die Sprache fest (DE, EN, FR …).
+async function firstKnownSetCode(codes) {
+  for (const code of codes.slice(0, 3)) {
+    setLanguageFromCode(code);
+    const name = await nameFromSetCode(code, els.language.value).catch(() => '');
+    if (name) return { name, code };
+  }
+  return null;
+}
+
+const nameFromPasscodes = (passcodes) => (passcodes.length ? nameFromPasscode(passcodes, els.language.value).catch(() => '') : '');
+
+// Sichere Bilderkennung: Name in der eingestellten Sprache, sonst der englische
+const nameFromArt = async (art) => (await nameFromPasscode([String(art.best.id)], els.language.value).catch(() => '')) || art.best.name;
+
 async function identifyCard(canvas, isCropped, art, onStep) {
   // In der Android-App zuerst die Google-Texterkennung, bei Problemen Tesseract
   if (IS_NATIVE) {
@@ -472,75 +446,103 @@ async function identifyCard(canvas, isCropped, art, onStep) {
     }
   }
   const worker = await getWorker();
+  return isCropped ? identifyCroppedCard(worker, canvas, art, onStep) : identifyFullPhoto(worker, canvas, onStep);
+}
+
+// Android: Google ML Kit liest das ganze Bild auf einmal, samt Position jeder Zeile
+async function identifyCardNative(canvas, isCropped, art, onStep) {
+  const plugin = nativePlugin('CardOcr');
+  if (!plugin?.recognize) throw new Error('CardOcr nicht verfügbar');
+  onStep(_t('Text wird gelesen…'));
+  const image = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
+  const res = await plugin.recognize({ image });
+  const lines = Array.isArray(res?.lines) ? res.lines : [];
+  const allText = res?.text ?? lines.map((l) => l.text).join('\n');
+
+  // Set-Codes (je Zeile, dann Gesamttext), Kartennummern (untere Zeilen zuerst)
+  const codes = uniqueSetCodes([...lines.map((l) => l.text), allText]);
+  const byBottom = [...lines].sort((a, b) => (b.y ?? 0) - (a.y ?? 0));
+  const passcodes = [...new Set([...byBottom.flatMap((l) => extractPasscodes(l.text)), ...extractPasscodes(allText)])];
+
+  const out = {
+    name: '', nameSource: '', code: codes[0] ?? null, passcodes,
+    partial: lines.map((l) => extractPartialCode(l.text)).find(Boolean) ?? null,
+    extraText: allText.replace(/\n/g, ' '), edition: detectEdition(allText),
+    raw: { engine: 'mlkit', lines: lines.slice(0, 60).map((l) => ({ text: l.text, x: l.x, y: l.y, w: l.w, h: l.h })) }, // für den Fehlerbericht
+  };
+
+  const byCode = await firstKnownSetCode(codes);
+  if (byCode) return { ...out, ...byCode, nameSource: _t('Set-Code') };
+  if (art.status === 'strong') return { ...out, name: await nameFromArt(art), nameSource: _t('Bilderkennung') };
+  const byPasscode = await nameFromPasscodes(passcodes);
+  if (byPasscode) return { ...out, name: byPasscode, nameSource: _t('Kartennummer') };
+  const name = nativeNameLine(lines, isCropped, res, canvas) || guessName(allText);
+  return { ...out, name, nameSource: name ? _t('Texterkennung, unsicher') : '' };
+}
+
+// Bei zugeschnittenen Karten: die längste plausible Zeile oben in der Namensleiste
+function nativeNameLine(lines, isCropped, res, canvas) {
+  if (!isCropped) return '';
+  const H = res?.height || canvas.height;
+  const W = res?.width || canvas.width;
+  const top = lines
+    .filter((l) => l.y != null && l.y + l.h / 2 < H * 0.13 && l.x < W * 0.8 && plausibleName(l.text))
+    .sort((a, b) => b.text.length - a.text.length)[0];
+  const name = top ? cleanName(top.text) : '';
+  return name.length >= 3 ? name : '';
+}
+
+// Tesseract, zugeschnittene Karte: nur die nötigen Bereiche lesen, Schritt für Schritt
+async function identifyCroppedCard(worker, canvas, art, onStep) {
   const out = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '', raw: { engine: 'tesseract' } };
-  const lang = () => els.language.value;
 
-  if (!isCropped) {
-    // Unbeschnittenes Foto: ganzes Bild lesen (langsamer, nur hier nötig)
-    onStep(_t('Text wird gelesen…'));
-    const text = (await worker.recognize(canvas)).data.text;
-    out.raw.full = text;
-    out.code = extractSetCode(text);
-    out.passcodes = extractPasscodes(text);
-    out.name = guessName(text);
-  } else {
-    // 1. Set-Code: legt Sprache und Ausgabe fest und liefert oft schon den Namen
-    onStep(_t('Set-Code wird gelesen…'));
-    const codeTexts = (await recognizeAll(worker, canvas, OCR_ZONES.code,
-      (r) => Boolean(extractSetCode(r.at(-1).text)))).map((r) => r.text);
-    out.raw.code = codeTexts;
-    const codes = [];
-    codeTexts.forEach((t) => {
-      const c = extractSetCode(t);
-      if (c && !codes.some((x) => x.full === c.full)) codes.push(c);
-    });
-    out.partial = codeTexts.map(extractPartialCode).find(Boolean) ?? null;
-    for (const code of codes.slice(0, 3)) {
-      setLanguageFromCode(code);
-      const name = await nameFromSetCode(code, lang()).catch(() => '');
-      if (name) return { ...out, name, nameSource: _t('Set-Code'), code };
-    }
-    out.code = codes[0] ?? null;
+  // 1. Set-Code: legt Sprache und Ausgabe fest und liefert oft schon den Namen
+  onStep(_t('Set-Code wird gelesen…'));
+  const codeTexts = (await recognizeAll(worker, canvas, OCR_ZONES.code,
+    (r) => Boolean(extractSetCode(r.at(-1).text)))).map((r) => r.text);
+  out.raw.code = codeTexts;
+  const codes = uniqueSetCodes(codeTexts);
+  out.partial = codeTexts.map(extractPartialCode).find(Boolean) ?? null;
+  const byCode = await firstKnownSetCode(codes);
+  if (byCode) return { ...out, ...byCode, nameSource: _t('Set-Code') };
+  out.code = codes[0] ?? null;
 
-    // 2. Bilderkennung sicher → fertig (Kartennummer und Name nicht mehr nötig)
-    if (art.status === 'strong') {
-      const name = await nameFromPasscode([String(art.best.id)], lang()).catch(() => '') || art.best.name;
-      return { ...out, name, nameSource: _t('Bilderkennung') };
-    }
+  // 2. Bilderkennung sicher → fertig (Kartennummer und Name nicht mehr nötig)
+  if (art.status === 'strong') return { ...out, name: await nameFromArt(art), nameSource: _t('Bilderkennung') };
 
-    // 3. Kartennummer
-    onStep(_t('Kartennummer wird gelesen…'));
-    const passTexts = (await recognizeAll(worker, canvas, OCR_ZONES.passcode,
-      (r) => extractPasscodes(r.at(-1).text).length > 0)).map((r) => r.text);
-    out.raw.passcode = passTexts;
-    out.passcodes = [...new Set(passTexts.flatMap(extractPasscodes))];
-    if (out.passcodes.length) {
-      const name = await nameFromPasscode(out.passcodes, lang()).catch(() => '');
-      if (name) return { ...out, name, nameSource: _t('Kartennummer') };
-    }
+  // 3. Kartennummer
+  onStep(_t('Kartennummer wird gelesen…'));
+  const passTexts = (await recognizeAll(worker, canvas, OCR_ZONES.passcode,
+    (r) => extractPasscodes(r.at(-1).text).length > 0)).map((r) => r.text);
+  out.raw.passcode = passTexts;
+  out.passcodes = [...new Set(passTexts.flatMap(extractPasscodes))];
+  const byPasscode = await nameFromPasscodes(out.passcodes);
+  if (byPasscode) return { ...out, name: byPasscode, nameSource: _t('Kartennummer') };
 
-    // 4. Name (am unzuverlässigsten bei glänzender Schrift)
-    onStep(_t('Name wird gelesen…'));
-    const names = await recognizeAll(worker, canvas, OCR_ZONES.name,
-      (r) => r.at(-1).confidence >= 85 && plausibleName(r.at(-1).text));
-    out.extraText = names.map((r) => r.text).join(' ');
-    out.raw.name = names.map((r) => ({ text: r.text, confidence: Math.round(r.confidence) }));
-    const best = names.filter((r) => plausibleName(r.text)).sort((a, b) => b.confidence - a.confidence)[0];
-    if (best && best.confidence >= 40) out.name = cleanName(best.text);
-  }
+  // 4. Name (am unzuverlässigsten bei glänzender Schrift)
+  onStep(_t('Name wird gelesen…'));
+  const names = await recognizeAll(worker, canvas, OCR_ZONES.name,
+    (r) => r.at(-1).confidence >= 85 && plausibleName(r.at(-1).text));
+  out.extraText = names.map((r) => r.text).join(' ');
+  out.raw.name = names.map((r) => ({ text: r.text, confidence: Math.round(r.confidence) }));
+  const best = names.filter((r) => plausibleName(r.text)).sort((a, b) => b.confidence - a.confidence)[0];
+  if (best && best.confidence >= 40) out.name = cleanName(best.text);
+  if (out.name) out.nameSource = _t('Texterkennung, unsicher');
+  return out;
+}
 
-  // Unbeschnittenes Foto: gefundene Codes noch prüfen
-  if (!isCropped) {
-    if (out.code) {
-      setLanguageFromCode(out.code);
-      const name = await nameFromSetCode(out.code, lang()).catch(() => '');
-      if (name) return { ...out, name, nameSource: _t('Set-Code') };
-    }
-    if (out.passcodes.length) {
-      const name = await nameFromPasscode(out.passcodes, lang()).catch(() => '');
-      if (name) return { ...out, name, nameSource: _t('Kartennummer') };
-    }
-  }
+// Tesseract, unbeschnittenes Foto: ganzes Bild lesen (langsamer, nur hier nötig)
+async function identifyFullPhoto(worker, canvas, onStep) {
+  onStep(_t('Text wird gelesen…'));
+  const text = (await worker.recognize(canvas)).data.text;
+  const out = {
+    name: guessName(text), nameSource: '', code: extractSetCode(text), passcodes: extractPasscodes(text),
+    partial: null, extraText: '', raw: { engine: 'tesseract', full: text },
+  };
+  const byCode = out.code ? await firstKnownSetCode([out.code]) : null;
+  if (byCode) return { ...out, name: byCode.name, nameSource: _t('Set-Code') };
+  const byPasscode = await nameFromPasscodes(out.passcodes);
+  if (byPasscode) return { ...out, name: byPasscode, nameSource: _t('Kartennummer') };
   if (out.name) out.nameSource = _t('Texterkennung, unsicher');
   return out;
 }

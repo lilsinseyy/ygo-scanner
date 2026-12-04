@@ -1681,4 +1681,5 @@ I18N_DATA.es = {
   "Deck aus deiner Sammlung": "Deck desde tu colección",
   "Preisalarm, wenn unter (€)": "Alerta de precio por debajo de (€)",
   "Gegradet": "Gradada",
+  "{0} sind dazugekommen": "Novedades de {0}",
 };
