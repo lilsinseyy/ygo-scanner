@@ -124,7 +124,6 @@ a {
 .app-header {
   position: relative;
   text-align: center;
-  padding-inline: 46px;
 }
 
 /* ---------- Symbole (js/icons.js) ---------- */
@@ -571,8 +570,10 @@ body {
 .app-header h1 {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(1.55rem, 7vw, 2.4rem);
+  /* Cinzel ist breit: so passt der Name auch auf schmalen Handys in eine Zeile */
+  font-size: clamp(1.4rem, 7.4vw, 2.4rem);
   letter-spacing: 0.1em;
+  white-space: nowrap;
   background: var(--gold);
   -webkit-background-clip: text;
   background-clip: text;
