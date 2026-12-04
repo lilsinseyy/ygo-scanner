@@ -398,6 +398,7 @@ button.match:hover {
   position: absolute;
   bottom: -2px;
   right: 0;
+  z-index: 1; /* über der halbtransparenten Sternenzeile, sonst nicht antippbar */
   width: 42px;
   min-height: 42px;
   padding: 0;
