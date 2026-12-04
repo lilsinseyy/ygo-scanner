@@ -6,8 +6,8 @@ Damit die Tests weiter z. B. saveCollection(...) im Browser aufrufen können, h�
 diese Datei an jede neue Browser-Seite ein kleines Skript: Es importiert nach dem
 Start alle Module und macht ihre Exporte unter window sichtbar (als Getter, damit
 z. B. currentDeckId immer den aktuellen Wert liefert). Die App selbst bleibt unberührt.
-Die gebündelte Android-Fassung (tools/bundle.py) ist ein normales Skript – dort sind
-die Namen ohnehin global, das Skript tut dann nichts.
+Die gebündelte Android-Fassung (Vite) wird nur über die Oberfläche getestet – dort
+tut das Skript nichts.
 """
 import json
 import os

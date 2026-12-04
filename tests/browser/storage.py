@@ -30,9 +30,11 @@ with sync_playwright() as p:
     count = lambda: pg.evaluate("document.querySelectorAll('#collectionList .card-entry').length")
     print("Seite 1:", count(), "Knopf:", pg.text_content("#collectionList .load-more button"))
     pg.click("#collectionList .load-more button"); pg.wait_for_timeout(200)
-    print("Seite 2:", count())
+    # je nach Tempo lädt das Nachladen beim Scrollen gleich noch eine Seite mit
+    shown = count()
+    print("Seite 2 (mindestens 120):", shown >= 120)
     pg.click("#collectionList .card-entry:nth-child(100) button[data-action='inc']"); pg.wait_for_timeout(200)
-    print("Nach + bleibt:", count())
+    print("Nach + bleibt gleich lang:", count() == shown)
     pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); pg.wait_for_timeout(500)
     print("Nach Scrollen:", count(), "Knopf weg:", pg.evaluate("!document.querySelector('#collectionList .load-more')"))
     pg.fill("#collectionSearch", "Karte 1"); pg.wait_for_timeout(200)

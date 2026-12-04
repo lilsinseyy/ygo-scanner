@@ -18,10 +18,13 @@ pytest.importorskip("playwright")
 
 # tests/support/sitecustomize.py macht die Modul-Exporte im Browser für die Abläufe sichtbar
 SUPPORT = os.path.join(ROOT, "tests", "support")
+VITE = os.path.join(ROOT, "node_modules", ".bin", "vite")
 
 
 @pytest.mark.parametrize("name", list(EXPECT))
 def test_browser(name, base_url, subtests):
+    if name == "bundle" and not os.path.exists(VITE):
+        pytest.skip("Vite nicht installiert (npm install)")
     env = {**os.environ, "BASE_URL": base_url,
            "PYTHONPATH": os.pathsep.join(filter(None, [SUPPORT, os.environ.get("PYTHONPATH")]))}
     proc = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "browser", f"{name}.py")],

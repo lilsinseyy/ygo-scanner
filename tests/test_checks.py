@@ -1,5 +1,4 @@
-"""Prüfungen ohne Browser: Seitengerüst, Namen, ids, Code-Prüfung, Typen, Übersetzungen, Einzeltests."""
-import collections
+"""Prüfungen ohne Browser: Seitengerüst, ids, Code-Prüfung, Typen, Übersetzungen, Einzeltests."""
 import glob
 import os
 import re
@@ -22,17 +21,6 @@ def test_index_html_is_built():
     """index.html und types/elements.d.ts entsprechen den Bausteinen in html/."""
     r = run(sys.executable, "tools/build_html.py", "--check")
     assert r.returncode == 0, r.stdout + r.stderr
-
-
-def test_top_level_names_unique():
-    """Das Android-Bündel setzt alle Module zu einem Skript zusammen – jeder Name nur einmal."""
-    seen = collections.defaultdict(list)
-    for path in JS_FILES:
-        for line in open(path, encoding="utf-8"):
-            m = re.match(r"^(?:export )?(?:const|let|var|function|async function|class)\s+([A-Za-z_$][\w$]*)", line)
-            if m:
-                seen[m.group(1)].append(os.path.basename(path))
-    assert {k: v for k, v in seen.items() if len(v) > 1} == {}
 
 
 def test_used_element_ids_exist():

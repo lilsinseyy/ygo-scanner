@@ -17,8 +17,19 @@ if dups: problems.append(f"Doppelte IDs: {dups}")
 for target in re.findall(r'<label[^>]*\sfor="([^"]+)"', html):
     if target not in ids: problems.append(f"label for={target} ohne Element")
 # Module: alles muss von js/main.js aus per import erreichbar sein und offline bereitliegen
-sys.path.insert(0, os.path.join(ROOT, "tools"))
-from module_order import module_order  # noqa: E402
+def module_order(js_dir, name="main.js", visited=None, order=None):
+    """Module in Ladereihenfolge: Tiefensuche über die import-Zeilen ab main.js."""
+    visited = visited if visited is not None else set()
+    order = order if order is not None else []
+    if name not in visited:
+        visited.add(name)
+        code = open(os.path.join(js_dir, name), encoding="utf-8").read()
+        for dep in re.findall(r"^import (?:\{[^}]*\} from )?'\./([^']+)';$", code, re.M):
+            module_order(js_dir, dep, visited, order)
+        order.append(name)
+    return order
+
+
 if '<script type="module" src="js/main.js"></script>' not in html: problems.append("Einstiegs-Modul js/main.js fehlt im HTML")
 scripts = [f"js/{m}" for m in module_order(os.path.join(ROOT, "js"))]
 sw = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()

@@ -13,6 +13,8 @@ on:
       - "eslint.config.mjs"
       - "tsconfig.json"
       - "pytest.ini"
+      - "vite.config.js"
+      - "package.json"
       - "types/**"
 
 permissions:
@@ -37,6 +39,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Node-Pakete installieren (Vite für den Bündel-Test)
+        run: npm install --no-audit --no-fund
 
       - name: Code-Prüfung (ESLint)
         run: npx --yes eslint@10.1.0 js tests/unit

@@ -31,7 +31,8 @@ Die App gibt es auch als Android-App – mit Google-Texterkennung (ML Kit), die 
 - `css/` – Stile je App-Bereich.
 - `types/`, `tsconfig.json` – TypeScript prüft den JavaScript-Code mit (`tsc -p .`), ohne ihn zu übersetzen.
   `types/elements.d.ts` entsteht mit dem Seitengerüst und beschreibt jedes Element mit id.
-- `tools/bundle.py` fasst für die Android-App alle Module und Stile zu je einer Datei zusammen.
+- `vite.config.js` – Vite baut für die Android-App alle Module und Stile gebündelt nach `www/` (`npx vite build`).
+  Die Web-Version lädt die Module direkt, ohne Build.
 - `tests/` – alle Tests, Aufruf: `pytest`
   - `tests/unit/` – Einzeltests der Rechenlogik (Test-Runner von Node, laufen in unter einer Sekunde)
   - `tests/browser/` – Abläufe, die die App im Browser bedienen; die Erwartungen stehen in `tests/expectations.py`
