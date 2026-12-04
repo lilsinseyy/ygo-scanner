@@ -45,6 +45,7 @@ export function collectorStats() {
 }
 
 // Woher die Punkte kommen: [Kennzahl, Punkte je Einheit, Beschriftung]
+/** @type {[string, number, () => string][]} */
 const COLLECTOR_XP = [
   ['cards', 1, () => _t('je Karte')],
   ['distinct', 4, () => _t('je verschiedene Karte')],
@@ -103,6 +104,7 @@ const fmtInt = (n) => n.toLocaleString(LOCALE);
 const MEDAL_TIER_METALS = ['bronze', 'silver', 'gold', 'platinum', 'rose', 'obsidian'];
 
 // [Kennzahl, Symbol, Form, Emaille, Band, Stufen, Beschriftung]
+/** @type {[string, string, string, string, string, number[], (n: number) => string][]} */
 const COLLECTOR_MEDALS = [
   ['cards', '🃏', 'round', 'blue', 'royal', [1, 100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000],
     (n) => (n === 1 ? _t('Erste Karte') : _t('{0} Karten', fmtInt(n)))],

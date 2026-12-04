@@ -30,7 +30,7 @@ function hashMap(list, hash = itemHash) {
 }
 
 /* Kern: drei Stände zusammenführen. Gibt die neue Liste und eine Zählung zurück. */
-function merge3(local, remote, base = {}, { hash = itemHash, resolve = (l) => l } = {}) {
+function merge3(local, remote, base = {}, { hash = itemHash, resolve = /** @type {(local: any, remote: any) => any} */ ((l) => l) } = {}) {
   const L = new Map(local.map((x) => [x.id, x]));
   const R = new Map(remote.map((x) => [x.id, x]));
   const result = [];

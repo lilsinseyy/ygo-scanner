@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { el, els, pl } from './core.js';
+import { el, els, pl, targetClosest } from './core.js';
 import { clamp, loadImage } from './camera.js';
 import { apiGet, nativePlugin } from './recognition.js';
 import { normalizeName } from './price.js';
@@ -206,7 +206,7 @@ async function openImport(data) {
 }
 
 async function handleImportAction(event) {
-  const action = event.target.closest('[data-import]')?.dataset.import;
+  const action = targetClosest(event, '[data-import]')?.dataset.import;
   if (!action || !importData) return;
   const data = importData;
   if (action === 'deck') {

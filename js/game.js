@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { API_LANG, CONFIG, el, els, load, pl, save } from './core.js';
+import { API_LANG, CONFIG, el, els, load, pl, save, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { apiGet } from './recognition.js';
 import { fetchCards, pickCard } from './price.js';
@@ -672,12 +672,12 @@ function renderGameReward(r) {
 }
 
 function handleGameClick(event) {
-  const statButton = event.target.closest('[data-stat]');
+  const statButton = targetClosest(event, '[data-stat]');
   if (statButton) {
     chooseStat(statButton.dataset.stat);
     return;
   }
-  const spellButton = event.target.closest('[data-spell]');
+  const spellButton = targetClosest(event, '[data-spell]');
   if (spellButton) {
     const spell = game.me.zone.find((c) => c.uid === spellButton.dataset.spell);
     if (spell) {
@@ -686,7 +686,7 @@ function handleGameClick(event) {
     }
     return;
   }
-  const action = event.target.closest('[data-game]')?.dataset.game;
+  const action = targetClosest(event, '[data-game]')?.dataset.game;
   if (action === 'reveal') reveal();
   if (action === 'resolve') resolveRound();
   if (action === 'next') {

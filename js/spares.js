@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { el, els, Events, load, pl, save } from './core.js';
+import { el, els, Events, load, pl, save, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { normalizeName } from './price.js';
 import { euro, getCollection, MARKS, newId, saveCollection, WISHLIST } from './collection.js';
@@ -146,7 +146,7 @@ export function initSpares() {
   els.spareMarkTrade.addEventListener('click', () => markAllSpares('trade'));
   els.spareMarkSell.addEventListener('click', () => markAllSpares('sell'));
   els.spareList.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-spare]');
+    const button = targetClosest(event, 'button[data-spare]');
     if (button) markOneSpare(button.dataset.spare, button.dataset.mark);
   });
   Events.on('collection:changed', renderSpares);

@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { el, els, session } from './core.js';
+import { el, els, session, targetClosest } from './core.js';
 import { cardMeta } from './price.js';
 import { markNews } from './nav.js';
 
@@ -236,7 +236,7 @@ export function initAuth() {
   renderAuthList();
   renderAuthResult();
   els.authList.addEventListener('change', (event) => {
-    const input = event.target.closest('input[data-check]');
+    const input = /** @type {HTMLInputElement | null} */ (targetClosest(event, 'input[data-check]'));
     if (!input) return;
     session.authAnswers[input.dataset.check] = input.value;
     renderAuthResult();

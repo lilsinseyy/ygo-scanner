@@ -67,12 +67,12 @@ export function _tn(n, one, many, ...args) {
 
 export function initLanguage() {
   translateDom();
-  const select = document.getElementById('appLanguage');
+  const select = /** @type {HTMLSelectElement} */ (document.getElementById('appLanguage'));
   if (select) {
     select.replaceChildren(...Object.entries(APP_LANGS).map(([code, name]) => new Option(name, code)));
     select.value = LANG;
     select.addEventListener('change', () => setAppLanguage(select.value));
   }
-  const cardLang = document.getElementById('language');
+  const cardLang = /** @type {HTMLSelectElement} */ (document.getElementById('language'));
   if (cardLang) cardLang.value = LANG.toUpperCase();
 }

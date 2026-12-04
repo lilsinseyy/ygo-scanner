@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { els, Events, load, logError, save } from './core.js';
+import { els, Events, load, logError, save, targetClosest } from './core.js';
 import { showToast } from './ui.js';
 
 const SOUND_KEY = 'ygo.sound';
@@ -159,7 +159,7 @@ export function initSounds() {
     Sounds.play('scan');
   });
   els.soundPreview.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-sound]');
+    const button = targetClosest(event, 'button[data-sound]');
     if (!button) return;
     if (!Sounds.play(button.dataset.sound)) showToast(_t('Soundeffekte sind ausgeschaltet.'));
   });

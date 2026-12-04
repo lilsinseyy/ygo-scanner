@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { el, els, session } from './core.js';
+import { el, els, session, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { clamp, loadImage } from './camera.js';
 import { getCollection, sameCard, saveCollection, WISHLIST } from './collection.js';
@@ -334,7 +334,7 @@ function setStageLines() {
   if (cornerMode) {
     const pts = state.quad.map(([x, y]) => `${(x * 100).toFixed(2)},${(y * 100).toFixed(2)}`).join(' ');
     els.gradingQuad.setAttribute('points', pts);
-    els.gradingStage.querySelectorAll('[data-corner]').forEach((handle) => {
+    els.gradingStage.querySelectorAll('[data-corner]').forEach((/** @type {HTMLElement} */ handle) => {
       const [x, y] = state.quad[Number(handle.dataset.corner)];
       handle.style.left = `${(x * 100).toFixed(2)}%`;
       handle.style.top = `${(y * 100).toFixed(2)}%`;
@@ -342,7 +342,7 @@ function setStageLines() {
     return;
   }
   LINES.forEach((key) => {
-    const line = els.gradingStage.querySelector(`[data-line="${key}"]`);
+    const line = /** @type {HTMLElement} */ (els.gradingStage.querySelector(`[data-line="${key}"]`));
     const value = `${(state.lines[key] * 100).toFixed(3)}%`;
     if (isVertical(key)) line.style.left = value;
     else line.style.top = value;
@@ -575,7 +575,7 @@ function initLineDragging() {
     return [clamp((event.clientX - rect.left) / rect.width, 0, 1), clamp((event.clientY - rect.top) / rect.height, 0, 1)];
   };
   els.gradingStage.addEventListener('pointerdown', (event) => {
-    const target = event.target.closest('[data-line], [data-corner]');
+    const target = targetClosest(event, '[data-line], [data-corner]');
     if (!target) return;
     dragging = target.dataset.line ?? `c${target.dataset.corner}`;
     if (target.dataset.line) activeLine = target.dataset.line;
@@ -652,7 +652,7 @@ export function initGrading() {
   els.viewAuth.addEventListener('click', () => showCheckView('auth'));
   els.viewGrading.addEventListener('click', () => showCheckView('grading'));
   els.gradingSides.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-side]');
+    const button = targetClosest(event, '[data-side]');
     if (!button) return;
     grading.side = button.dataset.side;
     els.gradingSides.querySelectorAll('[data-side]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
@@ -666,11 +666,11 @@ export function initGrading() {
   els.gradingFile.addEventListener('change', gradingFromFile);
   els.gradingWarp.addEventListener('click', toggleCornerMode);
   els.gradingNudge.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-nudge]');
+    const button = targetClosest(event, '[data-nudge]');
     if (button) nudgeLine(Number(button.dataset.nudge));
   });
   els.gradingConditions.addEventListener('change', (event) => {
-    const select = event.target.closest('select[data-cond]');
+    const select = /** @type {HTMLSelectElement | null} */ (targetClosest(event, 'select[data-cond]'));
     if (!select) return;
     grading.condition[select.dataset.cond] = select.value;
     renderGrading();

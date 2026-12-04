@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el, els, Events, load, save } from './core.js';
+import { el, els, Events, load, save, targetClosest } from './core.js';
 import { setIconText } from './icons.js';
 import { showToast } from './ui.js';
 import { getDecks } from './decks.js';
@@ -59,8 +59,8 @@ export function changeLp(player, delta) {
 
 function renderDuel() {
   if (!els.lp1) return;
-  els.lp1.textContent = duel.lp[0];
-  els.lp2.textContent = duel.lp[1];
+  els.lp1.textContent = String(duel.lp[0]);
+  els.lp2.textContent = String(duel.lp[1]);
   els.lp1.classList.toggle('low', duel.lp[0] <= 2000);
   els.lp2.classList.toggle('low', duel.lp[1] <= 2000);
   els.duelLog.textContent = duel.log.slice(-4).reverse().join(' · ');
@@ -69,7 +69,7 @@ function renderDuel() {
 }
 
 function handleDuelClick(event) {
-  const button = event.target.closest('[data-lp]');
+  const button = targetClosest(event, '[data-lp]');
   if (!button) return;
   const player = Number(button.dataset.player);
   const action = button.dataset.lp;

@@ -141,8 +141,8 @@ export function initWeekly() {
   els.weeklyClose.addEventListener('click', () => els.weeklyDialog.close());
   els.weeklyDialog.addEventListener('click', async (event) => {
     if (event.target === els.weeklyDialog) els.weeklyDialog.close();
-    if (event.target.id === 'weeklyUpdate') {
-      event.target.disabled = true;
+    if (/** @type {HTMLInputElement} */ (event.target).id === 'weeklyUpdate') {
+      /** @type {HTMLInputElement} */ (event.target).disabled = true;
       await updateAllPrices();
       renderWeekly();
     }

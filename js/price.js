@@ -1,5 +1,7 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { API_LANG, CONFIG, EDITIONS, el, els, LANG_NAMES, load, save, session, setLines } from './core.js';
+import {
+  API_LANG, CONFIG, EDITIONS, el, els, LANG_NAMES, load, save, session, setLines, targetClosest,
+} from './core.js';
 import { apiGet, cardsByIds, extractSetCode, sameSetNum } from './recognition.js';
 import { renderAuthResult, setRefCard } from './auth.js';
 import { seriesAdd, showToast } from './ui.js';
@@ -192,13 +194,13 @@ async function switchCardText(button) {
 }
 
 function handlePriceResultClick(event) {
-  const textButton = event.target.closest('button[data-text-lang]');
+  const textButton = targetClosest(event, 'button[data-text-lang]');
   if (textButton) {
     switchCardText(textButton);
     return;
   }
   if (!session.lastResults) return;
-  const match = event.target.closest('button.match');
+  const match = targetClosest(event, 'button.match');
   if (match) {
     const card = session.lastResults.cards[Number(match.dataset.index)];
     if (card) {
@@ -207,7 +209,7 @@ function handlePriceResultClick(event) {
     }
     return;
   }
-  if (event.target.closest('button.back-to-matches')) showMatches();
+  if (targetClosest(event, 'button.back-to-matches')) showMatches();
 }
 
 /* Fehlertolerante Suche für ungenau erkannte Namen */

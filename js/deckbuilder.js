@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el, els, pl } from './core.js';
+import { el, els, pl, targetClosest } from './core.js';
 import { apiGet } from './recognition.js';
 import { normalizeName } from './price.js';
 import { getCollection, WISHLIST } from './collection.js';
@@ -148,7 +148,7 @@ export function initDeckBuilder() {
     if (event.target === els.autoDeckDialog) els.autoDeckDialog.close();
   });
   els.autoDeckList.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-archetype]');
+    const button = /** @type {HTMLButtonElement | null} */ (targetClosest(event, 'button[data-archetype]'));
     if (button && !button.disabled) buildDeckFromCollection(button.dataset.archetype);
   });
 }

@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { API_LANG, el, els, Events } from './core.js';
+import { API_LANG, el, els, Events, targetClosest } from './core.js';
 import { clamp, loadImage } from './camera.js';
 import { identifyCard, recognizeArtwork } from './recognition.js';
 import { fetchCards, findPrint, pickCard } from './price.js';
@@ -23,7 +23,7 @@ function renderPageStage() {
   const { quad } = pageScan;
   if (!quad) return;
   els.psQuad.setAttribute('points', quad.map(([x, y]) => `${(x * 100).toFixed(2)},${(y * 100).toFixed(2)}`).join(' '));
-  els.psStage.querySelectorAll('[data-pcorner]').forEach((handle) => {
+  els.psStage.querySelectorAll('[data-pcorner]').forEach((/** @type {HTMLElement} */ handle) => {
     const [x, y] = quad[Number(handle.dataset.pcorner)];
     handle.style.left = `${(x * 100).toFixed(2)}%`;
     handle.style.top = `${(y * 100).toFixed(2)}%`;
@@ -42,7 +42,7 @@ function renderPageStage() {
 function initPageDragging() {
   let dragging = null;
   els.psStage.addEventListener('pointerdown', (event) => {
-    const handle = event.target.closest('[data-pcorner]');
+    const handle = targetClosest(event, '[data-pcorner]');
     if (!handle) return;
     dragging = Number(handle.dataset.pcorner);
     handle.setPointerCapture(event.pointerId);
@@ -210,13 +210,13 @@ function renderPageResults() {
 }
 
 async function handlePageResultChange(event) {
-  const pick = event.target.closest('[data-ps-pick]');
+  const pick = /** @type {HTMLInputElement | null} */ (targetClosest(event, '[data-ps-pick]'));
   if (pick) {
     pageScan.results[Number(pick.dataset.psPick)].selected = pick.checked;
     renderPageResults();
     return;
   }
-  const input = event.target.closest('[data-ps-name]');
+  const input = /** @type {HTMLInputElement | null} */ (targetClosest(event, '[data-ps-name]'));
   if (input) {
     const result = pageScan.results[Number(input.dataset.psName)];
     const name = input.value.trim();

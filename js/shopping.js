@@ -1,5 +1,7 @@
 import { _t, _tn } from './i18n.js';
-import { EDITIONS, el, els, Events, LANG_NAMES, load, localDay, pl, save, session } from './core.js';
+import {
+  EDITIONS, el, els, Events, LANG_NAMES, load, localDay, pl, save, session, targetClosest,
+} from './core.js';
 import { setIconText } from './icons.js';
 import { clamp } from './camera.js';
 import { normalizeName } from './price.js';
@@ -277,7 +279,7 @@ function handleShopInput(event) {
 export function initShopping() {
   if (!els.shopSection) return;
   els.shopSection.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-shop]');
+    const button = targetClosest(event, '[data-shop]');
     if (!button) return;
     if (button.dataset.shop === 'dec') {
       removeShopItem(button.dataset.uid);

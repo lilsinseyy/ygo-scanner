@@ -6,11 +6,12 @@ export const $ = (id) => document.getElementById(id);
 export const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 export const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 export const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-export const APP_VERSION = '1.95.0'; // immer zusammen mit VERSION in sw.js ändern
+export const APP_VERSION = '1.96.0'; // immer zusammen mit VERSION in sw.js ändern
 
 // els.scanButton → <… id="scanButton">, beim ersten Zugriff gesucht und gemerkt.
 // Wirft, wenn es die id nicht gibt (tests/run.py prüft alle ids vorab).
-export const els = new Proxy({}, {
+/** @type {import('../types/elements').Elements} */
+export const els = /** @type {any} */ (new Proxy({}, {
   get(found, id) {
     if (typeof id !== 'string') return undefined;
     if (!(id in found)) {
@@ -20,7 +21,15 @@ export const els = new Proxy({}, {
     }
     return found[id];
   },
-});
+}));
+
+/**
+ * Nächstes Element ab dem Klick-/Eingabeziel, das zum Selektor passt.
+ * @param {Event} event
+ * @param {string} selector
+ * @returns {HTMLElement | null}
+ */
+export const targetClosest = (event, selector) => /** @type {Element} */ (event.target).closest(selector);
 
 export const CONFIG = {
   api: 'https://db.ygoprodeck.com/api/v7',

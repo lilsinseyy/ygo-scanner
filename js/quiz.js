@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el, els, Events, load, localDay, save } from './core.js';
+import { el, els, Events, load, localDay, save, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { normalizeName } from './price.js';
 import { getCollection, WISHLIST } from './collection.js';
@@ -154,8 +154,8 @@ function finishQuiz(note = '') {
     saveProfile({ xp: profile.xp });
     if (rankIndex(profile.xp) > before) rankUp = RANKS[rankIndex(profile.xp)];
   }
-  els.quizStage.replaceChildren(el('div', null, { class: 'quiz-result' }));
-  const box = els.quizStage.firstChild;
+  const box = el('div', null, { class: 'quiz-result' });
+  els.quizStage.replaceChildren(box);
   box.append(
     el('strong', _t('{0} von {1} richtig', quiz.correct, quiz.index)),
     el('span', _t('{0} Punkte', quiz.score), { class: 'quiz-score' }),
@@ -212,7 +212,7 @@ export function initQuiz() {
     closeQuiz();
   });
   els.quizDialog.addEventListener('click', (event) => {
-    const b = event.target.closest('button');
+    const b = targetClosest(event, 'button');
     if (!b) return;
     if (b.dataset.quizAnswer) answerQuiz(Number(b.dataset.quizAnswer));
     else if (b.dataset.quizNext) nextQuizQuestion();

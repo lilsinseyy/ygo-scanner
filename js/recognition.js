@@ -330,6 +330,7 @@ function ocrVariants(source, zone) {
 }
 
 // Liest einen Bereich in allen Varianten; stopWhen(ergebnisse) kann früh abbrechen
+/** @param {(results: { text: string, confidence: number }[]) => boolean} [stopWhen] */
 async function recognizeAll(worker, source, zone, stopWhen = () => false) {
   await worker.setParameters({
     tessedit_pageseg_mode: zone.psm,
@@ -431,6 +432,19 @@ const nameFromPasscodes = (passcodes) => (passcodes.length ? nameFromPasscode(pa
 // Sichere Bilderkennung: Name in der eingestellten Sprache, sonst der englische
 const nameFromArt = async (art) => (await nameFromPasscode([String(art.best.id)], els.language.value).catch(() => '')) || art.best.name;
 
+/**
+ * @typedef {object} CardGuess
+ * @property {string} name
+ * @property {string} nameSource  wodurch der Name gefunden wurde (Set-Code, Bild …)
+ * @property {object | null} code
+ * @property {string[]} passcodes
+ * @property {object | null} partial
+ * @property {string} extraText
+ * @property {string} [edition]   nur die Android-Erkennung liest die Auflage
+ * @property {object} raw         Rohdaten für den Fehlerbericht
+ */
+
+/** @returns {Promise<CardGuess>} */
 export async function identifyCard(canvas, isCropped, art, onStep) {
   // In der Android-App zuerst die Google-Texterkennung, bei Problemen Tesseract
   if (IS_NATIVE) {

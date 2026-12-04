@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el, els, load, save } from './core.js';
+import { el, els, load, save, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { showToast } from './ui.js';
 import { shuffle, startDuel } from './duel.js';
@@ -284,7 +284,7 @@ export function tourneyDuelLost(ref, loser) {
 }
 
 function handleTourneyClick(event) {
-  const t = event.target.closest('button');
+  const t = targetClosest(event, 'button');
   if (!t) return;
   const { dataset } = t;
   if (dataset.tourneyRemove != null) {

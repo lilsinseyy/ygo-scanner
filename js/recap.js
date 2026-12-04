@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { el, els, Events, load, save } from './core.js';
+import { el, els, Events, load, save, targetClosest } from './core.js';
 import { setIconText, withIcon } from './icons.js';
 import { entryValue, euro, getCollection, WISHLIST } from './collection.js';
 import { loadPicture, roundRect, shareCanvas } from './ui.js';
@@ -13,7 +13,7 @@ import { getSales } from './market.js';
 import { getOpenings } from './boosters.js';
 
 const RECAP_SEEN_KEY = 'ygo.recapSeen';
-const monthName = (i, style = 'long') => new Date(2024, i, 15).toLocaleDateString(LOCALE, { month: style });
+const monthName = (i, /** @type {'long' | 'narrow'} */ style = 'long') => new Date(2024, i, 15).toLocaleDateString(LOCALE, { month: style });
 
 // Dezember und Januar: Rückblick aufs (gerade endende bzw. vergangene) Jahr
 export function recapYear(now = new Date()) {
@@ -104,6 +104,7 @@ function bigNumber(value, format) {
 }
 
 // Die Seiten des Rückblicks: [Farbe, gibt es die Seite für dieses Jahr?, Inhalt]
+/** @type {[string, (st: any) => any, (box: HTMLElement, st: any) => void][]} */
 const RECAP_SLIDES = [
   ['gold', () => true, recapSlideIntro],
   ['blue', (st) => st.cards, recapSlideNewCards],
@@ -286,7 +287,7 @@ export const Recap = (() => {
     els.recapClose.addEventListener('click', (event) => { event.stopPropagation(); close(); });
     els.recap.addEventListener('close', () => clearTimeout(timer));
     els.recapBody.addEventListener('click', (event) => {
-      if (event.target.closest('button')) return;
+      if (targetClosest(event, 'button')) return;
       const left = event.clientX < window.innerWidth * 0.33;
       if (left) show(index - 1);
       else if (index < slides.length - 1) show(index + 1);

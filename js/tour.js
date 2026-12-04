@@ -62,7 +62,7 @@ function renderTourSlide() {
   els.tourNext.textContent = last ? _t('Los geht’s') : _t('Weiter');
   els.tourSkip.hidden = last;
   // passenden Bereich im Hintergrund zeigen
-  document.querySelectorAll('.tabbar [data-tab], .settings-open').forEach((tab) => tab.classList.toggle('tour-hint', (tab.dataset.tab || tab.dataset.goto) === slide.tab));
+  document.querySelectorAll('.tabbar [data-tab], .settings-open').forEach((/** @type {HTMLElement} */ tab) => tab.classList.toggle('tour-hint', (tab.dataset.tab || tab.dataset.goto) === slide.tab));
 }
 
 function showTour() {

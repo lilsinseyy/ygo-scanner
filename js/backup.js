@@ -1,6 +1,7 @@
 import { _t, _tn, LOCALE } from './i18n.js';
 import {
   APP_VERSION, CONFIG, el, els, forget, idbKV, IS_NATIVE, load, localDay, logError, pl, save, Store,
+  targetClosest,
 } from './core.js';
 import { nativePlugin } from './recognition.js';
 import { getHistory, renderHistory } from './history.js';
@@ -239,7 +240,7 @@ export function initBackup() {
   els.backupReminderButton.addEventListener('click', backupNow);
   els.backupRestoreFile.addEventListener('change', importBackup);
   els.snapshotList.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-snapshot]');
+    const button = targetClosest(event, '[data-snapshot]');
     if (button) restoreSnapshot(Number(button.dataset.snapshot));
   });
 

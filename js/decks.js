@@ -1,5 +1,5 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { API_LANG, CONFIG, el, els, Events, load, pl, save, session } from './core.js';
+import { API_LANG, CONFIG, el, els, Events, load, pl, save, session, targetClosest } from './core.js';
 import { clamp } from './camera.js';
 import { apiGet, cardsByIds } from './recognition.js';
 import { cardMeta, fetchCards, normalizeName, rankCards } from './price.js';
@@ -48,6 +48,8 @@ function sanitizeDeckCard(raw) {
   };
 }
 
+/** @typedef {NonNullable<ReturnType<typeof sanitizeDeck>>} Deck */
+
 export function sanitizeDeck(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const part = (list) => (Array.isArray(list) ? list.map(sanitizeDeckCard).filter(Boolean) : []);
@@ -63,6 +65,7 @@ export function sanitizeDeck(raw) {
   };
 }
 
+/** @returns {Deck[]} */
 export function getDecks() {
   const data = load(CONFIG.storage.decks, []);
   if (!Array.isArray(data)) return [];
@@ -71,6 +74,7 @@ export function getDecks() {
   return list;
 }
 
+/** @param {Deck[]} decks */
 export function saveDecks(decks) {
   save(CONFIG.storage.decks, decks);
 }
@@ -658,7 +662,7 @@ export function initDecks() {
   els.newDeck.addEventListener('click', () => openDeck(createDeck().id));
   els.importYdk.addEventListener('change', importYdk);
   els.deckList.addEventListener('click', (event) => {
-    const item = event.target.closest('[data-deck]');
+    const item = targetClosest(event, '[data-deck]');
     if (item) openDeck(item.dataset.deck);
   });
   els.deckBack.addEventListener('click', closeDeck);
@@ -667,11 +671,11 @@ export function initDecks() {
   });
   els.deckSearchForm.addEventListener('submit', searchDeckCards);
   [els.deckMain, els.deckExtra, els.deckSide].forEach((list) => list.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-act]');
+    const button = targetClosest(event, 'button[data-act]');
     if (button) changeDeckCard(button.dataset.part, Number(button.dataset.id), button.dataset.act, button.dataset.to);
   }));
   els.deckOdds.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-going]');
+    const button = targetClosest(event, 'button[data-going]');
     if (!button) return;
     updateDeck(currentDeckId, (deck) => { deck.going = button.dataset.going; });
     renderDeckEditor();

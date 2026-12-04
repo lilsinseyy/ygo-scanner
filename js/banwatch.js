@@ -1,5 +1,5 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { el, els, Events, load, save } from './core.js';
+import { el, els, Events, load, save, targetClosest } from './core.js';
 import { setIconText, withIcon } from './icons.js';
 import { BAN_LABEL, BAN_LIMIT, getDecks, openDeck, showDeckView } from './decks.js';
 import { markNews } from './nav.js';
@@ -132,7 +132,7 @@ export function initBanWatch() {
   els.banWatchClose.addEventListener('click', () => els.banWatchDialog.close());
   els.banWatchDialog.addEventListener('click', (event) => {
     if (event.target === els.banWatchDialog) els.banWatchDialog.close();
-    const open = event.target.closest('[data-deck]');
+    const open = targetClosest(event, '[data-deck]');
     if (open) {
       els.banWatchDialog.close();
       showDeckView('decks');

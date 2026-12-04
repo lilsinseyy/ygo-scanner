@@ -1,5 +1,5 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { el, els, Events, load, localDay, pl, save } from './core.js';
+import { el, els, Events, load, localDay, pl, save, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { normalizeName } from './price.js';
 import { entryValue, euro, newId, toPrice } from './collection.js';
@@ -336,7 +336,7 @@ export async function renderGoals() {
 }
 
 function handleGoalClick(event) {
-  const target = event.target.closest('button');
+  const target = /** @type {HTMLButtonElement | null} */ (targetClosest(event, 'button'));
   if (!target) return;
   const { goalOpen, goalRemove, goalWishAll, goalWish, goalSuggest } = target.dataset;
   if (goalSuggest != null) {

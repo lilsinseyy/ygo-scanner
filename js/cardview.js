@@ -95,7 +95,9 @@ export const CardViewer = (() => {
     else els.cardViewer.setAttribute('open', '');
     setTimeout(() => { if (!sensor && !dragging) target = { x: 0, y: 0 }; }, 450);
     // iPhone fragt nach Erlaubnis; Android liefert die Lage direkt
-    if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') window.DeviceOrientationEvent.requestPermission().catch(() => {});
+    // iOS fragt vor Bewegungsdaten nach Erlaubnis
+    const orientation = /** @type {any} */ (window.DeviceOrientationEvent);
+    if (typeof orientation?.requestPermission === 'function') orientation.requestPermission().catch(() => {});
     window.addEventListener('deviceorientation', onOrientation);
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(apply);

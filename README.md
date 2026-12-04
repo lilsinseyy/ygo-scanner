@@ -29,6 +29,8 @@ Die App gibt es auch als Android-App – mit Google-Texterkennung (ML Kit), die 
 - `html/` – das Seitengerüst in Bausteinen je App-Bereich. `index.html` wird daraus mit
   `python3 tools/build_html.py` erzeugt – Änderungen immer in `html/` machen.
 - `css/` – Stile je App-Bereich.
+- `types/`, `tsconfig.json` – TypeScript prüft den JavaScript-Code mit (`tsc -p .`), ohne ihn zu übersetzen.
+  `types/elements.d.ts` entsteht mit dem Seitengerüst und beschreibt jedes Element mit id.
 - `tools/bundle.py` fasst für die Android-App alle Module und Stile zu je einer Datei zusammen.
 - `tests/run.py` – Prüfungen (Code, Übersetzungen, Seitengerüst) und alle Browser-Tests.
 

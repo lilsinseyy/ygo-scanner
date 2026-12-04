@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el } from './core.js';
+import { el, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 
 // Metalle: dunkel → mittel → Glanz → mittel (für Verläufe)
@@ -260,7 +260,7 @@ export const rankDesign = (index) => RANK_DESIGNS[Math.min(index, RANK_DESIGNS.l
 export function initMedals() {
   // Antippen dreht den Orden um (überall, wo Orden stehen)
   document.addEventListener('click', (event) => {
-    const button = event.target.closest('.medal-flip');
+    const button = targetClosest(event, '.medal-flip');
     if (button) button.classList.toggle('flipped');
   });
 }

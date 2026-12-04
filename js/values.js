@@ -109,9 +109,9 @@ function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {})
   text(fmtDay(points.at(-1)[0]), width - pad.r, height - 4, 'end');
   text(label(max), width - pad.r, 10, 'end');
   const dot = document.createElementNS(ns, 'circle');
-  dot.setAttribute('cx', x(points.length - 1));
-  dot.setAttribute('cy', y(last));
-  dot.setAttribute('r', 3.5);
+  dot.setAttribute('cx', String(x(points.length - 1)));
+  dot.setAttribute('cy', String(y(last)));
+  dot.setAttribute('r', '3.5');
   dot.setAttribute('class', 'chart-dot');
   svg.append(dot);
   return svg;

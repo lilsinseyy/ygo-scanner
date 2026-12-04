@@ -1,4 +1,4 @@
-import { $, CONFIG, els, Events, load, save, session } from './core.js';
+import { $, CONFIG, els, Events, load, save, session, targetClosest } from './core.js';
 import { stopCamera } from './camera.js';
 
 /* ---------- Menü (Tabs) ----------
@@ -19,7 +19,7 @@ export function showTab(name, { push = true } = {}) {
   if (!TABS.includes(name)) name = 'scan';
   const group = tabGroup(name);
   TABS.forEach((tab) => { $(`panel-${tab}`).hidden = tab !== name; });
-  document.querySelectorAll('.tabbar [data-tab]').forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === group)));
+  document.querySelectorAll('.tabbar [data-tab]').forEach((/** @type {HTMLElement} */ tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === group)));
   SCAN_SUBS.forEach((sub) => $(`sub-${sub}`).setAttribute('aria-pressed', String(sub === name)));
   els.scanSwitch.hidden = group !== 'scan';
   $('tab-einstellungen').classList.toggle('is-open', name === 'einstellungen');
@@ -43,14 +43,14 @@ export function markNews(name) {
 
 export function initTabs() {
   document.querySelector('.tabbar').addEventListener('click', (event) => {
-    const tab = event.target.closest('[data-tab]');
+    const tab = targetClosest(event, '[data-tab]');
     if (!tab) return;
     // „Scannen“ öffnet die zuletzt benutzte Unteransicht
     const target = tab.dataset.tab === 'scan' && tabGroup(currentTab) !== 'scan' ? lastScanSub : tab.dataset.tab;
     showTab(target);
   });
   document.addEventListener('click', (event) => {
-    const link = event.target.closest('[data-goto]');
+    const link = targetClosest(event, '[data-goto]');
     if (link) showTab(link.dataset.goto);
   });
   els.settingsBack.addEventListener('click', () => showTab(lastMainTab));

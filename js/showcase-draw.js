@@ -582,7 +582,7 @@ export async function renderShowcaseCanvas(settings = showcaseSettings()) {
   drawCaseBack(g, inner, settings.bg, material);
   drawCaseLights(g, inner, [...new Set(slots.slice(0, Math.max(1, cards.length)).map(([x, , w]) => Math.round(x + w / 2)))]);
   drawFixtures(g, settings, slots.slice(0, cards.length), inner, material);
-  for (let i = 0; i < cards.length; i++) await drawShowcaseCard(g, cards[i], slots[i], settings, i);
+  for (let i = 0; i < cards.length; i++) await drawShowcaseCard(g, cards[i], /** @type {[number, number, number]} */ (slots[i]), settings, i);
   if (settings.layout === 'hero') slots.slice(0, cards.length).forEach(([x, y, w]) => drawStand(g, x, y + w * CARD_RATIO, w));
   else if (settings.layout !== 'podium') shelfLevels(slots.slice(0, cards.length), inner).forEach((v) => drawGlassShelf(g, inner, v, 'edge'));
   if (!cards.length) {

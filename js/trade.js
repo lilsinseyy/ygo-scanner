@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { API_LANG, EDITIONS, el, els, LANG_NAMES, load, save, session } from './core.js';
+import { API_LANG, EDITIONS, el, els, LANG_NAMES, load, save, session, targetClosest } from './core.js';
 import { clamp } from './camera.js';
 import { fetchCards } from './price.js';
 import {
@@ -119,7 +119,7 @@ export async function searchCardsInto(input, box, onPick) {
       box.append(li);
     });
     box.onclick = (event) => {
-      const pick = event.target.closest('[data-pick]');
+      const pick = targetClosest(event, '[data-pick]');
       if (!pick) return;
       const card = cards[Number(pick.dataset.pick)];
       onPick(card, priceOf(card), lang);
@@ -148,7 +148,7 @@ function tradeFromScan(side) {
 }
 
 function handleTradeClick(event) {
-  const button = event.target.closest('[data-trade]');
+  const button = targetClosest(event, '[data-trade]');
   if (!button) return;
   const trade = getTrade();
   const list = trade[button.dataset.side];
@@ -206,7 +206,7 @@ export function initTrade() {
   });
   els.tradeGiveSearchBtn.addEventListener('click', () => tradeSearch('give'));
   els.tradeGetSearchBtn.addEventListener('click', () => tradeSearch('get'));
-  [['give', els.tradeGiveSearch], ['get', els.tradeGetSearch]].forEach(([side, input]) => {
+  /** @type {[string, HTMLInputElement][]} */ ([['give', els.tradeGiveSearch], ['get', els.tradeGetSearch]]).forEach(([side, input]) => {
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
         event.preventDefault();

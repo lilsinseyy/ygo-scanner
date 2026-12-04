@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { CONFIG, el, els, Events, load, save } from './core.js';
+import { CONFIG, el, els, Events, load, save, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { clamp, loadImage } from './camera.js';
 import { apiGet } from './recognition.js';
@@ -80,7 +80,7 @@ export function progressBar(owned, total) {
 
 function showCollectionView(view) {
   collectionView = view;
-  [['list', els.viewList], ['binder', els.viewBinder], ['progress', els.viewProgress], ['value', els.viewValue]]
+  /** @type {[string, HTMLElement][]} */ ([['list', els.viewList], ['binder', els.viewBinder], ['progress', els.viewProgress], ['value', els.viewValue]])
     .forEach(([name, button]) => button.setAttribute('aria-pressed', String(name === view)));
   els.collectionList.hidden = view !== 'list';
   els.binderView.hidden = view !== 'binder';
@@ -188,7 +188,7 @@ export async function turnBinderPage(dir) {
 
   // Blatt = Kopie der jetzigen Seite (vorne) + Rückseite der Hülle (hinten)
   const leaf = el('div', null, { class: 'binder-leaf', 'aria-hidden': 'true' });
-  const front = grid.cloneNode(true);
+  const front = /** @type {HTMLElement} */ (grid.cloneNode(true));
   front.removeAttribute('id');
   front.querySelector('.binder-rings')?.remove();
   front.classList.add('leaf-front');
@@ -203,6 +203,7 @@ export async function turnBinderPage(dir) {
   binderPage = target;
   await renderBinder();
 
+  /** @type {KeyframeAnimationOptions} */
   const timing = { duration: 700, easing: 'cubic-bezier(.4,.05,.25,1)', fill: 'forwards' };
   // Das Blatt hebt sich zuerst an der freien Kante, wölbt sich in der Mitte (leicht schräg) und legt sich ab
   const s = forward ? -1 : 1;
@@ -233,7 +234,7 @@ export async function turnBinderPage(dir) {
 let photoTarget = null;
 
 function handleBinderClick(event) {
-  const pocket = event.target.closest('.pocket[data-id]');
+  const pocket = targetClosest(event, '.pocket[data-id]');
   if (!pocket) return;
   const entry = getCollection().find((e) => e.id === pocket.dataset.id);
   if (entry) CardViewer.open(entry);
@@ -428,13 +429,13 @@ export function wishCards(cards) {
 }
 
 function handleProgressClick(event) {
-  const setButton = event.target.closest('[data-set]');
+  const setButton = targetClosest(event, '[data-set]');
   if (setButton) {
     openSetCode = openSetCode === setButton.dataset.set ? null : setButton.dataset.set;
     renderProgress();
     return;
   }
-  const modeButton = event.target.closest('[data-set-mode]');
+  const modeButton = targetClosest(event, '[data-set-mode]');
   if (modeButton) {
     setBoxMode = modeButton.dataset.setMode;
     save(SET_BOX_MODE_KEY, setBoxMode);
@@ -442,19 +443,19 @@ function handleProgressClick(event) {
     return;
   }
   const cards = setCardsCache.get(openSetCode) ?? [];
-  const stamp = event.target.closest('[data-stamp]');
+  const stamp = targetClosest(event, '[data-stamp]');
   if (stamp) {
     handleStamp(stamp, cards);
     return;
   }
-  const one = event.target.closest('[data-wish]');
+  const one = /** @type {HTMLButtonElement | null} */ (targetClosest(event, '[data-wish]'));
   if (one) {
     wishCards(cards.filter((c) => c.num === one.dataset.wish));
     one.disabled = true;
     one.textContent = '★';
     return;
   }
-  if (event.target.closest('[data-wish-all]')) {
+  if (targetClosest(event, '[data-wish-all]')) {
     const ownedNums = ownedSetNums(openSetCode);
     wishCards(cards.filter((c) => !ownedNums.has(c.num)));
   }

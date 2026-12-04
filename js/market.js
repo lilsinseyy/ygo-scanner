@@ -1,5 +1,7 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { CONDITIONS, EDITIONS, el, els, LANG_NAMES, load, localDay, pl, save } from './core.js';
+import {
+  CONDITIONS, EDITIONS, el, els, LANG_NAMES, load, localDay, pl, save, targetClosest,
+} from './core.js';
 import { clamp } from './camera.js';
 import { apiGet } from './recognition.js';
 import {
@@ -35,8 +37,8 @@ function openSellDialog() {
   els.moveDialog.close();
   sellingId = entry.id;
   els.sellCard.textContent = _t('{0} · {1}× vorhanden{2}', entry.name, entry.quantity, entry.purchase != null ? _t(' · gekauft für {0}', euro.format(entry.purchase)) : '');
-  els.sellQty.max = entry.quantity;
-  els.sellQty.value = 1;
+  els.sellQty.max = String(entry.quantity);
+  els.sellQty.value = '1';
   els.sellPrice.value = entry.price != null ? entry.price.toFixed(2) : '';
   els.sellDate.value = localDay();
   els.sellError.textContent = '';
@@ -215,7 +217,7 @@ export function initMarket() {
     renderBalance();
   });
   els.salesList.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-sale]');
+    const button = targetClosest(event, '[data-sale]');
     if (!button || !window.confirm(_t('Diesen Verkauf aus der Liste löschen? (Die Karte kommt nicht zurück in die Sammlung.)'))) return;
     saveSales(getSales().filter((s) => s.id !== button.dataset.sale));
     renderBalance();

@@ -69,7 +69,7 @@ export function seriesOn() {
 
 function updateSeriesInfo() {
   els.seriesInfo.hidden = !seriesOn();
-  els.seriesCount.textContent = seriesCount;
+  els.seriesCount.textContent = String(seriesCount);
 }
 
 // Fügt eine Karte hinzu bzw. erhöht die Anzahl; liefert eine Rückgängig-Funktion

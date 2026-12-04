@@ -1,4 +1,4 @@
-import { els, idbKV, IS_NATIVE, load, save } from './core.js';
+import { els, idbKV, IS_NATIVE, load, save, targetClosest } from './core.js';
 import { nativePlugin } from './recognition.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { renderBinder } from './binder.js';
@@ -108,7 +108,7 @@ export async function entryPictureSrc(entry) {
 export function renderCardImageSwitch() {
   if (!els.binderImageSwitch) return;
   const mode = cardImageMode();
-  els.binderImageSwitch.querySelectorAll('button[data-img]').forEach((button) => {
+  els.binderImageSwitch.querySelectorAll('button[data-img]').forEach((/** @type {HTMLElement} */ button) => {
     button.setAttribute('aria-pressed', String(button.dataset.img === mode));
   });
 }
@@ -116,7 +116,7 @@ export function renderCardImageSwitch() {
 export function initCardImages() {
   if (!els.binderImageSwitch) return;
   els.binderImageSwitch.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-img]');
+    const button = targetClosest(event, 'button[data-img]');
     if (!button) return;
     save(CARD_IMAGE_MODE_KEY, button.dataset.img);
     renderCardImageSwitch();

@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { el, els, Events, load, localDay, pl, save } from './core.js';
+import { el, els, Events, load, localDay, pl, save, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { clamp } from './camera.js';
 import { apiGet } from './recognition.js';
@@ -171,8 +171,8 @@ function startOpening(event) {
 }
 
 function handleBoosterClick(event) {
-  const action = event.target.closest('[data-opening]')?.dataset.opening;
-  const del = event.target.closest('[data-opening-delete]')?.dataset.openingDelete;
+  const action = targetClosest(event, '[data-opening]')?.dataset.opening;
+  const del = targetClosest(event, '[data-opening-delete]')?.dataset.openingDelete;
   let list = getOpenings();
   if (action === 'end') {
     const o = list.find((x) => !x.end);

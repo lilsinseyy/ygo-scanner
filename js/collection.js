@@ -1,7 +1,7 @@
 import { _t, _tn, LOCALE } from './i18n.js';
 import {
   API_LANG, CONDITIONS, CONFIG, EDITIONS, el, els, Events, IS_NATIVE, LANG_NAMES, load, localDay, pl,
-  save, session,
+  save, session, targetClosest,
 } from './core.js';
 import { withIcon } from './icons.js';
 import { clamp } from './camera.js';
@@ -36,6 +36,8 @@ export function toPrice(value) {
 }
 
 // Bringt jeden Eintrag (auch aus importierten Backups) in eine sichere, einheitliche Form
+/** @typedef {NonNullable<ReturnType<typeof sanitizeEntry>>} CollectionEntry */
+
 export function sanitizeEntry(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const name = String(raw.name ?? '').trim().slice(0, 120);
@@ -183,6 +185,7 @@ export function removeFromWishlist(collection, card, qty) {
   return { list: collection.filter((e) => e.quantity > 0), removed };
 }
 
+/** @returns {CollectionEntry[]} */
 export function getCollection() {
   const data = load(CONFIG.storage.collection, []);
   if (!Array.isArray(data)) return [];
@@ -192,6 +195,7 @@ export function getCollection() {
   return list;
 }
 
+/** @param {CollectionEntry[]} collection */
 export function saveCollection(collection) {
   save(CONFIG.storage.collection, collection);
   renderCollection();
@@ -216,9 +220,9 @@ let dialogKind = 'card';
 
 function setDialogKind(kind) {
   dialogKind = kind;
-  els.fKind.querySelectorAll('[data-kind]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
-  els.cardDialog.querySelectorAll('.card-only').forEach((n) => { n.hidden = kind !== 'card'; });
-  els.cardDialog.querySelectorAll('.sealed-only').forEach((n) => { n.hidden = kind !== 'sealed'; });
+  els.fKind.querySelectorAll('[data-kind]').forEach((/** @type {HTMLElement} */ b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+  els.cardDialog.querySelectorAll('.card-only').forEach((/** @type {HTMLElement} */ n) => { n.hidden = kind !== 'card'; });
+  els.cardDialog.querySelectorAll('.sealed-only').forEach((/** @type {HTMLElement} */ n) => { n.hidden = kind !== 'sealed'; });
   els.fNameLabel.textContent = kind === 'sealed' ? _t('Produktname *') : _t('Kartenname *');
   els.fName.placeholder = kind === 'sealed' ? _t('z. B. Legend of Blue Eyes Booster') : '';
 }
@@ -409,8 +413,8 @@ function renderStats() {
   els.statValueLabel.textContent = session.activeCollection === WISHLIST ? _t('Kosten') : session.activeCollection === ALL ? _t('Gesamtwert (alle)') : _t('Wert');
   const cards = collection.reduce((sum, e) => sum + e.quantity, 0);
   const value = collection.reduce((sum, e) => sum + entryValue(e), 0);
-  els.statCards.textContent = cards;
-  els.statUnique.textContent = collection.length;
+  els.statCards.textContent = String(cards);
+  els.statUnique.textContent = String(collection.length);
   els.statValue.textContent = euro.format(value);
 
   const hasEntries = collection.length > 0;
@@ -558,7 +562,7 @@ function collectionItem(e, ace, gameProfile) {
 }
 
 function handleCollectionClick(event) {
-  const button = event.target.closest('button[data-action]');
+  const button = targetClosest(event, 'button[data-action]');
   if (!button) return;
   const { action, id } = button.dataset;
   if (action === 'more') {
@@ -984,7 +988,7 @@ export function initCollection() {
   els.cardForm.addEventListener('submit', handleCardSubmit);
   els.cancelDialog.addEventListener('click', closeCardDialog);
   els.fKind.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-kind]');
+    const button = targetClosest(event, '[data-kind]');
     if (button) setDialogKind(button.dataset.kind);
   });
   els.fGradeCompany.addEventListener('change', updateGradeFields);

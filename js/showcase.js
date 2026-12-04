@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el, els, load, save } from './core.js';
+import { el, els, load, save, targetClosest } from './core.js';
 import { normalizeName } from './price.js';
 import { euro, getCollection, WISHLIST } from './collection.js';
 import { shareCanvas, showToast } from './ui.js';
@@ -203,7 +203,7 @@ export function initShowcase() {
   bind(els.showcaseTitle, 'title');
   bind(els.showcasePrices, 'prices', () => els.showcasePrices.checked);
   els.showcaseChooseList.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-showcase-card]');
+    const button = targetClosest(event, '[data-showcase-card]');
     if (button) toggleShowcaseCard(button.dataset.showcaseCard);
   });
 }

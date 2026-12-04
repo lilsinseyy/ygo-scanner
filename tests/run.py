@@ -509,6 +509,20 @@ def check_lint():
     return True
 
 
+def check_types():
+    """TypeScript prüft den JavaScript-Code mit (tsconfig.json; in GitHub läuft er als eigener Schritt)."""
+    import shutil
+    if not shutil.which("tsc"):
+        print("– TypeScript nicht installiert, übersprungen")
+        return True
+    r = subprocess.run(["tsc", "-p", "."], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        print("✗ TypeScript:\n" + r.stdout[-3000:])
+        return False
+    print("✓ TypeScript ohne Funde")
+    return True
+
+
 def check_i18n():
     """Jeder angezeigte Text steht in jeder Sprachdatei (tools/i18n_check.py)."""
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "i18n_check.py")], capture_output=True, text=True)
@@ -518,7 +532,7 @@ def check_i18n():
 
 def main():
     only = sys.argv[1:]
-    if not check_html_built() or not check_global_names() or not check_element_ids() or not check_lint() or not check_i18n():
+    if not check_html_built() or not check_global_names() or not check_element_ids() or not check_lint() or not check_types() or not check_i18n():
         sys.exit(1)
     server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

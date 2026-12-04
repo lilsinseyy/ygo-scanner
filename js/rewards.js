@@ -569,13 +569,13 @@ export function selectedDifficulty() {
 export function initRewards() {
   renderGameProfile();
   els.gameUnlocksBody.addEventListener('change', (event) => {
-    if (event.target.id !== 'unlockAllToggle') return;
-    save(UNLOCK_ALL_KEY, event.target.checked);
+    if (/** @type {HTMLInputElement} */ (event.target).id !== 'unlockAllToggle') return;
+    save(UNLOCK_ALL_KEY, /** @type {HTMLInputElement} */ (event.target).checked);
     renderGameProfile();
     Events.emit('looks:changed');
-    showToast(event.target.checked ? _t('Testmodus an: alle Belohnungen auswählbar.') : _t('Testmodus aus: wieder dein echter Stand.'));
+    showToast(/** @type {HTMLInputElement} */ (event.target).checked ? _t('Testmodus an: alle Belohnungen auswählbar.') : _t('Testmodus aus: wieder dein echter Stand.'));
   });
-  [['title', els.gameTitleSelect], ['frame', els.gameFrame], ['back', els.gameBack], ['field', els.gameField]].forEach(([kind, select]) => {
+  /** @type {[string, HTMLSelectElement][]} */ ([['title', els.gameTitleSelect], ['frame', els.gameFrame], ['back', els.gameBack], ['field', els.gameField]]).forEach(([kind, select]) => {
     select.addEventListener('change', () => setCosmetic(kind, select.value));
   });
 }

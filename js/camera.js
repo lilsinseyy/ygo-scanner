@@ -226,13 +226,13 @@ async function setupExposure() {
   if (!exposureState) return;
   const min = ecMin() - (exposureState.manual ? EXTRA_STOPS : 0);
   const max = exposureState.ec?.max ?? 0;
-  els.exposureSlider.min = min;
+  els.exposureSlider.min = String(min);
   els.exposureSlider.max = max;
   els.exposureSlider.step = exposureState.ec?.step || 0.1;
   // Gespeicherten Wert wiederherstellen (pro Kamera)
   const saved = load(CONFIG.storage.exposure, {})[streamDeviceId(session.stream)] ?? 0;
   const value = clamp(saved, min, max);
-  els.exposureSlider.value = value;
+  els.exposureSlider.value = String(value);
   els.exposureValue.textContent = formatExposure(value);
   if (value !== 0) await applyExposure(value);
 }
@@ -251,7 +251,7 @@ function onExposureInput() {
 }
 
 function resetExposure() {
-  els.exposureSlider.value = 0;
+  els.exposureSlider.value = '0';
   onExposureInput();
 }
 
@@ -347,6 +347,7 @@ async function captureCard() {
   void els.cameraWrap.offsetWidth; // Animation neu starten
   els.cameraWrap.classList.add('flash');
 
+  /** @type {CanvasImageSource} */
   let source = video;
   let crop = rect;
   let mode = 'Video';
@@ -393,6 +394,7 @@ async function takeFullPhoto() {
     const capture = new ImageCapture(track);
     // Automatischen Blitz beim Foto verhindern – er spiegelt auf Foil-Karten extrem
     const photoCaps = await capture.getPhotoCapabilities?.().catch(() => null);
+    /** @type {PhotoSettings | undefined} */
     const settings = photoCaps?.fillLightMode?.includes('off') ? { fillLightMode: 'off' } : undefined;
     const blob = await capture.takePhoto(settings);
     const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
