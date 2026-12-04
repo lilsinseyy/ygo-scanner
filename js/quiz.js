@@ -1,7 +1,6 @@
 import { _t } from './i18n.js';
 import { el, els, localDay, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
-import { normalizeName } from './price.js';
 import { getCollection, WISHLIST } from './collection.js';
 import { showToast } from './ui.js';
 import { cardImage } from './cardimages.js';
@@ -10,6 +9,7 @@ import { getProfile, rankIndex, RANKS, renderGameProfile, saveProfile, unlockAll
 import { Sounds } from './sounds.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { normalizeName } from './cardtext.js';
 
 const QUIZ_KEY = 'ygo.quiz';
 const QUIZ_QUESTIONS = 10;

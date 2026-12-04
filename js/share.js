@@ -2,7 +2,6 @@ import { _t, _tn } from './i18n.js';
 import { clamp, el, els, newId, pl, targetClosest } from './core.js';
 import { loadImage } from './camera.js';
 import { nativePlugin } from './recognition.js';
-import { normalizeName } from './price.js';
 import { getCollection, mergeInto, sanitizeEntry, saveCollection, WISHLIST } from './collection.js';
 import { showToast } from './ui.js';
 import { currentDeckId, getDecks } from './decks.js';
@@ -11,6 +10,7 @@ import { openSubView } from './duel.js';
 import { QR } from './qr.js';
 import { shareText } from './collection-io.js';
 import { apiGet } from './cardapi.js';
+import { normalizeName } from './cardtext.js';
 import { importYdkText } from './deck-io.js';
 
 const SHARE_URL = 'https://lilsinseyy.github.io/ygo-scanner/';

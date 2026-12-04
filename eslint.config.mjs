@@ -60,4 +60,13 @@ export default [{
   },
   linterOptions: { reportUnusedDisableDirectives: 'error' },
   rules,
+}, {
+  // Einzeltests laufen in Node
+  files: ['tests/unit/**/*.js'],
+  languageOptions: {
+    ecmaVersion: 2024,
+    sourceType: 'module',
+    globals: { globalThis: 'readonly', console: 'readonly' },
+  },
+  rules,
 }];

@@ -1,4 +1,4 @@
-"""Nur für die Tests (tests/run.py setzt PYTHONPATH hierher, Python lädt die Datei
+"""Nur für die Tests (tests/test_browser.py setzt PYTHONPATH hierher, Python lädt die Datei
 beim Start automatisch).
 
 Die App besteht aus ES-Modulen – ihre Funktionen sind keine globalen Namen mehr.

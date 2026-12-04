@@ -2,7 +2,7 @@
 Prüft, dass die gebündelte Fassung genauso startet und funktioniert."""
 import os, shutil, subprocess, sys, tempfile, time, glob
 LAUNCH = {"executable_path": os.environ["CHROME_PATH"]} if os.environ.get("CHROME_PATH") else {}
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from playwright.sync_api import sync_playwright
 
 www = tempfile.mkdtemp()

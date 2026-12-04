@@ -92,3 +92,7 @@ export function uniqueSetCodes(texts) {
   });
   return codes;
 }
+
+export function normalizeName(text) {
+  return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ß]/g, '');
+}

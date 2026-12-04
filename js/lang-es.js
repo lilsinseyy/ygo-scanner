@@ -1681,4 +1681,5 @@ I18N_DATA.es = {
   "Preisalarm, wenn unter (€)": "Alerta de precio por debajo de (€)",
   "Gegradet": "Gradada",
   "{0} sind dazugekommen": "Novedades de {0}",
+  "passt ({0})": "encaja ({0})",
 };

@@ -32,7 +32,10 @@ Die App gibt es auch als Android-App – mit Google-Texterkennung (ML Kit), die 
 - `types/`, `tsconfig.json` – TypeScript prüft den JavaScript-Code mit (`tsc -p .`), ohne ihn zu übersetzen.
   `types/elements.d.ts` entsteht mit dem Seitengerüst und beschreibt jedes Element mit id.
 - `tools/bundle.py` fasst für die Android-App alle Module und Stile zu je einer Datei zusammen.
-- `tests/run.py` – Prüfungen (Code, Übersetzungen, Seitengerüst) und alle Browser-Tests.
+- `tests/` – alle Tests, Aufruf: `pytest`
+  - `tests/unit/` – Einzeltests der Rechenlogik (Test-Runner von Node, laufen in unter einer Sekunde)
+  - `tests/browser/` – Abläufe, die die App im Browser bedienen; die Erwartungen stehen in `tests/expectations.py`
+  - `tests/test_checks.py` – Seitengerüst, Code-Prüfung, Typen, Übersetzungen
 
 ## Hinweise
 

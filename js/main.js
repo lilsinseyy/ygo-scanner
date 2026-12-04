@@ -73,6 +73,7 @@ import './deckmath.js';
 import './game-rules.js';
 import './game-view.js';
 import './centering.js';
+import './merge.js';
 
 async function checkEnvironment() {
   const problems = [];

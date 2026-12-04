@@ -1,6 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
 import { el, els } from './core.js';
-import { normalizeName } from './price.js';
 import { entryValue, getCollection, WISHLIST } from './collection.js';
 import { showToast } from './ui.js';
 import { foilOf } from './cardview.js';
@@ -11,6 +10,7 @@ import { cs, longestScanStreak } from './sleeves.js';
 import { getOpenings } from './boosters.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { normalizeName } from './cardtext.js';
 
 const COLLECTOR_KEY = 'ygo.collectorLevel';
 

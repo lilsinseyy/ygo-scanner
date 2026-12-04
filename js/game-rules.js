@@ -92,8 +92,8 @@ export function spellFit(spell, monster) {
     return { mult: 2, label: _t('Volltreffer ({0})', monster.info.arch) };
   }
   if (t.races.length || t.attrs.length) {
-    if (t.races.includes(monster.info.race)) return { mult: 1, label: `passt (${raceLabel(monster.info.race)})` };
-    if (t.attrs.includes(monster.info.attr)) return { mult: 1, label: `passt (${attrLabel(monster.info.attr)})` };
+    if (t.races.includes(monster.info.race)) return { mult: 1, label: _t('passt ({0})', raceLabel(monster.info.race)) };
+    if (t.attrs.includes(monster.info.attr)) return { mult: 1, label: _t('passt ({0})', attrLabel(monster.info.attr)) };
     const wanted = [...t.races.map(raceLabel), ...t.attrs.map(attrLabel)].slice(0, 2).join('/');
     return { mult: 0, label: _t('passt nicht (nur {0})', wanted) };
   }

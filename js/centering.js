@@ -55,7 +55,7 @@ function scanEdge(G, fixed, horizontal, from, to) {
 }
 
 // Gerade s = a·t + b durch Punkte [t, s], Ausreißer werden verworfen
-function fitLine(points) {
+export function fitLine(points) {
   const fit = (pts) => {
     const n = pts.length;
     const mt = pts.reduce((s, p) => s + p[0], 0) / n;
@@ -80,7 +80,7 @@ function fitLine(points) {
   return line;
 }
 
-function median(values) {
+export function median(values) {
   const v = [...values].sort((a, b) => a - b);
   if (!v.length) return 0;
   const m = v.length >> 1;
@@ -125,7 +125,7 @@ export function detectQuad(img) {
 
 export const WARP = { W: 1000, H: 1458, M: 40 };
 
-function solveHomography(from, to) {
+export function solveHomography(from, to) {
   const A = [];
   from.forEach(([u, v], i) => {
     const [x, y] = to[i];

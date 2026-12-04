@@ -12,6 +12,7 @@ on:
       - ".github/workflows/tests.yml"
       - "eslint.config.mjs"
       - "tsconfig.json"
+      - "pytest.ini"
       - "types/**"
 
 permissions:
@@ -30,7 +31,7 @@ jobs:
 
       - name: Playwright installieren
         run: |
-          pip install playwright==1.63.0 opencv-python-headless numpy pillow
+          pip install pytest==9.1.1 playwright==1.63.0 opencv-python-headless numpy pillow
           python -m playwright install --with-deps chromium
 
       - uses: actions/setup-node@v4
@@ -38,9 +39,9 @@ jobs:
           node-version: "22"
 
       - name: Code-Prüfung (ESLint)
-        run: npx --yes eslint@10.1.0 js
+        run: npx --yes eslint@10.1.0 js tests/unit
       - name: Typprüfung (TypeScript)
         run: npx --yes -p typescript@6.0.2 tsc -p .
 
-      - name: Tests ausführen
-        run: python tests/run.py
+      - name: Tests ausführen (Prüfungen, Einzeltests, Browser-Tests)
+        run: python -m pytest -q

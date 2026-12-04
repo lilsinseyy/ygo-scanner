@@ -1,6 +1,5 @@
 import { _t } from './i18n.js';
 import { el, els, euro, targetClosest } from './core.js';
-import { normalizeName } from './price.js';
 import { getCollection, WISHLIST } from './collection.js';
 import { shareCanvas, showToast } from './ui.js';
 import { foilOf } from './cardview.js';
@@ -10,6 +9,7 @@ import { atRank, available, fillCosmeticSelect, getProfile } from './rewards.js'
 import { addCollectionUnlocks, cardsAtLeast, cs } from './sleeves.js';
 import { renderShowcaseCanvas } from './showcase-draw.js';
 import { load, save } from './store.js';
+import { normalizeName } from './cardtext.js';
 
 export const SHOWCASE_KEY = 'ygo.showcase';
 export const SC_W = 1080;

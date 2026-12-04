@@ -2,11 +2,9 @@
 
 import { _t } from './i18n.js';
 import { CONDITIONS, CONFIG, EDITIONS, LANG_NAMES, newId, session, toPrice } from './core.js';
-import { normalizeName } from './price.js';
-import { sanitizeAuth } from './auth.js';
-import { sanitizeGrading } from './grading.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { normalizeName } from './cardtext.js';
 
 /* ---------- Sammlung ---------- */
 
@@ -177,3 +175,25 @@ export function entryValue(e) {
 
 /* Export & Import */
 
+export function sanitizeAuth(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.verdict !== 'string') return null;
+  const pct = (v) => (Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : null);
+  return {
+    verdict: raw.verdict.slice(0, 60),
+    level: ['good', 'warn', 'bad'].includes(raw.level) ? raw.level : null,
+    score: pct(raw.score),
+    coverage: pct(raw.coverage),
+    date: typeof raw.date === 'string' ? raw.date.slice(0, 30) : null,
+  };
+}
+
+export function sanitizeGrading(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const pct = (v) => (Number.isFinite(v) && v >= 50 && v <= 100 ? Math.round(v) : null);
+  const ceiling = Number.isInteger(raw.ceiling) && raw.ceiling >= 1 && raw.ceiling <= 10 ? raw.ceiling : null;
+  if (!ceiling) return null;
+  return {
+    lr: pct(raw.lr), tb: pct(raw.tb), backLr: pct(raw.backLr), backTb: pct(raw.backTb),
+    ceiling, date: typeof raw.date === 'string' ? raw.date.slice(0, 30) : null,
+  };
+}

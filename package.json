@@ -2,6 +2,12 @@
   "name": "ygo-scanner",
   "private": true,
   "description": "YGO Scanner als Android-App (Capacitor). Gebaut wird über GitHub Actions.",
+  "type": "module",
+  "scripts": {
+    "test": "pytest -q",
+    "test:unit": "node --import ./tests/unit/setup.js --test tests/unit/*.test.js",
+    "check": "eslint js tests/unit && tsc -p ."
+  },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/core": "^7.0.0",

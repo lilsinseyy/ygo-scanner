@@ -1,6 +1,7 @@
 import { _t, _tn } from './i18n.js';
 import { el, els, session, targetClosest } from './core.js';
 import { cardMeta } from './price.js';
+import { sanitizeAuth } from './collection.js';
 import { markNews } from './nav.js';
 
 let refCard = null; // gewählte Karte als Vergleich für den Echtheits-Check
@@ -67,18 +68,6 @@ const AUTH_OPTIONS = [
   ['unsure', _t('Unsicher')],
   ['bad', _t('Auffällig')],
 ];
-
-export function sanitizeAuth(raw) {
-  if (!raw || typeof raw !== 'object' || typeof raw.verdict !== 'string') return null;
-  const pct = (v) => (Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : null);
-  return {
-    verdict: raw.verdict.slice(0, 60),
-    level: ['good', 'warn', 'bad'].includes(raw.level) ? raw.level : null,
-    score: pct(raw.score),
-    coverage: pct(raw.coverage),
-    date: typeof raw.date === 'string' ? raw.date.slice(0, 30) : null,
-  };
-}
 
 function evaluateAuth() {
   let ok = 0;

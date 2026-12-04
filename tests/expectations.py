@@ -1,34 +1,22 @@
-"""Startet einen lokalen Server und führt alle Browser-Tests aus.
+"""Was jeder Browser-Ablauf in tests/browser/ ausgeben muss (reguläre Ausdrücke).
 
-Aufruf (aus dem Projektordner):  python3 tests/run.py
-Voraussetzung: pip install playwright && python3 -m playwright install chromium
-Jeder Test gibt Zeilen aus; hier wird geprüft, dass die erwarteten Ergebnisse
-vorkommen und keine JavaScript-Fehler aufgetreten sind.
+Jeder Ablauf steuert die App im Browser und schreibt Zwischenergebnisse als Zeilen
+„Beschriftung: Wert“. tests/test_browser.py prüft jede Erwartung als eigenen Unter-Test.
 """
-import os
-import re
-import subprocess
-import sys
-import time
-import urllib.request
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PORT = int(os.environ.get("TEST_PORT", "8765"))
-
-# Erwartete Ausgaben je Test (reguläre Ausdrücke)
 EXPECT = {
-    "test_collection.py": [
+    "collection": [
         r"Neue Sammlung aktiv: Ordner 1",
         r"Hauptsammlung: „Meine Sammlung“ ist deine Hauptsammlung 1",
         r"→ Wunschliste: ★ 1 Karte auf die Wunschliste gesetzt",
         r"nochmal: Alles schon auf der Wunschliste\.",
     ],
-    "test_decks.py": [
+    "decks": [
         r"Fehlend: Dir fehlen 4 Karten",
         r"YDK: #created by YGO Scanner",
         r"Import: „Krieger Kopie“ importiert",
     ],
-    "test_grading_binder.py": [
+    "grading_binder": [
         r"Grading: Vorderseite: Links/Rechts 6[67]/3[34] · Oben/Unten 60/40",
         r"Ecken: 4",
         r"Sets: LOB \| Legend of Blue Eyes White Dragon \| 2/5",
@@ -37,14 +25,14 @@ EXPECT = {
         r"Backup photos: \['a'\]",
         r"Foto nach Löschen: None",
     ],
-    "test_centering.py": [
+    "centering": [
         r"rot 0 skew 0:.*\n\s+Vorderseite: Links/Rechts 6[67]/3[34] · Oben/Unten 5[01]/[45]9|rot 0 skew 0:.*\n\s+Vorderseite: Links/Rechts 6[67]/3[34] · Oben/Unten 50/50",
         r"rot 4 skew 0:.*\n\s+Vorderseite: Links/Rechts 6[67]/3[34] · Oben/Unten 5[01]/(49|50)",
         r"rot -3 skew 0.03:.*\n\s+Vorderseite: Links/Rechts 6[67]/3[34] · Oben/Unten 5[01]/(49|50)",
         r"Ecken-Modus: corners True",
         r"Unklar: corners",
     ],
-    "test_value_trade_duel.py": [
+    "value_trade_duel": [
         r"Toast Alarm: Topf der Gier jetzt 0,80\s€",
         r"Gewinner: Dunkler Magier",
         r"Verlierer: Blauäugiger w\. Drache",
@@ -53,7 +41,7 @@ EXPECT = {
         r"LP: 3500 5600",
         r"Hand: 6 6 auf der Hand · 2 im Deck",
     ],
-    "test_game.py": [
+    "game": [
         r"Passung: \['2 Volltreffer \(Blue-Eyes\)', '0 passt nicht \(nur Blue-Eyes\)', '1 passt \(Drache\)', '0 passt nicht \(nur Drache\)', '1 passt \(Krieger\)', '0 passt nicht \(nur Krieger\)', '0.5 allgemein \(halber Bonus\)', '1 passt \(Unterweltler\)', '0 passt nicht \(nur Unterweltler\)'\]",
         r"Bonus Ausrüstung auf Drache ATK: \[1000, False\]",
         r"Board sichtbar: True",
@@ -82,7 +70,7 @@ EXPECT = {
         r"Testpartie: True \| True",
         r"Testmodus aus: standard True",
     ],
-    "test_cloud.py": [
+    "cloud": [
         r"Android-Sicherung: 2 Fotos: 1",
         r"Bereich sichtbar: True \| Android-Sicherung: Stand vom",
         r"Drive angelegt: True \| Status: Verbunden \| Knöpfe: True False",
@@ -92,13 +80,13 @@ EXPECT = {
         r"Hinweis: Google-Drive ist für diese App noch nicht eingerichtet",
         r"Nach Neuinstallation: \[\['Dunkler Magier', [34]\], \['Kuriboh', 1\]\] Foto: True",
     ],
-    "test_smoke.py": [
+    "smoke": [
         r"Rundgang: App dunkel 360",
         r"Rundgang: Web hell 390",
         r"Offline-Start: True",
         r"Probleme: 0",
     ],
-    "test_photos.py": [
+    "photos": [
         r"Kamera: \[3840, 2160\]",
         r"Qualität standard: \[540, 720\] gültig: True",
         r"Qualität high: \[1200, 1600\] gültig: True",
@@ -108,7 +96,7 @@ EXPECT = {
         r"Einstellung: max \| Gilt für neue Fotos",
         r"Gespeichert: standard",
     ],
-    "test_market.py": [
+    "market": [
         r"Liste: True True",
         r"Suche Lagerort: 1",
         r"Gemittelt: 4 4",
@@ -122,7 +110,7 @@ EXPECT = {
         r'Verkaufsliste: \["Zu verkaufen \(1 Karte, ca\. 5,00\s€\):", "1x Dark Magician \(Starter Deck: Yugi\) – SDY-DE006, Near Mint, Deutsch',
         r"Backup Verkäufe: 1 1",
     ],
-    "test_sealed_boosters.py": [
+    "sealed_boosters": [
         r"Dialog versiegelt: Produktname \* True False False",
         r"Versiegelt: \[\[\"sealed\",\"display\",2500\]\] \['Display'\]",
         r"Dialog Karte: True False Note sichtbar vorher: False",
@@ -137,7 +125,7 @@ EXPECT = {
         r"Verlauf: Insgesamt 3 Booster geöffnet · bezahlt 12,00\s€ · gezogen 20,20\s€ · \+8,20\s€",
         r"Backup: 1",
     ],
-    "test_share.py": [
+    "share": [
         r"QR sichtbar: True \| Link: True",
         r"QR gelesen: True",
         r"Deck-Link: True",
@@ -151,11 +139,11 @@ EXPECT = {
         r"Deck übernommen: \[\['Drachen', 4, 1\]\] \| Hash weg: True",
         r"Kaputter Code: Der Code ist beschädigt",
     ],
-    "test_page_scan.py": [
+    "page_scan": [
         r"Fertig: 8 erkannt, 1 leer\.",
         r"Sammlung: 8 Fotos: 8",
     ],
-    "test_storage.py": [
+    "storage": [
         r"Modus: idb",
         r"Übernommen: 150 localStorage leer: True Theme: light",
         r"Nach Neustart: 150",
@@ -182,7 +170,7 @@ EXPECT = {
         r"Tour zu: True gemerkt: True",
         r"Erster Start Tour: True",
     ],
-    "test_kann.py": [
+    "kann": [
         r"Erster: \['mind\. 1 Starter74 %', 'mind\. 2 Starter31 %', 'kein Starter26 %'\]",
         r"Einzeln: \['3× Starter 134 %'\]",
         r"Zweiter: \['mind\. 1 Starter81 %'\] \['3× Starter 139 %'\]",
@@ -196,7 +184,7 @@ EXPECT = {
         r"Ohne Änderung hochgeladen: False",
         r"Status: Verbunden\. Letzter Abgleich",
     ],
-    "test_sleeves.py": [
+    "sleeves": [
         r"30 Karten: matt True gold False schwarz False",
         r"Erststart still: True \['sleeve:matte', 'scFrame:gold'\]",
         r"Meldung: Neu freigeschaltet – Einband: Schwarzes Leder & Gold\. Unter Sammlung → Ordner → „Ordner gestalten“\. Neu freigeschaltet – Vitrine-Anordnung: Star \+ 4\. Unter Sammlung → Wert → „Vitrine“\.",
@@ -213,14 +201,14 @@ EXPECT = {
         r"Antippen überspringt: True",
         r"Abgeschaltet: True",
     ],
-    "test_bundle.py": [
+    "bundle": [
         r"app\.js erstellt",
         r"Einzeldateien im HTML: 0",
         r"Bereit: True",
         r"Sammlung: 1",
         r"Stile aktiv: (fixed|sticky)",
     ],
-    "test_sounds.py": [
+    "sounds": [
         r"Klang scan: hörbar True, nicht übersteuert True, Länge [3-5]\d\d ms",
         r"Klang sort: hörbar True, nicht übersteuert True, Länge (1\d\d|2\d\d|3[0-2]\d) ms",
         r"Ausgelöst: \['scan', 'sort'\]",
@@ -228,7 +216,7 @@ EXPECT = {
         r"Lautstärke gespeichert: leise",
         r"Aus = still: True \| gespeichert: False",
     ],
-    "test_collector.py": [
+    "collector": [
         r"Kennzahlen: \[120, 2, 1070, 2, 100, 20, 1\]",
         r"Punkte/Level: \[3608, 10, 3240, 4000\]",
         r"Kurve: \[0, 3240, 96040, 392040, 10, 11\]",
@@ -247,7 +235,7 @@ EXPECT = {
         r"Titel-Orden: True",
         r"Passt: True",
     ],
-    "test_scanreport.py": [
+    "scanreport": [
         r"Vor dem Scan versteckt: True",
         r"Nach dem Scan sichtbar: True",
         r"Dialog: True Erkannt: BLAUÄUGIGER W\. DRACHE \(über Texterkennung, unsicher\)",
@@ -258,7 +246,7 @@ EXPECT = {
         r"Teilen: True False",
         r"Ohne Foto: None",
     ],
-    "test_setcodes.py": [
+    "setcodes": [
         r"Code LOB-DE005 → LOB-DE005 None",
         r"Code LOB-005 → LOB-005 None",
         r"Code MAMSEN122 → MAMS-EN122 None",
@@ -272,7 +260,7 @@ EXPECT = {
         r"Verlesen: Blue-Eyes White Dragon \['LOB-EN005'\]",
         r"Druck: SGX1-ENA01",
     ],
-    "test_bgalarm.py": [
+    "bgalarm": [
         r"Browser ohne Schalter: True",
         r"App mit Schalter: \[True, False, True\]",
         r"Übergeben: False \[\('w1', 46986414, 'de', 15, False\), \('w2', 0, '', 5, True\)\] de-",
@@ -287,7 +275,7 @@ EXPECT = {
         r"Zuletzt: An · zuletzt im Hintergrund geprüft: 03\.12\.26, 08:15 \(2 Karten\)",
         r"Aus: False True",
     ],
-    "test_goals.py": [
+    "goals": [
         r"Leer-Hinweis: True",
         r"Vorschläge: \['\+ Set LOB komplett', '\+ Alle „Blue-Eyes“-Karten', '\+ Deck „Flammen“ komplett', '\+ Sammlung 50\\xa0€ wert'\]",
         r"Set-Ziel: \[\['Set LOB – Legend of Blue Eyes White Dragon komplett', '2/4', \['Es fehlen 2 Karten · ca\. 4,50\\xa0€', 'Günstig zu haben: 1 fehlende Karte bis 1 € – Flame Swordsman \(0,50\\xa0€\)'\]\]\]",
@@ -306,7 +294,7 @@ EXPECT = {
         r"Gelöscht: \['set', 'deck', 'value'\]",
         r"Passt: True",
     ],
-    "test_shopping.py": [
+    "shopping": [
         r"Ziel angeboten: True",
         r"Serie an: \[True, 'shopping', '#scan'\]",
         r"Toast: ✓ Dunkler Magier → Einkaufsliste",
@@ -327,7 +315,7 @@ EXPECT = {
         r"Leer: \[0, None, True\]",
         r"Passt: True",
     ],
-    "test_showcase.py": [
+    "showcase": [
         r"Wertvollste: \['Dunkler Magier', 'Kuriboh', 'Blauäugiger w\. Drache', 'Exodia'\]",
         r"Seltenste: \['Dunkler Magier', 'Blauäugiger w\. Drache', 'Exodia', 'Kuriboh'\]",
         r"Neueste: \['Kuriboh', 'Dunkler Magier', 'Blauäugiger w\. Drache', 'Exodia'\]",
@@ -346,7 +334,7 @@ EXPECT = {
         r"Geteilt: \['ygo-vitrine\.png', 'image/png', True, 'Sinseyys Schätze'\]",
         r"Passt: True",
     ],
-    "test_banwatch.py": [
+    "banwatch": [
         r"Änderungen: \[\['Ash Blossom & Joyous Spring', 'Limited', 'Forbidden'\], \['Maxx \"C\"', 'Forbidden', 'Limited'\], \['Raigeki', 'Limited', None\]\]",
         r"Neuigkeit: True",
         r"Banner: \[True, 'Neue Banlist – 2 deiner Decks sind betroffen', '1 Deck ist jetzt nicht mehr turnierlegal →'\]",
@@ -356,7 +344,7 @@ EXPECT = {
         r"Bannliste: Änderungen der neuen Liste \(3, erkannt am",
         r"Kein neuer Bericht: x",
     ],
-    "test_tourney_quiz_weekly.py": [
+    "tourney_quiz_weekly": [
         r"Banner: True",
         r"Wert: True True",
         r"Gewinner: True Verlierer: True",
@@ -382,7 +370,7 @@ EXPECT = {
         r"K\.o\.-Runden: \[\[4, 2, 1\], True\]",
         r"Titel: \['Viertelfinale', 'Halbfinale', 'Finale'\]",
     ],
-    "test_spares_autodeck.py": [
+    "spares_autodeck": [
         r"Stempel: \[5, 3, 2\]",
         r"Kopf: 2 fehlen · ca\. 2,00",
         r"Gewünscht: \[True, \['Flame Swordsman'\]\]",
@@ -398,7 +386,7 @@ EXPECT = {
         r"Editor offen: \[True, 'Blue-Eyes \(aus Sammlung\)'\]",
         r"Fehlend: \[\['Blue-Eyes Alternative White Dragon', 3\], \['The Melody of Awakening Dragon', 3\], \['Blue-Eyes Spirit Dragon', 1\]\]",
     ],
-    "test_i18n.py": [
+    "i18n": [
         r"Sprache: \['en', 'en', 'en-GB'\]",
         r"Texte: \['Binder', 'Add card', '3 cards', '2 boosters'\]",
         r"Platzhalter: \['“A” added to “B”.', '1 price updated', '4 prices updated'\]",
@@ -414,7 +402,7 @@ EXPECT = {
         r"nl-NL: \['en', 'Binder', 'Add card'\]",
         r"Deutsch: \['de', 'Ordner', '2 Booster', '1\.234,50\\xa0€'\]",
     ],
-    "test_hand_recap.py": [
+    "hand_recap": [
         r"Glanz: \['holo', 'secret', 'plain', 'secret', 'holo'\]",
         r"Ansicht: \[True, 'Dunkler Magier', 'secret', 'SDY-DE006 · Secret Rare · 40,00\\xa0€'\]",
         r"Neigung: True True \| Folie sichtbar: True",
@@ -429,7 +417,7 @@ EXPECT = {
         r"Teilen-Bild: \[1080, 1920\]",
         r"Gesehen gemerkt: 2026 \| Hinweis weg: True",
     ],
-    "test_cardimages.py": [
+    "cardimages": [
         r"Modus: official \| Knopf: true",
         r"Offiziell: \[\['a', 'offiziell'\], \['b', 'offiziell'\], \['c', 'offiziell'\], \['d', 'keins'\]\]",
         r"Abrufe: \[46986414, 55144522, 89631139\] \| gespeichert: 3",
@@ -438,140 +426,3 @@ EXPECT = {
         r"Verbessert: Format 0\.6[89]\d? \| Helligkeit (7[5-9]|[89]\d|1\d\d) \| Ecke ist Karte \(nicht Tisch\): True",
     ],
 }
-
-
-def wait_for_server():
-    for _ in range(50):
-        try:
-            urllib.request.urlopen(f"http://localhost:{PORT}/index.html", timeout=1)
-            return
-        except OSError:
-            time.sleep(0.2)
-    raise RuntimeError("Testserver startet nicht")
-
-
-def check_global_names():
-    """Jeder Name auf oberster Ebene kommt im Projekt nur einmal vor. Die Module brauchen das
-    nicht, aber das Android-Bündel (tools/bundle.py) setzt alle Module zu einem Skript zusammen."""
-    import re, glob, collections
-    seen = collections.defaultdict(list)
-    for f in sorted(glob.glob(os.path.join(ROOT, "js", "*.js"))):
-        for line in open(f, encoding="utf-8"):
-            m = re.match(r"^(?:export )?(?:const|let|var|function|async function|class)\s+([A-Za-z_$][\w$]*)", line)
-            if m:
-                seen[m.group(1)].append(os.path.basename(f))
-    dupes = {k: v for k, v in seen.items() if len(v) > 1}
-    if dupes:
-        print("✗ Doppelte globale Namen:", dupes)
-        return False
-    print(f"✓ Globale Namen eindeutig ({len(seen)})")
-    return True
-
-
-def check_html_built():
-    """index.html entspricht den Bausteinen in html/ (tools/build_html.py)."""
-    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "build_html.py"), "--check"], capture_output=True, text=True)
-    print(("✓ " if r.returncode == 0 else "✗ ") + (r.stdout or r.stderr).strip())
-    return r.returncode == 0
-
-
-def check_element_ids():
-    """Jedes els.name / $('name') im Code hat ein Element mit dieser id im HTML."""
-    import glob
-    html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-    ids = set(re.findall(r'\bid="([^"]+)"', html))
-    used = {}
-    for f in sorted(glob.glob(os.path.join(ROOT, "js", "*.js"))):
-        if os.path.basename(f).startswith("lang-"):
-            continue
-        code = open(f, encoding="utf-8").read()
-        for name in re.findall(r"\bels\.([A-Za-z_]\w*)", code) + re.findall(r"\$\('([\w-]+)'\)", code):
-            used.setdefault(name, os.path.basename(f))
-    missing = {k: v for k, v in used.items() if k not in ids}
-    if missing:
-        print("✗ Elemente fehlen im HTML:", missing)
-        return False
-    print(f"✓ Alle benutzten Elemente im HTML ({len(used)})")
-    return True
-
-
-def check_lint():
-    """ESLint (wenn installiert; in GitHub läuft er als eigener Schritt)."""
-    import shutil
-    if not shutil.which("eslint"):
-        print("– ESLint nicht installiert, übersprungen")
-        return True
-    r = subprocess.run(["eslint", "js"], cwd=ROOT, capture_output=True, text=True)
-    if r.returncode:
-        print("✗ ESLint:\n" + r.stdout[-3000:])
-        return False
-    print("✓ ESLint ohne Funde")
-    return True
-
-
-def check_types():
-    """TypeScript prüft den JavaScript-Code mit (tsconfig.json; in GitHub läuft er als eigener Schritt)."""
-    import shutil
-    if not shutil.which("tsc"):
-        print("– TypeScript nicht installiert, übersprungen")
-        return True
-    r = subprocess.run(["tsc", "-p", "."], cwd=ROOT, capture_output=True, text=True)
-    if r.returncode:
-        print("✗ TypeScript:\n" + r.stdout[-3000:])
-        return False
-    print("✓ TypeScript ohne Funde")
-    return True
-
-
-def check_i18n():
-    """Jeder angezeigte Text steht in jeder Sprachdatei (tools/i18n_check.py)."""
-    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "i18n_check.py")], capture_output=True, text=True)
-    print(("✓ " if r.returncode == 0 else "✗ ") + r.stdout.strip().replace("\n", "\n    "))
-    return r.returncode == 0
-
-
-def main():
-    only = sys.argv[1:]
-    if not check_html_built() or not check_global_names() or not check_element_ids() or not check_lint() or not check_types() or not check_i18n():
-        sys.exit(1)
-    server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=ROOT,
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    failed = []
-    try:
-        wait_for_server()
-        # tests/support/sitecustomize.py macht die Modul-Exporte im Browser für die Tests sichtbar
-        support = os.path.join(ROOT, "tests", "support")
-        env = {**os.environ, "BASE_URL": f"http://localhost:{PORT}",
-               "PYTHONPATH": os.pathsep.join(filter(None, [support, os.environ.get("PYTHONPATH")]))}
-        for name, patterns in EXPECT.items():
-            if only and name not in only:
-                continue
-            started = time.time()
-            proc = subprocess.run([sys.executable, os.path.join(ROOT, "tests", name)], cwd=ROOT, env=env,
-                                  capture_output=True, text=True, timeout=600)
-            out = proc.stdout
-            problems = []
-            if proc.returncode != 0:
-                problems.append(f"Abbruch (Code {proc.returncode}):\n{proc.stderr[-2000:]}")
-            if "errors: []" not in out:
-                problems.append("JavaScript-Fehler oder Test nicht bis zum Ende gelaufen")
-            problems += [f"fehlt: {p}" for p in patterns if not re.search(p, out)]
-            took = time.time() - started
-            if problems:
-                failed.append(name)
-                print(f"✗ {name} ({took:.0f} s)")
-                for p in problems:
-                    print(f"    {p}")
-                print("    --- Ausgabe ---\n    " + out[-3000:].replace("\n", "\n    "))
-            else:
-                print(f"✓ {name} ({took:.0f} s)")
-    finally:
-        server.terminate()
-    if failed:
-        print(f"\n{len(failed)} Test(s) fehlgeschlagen: {', '.join(failed)}")
-        sys.exit(1)
-    print("\nAlle Tests bestanden.")
-
-
-if __name__ == "__main__":
-    main()

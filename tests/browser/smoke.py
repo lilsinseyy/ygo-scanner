@@ -4,7 +4,7 @@ import os, sys, re, tempfile
 OUT = tempfile.gettempdir()
 LAUNCH = {"executable_path": os.environ["CHROME_PATH"]} if os.environ.get("CHROME_PATH") else {}
 BASE = os.environ.get("BASE_URL", "http://localhost:8765")
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from playwright.sync_api import sync_playwright
 
 problems = []

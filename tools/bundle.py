@@ -5,7 +5,7 @@
 Die Module kommen in genau der Reihenfolge hintereinander, in der der Browser sie
 auswerten würde (Tiefensuche ab js/main.js, Importe in ihrer Reihenfolge). Danach
 fallen import-Zeilen und das Wort „export“ weg: Weil jeder Name im Projekt nur
-einmal vorkommt (tests/run.py prüft das), entsteht daraus ein gleichwertiges,
+einmal vorkommt (tests/test_checks.py prüft das), entsteht daraus ein gleichwertiges,
 normales Skript.
 
   python3 tools/bundle.py <Zielordner>     (Zielordner enthält index.html, js/, css/)

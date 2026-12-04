@@ -3,7 +3,6 @@ import {
   clamp, EDITIONS, el, els, euro, LANG_NAMES, localDay, newId, pl, session, targetClosest, toPrice,
 } from './core.js';
 import { setIconText } from './icons.js';
-import { normalizeName } from './price.js';
 import {
   collectionName, defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, removeFromWishlist,
   sameCard, sanitizeEntry, saveCollection, WISHLIST,
@@ -15,6 +14,7 @@ import { deckNeeds } from './spares.js';
 import { markNews, showTab } from './nav.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { normalizeName } from './cardtext.js';
 
 const SHOP_KEY = 'ygo.shopping';
 export const SHOP_TARGET = 'shopping';

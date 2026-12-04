@@ -2,7 +2,7 @@ import { _t, LOCALE } from './i18n.js';
 import { clamp, el, els, session, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { loadImage } from './camera.js';
-import { getCollection, sameCard, saveCollection, WISHLIST } from './collection.js';
+import { getCollection, sameCard, sanitizeGrading, saveCollection, WISHLIST } from './collection.js';
 import { showToast } from './ui.js';
 import { detectQuad, measureFrame, percentile, WARP, warpCard } from './centering.js';
 
@@ -17,17 +17,6 @@ export const grading = {
   sides: { front: null, back: null }, // { src, lines: { oL: 0.03, … } }
   condition: { corners: 'none', edges: 'none', surface: 'none' },
 };
-
-export function sanitizeGrading(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const pct = (v) => (Number.isFinite(v) && v >= 50 && v <= 100 ? Math.round(v) : null);
-  const ceiling = Number.isInteger(raw.ceiling) && raw.ceiling >= 1 && raw.ceiling <= 10 ? raw.ceiling : null;
-  if (!ceiling) return null;
-  return {
-    lr: pct(raw.lr), tb: pct(raw.tb), backLr: pct(raw.backLr), backTb: pct(raw.backTb),
-    ceiling, date: typeof raw.date === 'string' ? raw.date.slice(0, 30) : null,
-  };
-}
 
 const gradeFor = (worst, table, fallback) => (table.find(([limit]) => worst <= limit)?.[1] ?? fallback);
 

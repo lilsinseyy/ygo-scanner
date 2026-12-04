@@ -2,13 +2,14 @@ import { _t, _tn } from './i18n.js';
 import {
   API_LANG, clamp, CONFIG, el, els, euro, newId, pl, session, targetClosest, toPrice,
 } from './core.js';
-import { cardMeta, fetchCards, normalizeName, rankCards } from './price.js';
+import { cardMeta, fetchCards, rankCards } from './price.js';
 import { getCollection, mergeInto, sameCard, sanitizeEntry, saveCollection, WISHLIST } from './collection.js';
 import { showToast } from './ui.js';
 import { takeSnapshot } from './backup.js';
 import { markNews } from './nav.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { normalizeName } from './cardtext.js';
 import { BAN_LABEL, BAN_LIMIT, banStatus, loadBanlist, renderBanlist } from './banlist.js';
 import { exportYdk, importYdk } from './deck-io.js';
 import { renderDeckOdds } from './deck-odds.js';

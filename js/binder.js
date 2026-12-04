@@ -2,7 +2,6 @@ import { _t, _tn } from './i18n.js';
 import { clamp, CONFIG, el, els, euro, newId, targetClosest, toPrice } from './core.js';
 import { withIcon } from './icons.js';
 import { loadImage } from './camera.js';
-import { normalizeName } from './price.js';
 import { getCollection, mergeInto, sameCard, sanitizeEntry, saveCollection, WISHLIST } from './collection.js';
 import { showToast } from './ui.js';
 import { enhanceCardPhoto, isPhoto, PhotoDB } from './photos.js';
@@ -18,6 +17,7 @@ import { filteredCollection } from './collection-list.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { apiGet } from './cardapi.js';
+import { normalizeName } from './cardtext.js';
 
 const BINDER_PAGE = 9;
 export const SETS_INFO_KEY = 'ygo.setsInfo';

@@ -1681,4 +1681,5 @@ I18N_DATA.fr = {
   "Preisalarm, wenn unter (€)": "Alerte de prix si en dessous de (€)",
   "Gegradet": "Gradée",
   "{0} sind dazugekommen": "Nouveautés {0}",
+  "passt ({0})": "correspond ({0})",
 };

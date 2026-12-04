@@ -6,7 +6,7 @@ import { priceHistoryChart, recordPrices } from './values.js';
 import { markNews } from './nav.js';
 import { load, save } from './store.js';
 import { apiGet, cardsByIds } from './cardapi.js';
-import { extractSetCode, sameSetNum } from './cardtext.js';
+import { extractSetCode, normalizeName, sameSetNum } from './cardtext.js';
 
 let lastResults = null; // alle Treffer der letzten Suche { cards, query, lang, code }
 
@@ -215,10 +215,6 @@ function handlePriceResultClick(event) {
 }
 
 /* Fehlertolerante Suche für ungenau erkannte Namen */
-
-export function normalizeName(text) {
-  return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ß]/g, '');
-}
 
 // Ähnlichkeit 0–1 über gemeinsame Buchstabenpaare (robust gegen Tippfehler und Müll-Zeichen)
 function similarity(a, b) {
