@@ -37,6 +37,17 @@ export function getTrade() {
 const saveTrade = (trade) => save(TRADE_KEY, trade);
 const sideTotal = (list) => list.reduce((sum, i) => sum + (i.price ?? 0) * i.qty, 0);
 
+// Wert beider Seiten: diff > 0 heißt, du bekommst mehr. Fair bis 10 % Unterschied, bedenklich ab 25 %.
+export function tradeBalance(trade) {
+  const give = sideTotal(trade.give);
+  const get = sideTotal(trade.get);
+  const diff = get - give;
+  const base = Math.max(give, get);
+  const pct = base ? (Math.abs(diff) / base) * 100 : 0;
+  const empty = !trade.give.length && !trade.get.length;
+  return { give, get, diff, pct, level: empty ? 'none' : pct <= 10 ? 'good' : pct <= 25 ? 'warn' : 'bad' };
+}
+
 export function addTradeItem(side, item) {
   const trade = getTrade();
   const same = trade[side].find((i) => (item.entryId ? i.entryId === item.entryId : !i.entryId && sameCard(i, item) && i.code === (item.code ?? '')));
@@ -72,17 +83,12 @@ export function renderTrade() {
   renderTradeSide('get', els.tradeGetList, els.tradeGetTotal);
 
   const trade = getTrade();
-  const give = sideTotal(trade.give);
-  const get = sideTotal(trade.get);
-  const diff = get - give;
-  const base = Math.max(give, get);
-  const pct = base ? Math.abs(diff) / base * 100 : 0;
+  const { diff, pct, level } = tradeBalance(trade);
   els.tradeVerdict.replaceChildren();
-  if (!trade.give.length && !trade.get.length) {
-    els.tradeVerdict.dataset.level = 'none';
+  els.tradeVerdict.dataset.level = level;
+  if (level === 'none') {
     els.tradeVerdict.append(el('small', _t('Stelle beide Seiten zusammen – die App rechnet mit Cardmarket-Durchschnittspreisen.')));
   } else {
-    els.tradeVerdict.dataset.level = pct <= 10 ? 'good' : pct <= 25 ? 'warn' : 'bad';
     els.tradeVerdict.append(
       el('strong', Math.abs(diff) < 0.01 ? _t('Genau ausgeglichen') : diff > 0 ? _t('Du bekommst {0} mehr', euro.format(diff)) : _t('Du gibst {0} mehr', euro.format(-diff))),
       el('small', pct <= 10 ? _t('Fairer Tausch (unter 10 % Unterschied).') : _t('{0} % Unterschied – {1}.', pct.toFixed(0), diff > 0 ? _t('gut für dich') : _t('zu deinem Nachteil'))),
@@ -164,12 +170,14 @@ function handleTradeClick(event) {
   renderTrade();
 }
 
-function completeTrade() {
-  const trade = getTrade();
-  if (!window.confirm(_t('Tausch abschließen? Die gegebenen Karten werden aus deiner Sammlung entfernt, die bekommenen hinzugefügt.'))) return;
-  takeSnapshot('vor Tausch');
-  let collection = getCollection();
+/* Tausch in der Sammlung buchen: Gegebenes abziehen (die gewählten Einträge, sonst passende
+   Karten außerhalb der Wunschliste), Bekommenes in die Ziel-Sammlung, dabei von der Wunschliste
+   streichen. missing = gegebene Karten, die gar nicht in der Sammlung waren; emptied = Einträge,
+   die dabei auf 0 gefallen sind (deren Fotos löscht der Aufrufer). */
+export function applyTrade(entries, trade, target) {
+  let collection = entries.map((e) => ({ ...e }));
   let missing = 0;
+  const emptied = [];
   trade.give.forEach((item) => {
     let left = item.qty;
     const candidates = item.entryId
@@ -179,12 +187,11 @@ function completeTrade() {
       const take = Math.min(left, e.quantity);
       e.quantity -= take;
       left -= take;
-      if (e.quantity <= 0) PhotoDB.remove(e.id);
+      if (e.quantity <= 0) emptied.push(e.id);
     });
     missing += left;
   });
   collection = collection.filter((e) => e.quantity > 0);
-  const target = defaultTarget() === WISHLIST ? MAIN_COLLECTION : defaultTarget();
   trade.get.forEach((item) => {
     mergeInto(collection, sanitizeEntry({
       id: newId(), name: item.name, cardId: item.cardId, code: item.code, rarity: item.rarity, language: item.language,
@@ -192,6 +199,16 @@ function completeTrade() {
     }));
     collection = removeFromWishlist(collection, item, item.qty).list;
   });
+  return { collection, missing, emptied };
+}
+
+function completeTrade() {
+  const trade = getTrade();
+  if (!window.confirm(_t('Tausch abschließen? Die gegebenen Karten werden aus deiner Sammlung entfernt, die bekommenen hinzugefügt.'))) return;
+  takeSnapshot('vor Tausch');
+  const target = defaultTarget() === WISHLIST ? MAIN_COLLECTION : defaultTarget();
+  const { collection, missing, emptied } = applyTrade(getCollection(), trade, target);
+  emptied.forEach((id) => PhotoDB.remove(id));
   saveCollection(collection);
   saveTrade({ give: [], get: [] });
   renderTrade();

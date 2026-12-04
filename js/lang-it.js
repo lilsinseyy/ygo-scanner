@@ -1682,4 +1682,5 @@ I18N_DATA.it = {
   "Gegradet": "Gradata",
   "{0} sind dazugekommen": "Novità del {0}",
   "passt ({0})": "adatto ({0})",
+  "{0} gewonnen": "{0} vinta/e",
 };

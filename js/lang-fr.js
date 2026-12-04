@@ -1682,4 +1682,5 @@ I18N_DATA.fr = {
   "Gegradet": "Gradée",
   "{0} sind dazugekommen": "Nouveautés {0}",
   "passt ({0})": "correspond ({0})",
+  "{0} gewonnen": "{0} gagnée(s)",
 };

@@ -280,7 +280,7 @@ export async function importBackup(event) {
 
 // Backup-Inhalt übernehmen (aus Datei, Android-Sicherung oder Google Drive); wirft bei ungültigen Daten
 // Listen mit ID zusammenführen: Vorhandenes bleibt, nur neue IDs kommen dazu
-function mergeById(current, incoming) {
+export function mergeById(current, incoming) {
   const known = new Map(current.map((x) => [x.id, x]));
   incoming.forEach((x) => { if (x && typeof x.id === 'string' && !known.has(x.id)) known.set(x.id, x); });
   return [...known.values()];
@@ -317,7 +317,7 @@ function importBackupExtras(data, entries) {
 }
 
 // Gleiche ID → überschreiben, neue ID → hinzufügen (mehrfacher Import erzeugt keine Duplikate)
-function upsertById(current, incoming) {
+export function upsertById(current, incoming) {
   const byId = new Map(current.map((x) => [x.id, x]));
   let added = 0;
   incoming.forEach((x) => {

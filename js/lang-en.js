@@ -1682,4 +1682,5 @@ I18N_DATA.en = {
   "Gegradet": "Graded",
   "{0} sind dazugekommen": "New in {0}",
   "passt ({0})": "fits ({0})",
+  "{0} gewonnen": "{0} won",
 };

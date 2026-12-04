@@ -1682,4 +1682,5 @@ I18N_DATA.es = {
   "Gegradet": "Gradada",
   "{0} sind dazugekommen": "Novedades de {0}",
   "passt ({0})": "encaja ({0})",
+  "{0} gewonnen": "{0} ganada(s)",
 };

@@ -1682,4 +1682,5 @@ I18N_DATA.pt = {
   "Gegradet": "Graduada",
   "{0} sind dazugekommen": "Novidades de {0}",
   "passt ({0})": "encaixa ({0})",
+  "{0} gewonnen": "{0} ganha(s)",
 };

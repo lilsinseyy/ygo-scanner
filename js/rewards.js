@@ -346,7 +346,7 @@ export function awardGame(stats, outcome, difficulty) {
   const beforeUnlocks = unlockedSet(profile);
 
   let xp = stats.roundsWon * 10 + stats.closeWins * 5 + stats.counterSaves * 20;
-  const parts = [`${pl(stats.roundsWon, 'Runde', 'Runden')} gewonnen`];
+  const parts = [_t('{0} gewonnen', pl(stats.roundsWon, 'Runde', 'Runden'))];
   profile.games++;
   if (outcome === 'win') {
     profile.wins++;
