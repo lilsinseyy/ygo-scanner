@@ -409,6 +409,7 @@ EXPECT = {
         r"Neigung: True True \| Folie sichtbar: True",
         r"Finger: True",
         r"Foto-Knopf: True \| Wechseln versteckt \(kein Foto\): True",
+        r"Name frei: True",
         r"Geschlossen: True",
         r"Hinweis im Dezember: True",
         r"Kennzahlen: 4 3 1 \['Blauäugig', 3\] 50 Dunkler Magier",

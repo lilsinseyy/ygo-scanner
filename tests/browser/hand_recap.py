@@ -40,6 +40,12 @@ with sync_playwright() as p:
     print("Finger:", pg.evaluate("parseFloat(cardViewerCard.style.transform.split('rotateY(')[1]) > 8"))
     pg.mouse.up()
     print("Foto-Knopf:", pg.is_visible("#cardViewerPhoto"), "| Wechseln versteckt (kein Foto):", not pg.is_visible("#cardViewerSwitch"))
+    # kleines Handy, große Schrift, beide Knöpfe: die Karte darf den Namen nicht verdecken
+    pg.set_viewport_size({"width": 360, "height": 640})
+    pg.evaluate("document.documentElement.style.fontSize = '130%'; cardViewerSwitch.hidden = false")
+    pg.wait_for_timeout(300)
+    print("Name frei:", pg.evaluate("cardViewerCard.getBoundingClientRect().bottom <= cardViewerName.getBoundingClientRect().top"))
+    pg.evaluate("document.documentElement.style.fontSize = ''"); pg.set_viewport_size({"width": 390, "height": 844})
     pg.click("#cardViewerClose"); pg.wait_for_timeout(200)
     print("Geschlossen:", not pg.evaluate("cardViewer.open"))
 
