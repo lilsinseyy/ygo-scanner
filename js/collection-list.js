@@ -1,0 +1,412 @@
+// Sammlungsliste: Anzeige, Filter, seitenweises Laden, Sammlungen verwalten
+
+import { _t, _tn } from './i18n.js';
+import {
+  clamp, CONDITIONS, CONFIG, EDITIONS, el, els, euro, LANG_NAMES, newId, session, targetClosest,
+} from './core.js';
+import { withIcon } from './icons.js';
+import {
+  ALL, collectionName, defaultTarget, entryValue, getCollection, getCollections, MAIN_COLLECTION,
+  MARKS, mergeInto, PRODUCTS, sanitizeEntry, saveCollection, saveCollections, WISHLIST,
+} from './collection.js';
+import { showToast } from './ui.js';
+import { takeSnapshot } from './backup.js';
+import { PhotoDB } from './photos.js';
+import { refreshBinder } from './binder.js';
+import { SHOP_TARGET } from './shopping.js';
+import { aceEntryId, getProfile } from './rewards.js';
+import { openCardDialog } from './collection-dialog.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
+
+export function fillCollectionOptions(select, { includeAll = false, includeWishlist = true, exclude = null, value = null } = {}) {
+  select.replaceChildren();
+  if (includeAll) select.append(el('option', _t('Alle Sammlungen'), { value: ALL }));
+  getCollections().filter((c) => c.id !== exclude).forEach((c) => select.append(el('option', c.name, { value: c.id })));
+  if (includeWishlist && exclude !== WISHLIST) select.append(el('option', _t('★ Wunschliste'), { value: WISHLIST }));
+  if (value && [...select.options].some((o) => o.value === value)) select.value = value;
+}
+
+function renderCollectionPicker() {
+  if (session.activeCollection !== ALL && session.activeCollection !== WISHLIST && !getCollections().some((c) => c.id === session.activeCollection)) {
+    session.activeCollection = MAIN_COLLECTION;
+  }
+  fillCollectionOptions(els.collectionSelect, { includeAll: true, value: session.activeCollection });
+  const fixed = session.activeCollection === ALL || session.activeCollection === WISHLIST;
+  els.collRename.disabled = fixed;
+  const seriesTo = els.seriesTarget.value || load(CONFIG.storage.target, MAIN_COLLECTION);
+  fillCollectionOptions(els.seriesTarget);
+  els.seriesTarget.append(el('option', _t('Einkaufsliste'), { value: SHOP_TARGET }));
+  if ([...els.seriesTarget.options].some((o) => o.value === seriesTo)) els.seriesTarget.value = seriesTo;
+}
+
+export function setCollectionStatus(text) {
+  els.collectionStatus.textContent = text;
+}
+
+export function filteredCollection() {
+  const query = els.collectionSearch.value.trim().toLowerCase();
+  const lang = els.filterLanguage.value;
+  const sort = els.sortCollection.value;
+
+  const mark = els.filterMark.value;
+  const edition = els.filterEdition.value;
+  const list = entriesInView().filter((e) => {
+    if (edition && e.edition !== edition) return false;
+    if (lang && e.language !== lang) return false;
+    if (mark === 'none' ? e.mark : mark && e.mark !== mark) return false;
+    if (!query) return true;
+    return [e.name, e.code, e.rarity, e.note, e.location].some((v) => v.toLowerCase().includes(query));
+  });
+
+  const byName = (a, b) => a.name.localeCompare(b.name, 'de');
+  const sorters = {
+    date: (a, b) => b.added.localeCompare(a.added),
+    name: byName,
+    value: (a, b) => entryValue(b) - entryValue(a) || byName(a, b),
+    set: (a, b) => (a.code || '~').localeCompare(b.code || '~') || byName(a, b),
+  };
+  return list.sort(sorters[sort] ?? sorters.date);
+}
+
+// Einträge der gewählten Sammlung ("Alle" = alle außer Wunschliste)
+function entriesInView() {
+  const all = getCollection();
+  return session.activeCollection === ALL
+    ? all.filter((e) => e.collectionId !== WISHLIST)
+    : all.filter((e) => e.collectionId === session.activeCollection);
+}
+
+function renderStats() {
+  const collection = entriesInView();
+  els.statValueLabel.textContent = session.activeCollection === WISHLIST ? _t('Kosten') : session.activeCollection === ALL ? _t('Gesamtwert (alle)') : _t('Wert');
+  const cards = collection.reduce((sum, e) => sum + e.quantity, 0);
+  const value = collection.reduce((sum, e) => sum + entryValue(e), 0);
+  els.statCards.textContent = String(cards);
+  els.statUnique.textContent = String(collection.length);
+  els.statValue.textContent = euro.format(value);
+
+  const hasEntries = collection.length > 0;
+  const hasAny = getCollection().length > 0;
+  els.updatePrices.disabled = !hasAny;
+  els.exportCsv.disabled = !hasAny;
+  els.exportBackup.disabled = !hasAny;
+  els.shareList.disabled = !hasEntries;
+}
+
+/* Große Sammlungen: nur eine Seite zeichnen, der Rest kommt beim Herunterscrollen dazu */
+const COLLECTION_PAGE = 60;
+
+let collectionShown = COLLECTION_PAGE;
+
+let collectionViewKey = '';
+
+let collectionPage = null;
+
+let collectionObserver = null;
+
+export function renderCollection() {
+  const gameProfile = getProfile();
+  const ace = gameProfile ? aceEntryId(gameProfile) : null;
+  renderCollectionPicker();
+  renderStats();
+  refreshBinder();
+  const list = filteredCollection();
+  els.collectionList.replaceChildren();
+  collectionObserver?.disconnect();
+  // Neuer Filter/Ordner → wieder oben mit der ersten Seite beginnen
+  const viewKey = [session.activeCollection, els.collectionSearch.value, els.filterLanguage.value, els.sortCollection.value, els.filterMark.value, els.filterEdition.value].join('|');
+  if (viewKey !== collectionViewKey) {
+    collectionViewKey = viewKey;
+    collectionShown = COLLECTION_PAGE;
+  }
+  collectionPage = { list, ace, gameProfile };
+
+  if (!list.length) {
+    const empty = entriesInView().length === 0
+      ? (session.activeCollection === WISHLIST
+        ? _t('Die Wunschliste ist leer. Füge Karten hinzu oder übernimm fehlende Karten aus einem Deck.')
+        : _t('Noch keine Karten. Scanne eine Karte oder füge sie manuell hinzu.'))
+      : _t('Keine Treffer für diesen Filter.');
+    els.collectionList.append(el('li', empty, { class: 'empty' }));
+    return;
+  }
+
+  appendCollectionItems(0, collectionShown);
+}
+
+function appendCollectionItems(from, to) {
+  const { list, ace, gameProfile } = collectionPage;
+  els.collectionList.querySelector('.load-more')?.remove();
+  const frag = document.createDocumentFragment();
+  list.slice(from, to).forEach((e) => frag.append(collectionItem(e, ace, gameProfile)));
+  els.collectionList.append(frag);
+  const rest = list.length - to;
+  if (rest <= 0) return;
+  const more = el('li', null, { class: 'load-more' });
+  more.append(el('button', _t('Weitere {0} anzeigen ({1} übrig)', Math.min(COLLECTION_PAGE, rest), rest), { type: 'button', 'data-action': 'more' }));
+  els.collectionList.append(more);
+  if ('IntersectionObserver' in window) {
+    collectionObserver?.disconnect();
+    collectionObserver = new IntersectionObserver((items) => {
+      if (items.some((i) => i.isIntersecting)) showMoreCollection();
+    }, { rootMargin: '600px 0px' });
+    collectionObserver.observe(more);
+  }
+}
+
+function showMoreCollection() {
+  if (!collectionPage) return;
+  collectionObserver?.disconnect();
+  const from = collectionShown;
+  collectionShown += COLLECTION_PAGE;
+  appendCollectionItems(from, collectionShown);
+}
+
+function collectionItem(e, ace, gameProfile) {
+  const li = el('li', null, { class: 'card-entry' });
+
+  const info = el('div', null, { class: 'card-info' });
+  info.append(el('strong', e.name));
+  const meta = [
+    e.code,
+    e.rarity,
+    LANG_NAMES[e.language],
+    CONDITIONS[e.condition],
+    EDITIONS[e.edition],
+  ].filter(Boolean).join(' · ');
+  if (meta) info.append(el('small', meta));
+  const tags = el('div', null, { class: 'entry-tags' });
+  if (session.activeCollection === ALL) tags.append(el('span', collectionName(e.collectionId), { class: 'tag' }));
+  if (e.mark) tags.append(el('span', MARKS[e.mark], { class: `tag tag-${e.mark}` }));
+  if (e.id === ace) tags.append(withIcon(el('span', _t('Ass'), { class: 'tag tag-ace' }), 'crown'));
+  if (e.kind === 'sealed') tags.append(withIcon(el('span', PRODUCTS[e.product] ?? _t('Versiegelt'), { class: 'tag tag-sealed' }), 'box'));
+  if (e.gradeCompany) {
+    const label = `${e.gradeCompany}${e.grade ? ` ${e.grade}` : ''}`;
+    if (e.gradeCompany === 'PSA' && e.cert) {
+      const link = el('a', `${label} · #${e.cert}`, { class: 'tag tag-graded', href: `https://www.psacard.com/cert/${encodeURIComponent(e.cert)}`, target: '_blank', rel: 'noopener' });
+      tags.append(link);
+    } else {
+      tags.append(el('span', `${label}${e.cert ? ` · #${e.cert}` : ''}`, { class: 'tag tag-graded' }));
+    }
+  }
+  const cardWins = gameProfile?.cardWins[e.id];
+  if (cardWins) tags.append(withIcon(el('span', _tn(cardWins, '{0} Sieg', '{0} Siege'), { class: 'tag tag-wins' }), 'swords'));
+  if (tags.childElementCount) info.append(tags);
+  if (e.auth) {
+    const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
+    info.append(el('small', _t('Check: {0}{1}', e.auth.verdict, score), { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
+  }
+  if (e.grading) {
+    const g = e.grading;
+    const lvl = g.ceiling >= 9 ? 'good' : g.ceiling >= 7 ? 'warn' : 'bad';
+    info.append(el('small', _t('Grading: max. PSA {0}{1}', g.ceiling, g.lr ? ` · ${g.lr}/${100 - g.lr}` : ''), { class: `auth-badge auth-${lvl}` }));
+  }
+  if (e.location) info.append(withIcon(el('small', e.location, { class: 'location' }), 'pin'));
+  if (e.purchase != null && e.collectionId !== WISHLIST) {
+    const diff = e.price != null ? (e.price - e.purchase) * e.quantity : null;
+    info.append(el('small', _t('Gekauft für {0}{1}', euro.format(e.purchase), diff != null ? ` · ${diff >= 0 ? '+' : '−'}${euro.format(Math.abs(diff))}` : ''),
+      { class: diff == null ? 'purchase' : diff >= 0 ? 'purchase up' : 'purchase down' }));
+  }
+  if (e.note) info.append(el('small', e.note, { class: 'note' }));
+
+  const value = el('div', null, { class: 'card-value' });
+  if (e.price != null) {
+    value.append(
+      el('strong', euro.format(entryValue(e))),
+      el('small', `${e.quantity} × ${euro.format(e.price)}${e.priceManual ? ' (manuell)' : ''}`),
+    );
+  } else {
+    value.append(el('strong', '–'), el('small', _t('{0} × kein Preis', e.quantity)));
+  }
+
+  const actions = el('div', null, { class: 'card-actions' });
+  actions.append(
+    el('button', '−', { type: 'button', 'data-action': 'dec', 'data-id': e.id, 'aria-label': _t('Anzahl von {0} verringern', e.name) }),
+    el('span', String(e.quantity), { class: 'qty', 'aria-label': _t('Anzahl') }),
+    el('button', '+', { type: 'button', 'data-action': 'inc', 'data-id': e.id, 'aria-label': _t('Anzahl von {0} erhöhen', e.name) }),
+    el('button', _t('Bearbeiten'), { type: 'button', 'data-action': 'edit', 'data-id': e.id }),
+    el('button', e.collectionId === WISHLIST ? _t('Habe ich ✓') : _t('Verschieben'), { type: 'button', 'data-action': 'move', 'data-id': e.id }),
+    el('button', _t('Löschen'), { type: 'button', 'data-action': 'delete', 'data-id': e.id, class: 'danger' }),
+  );
+
+  li.append(info, value, actions);
+  return li;
+}
+
+function handleCollectionClick(event) {
+  const button = targetClosest(event, 'button[data-action]');
+  if (!button) return;
+  const { action, id } = button.dataset;
+  if (action === 'more') {
+    showMoreCollection();
+    return;
+  }
+  const collection = getCollection();
+  const entry = collection.find((e) => e.id === id);
+  if (!entry) return;
+
+  switch (action) {
+    case 'inc':
+      entry.quantity = Math.min(999, entry.quantity + 1);
+      saveCollection(collection);
+      break;
+    case 'dec':
+      if (entry.quantity > 1) {
+        entry.quantity -= 1;
+        saveCollection(collection);
+      } else if (window.confirm(_t('„{0}“ aus der Sammlung entfernen?', entry.name))) {
+        saveCollection(collection.filter((e) => e.id !== id));
+        setCollectionStatus(_t('„{0}“ entfernt.', entry.name));
+        PhotoDB.remove(id);
+      }
+      break;
+    case 'edit':
+      openCardDialog(entry, entry.id);
+      break;
+    case 'move':
+      openMoveDialog(entry);
+      break;
+    case 'delete':
+      if (window.confirm(_t('„{0}“ ({1}×) aus der Sammlung löschen?', entry.name, entry.quantity))) {
+        saveCollection(collection.filter((e) => e.id !== id));
+        setCollectionStatus(_t('„{0}“ gelöscht.', entry.name));
+        PhotoDB.remove(id);
+      }
+      break;
+  }
+}
+
+export let movingId = null;
+
+function openMoveDialog(entry) {
+  movingId = entry.id;
+  const fromWishlist = entry.collectionId === WISHLIST;
+  els.moveDialog.querySelector('h2').textContent = fromWishlist ? _t('Karte bekommen – wohin?') : _t('Verschieben');
+  els.moveCard.textContent = `${entry.name} · ${entry.quantity}× in „${collectionName(entry.collectionId)}“`;
+  fillCollectionOptions(els.moveTarget, { exclude: entry.collectionId, includeWishlist: !fromWishlist, value: defaultTarget() });
+  els.moveQty.max = entry.quantity;
+  els.moveQty.value = entry.quantity;
+  els.moveSell.hidden = fromWishlist;
+  els.moveDialog.showModal();
+}
+
+function handleMove(event) {
+  event.preventDefault();
+  const collection = getCollection();
+  const entry = collection.find((e) => e.id === movingId);
+  const target = els.moveTarget.value;
+  const qty = clamp(Number.parseInt(els.moveQty.value, 10) || 1, 1, entry?.quantity ?? 1);
+  if (!entry || !target) return;
+  entry.quantity -= qty;
+  mergeInto(collection, sanitizeEntry({ ...entry, id: newId(), quantity: qty, collectionId: target, added: new Date().toISOString() }));
+  saveCollection(collection.filter((e) => e.quantity > 0));
+  els.moveDialog.close();
+  showToast(`${qty}× ${entry.name} → ${collectionName(target)}`);
+}
+
+let collDialogMode = 'new';
+
+function openCollDialog(mode) {
+  collDialogMode = mode;
+  els.collDialogTitle.textContent = mode === 'new' ? _t('Neue Sammlung') : _t('Sammlung umbenennen');
+  els.collName.value = mode === 'new' ? '' : collectionName(session.activeCollection);
+  els.collError.textContent = '';
+  els.collectionMenuBox.hidden = true;
+  els.collDialog.showModal();
+  els.collName.focus();
+}
+
+function handleCollSubmit(event) {
+  event.preventDefault();
+  const name = els.collName.value.trim().slice(0, 40);
+  const list = getCollections();
+  if (!name) {
+    els.collError.textContent = _t('Bitte einen Namen eingeben.');
+    return;
+  }
+  const clash = list.find((c) => c.name.toLowerCase() === name.toLowerCase()
+    && (collDialogMode === 'new' || c.id !== session.activeCollection)); // beim Umbenennen darf der eigene Name bleiben
+  if (clash || [_t('Wunschliste'), 'wunschliste'].some((w) => w.toLowerCase() === name.toLowerCase())) {
+    els.collError.textContent = _t('Diesen Namen gibt es schon.');
+    return;
+  }
+  if (collDialogMode === 'new') {
+    const id = newId();
+    list.push({ id, name });
+    session.activeCollection = id;
+  } else {
+    const current = list.find((c) => c.id === session.activeCollection);
+    if (current) current.name = name;
+  }
+  saveCollections(list);
+  save(CONFIG.storage.activeCollection, session.activeCollection);
+  els.collDialog.close();
+  renderCollection();
+}
+
+function deleteActiveCollection() {
+  els.collectionMenuBox.hidden = true;
+  // Feste Sammlungen: erklären statt still nichts zu tun
+  const why = {
+    [ALL]: _t('„Alle Sammlungen“ ist nur eine Ansicht. Wähle oben die Sammlung, die du löschen willst.'),
+    [WISHLIST]: _t('Die Wunschliste kann nicht gelöscht werden – du kannst aber einzelne Karten daraus entfernen.'),
+    [MAIN_COLLECTION]: _t('„{0}“ ist deine Hauptsammlung und bleibt immer bestehen. Du kannst sie umbenennen; löschen lassen sich nur selbst angelegte Sammlungen.', collectionName(MAIN_COLLECTION)),
+  }[session.activeCollection];
+  if (why) {
+    window.alert(why);
+    return;
+  }
+  const name = collectionName(session.activeCollection);
+  const count = getCollection().filter((e) => e.collectionId === session.activeCollection).length;
+  const question = count
+    ? _tn(count, 'Sammlung „{1}“ löschen? Ihr Eintrag wird nach „Meine Sammlung“ verschoben.', 'Sammlung „{1}“ löschen? Ihre {0} Einträge werden nach „Meine Sammlung“ verschoben.', name)
+    : _t('Sammlung „{0}“ löschen?', name);
+  if (!window.confirm(question)) return;
+  takeSnapshot('vor Löschen einer Sammlung');
+  const collection = getCollection();
+  const moved = [];
+  collection.forEach((e) => {
+    if (e.collectionId === session.activeCollection) moved.push({ ...e, collectionId: MAIN_COLLECTION });
+  });
+  const rest = collection.filter((e) => e.collectionId !== session.activeCollection);
+  moved.forEach((e) => mergeInto(rest, e));
+  saveCollections(getCollections().filter((c) => c.id !== session.activeCollection));
+  session.activeCollection = MAIN_COLLECTION;
+  save(CONFIG.storage.activeCollection, session.activeCollection);
+  saveCollection(rest);
+  setCollectionStatus(_t('Sammlung „{0}“ gelöscht.', name));
+}
+
+export function initCollection() {
+  renderCollection();
+  Events.on('collection:changed', renderCollection);
+  els.collectionSearch.addEventListener('input', renderCollection);
+  els.filterLanguage.addEventListener('change', renderCollection);
+  els.sortCollection.addEventListener('change', renderCollection);
+  els.collectionList.addEventListener('click', handleCollectionClick);
+  els.collectionSelect.addEventListener('change', () => {
+    session.activeCollection = els.collectionSelect.value;
+    save(CONFIG.storage.activeCollection, session.activeCollection);
+    els.collectionMenuBox.hidden = true;
+    renderCollection();
+  });
+  els.collectionMenu.addEventListener('click', () => {
+    els.collectionMenuBox.hidden = !els.collectionMenuBox.hidden;
+    els.collectionMenu.setAttribute('aria-expanded', String(!els.collectionMenuBox.hidden));
+  });
+  els.collNew.addEventListener('click', () => openCollDialog('new'));
+  els.collRename.addEventListener('click', () => openCollDialog('rename'));
+  els.collDelete.addEventListener('click', deleteActiveCollection);
+  els.collForm.addEventListener('submit', handleCollSubmit);
+  els.collCancel.addEventListener('click', () => els.collDialog.close());
+  els.moveForm.addEventListener('submit', handleMove);
+  els.moveCancel.addEventListener('click', () => els.moveDialog.close());
+  els.filterMark.addEventListener('change', renderCollection);
+  els.filterEdition.addEventListener('change', renderCollection);
+  els.seriesTarget.addEventListener('change', () => save(CONFIG.storage.target, els.seriesTarget.value));
+  // Änderungen aus einem anderen Tab übernehmen
+  window.addEventListener('ygo-store', ({ detail }) => {
+    if (detail.key === CONFIG.storage.collection) renderCollection();
+  });
+}

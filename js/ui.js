@@ -1,17 +1,17 @@
 import { _t } from './i18n.js';
-import {
-  APK_URL, APP_VERSION, CONFIG, el, els, Events, IS_NATIVE, load, logError, RELEASE_API, save,
-  session,
-} from './core.js';
+import { APK_URL, APP_VERSION, CONFIG, el, els, IS_NATIVE, newId, RELEASE_API, session } from './core.js';
 import { setIconText } from './icons.js';
 import {
-  collectionName, defaultTarget, getCollection, mergeKey, newId, removeFromWishlist, sanitizeEntry,
+  collectionName, defaultTarget, getCollection, mergeKey, removeFromWishlist, sanitizeEntry,
   saveCollection, WISHLIST,
 } from './collection.js';
 import { authSummary } from './auth.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { SHOP_TARGET, shopSeriesAdd } from './shopping.js';
 import { markNews } from './nav.js';
+import { logError } from './errorlog.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
 
 function compareVersions(a, b) {
   const pa = a.split('.').map(Number);

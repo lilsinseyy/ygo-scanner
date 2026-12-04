@@ -1,6 +1,7 @@
 import { _t, LOCALE } from './i18n.js';
-import { CONFIG, EDITIONS, el, els, load, save, session } from './core.js';
-import { extractSetCode } from './recognition.js';
+import { CONFIG, EDITIONS, el, els, session } from './core.js';
+import { load, save } from './store.js';
+import { extractSetCode } from './cardtext.js';
 
 export function getHistory() {
   const history = load(CONFIG.storage.history, []);

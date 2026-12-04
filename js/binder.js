@@ -1,13 +1,9 @@
 import { _t, _tn } from './i18n.js';
-import { CONFIG, el, els, Events, load, save, targetClosest } from './core.js';
+import { clamp, CONFIG, el, els, euro, newId, targetClosest, toPrice } from './core.js';
 import { withIcon } from './icons.js';
-import { clamp, loadImage } from './camera.js';
-import { apiGet } from './recognition.js';
+import { loadImage } from './camera.js';
 import { normalizeName } from './price.js';
-import {
-  euro, filteredCollection, getCollection, mergeInto, newId, sameCard, sanitizeEntry, saveCollection,
-  toPrice, WISHLIST,
-} from './collection.js';
+import { getCollection, mergeInto, sameCard, sanitizeEntry, saveCollection, WISHLIST } from './collection.js';
 import { showToast } from './ui.js';
 import { enhanceCardPhoto, isPhoto, PhotoDB } from './photos.js';
 import { CARD_IMAGE_MODE_KEY, cardImageMode, entryPicture, renderCardImageSwitch } from './cardimages.js';
@@ -18,6 +14,10 @@ import { renderValueView } from './values.js';
 import { medalList } from './medals.js';
 import { aceEntryId, gameBadges } from './rewards.js';
 import { binderStyle, renderBinderStylePicker } from './sleeves.js';
+import { filteredCollection } from './collection-list.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
+import { apiGet } from './cardapi.js';
 
 const BINDER_PAGE = 9;
 export const SETS_INFO_KEY = 'ygo.setsInfo';

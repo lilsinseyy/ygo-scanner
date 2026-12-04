@@ -1,0 +1,76 @@
+// Bannliste: laden, Status je Karte, Anzeige
+
+import { _t, LOCALE } from './i18n.js';
+import { API_LANG, CONFIG, el, els } from './core.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
+import { apiGet } from './cardapi.js';
+
+export const BAN_LIMIT = { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 };
+
+export const BAN_LABEL = { Forbidden: _t('Verboten'), Limited: _t('Limitiert'), 'Semi-Limited': _t('Semi-limitiert') };
+
+let banlist = null; // { updated, dbDate, cards: { id: { name, status } } }
+
+export function banStatus(id) {
+  return banlist?.cards?.[id]?.status ?? null;
+}
+
+export async function loadBanlist(force = false) {
+  const cached = load(CONFIG.storage.banlist, null);
+  if (cached?.cards) banlist = cached;
+  const fresh = cached?.updated && Date.now() - Date.parse(cached.updated) < 24 * 3600e3;
+  if (fresh && !force) return banlist;
+  try {
+    const lang = els.language.value;
+    let json = API_LANG[lang] ? await apiGet('cardinfo.php', { banlist: 'tcg', language: API_LANG[lang] }) : null;
+    if (!json?.data?.length) json = await apiGet('cardinfo.php', { banlist: 'tcg' });
+    if (!json?.data?.length) return banlist;
+    const version = await apiGet('checkDBVer.php', {}).catch(() => null);
+    const cards = {};
+    json.data.forEach((c) => {
+      const status = c.banlist_info?.ban_tcg;
+      if (BAN_LIMIT[status] !== undefined) cards[c.id] = { name: c.name, status };
+    });
+    banlist = {
+      updated: new Date().toISOString(),
+      dbDate: Array.isArray(version) ? version[0]?.last_update ?? null : null,
+      cards,
+    };
+    save(CONFIG.storage.banlist, banlist);
+    // Banlist-Wächter (banwatch.js): nur wenn es schon eine ältere Liste gab
+    if (cached?.cards) Events.emit('banlist:changed', { before: cached.cards, after: cards, dbDate: banlist.dbDate });
+  } catch (err) {
+    console.warn('Bannliste nicht geladen', err);
+  }
+  return banlist;
+}
+
+export function renderBanlist() {
+  if (!banlist) {
+    els.banlistInfo.textContent = navigator.onLine ? _t('Bannliste wird geladen…') : _t('Keine Internetverbindung – Bannliste nicht verfügbar.');
+    els.banlistGroups.replaceChildren();
+    return;
+  }
+  const fmt = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' });
+  const date = banlist.dbDate ? fmt.format(new Date(banlist.dbDate.replace(' ', 'T'))) : null;
+  els.banlistInfo.textContent = _t('Offizielle TCG-Liste (gilt für Europa). {0} Karten', Object.keys(banlist.cards).length)
+    + (date ? _t(' · Datenbank-Stand {0}', date) : '') + '.';
+
+  const query = els.banlistSearch.value.trim().toLowerCase();
+  els.banlistGroups.replaceChildren();
+  Object.keys(BAN_LIMIT).forEach((status) => {
+    const names = Object.values(banlist.cards)
+      .filter((c) => c.status === status && (!query || c.name.toLowerCase().includes(query)))
+      .map((c) => c.name)
+      .sort((a, b) => a.localeCompare(b, 'de'));
+    const group = el('details', null, { class: `ban-group ban-${status.toLowerCase()}` });
+    if (query || status === 'Forbidden') group.open = true;
+    group.append(el('summary', _t('{0} (max. {1}) – {2}', BAN_LABEL[status], BAN_LIMIT[status], names.length)));
+    const list = el('ul');
+    names.forEach((n) => list.append(el('li', n)));
+    if (!names.length) list.append(el('li', _t('Keine Treffer.'), { class: 'empty' }));
+    group.append(list);
+    els.banlistGroups.append(group);
+  });
+}

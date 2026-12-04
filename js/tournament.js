@@ -1,8 +1,9 @@
 import { _t } from './i18n.js';
-import { el, els, load, save, targetClosest } from './core.js';
+import { el, els, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { showToast } from './ui.js';
 import { shuffle, startDuel } from './duel.js';
+import { load, save } from './store.js';
 
 const TOURNEY_KEY = 'ygo.tournament';
 const TOURNEY_MAX_PLAYERS = 16;

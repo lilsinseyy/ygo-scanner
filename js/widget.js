@@ -1,9 +1,12 @@
 import { _t } from './i18n.js';
-import { daysAgo, Events, IS_NATIVE, load, localDay, logError, pl } from './core.js';
+import { daysAgo, euro, IS_NATIVE, localDay, pl } from './core.js';
 import { nativePlugin } from './recognition.js';
-import { entryValue, euro, getCollection, WISHLIST } from './collection.js';
+import { entryValue, getCollection, WISHLIST } from './collection.js';
 import { VALUE_HISTORY_KEY } from './values.js';
 import { missionState } from './rewards.js';
+import { logError } from './errorlog.js';
+import { Events } from './events.js';
+import { load } from './store.js';
 
 function widgetData() {
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);

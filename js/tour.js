@@ -1,7 +1,8 @@
 import { _t } from './i18n.js';
-import { CONFIG, el, els, load, save } from './core.js';
+import { CONFIG, el, els } from './core.js';
 import { icon } from './icons.js';
 import { getCollection } from './collection.js';
+import { load, save } from './store.js';
 
 const TOUR_KEY = 'ygo.tourDone';
 

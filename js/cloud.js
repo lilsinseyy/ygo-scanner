@@ -1,11 +1,13 @@
 import { _t, LOCALE } from './i18n.js';
-import { els, IS_NATIVE, load, pl, save } from './core.js';
+import { els, IS_NATIVE, pl } from './core.js';
 import { nativePlugin } from './recognition.js';
-import { getCollection, importBackupData } from './collection.js';
+import { getCollection } from './collection.js';
 import { showToast } from './ui.js';
 import { buildBackup, dataHash, hasData, markBackedUp, withPhotos } from './backup.js';
 import { INTERNAL_PHOTO_SIDE } from './photos.js';
 import { applyRemoteBackup, localSyncHash, remoteHash, saveSyncBase, syncSummary } from './sync.js';
+import { importBackupData } from './collection-io.js';
+import { load, save } from './store.js';
 
 const CLOUD = {
   internalFile: 'backup/ygo-backup.json',

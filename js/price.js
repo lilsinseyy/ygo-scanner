@@ -1,12 +1,14 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import {
-  API_LANG, CONFIG, EDITIONS, el, els, LANG_NAMES, load, save, session, setLines, targetClosest,
-} from './core.js';
-import { apiGet, cardsByIds, extractSetCode, sameSetNum } from './recognition.js';
+import { API_LANG, CONFIG, EDITIONS, el, els, LANG_NAMES, session, setLines, targetClosest } from './core.js';
 import { renderAuthResult, setRefCard } from './auth.js';
 import { seriesAdd, showToast } from './ui.js';
 import { priceHistoryChart, recordPrices } from './values.js';
 import { markNews } from './nav.js';
+import { load, save } from './store.js';
+import { apiGet, cardsByIds } from './cardapi.js';
+import { extractSetCode, sameSetNum } from './cardtext.js';
+
+let lastResults = null; // alle Treffer der letzten Suche { cards, query, lang, code }
 
 /* ---------- Preisabfrage ---------- */
 
@@ -72,7 +74,7 @@ function showMessage(text) {
 }
 
 function showMatches() {
-  const { cards, query } = session.lastResults;
+  const { cards, query } = lastResults;
   els.addFromPrice.hidden = true;
   els.addToDeck.hidden = true;
   session.lastLookup = null;
@@ -91,10 +93,10 @@ function showMatches() {
   });
 
   els.priceResult.replaceChildren(
-    el('strong', session.lastResults.image
+    el('strong', lastResults.image
       ? _t('Bilderkennung: mögliche Karten')
-      : session.lastResults.fuzzy ? _t('Unsicher erkannt: „{0}“', query) : _t('{0} Treffer für „{1}“', cards.length, query)),
-    el('p', session.lastResults.fuzzy ? _t('Welche ist es? (wahrscheinlichste zuerst)') : _t('Tippe die richtige Karte an:'), { class: 'hint' }),
+      : lastResults.fuzzy ? _t('Unsicher erkannt: „{0}“', query) : _t('{0} Treffer für „{1}“', cards.length, query)),
+    el('p', lastResults.fuzzy ? _t('Welche ist es? (wahrscheinlichste zuerst)') : _t('Tippe die richtige Karte an:'), { class: 'hint' }),
     list,
   );
   if (cards.length > CONFIG.maxMatches) {
@@ -104,7 +106,7 @@ function showMatches() {
 }
 
 function showCard(card) {
-  const { cards, lang, code } = session.lastResults;
+  const { cards, lang, code } = lastResults;
   session.lastCard = card;
   const prices = card.card_prices?.[0] ?? {};
   const print = findPrint(card, code);
@@ -199,10 +201,10 @@ function handlePriceResultClick(event) {
     switchCardText(textButton);
     return;
   }
-  if (!session.lastResults) return;
+  if (!lastResults) return;
   const match = targetClosest(event, 'button.match');
   if (match) {
-    const card = session.lastResults.cards[Number(match.dataset.index)];
+    const card = lastResults.cards[Number(match.dataset.index)];
     if (card) {
       showCard(card);
       els.priceResult.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -294,7 +296,7 @@ export async function showArtCandidates(candidates, lang, code) {
     showMessage(_t('Keine Karte sicher erkannt – gib den Namen manuell ein.'));
     return;
   }
-  session.lastResults = { cards, query: _t('Bilderkennung'), lang, code, fuzzy: true, image: true };
+  lastResults = { cards, query: _t('Bilderkennung'), lang, code, fuzzy: true, image: true };
   showMatches();
 }
 
@@ -306,7 +308,7 @@ export async function lookupPrice(name, lang, code = null) {
   }
 
   showMessage(_t('Suche Preis…'));
-  session.lastResults = null;
+  lastResults = null;
 
   try {
     let cards = await fetchCards(name, lang);
@@ -317,7 +319,7 @@ export async function lookupPrice(name, lang, code = null) {
       showMessage(_t('Keine exakte Karte zu „{0}“ – suche ähnliche…', name));
       const similar = await fuzzySearch(name, lang);
       if (similar.length) {
-        session.lastResults = { cards: similar, query: name, lang, code, fuzzy: true };
+        lastResults = { cards: similar, query: name, lang, code, fuzzy: true };
         showMatches();
       } else {
         showMessage(_t('Keine Karte zu „{0}“ gefunden. Prüfe die Schreibweise oder wähle eine andere Sprache.', name));
@@ -326,7 +328,7 @@ export async function lookupPrice(name, lang, code = null) {
     }
 
     cards = rankCards(cards, name, code);
-    session.lastResults = { cards, query: name, lang, code };
+    lastResults = { cards, query: name, lang, code };
 
     // Eindeutig: nur ein Treffer, exakter Name oder passender Set-Code → direkt anzeigen
     const top = cards[0];

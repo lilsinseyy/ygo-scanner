@@ -1,7 +1,7 @@
 import { _t, LOCALE } from './i18n.js';
-import { el, els, Events, load, save, targetClosest } from './core.js';
+import { el, els, euro, targetClosest } from './core.js';
 import { setIconText, withIcon } from './icons.js';
-import { entryValue, euro, getCollection, WISHLIST } from './collection.js';
+import { entryValue, getCollection, WISHLIST } from './collection.js';
 import { loadPicture, roundRect, shareCanvas } from './ui.js';
 import { entryPictureSrc } from './cardimages.js';
 import { foilOf } from './cardview.js';
@@ -11,6 +11,8 @@ import { getProfile, rankIndex, RANKS } from './rewards.js';
 import { longestScanStreak, SCAN_DAYS_KEY } from './sleeves.js';
 import { getSales } from './market.js';
 import { getOpenings } from './boosters.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
 
 const RECAP_SEEN_KEY = 'ygo.recapSeen';
 const monthName = (i, /** @type {'long' | 'narrow'} */ style = 'long') => new Date(2024, i, 15).toLocaleDateString(LOCALE, { month: style });

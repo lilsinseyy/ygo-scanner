@@ -1,17 +1,20 @@
 import { _t, _tn } from './i18n.js';
-import { API_LANG, el, els, Events, targetClosest } from './core.js';
-import { clamp, loadImage } from './camera.js';
-import { identifyCard, recognizeArtwork } from './recognition.js';
+import { API_LANG, clamp, el, els, euro, newId, targetClosest, toPrice } from './core.js';
+import { loadImage } from './camera.js';
+import { identifyCard } from './recognition.js';
 import { fetchCards, findPrint, pickCard } from './price.js';
 import {
-  collectionName, defaultTarget, euro, fillCollectionOptions, getCollection, mergeInto, newId,
-  removeFromWishlist, sanitizeEntry, saveCollection, toPrice, WISHLIST,
+  collectionName, defaultTarget, getCollection, mergeInto, removeFromWishlist, sanitizeEntry,
+  saveCollection, WISHLIST,
 } from './collection.js';
 import { showToast } from './ui.js';
 import { encodePhoto, PhotoDB, photoQuality } from './photos.js';
-import { detectQuad, grayOf, warpQuad } from './grading.js';
 import { recordPrices } from './values.js';
 import { markNews } from './nav.js';
+import { fillCollectionOptions } from './collection-list.js';
+import { Events } from './events.js';
+import { recognizeArtwork } from './artwork.js';
+import { detectQuad, grayOf, warpQuad } from './centering.js';
 
 const PAGE = { cols: 3, rows: 3, cellW: 590, cellH: 860 };
 

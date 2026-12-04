@@ -1,7 +1,7 @@
 import { _t } from './i18n.js';
 import { APP_VERSION, els, IS_NATIVE, session } from './core.js';
-import { downloadFile } from './collection.js';
 import { showToast } from './ui.js';
+import { downloadFile } from './collection-io.js';
 
 let lastScanReport = null;
 

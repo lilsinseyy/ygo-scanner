@@ -1,8 +1,8 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { el, els, Events, load, localDay, pl, save, targetClosest } from './core.js';
+import { el, els, euro, localDay, newId, pl, targetClosest, toPrice } from './core.js';
 import { withIcon } from './icons.js';
 import { normalizeName } from './price.js';
-import { entryValue, euro, newId, toPrice } from './collection.js';
+import { entryValue } from './collection.js';
 import { showToast } from './ui.js';
 import { getDecks } from './decks.js';
 import {
@@ -11,6 +11,8 @@ import {
 } from './binder.js';
 import { invalidateCollectorStats } from './collector.js';
 import { markNews } from './nav.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
 
 const GOALS_KEY = 'ygo.goals';
 const MAX_GOALS = 12;

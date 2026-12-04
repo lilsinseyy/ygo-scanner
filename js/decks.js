@@ -1,26 +1,23 @@
-import { _t, _tn, LOCALE } from './i18n.js';
-import { API_LANG, CONFIG, el, els, Events, load, pl, save, session, targetClosest } from './core.js';
-import { clamp } from './camera.js';
-import { apiGet, cardsByIds } from './recognition.js';
-import { cardMeta, fetchCards, normalizeName, rankCards } from './price.js';
+import { _t, _tn } from './i18n.js';
 import {
-  downloadFile, euro, getCollection, mergeInto, newId, sameCard, sanitizeEntry, saveCollection,
-  sleep, toPrice, WISHLIST,
-} from './collection.js';
+  API_LANG, clamp, CONFIG, el, els, euro, newId, pl, session, targetClosest, toPrice,
+} from './core.js';
+import { cardMeta, fetchCards, normalizeName, rankCards } from './price.js';
+import { getCollection, mergeInto, sameCard, sanitizeEntry, saveCollection, WISHLIST } from './collection.js';
 import { showToast } from './ui.js';
 import { takeSnapshot } from './backup.js';
 import { markNews } from './nav.js';
-
-/* ---------- Decks & Bannliste ---------- */
+import { Events } from './events.js';
+import { load, save } from './store.js';
+import { BAN_LABEL, BAN_LIMIT, banStatus, loadBanlist, renderBanlist } from './banlist.js';
+import { exportYdk, importYdk } from './deck-io.js';
+import { renderDeckOdds } from './deck-odds.js';
 
 const DECK_LIMITS = { main: [40, 60], extra: [0, 15], side: [0, 15] };
-export const BAN_LIMIT = { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 };
-export const BAN_LABEL = { Forbidden: _t('Verboten'), Limited: _t('Limitiert'), 'Semi-Limited': _t('Semi-limitiert') };
 const EXTRA_FRAMES = ['fusion', 'synchro', 'xyz', 'link', 'fusion_pendulum', 'synchro_pendulum', 'xyz_pendulum'];
 const PART_NAMES = { main: _t('Main'), extra: _t('Extra'), side: _t('Side') };
 
 export let currentDeckId = null;
-let banlist = null; // { updated, dbDate, cards: { id: { name, status } } }
 
 export const isExtraCard = (card) => EXTRA_FRAMES.includes(card.frameType)
   || /fusion|synchro|xyz|link/i.test(card.type ?? '');
@@ -36,7 +33,7 @@ export function deckCardFromApi(card) {
   };
 }
 
-function sanitizeDeckCard(raw) {
+export function sanitizeDeckCard(raw) {
   if (!raw || !Number.isInteger(raw.id)) return null;
   return {
     id: raw.id,
@@ -89,72 +86,9 @@ export function updateDeck(id, change) {
   return deck;
 }
 
-const partCount = (list) => list.reduce((sum, c) => sum + c.qty, 0);
-
-export function banStatus(id) {
-  return banlist?.cards?.[id]?.status ?? null;
-}
+export const partCount = (list) => list.reduce((sum, c) => sum + c.qty, 0);
 
 /* Bannliste laden (einmal am Tag aktualisieren) */
-
-export async function loadBanlist(force = false) {
-  const cached = load(CONFIG.storage.banlist, null);
-  if (cached?.cards) banlist = cached;
-  const fresh = cached?.updated && Date.now() - Date.parse(cached.updated) < 24 * 3600e3;
-  if (fresh && !force) return banlist;
-  try {
-    const lang = els.language.value;
-    let json = API_LANG[lang] ? await apiGet('cardinfo.php', { banlist: 'tcg', language: API_LANG[lang] }) : null;
-    if (!json?.data?.length) json = await apiGet('cardinfo.php', { banlist: 'tcg' });
-    if (!json?.data?.length) return banlist;
-    const version = await apiGet('checkDBVer.php', {}).catch(() => null);
-    const cards = {};
-    json.data.forEach((c) => {
-      const status = c.banlist_info?.ban_tcg;
-      if (BAN_LIMIT[status] !== undefined) cards[c.id] = { name: c.name, status };
-    });
-    banlist = {
-      updated: new Date().toISOString(),
-      dbDate: Array.isArray(version) ? version[0]?.last_update ?? null : null,
-      cards,
-    };
-    save(CONFIG.storage.banlist, banlist);
-    // Banlist-Wächter (banwatch.js): nur wenn es schon eine ältere Liste gab
-    if (cached?.cards) Events.emit('banlist:changed', { before: cached.cards, after: cards, dbDate: banlist.dbDate });
-  } catch (err) {
-    console.warn('Bannliste nicht geladen', err);
-  }
-  return banlist;
-}
-
-function renderBanlist() {
-  if (!banlist) {
-    els.banlistInfo.textContent = navigator.onLine ? _t('Bannliste wird geladen…') : _t('Keine Internetverbindung – Bannliste nicht verfügbar.');
-    els.banlistGroups.replaceChildren();
-    return;
-  }
-  const fmt = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium' });
-  const date = banlist.dbDate ? fmt.format(new Date(banlist.dbDate.replace(' ', 'T'))) : null;
-  els.banlistInfo.textContent = _t('Offizielle TCG-Liste (gilt für Europa). {0} Karten', Object.keys(banlist.cards).length)
-    + (date ? _t(' · Datenbank-Stand {0}', date) : '') + '.';
-
-  const query = els.banlistSearch.value.trim().toLowerCase();
-  els.banlistGroups.replaceChildren();
-  Object.keys(BAN_LIMIT).forEach((status) => {
-    const names = Object.values(banlist.cards)
-      .filter((c) => c.status === status && (!query || c.name.toLowerCase().includes(query)))
-      .map((c) => c.name)
-      .sort((a, b) => a.localeCompare(b, 'de'));
-    const group = el('details', null, { class: `ban-group ban-${status.toLowerCase()}` });
-    if (query || status === 'Forbidden') group.open = true;
-    group.append(el('summary', _t('{0} (max. {1}) – {2}', BAN_LABEL[status], BAN_LIMIT[status], names.length)));
-    const list = el('ul');
-    names.forEach((n) => list.append(el('li', n)));
-    if (!names.length) list.append(el('li', _t('Keine Treffer.'), { class: 'empty' }));
-    group.append(list);
-    els.banlistGroups.append(group);
-  });
-}
 
 /* Prüfung der Deck-Regeln */
 
@@ -358,86 +292,6 @@ export function renderDeckEditor() {
   }
 }
 
-/* ---------- Starthand-Rechner ----------
-   Hypergeometrische Verteilung: Wie wahrscheinlich ziehst du bestimmte Karten
-   in deiner Starthand (5 Karten als Erster, 6 als Zweiter)? */
-
-function choose(n, k) {
-  if (k < 0 || k > n) return 0;
-  const m = Math.min(k, n - k); // C(n, k) = C(n, n − k)
-  let r = 1;
-  for (let i = 1; i <= m; i++) r = (r * (n - m + i)) / i;
-  return r;
-}
-
-// P(genau k Treffer) bei N Karten im Deck, K Treffern im Deck, n gezogenen Karten
-const hyper = (N, K, n, k) => (choose(K, k) * choose(N - K, n - k)) / choose(N, n);
-
-// P(mindestens k Treffer)
-function atLeast(N, K, n, k) {
-  let p = 0;
-  for (let i = k; i <= Math.min(K, n); i++) p += hyper(N, K, n, i);
-  return Math.min(1, Math.max(0, p));
-}
-
-const pct = (p) => `${(p * 100).toFixed(p > 0.995 && p < 1 ? 1 : 0)} %`;
-
-function oddsBar(label, p, cls = '') {
-  const row = el('div', null, { class: `odds-row ${cls}` });
-  const bar = el('div', null, { class: 'odds-bar' });
-  const fill = el('span');
-  fill.style.transform = `scaleX(${p.toFixed(4)})`;
-  bar.append(fill);
-  row.append(el('span', label, { class: 'odds-label' }), bar, el('strong', pct(p)));
-  return row;
-}
-
-function renderDeckOdds(deck) {
-  const box = els.deckOdds;
-  if (!box) return;
-  const N = partCount(deck.main);
-  const n = deck.going === 'second' ? 6 : 5;
-  box.replaceChildren();
-  if (N < n) {
-    box.append(el('p', _t('Füge mindestens 6 Karten ins Main-Deck ein, dann rechnet die App deine Starthand aus.'), { class: 'hint' }));
-    return;
-  }
-  const seg = el('div', null, { class: 'segmented odds-switch', role: 'group', 'aria-label': _t('Reihenfolge') });
-  [['first', _t('Ich beginne (5)')], ['second', _t('Als Zweiter (6)')]].forEach(([id, label]) => {
-    seg.append(el('button', label, { type: 'button', 'data-going': id, 'aria-pressed': String(deck.going === id) }));
-  });
-  box.append(seg);
-
-  const starters = deck.main.filter((c) => deck.starters.includes(c.id));
-  const K = partCount(starters);
-  if (K) {
-    const brick = hyper(N, K, n, 0);
-    const group = el('div', null, { class: 'odds-group' });
-    group.append(
-      el('h4', _t('Starter: {0} von {1}', pl(K, 'Karte', 'Karten'), N)),
-      oddsBar(_t('mind. 1 Starter'), 1 - brick, 'good'),
-      oddsBar(_t('mind. 2 Starter'), atLeast(N, K, n, 2)),
-      oddsBar(_t('kein Starter'), brick, 'bad'),
-    );
-    const tip = 1 - brick >= 0.85 ? _t('Sehr konstant.')
-      : 1 - brick >= 0.7 ? _t('Solide – mehr Starter machen das Deck noch konstanter.')
-        : _t('Recht oft ohne Starter – mehr Starter oder Suchkarten helfen.');
-    group.append(el('p', tip, { class: 'hint' }));
-    box.append(group);
-  } else {
-    box.append(el('p', _t('Tipp: Markiere im Main-Deck deine Starter mit ☆ – dann siehst du, wie oft du mit einem Starter beginnst.'), { class: 'hint' }));
-  }
-
-  const single = el('div', null, { class: 'odds-group' });
-  single.append(el('h4', _t('Einzelne Karten (mind. 1 auf der Hand)')));
-  [...deck.main]
-    .sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name, 'de'))
-    .slice(0, 12)
-    .forEach((c) => single.append(oddsBar(`${c.qty}× ${c.name}`, atLeast(N, c.qty, n, 1))));
-  if (deck.main.length > 12) single.append(el('p', _t('Für die übrigen {0} Karten gilt je nach Anzahl: 1 Kopie {1}, 2 Kopien {2}, 3 Kopien {3}.', deck.main.length - 12, pct(atLeast(N, 1, n, 1)), pct(atLeast(N, 2, n, 1)), pct(atLeast(N, 3, n, 1))), { class: 'hint' }));
-  box.append(single);
-}
-
 export function openDeck(id) {
   currentDeckId = id;
   els.deckSearchResults.replaceChildren();
@@ -545,82 +399,6 @@ async function searchDeckCards(event) {
 }
 
 /* .ydk – das übliche Deck-Format (Kartennummern, eine pro Zeile) */
-
-function exportYdk() {
-  const deck = getDecks().find((d) => d.id === currentDeckId);
-  if (!deck) return;
-  const ids = (list) => list.flatMap((c) => Array(c.qty).fill(c.id));
-  const text = ['#created by YGO Scanner', '#main', ...ids(deck.main), '#extra', ...ids(deck.extra), '!side', ...ids(deck.side), ''].join('\n');
-  const file = `${deck.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'deck'}.ydk`;
-  downloadFile(file, text, 'text/plain');
-}
-
-// Karten-Daten in kleinen Gruppen laden (API-Limit 20 Anfragen/Sekunde)
-async function cardsByIdsThrottled(ids, lang, onProgress) {
-  const result = new Map();
-  for (let i = 0; i < ids.length; i += 8) {
-    const chunk = ids.slice(i, i + 8);
-    const cards = await cardsByIds(chunk, lang);
-    cards.forEach((c) => result.set(c.id, c));
-    onProgress?.(Math.min(ids.length, i + 8), ids.length);
-    if (i + 8 < ids.length) await sleep(600);
-  }
-  return result;
-}
-
-async function importYdk(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
-  if (!file) return;
-  try {
-    if (file.size > 200 * 1024) throw new Error(_t('Datei ist zu groß.'));
-    await importYdkText(await file.text(), file.name.replace(/\.ydk$/i, ''));
-  } catch (err) {
-    els.deckListStatus.textContent = _t('Import fehlgeschlagen: {0}', err.message);
-  }
-}
-
-export async function importYdkText(text, name) {
-  {
-    const parts = { main: [], extra: [], side: [] };
-    let part = 'main';
-    text.split(/\r?\n/).forEach((raw) => {
-      const line = raw.trim();
-      if (/^#main/i.test(line)) part = 'main';
-      else if (/^#extra/i.test(line)) part = 'extra';
-      else if (/^!side/i.test(line)) part = 'side';
-      else if (/^\d{1,10}$/.test(line)) parts[part].push(Number(line));
-    });
-    const all = [...new Set([...parts.main, ...parts.extra, ...parts.side])];
-    if (!all.length) throw new Error(_t('Keine Karten in der Datei gefunden.'));
-
-    const cards = await cardsByIdsThrottled(all, els.language.value, (done, total) => {
-      els.deckListStatus.textContent = _t('Lade Karten… {0}/{1}', done, total);
-    });
-    const build = (ids) => {
-      const map = new Map();
-      ids.forEach((id) => {
-        const card = cards.get(id);
-        const item = map.get(id) ?? (card ? deckCardFromApi(card) : { id, name: _t('Unbekannte Karte {0}', id), type: '', extra: false, price: null });
-        item.qty = (item.qty ?? 0) + 1;
-        map.set(id, item);
-      });
-      return [...map.values()].map(sanitizeDeckCard).filter(Boolean);
-    };
-    const deck = sanitizeDeck({
-      id: newId(),
-      name: String(name ?? '').slice(0, 60) || _t('Importiertes Deck'),
-      main: build(parts.main),
-      extra: build(parts.extra),
-      side: build(parts.side),
-    });
-    saveDecks([deck, ...getDecks()]);
-    const unknown = all.filter((id) => !cards.has(id)).length;
-    els.deckListStatus.textContent = _t('„{0}“ importiert{1}.', deck.name, unknown ? _t(' – {0} Karte(n) unbekannt', unknown) : '');
-    renderDeckList();
-    return deck;
-  }
-}
 
 /* Aus der Preissuche heraus einem Deck hinzufügen */
 

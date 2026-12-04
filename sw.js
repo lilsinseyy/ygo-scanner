@@ -7,7 +7,7 @@
    OCR (CDN):   nach erstem Laden gecacht
    ========================================================= */
 
-const VERSION = 'v1.96.0';            // bei jeder Änderung der App-Dateien erhöhen
+const VERSION = 'v1.97.0';            // bei jeder Änderung der App-Dateien erhöhen
 const APP_CACHE = `ygo-app-${VERSION}`;
 const RUNTIME_CACHE = 'ygo-runtime';
 
@@ -32,17 +32,33 @@ const APP_FILES = [
   './js/lang-es.js',
   './js/lang-pt.js',
   './js/core.js',
+  './js/store.js',
+  './js/events.js',
+  './js/errorlog.js',
+  './js/intro.js',
   './js/icons.js',
   './js/camera.js',
   './js/recognition.js',
+  './js/photocheck.js',
+  './js/cardapi.js',
+  './js/artwork.js',
+  './js/ocr.js',
+  './js/cardtext.js',
   './js/scan.js',
   './js/scanreport.js',
   './js/price.js',
   './js/history.js',
   './js/collection.js',
+  './js/collection-list.js',
+  './js/collection-dialog.js',
+  './js/collection-io.js',
   './js/auth.js',
   './js/ui.js',
   './js/decks.js',
+  './js/deck-io.js',
+  './js/banlist.js',
+  './js/deck-odds.js',
+  './js/deckmath.js',
   './js/deckbuilder.js',
   './js/banwatch.js',
   './js/backup.js',
@@ -50,6 +66,7 @@ const APP_FILES = [
   './js/cardimages.js',
   './js/cardview.js',
   './js/grading.js',
+  './js/centering.js',
   './js/binder.js',
   './js/goals.js',
   './js/collector.js',
@@ -63,6 +80,8 @@ const APP_FILES = [
   './js/tournament.js',
   './js/pagescan.js',
   './js/game.js',
+  './js/game-view.js',
+  './js/game-rules.js',
   './js/quiz.js',
   './js/medals.js',
   './js/rewards.js',

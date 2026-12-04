@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { euro } from './collection.js';
+import { euro } from './core.js';
 import { loadPicture, roundRect } from './ui.js';
 import { entryPictureSrc } from './cardimages.js';
 import { SC_H, SC_W, SHOWCASE_LAYOUTS, showcaseCards, showcaseSettings } from './showcase.js';

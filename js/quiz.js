@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el, els, Events, load, localDay, save, targetClosest } from './core.js';
+import { el, els, localDay, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { normalizeName } from './price.js';
 import { getCollection, WISHLIST } from './collection.js';
@@ -8,6 +8,8 @@ import { cardImage } from './cardimages.js';
 import { shuffle } from './duel.js';
 import { getProfile, rankIndex, RANKS, renderGameProfile, saveProfile, unlockAllOn } from './rewards.js';
 import { Sounds } from './sounds.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
 
 const QUIZ_KEY = 'ygo.quiz';
 const QUIZ_QUESTIONS = 10;

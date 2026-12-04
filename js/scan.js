@@ -1,12 +1,14 @@
 import { _t, _tn } from './i18n.js';
-import { EDITIONS, els, session, setBusy, setStatus } from './core.js';
-import { rememberLastScan } from './camera.js';
-import { analyzeImage, evaluate, identifyCard, recognizeArtwork, showResult } from './recognition.js';
+import { EDITIONS, els, session, setStatus } from './core.js';
+import { rememberLastScan, setBusy } from './camera.js';
+import { identifyCard } from './recognition.js';
 import { rememberScanReport } from './scanreport.js';
 import { lookupPrice, showArtCandidates } from './price.js';
 import { addHistory } from './history.js';
 import { resetAuth } from './auth.js';
 import { seriesOn } from './ui.js';
+import { recognizeArtwork } from './artwork.js';
+import { analyzeImage, evaluate, showResult } from './photocheck.js';
 
 // Erkennung: zuerst das Bild (schnell, sprachunabhängig), dann Text (Kartennummer, Set-Code, Name)
 async function recognizeScan(canvas, result) {

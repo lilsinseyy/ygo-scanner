@@ -3,6 +3,9 @@ import { el, els, session, targetClosest } from './core.js';
 import { cardMeta } from './price.js';
 import { markNews } from './nav.js';
 
+let refCard = null; // gewählte Karte als Vergleich für den Echtheits-Check
+let authAnswers = {}; // Antworten der Checkliste { checkId: 'ok' | 'unsure' | 'bad' }
+
 /* ---------- Echtheits-Check (Checkliste) ---------- */
 
 // weight: wie stark der Punkt zählt · critical: "Auffällig" hier = starker Verdacht
@@ -86,7 +89,7 @@ function evaluateAuth() {
 
   AUTH_CHECKS.forEach((check) => {
     total += check.weight;
-    const answer = session.authAnswers[check.id];
+    const answer = authAnswers[check.id];
     if (answer === 'ok') ok += check.weight;
     if (answer === 'bad') {
       bad += check.weight;
@@ -95,7 +98,7 @@ function evaluateAuth() {
     }
   });
 
-  const answered = Object.keys(session.authAnswers).length;
+  const answered = Object.keys(authAnswers).length;
   let score = ok + bad ? Math.round((100 * ok) / (ok + bad)) : null;
   // Ein kritischer Punkt (Licht/Hologramm) wiegt schwerer als viele unauffällige
   if (criticalBad && score != null) score = Math.min(score, 25);
@@ -144,7 +147,7 @@ function renderAuthList() {
       const input = el('input', null, {
         type: 'radio', name: `auth-${check.id}`, id, value, 'data-check': check.id, class: 'visually-hidden',
       });
-      input.checked = session.authAnswers[check.id] === value;
+      input.checked = authAnswers[check.id] === value;
       options.append(input, el('label', label, { for: id, class: `opt opt-${value}` }));
     });
 
@@ -192,15 +195,15 @@ export function renderAuthResult() {
 }
 
 export function resetAuth() {
-  session.authAnswers = {};
+  authAnswers = {};
   renderAuthList();
   renderAuthResult();
 }
 
 // Vergleichsdaten der gewählten Karte (offizieller Text, Werte, Ausgabe)
 export function setRefCard(card, print, lang) {
-  if (session.refCard && session.refCard.name !== card.name) resetAuth();
-  session.refCard = { ...card, print, lang };
+  if (refCard && refCard.name !== card.name) resetAuth();
+  refCard = { ...card, print, lang };
 
   const box = els.authReference;
   box.replaceChildren();
@@ -238,7 +241,7 @@ export function initAuth() {
   els.authList.addEventListener('change', (event) => {
     const input = /** @type {HTMLInputElement | null} */ (targetClosest(event, 'input[data-check]'));
     if (!input) return;
-    session.authAnswers[input.dataset.check] = input.value;
+    authAnswers[input.dataset.check] = input.value;
     renderAuthResult();
   });
   els.authReset.addEventListener('click', () => {

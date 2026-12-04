@@ -1,10 +1,12 @@
 import { _t, LOCALE } from './i18n.js';
-import { daysAgo, el, els, load, localDay, pl, save, weekKey } from './core.js';
+import { daysAgo, el, els, euro, localDay, pl, weekKey } from './core.js';
 import { withIcon } from './icons.js';
-import { entryValue, euro, getCollection, updateAllPrices, WISHLIST } from './collection.js';
+import { entryValue, getCollection, WISHLIST } from './collection.js';
 import { movers, priceKey, priceList, VALUE_HISTORY_KEY } from './values.js';
 import { getSales } from './market.js';
 import { markNews } from './nav.js';
+import { updateAllPrices } from './collection-io.js';
+import { load, save } from './store.js';
 
 const WEEKLY_SEEN_KEY = 'ygo.weeklySeen';
 const WEEK_MS = 7 * 86_400_000;

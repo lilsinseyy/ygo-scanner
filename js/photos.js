@@ -1,9 +1,10 @@
 import { _t } from './i18n.js';
-import { el, els, Events, idbKV, load, pl, save } from './core.js';
-import { clamp } from './camera.js';
+import { clamp, el, els, pl } from './core.js';
 import { getCollection } from './collection.js';
 import { showToast } from './ui.js';
-import { detectQuad, warpQuad } from './grading.js';
+import { Events } from './events.js';
+import { idbKV, load, save } from './store.js';
+import { detectQuad, warpQuad } from './centering.js';
 
 export const PhotoDB = (() => {
   const kv = idbKV('ygo-photos', 'photos');

@@ -1,13 +1,9 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import {
-  APP_VERSION, CONFIG, el, els, forget, idbKV, IS_NATIVE, load, localDay, logError, pl, save, Store,
-  targetClosest,
-} from './core.js';
+import { APP_VERSION, CONFIG, el, els, IS_NATIVE, localDay, pl, targetClosest } from './core.js';
 import { nativePlugin } from './recognition.js';
 import { getHistory, renderHistory } from './history.js';
 import {
-  downloadFile, getCollection, getCollections, importBackup, sanitizeEntry, saveCollection,
-  saveCollections,
+  getCollection, getCollections, sanitizeEntry, saveCollection, saveCollections,
 } from './collection.js';
 import { showToast } from './ui.js';
 import { getDecks, sanitizeDeck, saveDecks } from './decks.js';
@@ -16,6 +12,9 @@ import { getProfile } from './rewards.js';
 import { getSales } from './market.js';
 import { getOpenings } from './boosters.js';
 import { markNews } from './nav.js';
+import { downloadFile, importBackup } from './collection-io.js';
+import { logError } from './errorlog.js';
+import { forget, idbKV, load, save, Store } from './store.js';
 
 const BACKUP = {
   remindAfterDays: 14,

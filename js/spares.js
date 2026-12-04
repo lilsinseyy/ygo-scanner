@@ -1,11 +1,13 @@
 import { _t, _tn } from './i18n.js';
-import { el, els, Events, load, pl, save, targetClosest } from './core.js';
+import { el, els, euro, newId, pl, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { normalizeName } from './price.js';
-import { euro, getCollection, MARKS, newId, saveCollection, WISHLIST } from './collection.js';
+import { getCollection, MARKS, saveCollection, WISHLIST } from './collection.js';
 import { showToast } from './ui.js';
 import { getDecks } from './decks.js';
 import { markNews } from './nav.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
 
 const SPARE_KEEP_KEY = 'ygo.spareKeep';
 const spareKeep = () => (load(SPARE_KEEP_KEY, 1) === 3 ? 3 : 1);

@@ -1,8 +1,6 @@
 import { _t } from './i18n.js';
-import { els } from './core.js';
+import { clamp, els, euro } from './core.js';
 import { setIconText } from './icons.js';
-import { clamp } from './camera.js';
-import { euro } from './collection.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { cardImage, cardImageMode } from './cardimages.js';
 import { startBinderPhoto } from './binder.js';

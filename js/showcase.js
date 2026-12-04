@@ -1,7 +1,7 @@
 import { _t } from './i18n.js';
-import { el, els, load, save, targetClosest } from './core.js';
+import { el, els, euro, targetClosest } from './core.js';
 import { normalizeName } from './price.js';
-import { euro, getCollection, WISHLIST } from './collection.js';
+import { getCollection, WISHLIST } from './collection.js';
 import { shareCanvas, showToast } from './ui.js';
 import { foilOf } from './cardview.js';
 import { getGoals } from './goals.js';
@@ -9,6 +9,7 @@ import { quizStats } from './quiz.js';
 import { atRank, available, fillCosmeticSelect, getProfile } from './rewards.js';
 import { addCollectionUnlocks, cardsAtLeast, cs } from './sleeves.js';
 import { renderShowcaseCanvas } from './showcase-draw.js';
+import { load, save } from './store.js';
 
 export const SHOWCASE_KEY = 'ygo.showcase';
 export const SC_W = 1080;

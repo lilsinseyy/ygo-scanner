@@ -1,6 +1,9 @@
 import { _t } from './i18n.js';
-import { els, Events, load, logError, save, targetClosest } from './core.js';
+import { els, targetClosest } from './core.js';
 import { showToast } from './ui.js';
+import { logError } from './errorlog.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
 
 const SOUND_KEY = 'ygo.sound';
 const SOUND_VOLUME_KEY = 'ygo.soundVolume';

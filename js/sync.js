@@ -1,5 +1,4 @@
 import { _t } from './i18n.js';
-import { load, save } from './core.js';
 import {
   getCollection, getCollections, sanitizeEntry, saveCollection, saveCollections,
 } from './collection.js';
@@ -11,6 +10,7 @@ import { isPhoto, PhotoDB } from './photos.js';
 import { getProfile, PROFILE_KEY } from './rewards.js';
 import { getSales, SALES_KEY } from './market.js';
 import { getOpenings, OPENINGS_KEY } from './boosters.js';
+import { load, save } from './store.js';
 
 const SYNC_BASE_KEY = 'ygo.syncBase';
 

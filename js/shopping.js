@@ -1,19 +1,20 @@
 import { _t, _tn } from './i18n.js';
 import {
-  EDITIONS, el, els, Events, LANG_NAMES, load, localDay, pl, save, session, targetClosest,
+  clamp, EDITIONS, el, els, euro, LANG_NAMES, localDay, newId, pl, session, targetClosest, toPrice,
 } from './core.js';
 import { setIconText } from './icons.js';
-import { clamp } from './camera.js';
 import { normalizeName } from './price.js';
 import {
-  collectionName, defaultTarget, euro, getCollection, MAIN_COLLECTION, mergeInto, newId,
-  removeFromWishlist, sameCard, sanitizeEntry, saveCollection, toPrice, WISHLIST,
+  collectionName, defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, removeFromWishlist,
+  sameCard, sanitizeEntry, saveCollection, WISHLIST,
 } from './collection.js';
 import { showToast } from './ui.js';
 import { takeSnapshot } from './backup.js';
 import { searchCardsInto } from './trade.js';
 import { deckNeeds } from './spares.js';
 import { markNews, showTab } from './nav.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
 
 const SHOP_KEY = 'ygo.shopping';
 export const SHOP_TARGET = 'shopping';

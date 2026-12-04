@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el, els, Events, load, save, targetClosest } from './core.js';
+import { el, els, targetClosest } from './core.js';
 import { setIconText } from './icons.js';
 import { showToast } from './ui.js';
 import { getDecks } from './decks.js';
@@ -9,6 +9,8 @@ import { tourneyDuelLost } from './tournament.js';
 import { game, showGameSetup } from './game.js';
 import { showBoosters } from './boosters.js';
 import { showTab } from './nav.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
 
 const DUEL_KEY = 'ygo.duel';
 const START_LP = 8000;

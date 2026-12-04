@@ -1,10 +1,12 @@
 import { _t } from './i18n.js';
-import { el, els, Events, load, localDay, pl, save, UNLOCK_GROUPS, weekKey } from './core.js';
+import { el, els, localDay, pl, UNLOCK_GROUPS, weekKey } from './core.js';
 import { setIconText, withIcon } from './icons.js';
 import { showToast } from './ui.js';
 import { collectorProgress, collectorStats } from './collector.js';
 import { MEDAL_DESIGNS, medalBadge, medalList, rankDesign } from './medals.js';
 import { COVERS, SLEEVES } from './sleeves.js';
+import { Events } from './events.js';
+import { load, save } from './store.js';
 
 export const PROFILE_KEY = 'ygo.gameProfile';
 const MISSIONS_KEY = 'ygo.missions';

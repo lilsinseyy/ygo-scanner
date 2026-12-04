@@ -1,15 +1,17 @@
 import { _t } from './i18n.js';
-import { API_LANG, EDITIONS, el, els, LANG_NAMES, load, save, session, targetClosest } from './core.js';
-import { clamp } from './camera.js';
+import {
+  API_LANG, clamp, EDITIONS, el, els, euro, LANG_NAMES, newId, session, targetClosest, toPrice,
+} from './core.js';
 import { fetchCards } from './price.js';
 import {
-  defaultTarget, euro, getCollection, MAIN_COLLECTION, mergeInto, newId, removeFromWishlist,
-  sameCard, sanitizeEntry, saveCollection, toPrice, WISHLIST,
+  defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, removeFromWishlist, sameCard,
+  sanitizeEntry, saveCollection, WISHLIST,
 } from './collection.js';
 import { showToast } from './ui.js';
 import { takeSnapshot } from './backup.js';
 import { PhotoDB } from './photos.js';
 import { markNews } from './nav.js';
+import { load, save } from './store.js';
 
 const TRADE_KEY = 'ygo.trade';
 
