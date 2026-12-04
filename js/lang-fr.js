@@ -517,7 +517,6 @@ I18N_DATA.fr = {
   "Unbekannte Karte": "Carte inconnue",
   "{0} · {1} · Score {2} · {3}": "{0} · {1} · Score {2} · {3}",
   "Gesamte Scan-Historie löschen?": "Supprimer tout l'historique des scans ?",
-  "Fehlende Elemente: {0}": "Éléments manquants : {0}",
   "kein HTTPS (Kamera gesperrt)": "pas de HTTPS (caméra bloquée)",
   "keine Kamera-API": "pas d'API caméra",
   "Daten können nicht gespeichert werden": "Impossible d'enregistrer les données",

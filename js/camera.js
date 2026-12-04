@@ -519,3 +519,22 @@ function setCameraButton(on) {
   // Beim Einschalten das ganze Kamerabild samt Auslöser ins Bild holen
   if (on) els.cameraWrap.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
+
+function initCamera() {
+  els.startCamera.addEventListener('click', toggleCamera);
+  els.cameraPlaceholder.addEventListener('click', () => { if (!stream) toggleCamera(); }); // Platzhalter antippen = Kamera an
+  renderCameraPlaceholder();
+  els.torchButton.addEventListener('click', toggleTorch);
+  els.cameraSelect.addEventListener('change', switchCamera);
+  els.exposureSlider.addEventListener('input', onExposureInput);
+  els.exposureAuto.addEventListener('click', resetExposure);
+  els.camera.addEventListener('loadedmetadata', setupTorch); // Fähigkeiten erst nach Start bekannt
+  els.scanButton.addEventListener('click', handleScan);
+  els.imageInput.addEventListener('change', handleUpload);
+  els.imageInput.addEventListener('click', warmUp); // Datei-Dialog offen → schon mal laden
+
+  // Kamera freigeben, wenn die App in den Hintergrund geht
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && stream) stopCamera();
+  });
+}

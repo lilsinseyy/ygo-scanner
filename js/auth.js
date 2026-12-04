@@ -235,3 +235,18 @@ function setRefCard(card, print, lang) {
   renderAuthResult();
   markNews('echtheit');
 }
+
+function initAuth() {
+  renderAuthList();
+  renderAuthResult();
+  els.authList.addEventListener('change', (event) => {
+    const input = event.target.closest('input[data-check]');
+    if (!input) return;
+    authAnswers[input.dataset.check] = input.value;
+    renderAuthResult();
+  });
+  els.authReset.addEventListener('click', () => {
+    resetAuth();
+    els.authList.querySelector('input')?.focus();
+  });
+}

@@ -517,7 +517,6 @@ I18N_DATA.en = {
   "Unbekannte Karte": "Unknown card",
   "{0} · {1} · Score {2} · {3}": "{0} · {1} · Score {2} · {3}",
   "Gesamte Scan-Historie löschen?": "Delete the entire scan history?",
-  "Fehlende Elemente: {0}": "Missing elements: {0}",
   "kein HTTPS (Kamera gesperrt)": "no HTTPS (camera blocked)",
   "keine Kamera-API": "no camera API",
   "Daten können nicht gespeichert werden": "Data cannot be saved",

@@ -467,6 +467,26 @@ def check_global_names():
     return True
 
 
+def check_element_ids():
+    """Jedes els.name / $('name') im Code hat ein Element mit dieser id im HTML."""
+    import glob
+    html = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+    ids = set(re.findall(r'\bid="([^"]+)"', html))
+    used = {}
+    for f in sorted(glob.glob(os.path.join(ROOT, "js", "*.js"))):
+        if os.path.basename(f).startswith("lang-"):
+            continue
+        code = open(f, encoding="utf-8").read()
+        for name in re.findall(r"\bels\.([A-Za-z_]\w*)", code) + re.findall(r"\$\('([\w-]+)'\)", code):
+            used.setdefault(name, os.path.basename(f))
+    missing = {k: v for k, v in used.items() if k not in ids}
+    if missing:
+        print("✗ Elemente fehlen im HTML:", missing)
+        return False
+    print(f"✓ Alle benutzten Elemente im HTML ({len(used)})")
+    return True
+
+
 def check_lint():
     """ESLint (wenn installiert; in GitHub läuft er als eigener Schritt)."""
     import shutil
@@ -490,7 +510,7 @@ def check_i18n():
 
 def main():
     only = sys.argv[1:]
-    if not check_global_names() or not check_lint() or not check_i18n():
+    if not check_global_names() or not check_element_ids() or not check_lint() or not check_i18n():
         sys.exit(1)
     server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT)], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

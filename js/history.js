@@ -55,3 +55,11 @@ function clearHistory() {
   save(CONFIG.storage.history, []);
   renderHistory();
 }
+
+function initHistory() {
+  renderHistory();
+  els.clearHistory.addEventListener('click', clearHistory);
+  window.addEventListener('ygo-store', ({ detail }) => {
+    if (detail.key === CONFIG.storage.history) renderHistory();
+  });
+}

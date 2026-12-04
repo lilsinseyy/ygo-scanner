@@ -517,7 +517,6 @@ I18N_DATA.it = {
   "Unbekannte Karte": "Carta sconosciuta",
   "{0} · {1} · Score {2} · {3}": "{0} · {1} · Score {2} · {3}",
   "Gesamte Scan-Historie löschen?": "Eliminare tutta la cronologia delle scansioni?",
-  "Fehlende Elemente: {0}": "Elementi mancanti: {0}",
   "kein HTTPS (Kamera gesperrt)": "niente HTTPS (fotocamera bloccata)",
   "keine Kamera-API": "nessuna API fotocamera",
   "Daten können nicht gespeichert werden": "Impossibile salvare i dati",

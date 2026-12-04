@@ -439,3 +439,10 @@ function renderGradingLinks(card, print, lang) {
       .catch(() => {});
   }
 }
+
+function initPrice() {
+  els.priceForm.addEventListener('submit', handlePriceSubmit);
+  els.priceResult.addEventListener('click', handlePriceResultClick);
+  // neuer Name von Hand → Hinweise aus dem letzten Scan gelten nicht mehr
+  els.cardName.addEventListener('input', () => { lastSetCode = null; scanHints = null; seriesArmed = false; });
+}

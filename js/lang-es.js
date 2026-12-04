@@ -517,7 +517,6 @@ I18N_DATA.es = {
   "Unbekannte Karte": "Carta desconocida",
   "{0} · {1} · Score {2} · {3}": "{0} · {1} · Score {2} · {3}",
   "Gesamte Scan-Historie löschen?": "¿Borrar todo el historial de escaneos?",
-  "Fehlende Elemente: {0}": "Faltan elementos: {0}",
   "kein HTTPS (Kamera gesperrt)": "sin HTTPS (cámara bloqueada)",
   "keine Kamera-API": "sin API de cámara",
   "Daten können nicht gespeichert werden": "No se pueden guardar los datos",

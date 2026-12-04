@@ -178,6 +178,7 @@ async function renderPhotoQuality() {
 }
 
 function initPhotoQuality() {
+  setTimeout(() => cleanupPhotos().catch(() => {}), 15000); // erst nach einem möglichen Wiederherstellen aufräumen
   Events.on('view:shown', ({ view }) => { if (view === 'einstellungen') renderPhotoQuality(); });
   els.photoQuality.addEventListener('change', () => {
     save(PHOTO_QUALITY_KEY, els.photoQuality.value);

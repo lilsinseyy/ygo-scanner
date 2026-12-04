@@ -28,7 +28,7 @@ function showTab(name, { push = true } = {}) {
   document.querySelectorAll('.tabbar [data-tab]').forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === group)));
   SCAN_SUBS.forEach((sub) => $(`sub-${sub}`).setAttribute('aria-pressed', String(sub === name)));
   els.scanSwitch.hidden = group !== 'scan';
-  els.settingsOpen.classList.toggle('is-open', name === 'einstellungen');
+  $('tab-einstellungen').classList.toggle('is-open', name === 'einstellungen');
   if (group === 'scan') lastScanSub = name;
   if (name !== 'einstellungen') lastMainTab = name;
   currentTab = name;
@@ -78,6 +78,7 @@ function initTheme() {
   const stored = load(CONFIG.storage.theme, null);
   const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true;
   applyTheme(stored ?? (prefersDark ? 'dark' : 'light'));
+  els.themeButton.addEventListener('click', toggleTheme);
 }
 
 function toggleTheme() {
@@ -90,9 +91,6 @@ function toggleTheme() {
 
 async function checkEnvironment() {
   const problems = [];
-  const missing = Object.entries(els).filter(([, node]) => !node).map(([key]) => key);
-
-  if (missing.length) problems.push(_t('Fehlende Elemente: {0}', missing.join(', ')));
   if (!window.isSecureContext) problems.push(_t('kein HTTPS (Kamera gesperrt)'));
   if (!navigator.mediaDevices?.getUserMedia) problems.push(_t('keine Kamera-API'));
 
@@ -118,8 +116,6 @@ async function checkEnvironment() {
   els.securityStatus.textContent = problems.length
     ? _t('Systemprüfung: {0}', problems.join(' · '))
     : _t('Systemprüfung OK{0}', offline ? _t(' · Offline bereit') : '');
-
-  return missing.length === 0;
 }
 
 /* ---------- Start ---------- */
@@ -129,9 +125,11 @@ async function init() {
   initLanguage(); // zuerst: statische Texte übersetzen
   await Store.ready; // gespeicherte Daten erst in den Arbeitsspeicher holen
   activeCollection = load(CONFIG.storage.activeCollection, MAIN_COLLECTION);
-  if (!(await checkEnvironment())) return; // HTML unvollständig – nichts verbinden
+  await checkEnvironment();
   initHealth();
 
+  // Jedes Modul verbindet seine eigenen Knöpfe. Die Reihenfolge ist
+  // bewusst so: spätere Module verlassen sich auf frühere.
   initTheme();
   initTabs();
   initDecks();
@@ -170,111 +168,13 @@ async function init() {
   initTour();
   initWidget();
   initSounds();
-  setTimeout(() => cleanupPhotos().catch(() => {}), 15000); // erst nach einem möglichen Wiederherstellen aufräumen
-  checkForUpdate();
-  els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));
-  updateSeriesInfo();
-  els.seriesMode.addEventListener('change', () => {
-    save(CONFIG.storage.series, seriesOn());
-    seriesCount = 0;
-    updateSeriesInfo();
-  });
-  if (!IS_NATIVE && /Android/i.test(navigator.userAgent)) {
-    els.appDownload.href = APK_URL;
-    els.appDownload.hidden = false;
-  }
-  renderHistory();
-  renderCollection();
-  renderAuthList();
-  renderAuthResult();
-
-  // Echtheits-Check
-  els.authList.addEventListener('change', (event) => {
-    const input = event.target.closest('input[data-check]');
-    if (!input) return;
-    authAnswers[input.dataset.check] = input.value;
-    renderAuthResult();
-  });
-  els.authReset.addEventListener('click', () => {
-    resetAuth();
-    els.authList.querySelector('input')?.focus();
-  });
-
-  // Sammlung
-  els.addFromPrice.addEventListener('click', () => {
-    if (lastLookup) openCardDialog({ ...lastLookup, auth: authSummary() });
-  });
-  els.addManual.addEventListener('click', () => openCardDialog({ name: els.cardName.value.trim() }));
-  els.collectionSearch.addEventListener('input', renderCollection);
-  els.filterLanguage.addEventListener('change', renderCollection);
-  els.sortCollection.addEventListener('change', renderCollection);
-  els.collectionList.addEventListener('click', handleCollectionClick);
-  els.collectionSelect.addEventListener('change', () => {
-    activeCollection = els.collectionSelect.value;
-    save(CONFIG.storage.activeCollection, activeCollection);
-    els.collectionMenuBox.hidden = true;
-    renderCollection();
-  });
-  els.collectionMenu.addEventListener('click', () => {
-    els.collectionMenuBox.hidden = !els.collectionMenuBox.hidden;
-    els.collectionMenu.setAttribute('aria-expanded', String(!els.collectionMenuBox.hidden));
-  });
-  els.collNew.addEventListener('click', () => openCollDialog('new'));
-  els.collRename.addEventListener('click', () => openCollDialog('rename'));
-  els.collDelete.addEventListener('click', deleteActiveCollection);
-  els.collForm.addEventListener('submit', handleCollSubmit);
-  els.collCancel.addEventListener('click', () => els.collDialog.close());
-  els.moveForm.addEventListener('submit', handleMove);
-  els.moveCancel.addEventListener('click', () => els.moveDialog.close());
-  els.filterMark.addEventListener('change', renderCollection);
-  els.filterEdition.addEventListener('change', renderCollection);
-  els.shareList.addEventListener('click', shareList);
-  els.seriesTarget.addEventListener('change', () => save(CONFIG.storage.target, els.seriesTarget.value));
-  els.updatePrices.addEventListener('click', updateAllPrices);
-  els.exportCsv.addEventListener('click', exportCsv);
-  els.exportBackup.addEventListener('click', exportBackup);
-  els.importBackup.addEventListener('change', importBackup);
-  els.cardForm.addEventListener('submit', handleCardSubmit);
-  els.cancelDialog.addEventListener('click', closeCardDialog);
-  els.fKind.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-kind]');
-    if (button) setDialogKind(button.dataset.kind);
-  });
-  els.fGradeCompany.addEventListener('change', updateGradeFields);
-  els.addSealed.addEventListener('click', () => openCardDialog({ kind: 'sealed' }));
-  els.cardDialog.addEventListener('close', () => { editingId = null; });
-  // Tippen auf den abgedunkelten Hintergrund schließt den Dialog
-  els.cardDialog.addEventListener('click', (event) => {
-    if (event.target === els.cardDialog) closeCardDialog();
-  });
-
-  // Änderungen aus einem anderen Tab übernehmen
-  window.addEventListener('ygo-store', ({ detail }) => {
-    if (detail.key === CONFIG.storage.collection) renderCollection();
-    if (detail.key === CONFIG.storage.history) renderHistory();
-  });
-
-  els.startCamera.addEventListener('click', toggleCamera);
-  els.cameraPlaceholder.addEventListener('click', () => { if (!stream) toggleCamera(); }); // Platzhalter antippen = Kamera an
-  renderCameraPlaceholder();
-  els.torchButton.addEventListener('click', toggleTorch);
-  els.cameraSelect.addEventListener('change', switchCamera);
-  els.exposureSlider.addEventListener('input', onExposureInput);
-  els.exposureAuto.addEventListener('click', resetExposure);
-  els.camera.addEventListener('loadedmetadata', setupTorch); // Fähigkeiten erst nach Start bekannt
-  els.scanButton.addEventListener('click', handleScan);
-  els.imageInput.addEventListener('change', handleUpload);
-  els.imageInput.addEventListener('click', warmUp); // Datei-Dialog offen → schon mal laden
-  els.priceForm.addEventListener('submit', handlePriceSubmit);
-  els.priceResult.addEventListener('click', handlePriceResultClick);
-  els.cardName.addEventListener('input', () => { lastSetCode = null; scanHints = null; seriesArmed = false; });
-  els.clearHistory.addEventListener('click', clearHistory);
-  els.themeButton.addEventListener('click', toggleTheme);
-
-  // Kamera freigeben, wenn die App in den Hintergrund geht
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && stream) stopCamera();
-  });
+  initUpdate();
+  initSeries();
+  initHistory();
+  initCollection();
+  initAuth();
+  initCamera();
+  initPrice();
 
   performance.mark('ygo-ready');
   startIntro(); // App steht → jetzt darf der Ordner aufspringen

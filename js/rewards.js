@@ -541,7 +541,7 @@ function renderGameProfile() {
   els.gameProfile.replaceChildren(rankBlock(profile));
   renderMissions();
   const look = cosmetics(profile);
-  fillCosmeticSelect(els.gameTitle, TITLES, look.title, profile);
+  fillCosmeticSelect(els.gameTitleSelect, TITLES, look.title, profile);
   fillCosmeticSelect(els.gameFrame, FRAMES, look.frame, profile);
   fillCosmeticSelect(els.gameBack, BACKS, look.back, profile);
   fillCosmeticSelect(els.gameField, FIELDS, look.field, profile);
@@ -580,7 +580,7 @@ function initRewards() {
     Events.emit('looks:changed');
     showToast(event.target.checked ? _t('Testmodus an: alle Belohnungen auswählbar.') : _t('Testmodus aus: wieder dein echter Stand.'));
   });
-  [['title', els.gameTitle], ['frame', els.gameFrame], ['back', els.gameBack], ['field', els.gameField]].forEach(([kind, select]) => {
+  [['title', els.gameTitleSelect], ['frame', els.gameFrame], ['back', els.gameBack], ['field', els.gameField]].forEach(([kind, select]) => {
     select.addEventListener('change', () => setCosmetic(kind, select.value));
   });
 }

@@ -193,3 +193,22 @@ async function shareCanvas(canvas, name, title, dialogTitle = title) {
     }
   }
 }
+
+// Serien-Scan: mehrere Karten nacheinander ohne Nachfragen aufnehmen
+function initSeries() {
+  els.seriesMode.checked = Boolean(load(CONFIG.storage.series, false));
+  updateSeriesInfo();
+  els.seriesMode.addEventListener('change', () => {
+    save(CONFIG.storage.series, seriesOn());
+    seriesCount = 0;
+    updateSeriesInfo();
+  });
+}
+
+function initUpdate() {
+  if (!IS_NATIVE && /Android/i.test(navigator.userAgent)) {
+    els.appDownload.href = APK_URL;
+    els.appDownload.hidden = false;
+  }
+  checkForUpdate();
+}
