@@ -1,10 +1,10 @@
 import { _t, _tn } from './i18n.js';
-import { API_LANG, clamp, ctx2d, el, els, euro, newId, targetClosest, toPrice } from './core.js';
+import { $$, API_LANG, clamp, ctx2d, el, els, euro, newId, takeFile, targetClosest, toPrice } from './core.js';
 import { loadImage } from './camera.js';
 import { identifyCard } from './recognition.js';
 import {
-  collectionName, defaultTarget, fillCollectionOptions, getCollection, mergeInto, removeFromWishlist,
-  sanitizeEntry, saveCollection, WISHLIST,
+  collectionName, defaultTarget, fillCollectionOptions, getCollection, mergeInto, newEntry,
+  removeFromWishlist, saveCollection, WISHLIST,
 } from './collection.js';
 import { encodePhoto, PhotoDB, photoQuality } from './photos.js';
 import { recordPrices } from './values.js';
@@ -43,14 +43,16 @@ function renderPageStage() {
   const { quad } = pageScan;
   if (!quad) return;
   els.psQuad.setAttribute('points', quad.map(([x, y]) => `${(x * 100).toFixed(2)},${(y * 100).toFixed(2)}`).join(' '));
-  els.psStage.querySelectorAll('[data-pcorner]').forEach((/** @type {HTMLElement} */ handle) => {
+  $$('[data-pcorner]', els.psStage).forEach((handle) => {
     const [x, y] = quad[Number(handle.dataset.pcorner)];
     handle.style.left = `${(x * 100).toFixed(2)}%`;
     handle.style.top = `${(y * 100).toFixed(2)}%`;
   });
   // Hilfslinien für die 3×3-Felder (bilinear zwischen den Ecken)
   const [tl, tr, br, bl] = quad;
+  /** @param {Point} a @param {Point} b @param {number} t */
   const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  /** @type {Point[][]} */
   const lines = [];
   [1 / 3, 2 / 3].forEach((t) => {
     lines.push([lerp(tl, tr, t), lerp(bl, br, t)]);
@@ -80,9 +82,9 @@ function initPageDragging() {
   els.psStage.addEventListener('pointercancel', stop);
 }
 
+/** @param {Event} event */
 async function startPageScan(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
+  const file = takeFile(event);
   if (!file || !file.type.startsWith('image/')) return;
   const img = await loadImage(file);
   const scale = Math.min(1, (photoQuality().id === 'max' ? 4800 : 3200) / Math.max(img.width, img.height));
@@ -107,6 +109,7 @@ async function startPageScan(event) {
 
 /* Zerlegen und erkennen */
 
+/** @param {HTMLCanvasElement} page @param {number} col @param {number} row */
 function cellCanvas(page, col, row, cellW = PAGE.cellW, cellH = PAGE.cellH) {
   const c = document.createElement('canvas');
   c.width = cellW;
@@ -121,6 +124,7 @@ function cellCanvas(page, col, row, cellW = PAGE.cellW, cellH = PAGE.cellH) {
   return { canvas: c, tight: false };
 }
 
+/** @param {HTMLCanvasElement} canvas */
 function isEmptyCell(canvas) {
   const G = grayOf(canvas, 120);
   let sum = 0;
@@ -130,6 +134,7 @@ function isEmptyCell(canvas) {
   return Math.sqrt(sq / G.g.length - mean * mean) < 16;
 }
 
+/** @param {CellResult} result @param {string} name */
 async function lookupCell(result, name) {
   const lang = els.language.value;
   let cards = await fetchCards(name, lang).catch(() => []);
@@ -232,6 +237,7 @@ function renderPageResults() {
   els.psAdd.disabled = !count || pageScan.running;
 }
 
+/** @param {Event} event */
 async function handlePageResultChange(event) {
   const pick = /** @type {HTMLInputElement | null} */ (targetClosest(event, '[data-ps-pick]'));
   if (pick) {
@@ -259,15 +265,15 @@ function addPageCards() {
   const target = els.psTarget.value;
   let collection = getCollection();
   picked.forEach((r) => {
-    const entry = mergeInto(collection, sanitizeEntry({
+    const entry = mergeInto(collection, newEntry({
       id: newId(), name: r.name, cardId: r.cardId, code: r.code?.full ?? '', rarity: r.rarity, language: r.language,
       edition: r.edition, quantity: 1, price: r.price, condition: 'NM', collectionId: target, archetype: r.archetype,
     }));
     PhotoDB.set(entry.id, r.photo);
-    Events.emit('card:added', { entry: { ...entry, quantity: 1, price: r.price, rarity: r.rarity }, qty: 1 });
+    Events.emit('card:added', { entry: { ...entry, quantity: 1, price: r.price ?? null, rarity: r.rarity ?? '' }, qty: 1 });
     if (target !== WISHLIST) collection = removeFromWishlist(collection, r, 1).list;
   });
-  recordPrices(picked.filter((r) => r.price).map((r) => ({ card: r, price: r.price })));
+  recordPrices(picked.flatMap((r) => (r.price ? [{ card: r, price: r.price }] : [])));
   saveCollection(collection);
   showToast(_tn(picked.length, '{0} Karte zu „{1}“ hinzugefügt – mit Foto im Ordner.', '{0} Karten zu „{1}“ hinzugefügt – mit Foto im Ordner.', collectionName(target)));
   markNews('sammlung');

@@ -25,11 +25,13 @@ export async function updateAllPrices() {
   }
 
   // Jede Karte nur einmal abfragen, auch wenn sie mehrfach in der Sammlung ist
+  /** @type {Map<string, CollectionEntry[]>} */
   const groups = new Map();
   targets.forEach((e) => {
     const key = `${e.name.toLowerCase()}|${e.language}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(e);
+    const group = groups.get(key) ?? [];
+    group.push(e);
+    groups.set(key, group);
   });
 
   els.updatePrices.disabled = true;
@@ -71,11 +73,13 @@ function exportCsv() {
   const collection = getCollection();
   if (!collection.length) return;
 
+  /** @param {unknown} value */
   const esc = (value) => {
     let text = String(value ?? '');
     if (/^[=+\-@]/.test(text)) text = `'${text}`; // schützt vor Formel-Ausführung in Excel
     return `"${text.replace(/"/g, '""')}"`;
   };
+  /** @param {number | null} value */
   const num = (value) => (value == null ? '' : value.toFixed(2).replace('.', ','));
 
   const header = [_t('Sammlung'), _t('Markierung'), _t('Name'), _t('Set-Code'), _t('Seltenheit'), _t('Sprache'), _t('Zustand'), _t('Auflage'), _t('Anzahl'), _t('Preis/Stück (€)'), _t('Gesamt (€)'), _t('Preis manuell'), _t('Preis vom'), _t('Echtheits-Check'), _t('Notiz'), _t('Hinzugefügt'), _t('Einkaufspreis/Stück (€)'), _t('Gekauft am'), _t('Lagerort')];

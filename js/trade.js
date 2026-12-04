@@ -1,10 +1,11 @@
 import { _t } from './i18n.js';
 import {
-  API_LANG, clamp, EDITIONS, el, els, euro, LANG_NAMES, newId, session, targetClosest, toPrice,
+  API_LANG, asArray, clamp, EDITIONS, el, els, errorText, euro, LANG_NAMES, newId, session,
+  targetClosest, toPrice,
 } from './core.js';
 import {
-  defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, removeFromWishlist, sameCard,
-  sanitizeEntry, saveCollection, WISHLIST,
+  defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, newEntry, removeFromWishlist, sameCard,
+  saveCollection, WISHLIST,
 } from './collection.js';
 import { takeSnapshot } from './backup.js';
 import { PhotoDB } from './photos.js';
@@ -16,12 +17,16 @@ import { showToast } from './toast.js';
 
 const TRADE_KEY = 'ygo.trade';
 
+/** @typedef {'give' | 'get'} TradeSide */
+
 export function getTrade() {
   const data = load(TRADE_KEY, null);
-  const clean = (list) => (Array.isArray(list) ? list : []).filter((i) => i && typeof i.name === 'string').map((i) => ({
+  /** @param {unknown} list */
+  const clean = (list) => asArray(list).filter((i) => i && typeof i.name === 'string').map((i) => ({
     uid: typeof i.uid === 'string' ? i.uid : newId(),
     name: i.name.slice(0, 120),
     cardId: Number.isInteger(i.cardId) ? i.cardId : null,
+    /** @type {string | null} */
     entryId: typeof i.entryId === 'string' ? i.entryId : null,
     code: String(i.code ?? '').slice(0, 20),
     rarity: String(i.rarity ?? '').slice(0, 60),
@@ -29,15 +34,28 @@ export function getTrade() {
     edition: EDITIONS[i.edition] ? i.edition : 'unlimited',
     price: toPrice(i.price),
     qty: clamp(Number.parseInt(i.qty, 10) || 1, 1, 99),
+    /** @type {number} */
     maxQty: Number.isInteger(i.maxQty) ? i.maxQty : 99,
   }));
   return { give: clean(data?.give), get: clean(data?.get) };
 }
 
+/** @typedef {ReturnType<typeof getTrade>} Trade */
+/** @typedef {Trade['give'][number]} TradeItem */
+
+/** @returns {TradeItem} */
+const newTradeItem = () => ({
+  uid: newId(), name: '', cardId: null, entryId: null, code: '', rarity: '', language: 'EN', edition: 'unlimited',
+  price: null, qty: 1, maxQty: 99,
+});
+
+/** @param {Trade} trade */
 const saveTrade = (trade) => save(TRADE_KEY, trade);
+/** @param {TradeItem[]} list */
 const sideTotal = (list) => list.reduce((sum, i) => sum + (i.price ?? 0) * i.qty, 0);
 
 // Wert beider Seiten: diff > 0 heißt, du bekommst mehr. Fair bis 10 % Unterschied, bedenklich ab 25 %.
+/** @param {Trade} trade */
 export function tradeBalance(trade) {
   const give = sideTotal(trade.give);
   const get = sideTotal(trade.get);
@@ -48,15 +66,17 @@ export function tradeBalance(trade) {
   return { give, get, diff, pct, level: empty ? 'none' : pct <= 10 ? 'good' : pct <= 25 ? 'warn' : 'bad' };
 }
 
+/** @param {TradeSide} side @param {Partial<TradeItem> & { name: string }} item */
 export function addTradeItem(side, item) {
   const trade = getTrade();
   const same = trade[side].find((i) => (item.entryId ? i.entryId === item.entryId : !i.entryId && sameCard(i, item) && i.code === (item.code ?? '')));
   if (same) same.qty = Math.min(same.maxQty, same.qty + 1);
-  else trade[side].push({ uid: newId(), qty: 1, maxQty: 99, ...item });
+  else trade[side].push({ ...newTradeItem(), ...item });
   saveTrade(trade);
   renderTrade();
 }
 
+/** @param {TradeSide} side @param {HTMLElement} listEl @param {HTMLElement} totalEl */
 function renderTradeSide(side, listEl, totalEl) {
   const trade = getTrade();
   listEl.replaceChildren();
@@ -67,9 +87,9 @@ function renderTradeSide(side, listEl, totalEl) {
     text.append(el('strong', i.name), el('small', [i.code, i.price != null ? _t('{0}/Stück', euro.format(i.price)) : _t('kein Preis')].filter(Boolean).join(' · ')));
     const qty = el('div', null, { class: 'trade-qty' });
     qty.append(
-      el('button', '−', { type: 'button', 'data-trade': 'dec', 'data-side': side, 'data-uid': i.uid, 'aria-label': `${i.name} weniger` }),
+      el('button', '−', { type: 'button', 'data-trade': 'dec', 'data-side': side, 'data-uid': i.uid, 'aria-label': _t('{0} weniger', i.name) }),
       el('span', `${i.qty}×`),
-      el('button', '+', { type: 'button', 'data-trade': 'inc', 'data-side': side, 'data-uid': i.uid, 'aria-label': `${i.name} mehr` }),
+      el('button', '+', { type: 'button', 'data-trade': 'inc', 'data-side': side, 'data-uid': i.uid, 'aria-label': _t('{0} mehr', i.name) }),
     );
     li.append(text, qty);
     listEl.append(li);
@@ -106,6 +126,10 @@ export function renderTrade() {
 }
 
 // Kartensuche mit Trefferliste (Tausch und Einkauf): Antippen ruft onPick(Karte, Preis, Sprache)
+/**
+ * @param {HTMLInputElement} input @param {HTMLElement} box
+ * @param {(card: ApiCard, price: number | null, language: string) => void} onPick
+ */
 export async function searchCardsInto(input, box, onPick) {
   const query = input.value.trim();
   if (query.length < 2) return;
@@ -119,6 +143,7 @@ export async function searchCardsInto(input, box, onPick) {
       box.append(el('li', _t('Nichts gefunden.'), { class: 'empty' }));
       return;
     }
+    /** @param {ApiCard} card */
     const priceOf = (card) => toPrice(card.card_prices?.[0]?.cardmarket_price) || null;
     cards.slice(0, 8).forEach((card, index) => {
       const button = el('button', null, { type: 'button', 'data-pick': String(index) });
@@ -137,16 +162,18 @@ export async function searchCardsInto(input, box, onPick) {
       input.value = '';
     };
   } catch (err) {
-    box.replaceChildren(el('li', _t('Suche fehlgeschlagen: {0}', err.message), { class: 'empty' }));
+    box.replaceChildren(el('li', _t('Suche fehlgeschlagen: {0}', errorText(err)), { class: 'empty' }));
   }
 }
 
+/** @param {TradeSide} side */
 function tradeSearch(side) {
   const input = side === 'give' ? els.tradeGiveSearch : els.tradeGetSearch;
   const box = side === 'give' ? els.tradeGiveResults : els.tradeGetResults;
   return searchCardsInto(input, box, (card, price, language) => addTradeItem(side, { name: card.name, cardId: card.id, price, language }));
 }
 
+/** @param {TradeSide} side */
 function tradeFromScan(side) {
   if (!session.lastLookup) {
     showToast(_t('Scanne zuerst eine Karte (oder suche sie im Preis-Tab).'));
@@ -157,16 +184,18 @@ function tradeFromScan(side) {
   showToast(_t('„{0}“ hinzugefügt.', name));
 }
 
+/** @param {Event} event */
 function handleTradeClick(event) {
   const button = targetClosest(event, '[data-trade]');
   if (!button) return;
   const trade = getTrade();
-  const list = trade[button.dataset.side];
+  const side = button.dataset.side === 'get' ? 'get' : 'give';
+  const list = trade[side];
   const item = list.find((i) => i.uid === button.dataset.uid);
   if (!item) return;
   if (button.dataset.trade === 'inc') item.qty = Math.min(item.maxQty, item.qty + 1);
   else item.qty -= 1;
-  trade[button.dataset.side] = list.filter((i) => i.qty > 0);
+  trade[side] = list.filter((i) => i.qty > 0);
   saveTrade(trade);
   renderTrade();
 }
@@ -175,9 +204,11 @@ function handleTradeClick(event) {
    Karten außerhalb der Wunschliste), Bekommenes in die Ziel-Sammlung, dabei von der Wunschliste
    streichen. missing = gegebene Karten, die gar nicht in der Sammlung waren; emptied = Einträge,
    die dabei auf 0 gefallen sind (deren Fotos löscht der Aufrufer). */
+/** @param {CollectionEntry[]} entries @param {Trade} trade @param {string} target  Sammlung für bekommene Karten */
 export function applyTrade(entries, trade, target) {
   let collection = entries.map((e) => ({ ...e }));
   let missing = 0;
+  /** @type {string[]} */
   const emptied = [];
   trade.give.forEach((item) => {
     let left = item.qty;
@@ -194,7 +225,7 @@ export function applyTrade(entries, trade, target) {
   });
   collection = collection.filter((e) => e.quantity > 0);
   trade.get.forEach((item) => {
-    mergeInto(collection, sanitizeEntry({
+    mergeInto(collection, newEntry({
       id: newId(), name: item.name, cardId: item.cardId, code: item.code, rarity: item.rarity, language: item.language,
       edition: item.edition, quantity: item.qty, price: item.price, condition: 'NM', collectionId: target, note: _t('aus Tausch'),
     }));
@@ -228,7 +259,7 @@ export function initTrade() {
   });
   els.tradeGiveSearchBtn.addEventListener('click', () => tradeSearch('give'));
   els.tradeGetSearchBtn.addEventListener('click', () => tradeSearch('get'));
-  /** @type {[string, HTMLInputElement][]} */ ([['give', els.tradeGiveSearch], ['get', els.tradeGetSearch]]).forEach(([side, input]) => {
+  /** @type {[TradeSide, HTMLInputElement][]} */ ([['give', els.tradeGiveSearch], ['get', els.tradeGetSearch]]).forEach(([side, input]) => {
     input.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
         event.preventDefault();

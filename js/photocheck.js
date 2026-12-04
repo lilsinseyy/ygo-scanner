@@ -3,6 +3,7 @@
 import { _t } from './i18n.js';
 import { CONFIG, ctx2d, els, setStatus } from './core.js';
 
+/** @param {HTMLCanvasElement} source */
 export function analyzeImage(source) {
   // Für die Analyse auf max. 400 px verkleinern (schnell genug fürs Handy)
   const scale = Math.min(1, 400 / Math.max(source.width, source.height));
@@ -55,6 +56,7 @@ export function analyzeImage(source) {
   };
 }
 
+/** @param {ReturnType<typeof analyzeImage>} m */
 export function evaluate(m) {
   const quality = [];
   const suspicious = [];
@@ -111,8 +113,9 @@ export function evaluate(m) {
   return { score, status, level, findings: [...quality, ...suspicious, ...info], suspicious, isCropped };
 }
 
+/** @param {ReturnType<typeof evaluate>} result @param {(string | Node | null | undefined | false)[]} [extraLines] */
 export function showResult(result, extraLines = []) {
-  els.scoreCircle.textContent = result.score;
+  els.scoreCircle.textContent = String(result.score);
   els.scoreCircle.dataset.level = result.level;
   setStatus(
     result.status,

@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { clamp, CONFIG, ctx2d, el, els, session, setStatus, sleep } from './core.js';
+import { clamp, CONFIG, ctx2d, el, els, errorText, session, setStatus, sleep, takeFile } from './core.js';
 import { warmUp } from './recognition.js';
 import { enhanceCardPhoto } from './photos.js';
 import { Events } from './events.js';
@@ -14,6 +14,7 @@ let lastCapturePhoto = null;
 // Was mit einem aufgenommenen Bild passiert, legt der Scan fest (setCaptureHandler)
 /** @type {(canvas: HTMLCanvasElement, source: string) => Promise<void>} */
 let onCapture = async () => {};
+/** @param {typeof onCapture} handler */
 export function setCaptureHandler(handler) {
   onCapture = handler;
 }
@@ -27,6 +28,7 @@ export function setCaptureHandler(handler) {
 // Bis 4K: schärfere Fotos und mehr Details für Erkennung und Grading
 export const CAMERA_SIZE = { width: { ideal: 3840 }, height: { ideal: 2160 } };
 
+/** @param {string | null} deviceId  null = Rückkamera nach Wahl des Browsers */
 function openCamera(deviceId) {
   const video = deviceId
     ? { deviceId: { exact: deviceId }, ...CAMERA_SIZE }
@@ -34,11 +36,15 @@ function openCamera(deviceId) {
   return navigator.mediaDevices.getUserMedia({ video, audio: false });
 }
 
+/** @param {MediaStream | null} s */
 const streamDeviceId = (s) => s?.getVideoTracks()[0]?.getSettings?.().deviceId ?? null;
+/** @param {MediaStream | null} s */
 const streamHasTorch = (s) => Boolean(s?.getVideoTracks()[0]?.getCapabilities?.().torch);
+/** @param {MediaStream | null} s */
 const stopStream = (s) => s?.getTracks().forEach((t) => t.stop());
 
 // Manche Kameras melden den Blitz erst kurz nach dem Start
+/** @param {MediaStream} s */
 async function waitForTorch(s) {
   for (const ms of [0, 300, 700]) {
     await sleep(ms);
@@ -54,6 +60,7 @@ async function backCameras() {
 }
 
 // Probiert die anderen Rückkameras durch und liefert die erste mit Licht (oder null)
+/** @param {string | null} skipId */
 async function findTorchCamera(skipId) {
   for (const cam of await backCameras()) {
     if (cam.deviceId === skipId) continue;
@@ -81,6 +88,7 @@ async function fillCameraSelect() {
   els.cameraSelect.hidden = cams.length < 2;
 }
 
+/** @param {MediaStream} newStream */
 function attachStream(newStream) {
   stream = newStream;
   els.camera.srcObject = stream;
@@ -126,9 +134,10 @@ async function toggleCamera() {
     await fillCameraSelect();
     setStatus(_t('Kamera aktiv'), _t('Halte die Karte flach und gut beleuchtet ins Bild.'));
   } catch (err) {
-    const msg = err.name === 'NotAllowedError'
+    const name = err instanceof Error ? err.name : '';
+    const msg = name === 'NotAllowedError'
       ? _t('Zugriff verweigert. Erlaube die Kamera in den Browser-Einstellungen.')
-      : err.name === 'NotFoundError'
+      : name === 'NotFoundError'
         ? _t('Keine Kamera gefunden.')
         : _t('Kamera konnte nicht gestartet werden.');
     setStatus(_t('Kamerafehler'), msg);
@@ -193,6 +202,7 @@ const EXTRA_STOPS = 4;
 /** @type {ExposureCaps | null} */
 let exposureState = null;
 
+/** @param {unknown} value */
 const finite = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
 /** @param {DoubleRange & { step?: number } | undefined} r @returns {r is { min: number, max: number, step?: number }} */
@@ -220,6 +230,7 @@ function readExposureCaps() {
 // Untergrenze des normalen Bereichs (darunter beginnt "extra dunkel")
 const ecMin = () => exposureState?.ec?.min ?? 0;
 
+/** @param {number} value */
 function formatExposure(value) {
   const v = Math.round(value * 10) / 10;
   if (v === 0) return _t('0 (Auto)');
@@ -227,6 +238,7 @@ function formatExposure(value) {
   return value < ecMin() - 0.01 ? `${text} extra` : text;
 }
 
+/** @param {number} value */
 async function applyExposure(value) {
   const track = videoTrack();
   if (!track || !exposureState) return;
@@ -260,7 +272,7 @@ async function setupExposure() {
   els.exposureSlider.max = String(max);
   els.exposureSlider.step = String(exposureState.ec?.step || 0.1);
   // Gespeicherten Wert wiederherstellen (pro Kamera)
-  const saved = load(CONFIG.storage.exposure, {})[streamDeviceId(stream)] ?? 0;
+  const saved = load(CONFIG.storage.exposure, {})[streamDeviceId(stream) ?? ''] ?? 0;
   const value = clamp(saved, min, max);
   els.exposureSlider.value = String(value);
   els.exposureValue.textContent = formatExposure(value);
@@ -275,7 +287,7 @@ function onExposureInput() {
   exposureTimer = setTimeout(() => {
     applyExposure(value);
     const all = load(CONFIG.storage.exposure, {});
-    all[streamDeviceId(stream)] = value;
+    all[streamDeviceId(stream) ?? ''] = value;
     save(CONFIG.storage.exposure, all);
   }, 120); // nicht bei jeder Bewegung neu setzen
 }
@@ -288,6 +300,7 @@ function resetExposure() {
 const exposureChanged = () => !els.exposureBox.hidden && Math.abs(Number(els.exposureSlider.value)) >= 0.05;
 
 // Mittlere Helligkeit eines Bildausschnitts (für den Vergleich Foto ↔ Video)
+/** @param {Picture} source @param {Crop} crop */
 function meanLuma(source, crop) {
   const c = document.createElement('canvas');
   c.width = 48;
@@ -330,6 +343,7 @@ async function toggleTorch() {
 
 /* Aufnahme: nur den Bereich im Scan-Rahmen ausschneiden */
 
+/** @param {HTMLVideoElement} video @returns {Crop} */
 function frameCropRect(video) {
   const vw = video.videoWidth;
   const vh = video.videoHeight;
@@ -437,6 +451,12 @@ async function takeFullPhoto() {
 
 // Rechnet den Rahmen (relativ zum Videobild) auf das Foto um.
 // Annahme: das Video ist ein mittiger Ausschnitt des Fotos (typisch bei Handykameras).
+/**
+ * @param {{ x: number, y: number, w: number, h: number }} norm  Rahmen als Anteil des Videobilds
+ * @param {number} vw @param {number} vh  Videogröße
+ * @param {number} pw @param {number} ph  Fotogröße
+ * @returns {Crop | null}
+ */
 function mapToPhoto(norm, vw, vh, pw, ph) {
   const videoAspect = vw / vh;
   const photoAspect = pw / ph;
@@ -452,6 +472,7 @@ function mapToPhoto(norm, vw, vh, pw, ph) {
 
 /* ---------- Upload ---------- */
 
+/** @param {Blob} file @returns {Promise<HTMLImageElement>} */
 export function loadImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -462,9 +483,9 @@ export function loadImage(file) {
   });
 }
 
+/** @param {Event} event */
 async function handleUpload(event) {
-  const file = event.target.files?.[0];
-  event.target.value = ''; // dieselbe Datei erneut wählbar machen
+  const file = takeFile(event);
   if (!file || session.busy) return;
 
   if (!file.type.startsWith('image/')) {
@@ -482,7 +503,7 @@ async function handleUpload(event) {
     session.lastCaptureInfo = `Upload ${canvas.width}×${canvas.height}`;
     await onCapture(canvas, 'Upload');
   } catch (err) {
-    setStatus(_t('Fehler'), err.message);
+    setStatus(_t('Fehler'), errorText(err));
   }
 }
 
@@ -508,6 +529,7 @@ async function handleScan() {
 
 const LAST_SCAN_KEY = 'ygo.lastScan';
 
+/** @param {HTMLCanvasElement} canvas @param {string} name */
 export function rememberLastScan(canvas, name) {
   try {
     const scale = Math.min(1, 360 / canvas.height);
@@ -539,6 +561,7 @@ function renderCameraPlaceholder() {
     : _t('Karte danach in den Rahmen legen');
 }
 
+/** @param {boolean} on */
 function setCameraButton(on) {
   els.startCameraLabel.textContent = on ? _t('Kamera aus') : _t('Kamera an');
   els.startCamera.setAttribute('aria-pressed', String(on));
@@ -568,6 +591,7 @@ export function initCamera() {
   });
 }
 
+/** @param {boolean} state */
 export function setBusy(state) {
   session.busy = state;
   els.scanButton.disabled = state || !stream;

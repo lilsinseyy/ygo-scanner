@@ -27,6 +27,7 @@ export const RANKS = [
   { name: 'Millenniums-Hüter', xp: 32000, icon: '👁️' },
   { name: 'Ewiger Pharao', xp: 50000, icon: '🌌' },
 ].map((r) => ({ ...r, key: r.name, name: _t(r.name) })); // key = deutscher Name, name = Anzeige
+/** @param {string} key  deutscher Rangname */
 const rankAt = (key) => RANKS.findIndex((r) => r.key === key);
 
 // Gegnerstufen: zufällige Wertwahl, „bessere“ Stapel, Punkte-Multiplikator, nötiger Rang
@@ -41,16 +42,19 @@ export const DIFFICULTY = [
 
 const ACE_MIN_WINS = 3;
 
+/** @param {{ ok: (p: Profile) => boolean }} item @param {Profile} profile */
 export const available = (item, profile) => unlockAllOn() || item.ok(profile);
 
 /* ---------- Profil ---------- */
 
+/** @param {number} xp */
 export function rankIndex(xp) {
   let index = 0;
   RANKS.forEach((r, i) => { if (xp >= r.xp) index = i; });
   return index;
 }
 
+/** @param {number} xp */
 function rankProgress(xp) {
   const i = rankIndex(xp);
   const next = RANKS[i + 1];
@@ -65,12 +69,18 @@ export function aceEntryId(profile = getProfile()) {
   return best && best[1] >= ACE_MIN_WINS ? best[0] : null;
 }
 
+/** @param {string} name @returns {(p: Profile) => boolean} */
 export const atRank = (name) => (p) => rankIndex(p.xp) >= rankAt(name);
+/** @param {string} name @param {number} n @returns {(p: Profile) => boolean} */
 const race = (name, n) => (p) => (p.raceWins[name] ?? 0) >= n;
+/** @param {string} name @param {number} n @returns {(p: Profile) => boolean} */
 const stat = (name, n) => (p) => (p.statWins[name] ?? 0) >= n;
 
 /* ---------- Titel ---------- */
 
+/** @typedef {{ id: string, name: string, need: string, ok: (p: Profile) => boolean }} Title */
+
+/** @type {Title[]} */
 export const TITLES = [
   { id: 'none', name: _t('Kein Titel'), need: _t('immer verfügbar'), ok: () => true },
   { id: 'rookie', name: _t('Frischling'), need: _t('erstes Spiel'), ok: (p) => p.games >= 1 },
@@ -109,6 +119,7 @@ export const TITLES = [
 
 /* ---------- Freischaltbares ---------- */
 
+/** @type {Unlock[]} */
 export const FRAMES = [
   { id: 'standard', label: _t('Standard'), need: _t('immer verfügbar'), ok: () => true },
   { id: 'holo', label: _t('Glanz'), need: _t('Rang Duellant'), ok: atRank('Duellant') },
@@ -121,6 +132,7 @@ export const FRAMES = [
   { id: 'royal', label: _t('Königlich'), need: _t('Rang König der Spiele'), ok: atRank('König der Spiele') },
   { id: 'rainbow', label: _t('Regenbogen'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
 ];
+/** @type {Unlock[]} */
 export const BACKS = [
   { id: 'standard', label: _t('Standard'), need: _t('immer verfügbar'), ok: () => true },
   { id: 'dragon', label: _t('Drachenschuppen'), need: _t('erster Sieg'), ok: (p) => p.wins >= 1 },
@@ -132,6 +144,7 @@ export const BACKS = [
   { id: 'void', label: _t('Leere'), need: _t('Rang Großmeister'), ok: atRank('Großmeister') },
   { id: 'sun', label: _t('Sonnenscheibe'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
 ];
+/** @type {Unlock[]} */
 const FIELDS = [
   { id: 'standard', label: _t('Standard'), need: _t('immer verfügbar'), ok: () => true },
   { id: 'forest', label: _t('Wald'), need: _t('5 Missionen erfüllt'), ok: (p) => p.missionsDone >= 5 },
@@ -151,6 +164,7 @@ UNLOCK_GROUPS.unshift(...[
 
 export function cosmetics(profile = getProfile()) {
   const raw = load(PROFILE_KEY, {}) ?? {};
+  /** @param {{ id: string, ok: (p: Profile) => boolean }[]} list @param {string} id */
   const pick = (list, id) => (list.find((x) => x.id === id && available(x, profile)) ?? list[0]).id;
   return { frame: pick(FRAMES, raw.frame), back: pick(BACKS, raw.back), field: pick(FIELDS, raw.field), title: pick(TITLES, raw.title) };
 }
@@ -160,6 +174,7 @@ export function titleName(profile = getProfile()) {
   return id === 'none' ? '' : TITLES.find((t) => t.id === id)?.name ?? '';
 }
 
+/** @param {string} kind  frame, back, field oder title @param {string} id */
 function setCosmetic(kind, id) {
   const raw = load(PROFILE_KEY, {}) ?? {};
   raw[kind] = id;
@@ -168,11 +183,18 @@ function setCosmetic(kind, id) {
   if (kind === 'title') renderGameProfile();
 }
 
+/**
+ * @param {HTMLSelectElement} select
+ * @param {{ id: string, need: string, ok: (p: Profile) => boolean, label?: string, name?: string }[]} list
+ * @param {string} current
+ * @param {Profile} profile
+ */
 export function fillCosmeticSelect(select, list, current, profile) {
   select.replaceChildren();
   list.forEach((item) => {
     const unlocked = available(item, profile);
-    const option = el('option', unlocked ? (item.label ?? item.name) : `${item.label ?? item.name} – ${item.need}`, { value: item.id });
+    const name = item.label ?? item.name ?? '';
+    const option = el('option', unlocked ? name : `${name} – ${item.need}`, { value: item.id });
     option.disabled = !unlocked;
     select.append(option);
   });
@@ -180,7 +202,9 @@ export function fillCosmeticSelect(select, list, current, profile) {
 }
 
 // Alles, was gerade freigeschaltet ist (zum Vergleich vorher/nachher)
+/** @param {Profile} profile */
 function unlockedSet(profile) {
+  /** @type {Set<string>} */
   const out = new Set();
   UNLOCK_GROUPS.forEach((g) => g.list.forEach((item) => { if (item.ok(profile) && item.id !== 'standard' && item.id !== 'none') out.add(`${g.label}: ${item.label}`); }));
   return out;
@@ -190,7 +214,8 @@ function unlockedSet(profile) {
 
 // Orden aus dem Kartenspiel; key = Ordensdesign in medals.js
 export function gameBadges(profile = getProfile()) {
-  return [
+  /** @type {[string, string, string, boolean][]} */
+  const badges = [
     ['win1', '⚔️', _t('Erster Sieg'), profile.wins >= 1],
     ['win10', '🏅', _t('10 Siege'), profile.wins >= 10],
     ['win50', '🎖️', _t('50 Siege'), profile.wins >= 50],
@@ -204,12 +229,20 @@ export function gameBadges(profile = getProfile()) {
     ['titles5', '🏷️', _t('5 Titel gesammelt'), TITLES.filter((t) => t.id !== 'none' && t.ok(profile)).length >= 5],
     ['king', '👑', _t('König der Spiele'), atRank('König der Spiele')(profile)],
     ['pharaoh', '☥', _t('Pharao'), atRank('Pharao')(profile)],
-  ].map(([key, icon, label, done]) => ({ key, icon, label, done: Boolean(done) }));
+  ];
+  return badges.map(([key, icon, label, done]) => ({ key, icon, label, done }));
 }
 
 /* ---------- Missionen ---------- */
 
-// count(ctx) = Fortschritt, den ein Spiel bringt; ctx = { stats, outcome, difficulty, dailyDone }
+/**
+ * count(ctx) = Fortschritt, den ein Spiel bringt
+ * @typedef {{ stats: GameStats, outcome: string, difficulty: number, dailyDone: number }} MissionContext
+ * @typedef {{ id: string, text: string, goal: number, count: (c: MissionContext) => number, minRank?: number }} Mission
+ * @typedef {import('./game.js').GameState['stats']} GameStats
+ */
+
+/** @type {Mission[]} */
 const DAILY_POOL = [
   { id: 'win1', text: _t('Gewinne ein Spiel'), goal: 1, count: (c) => (c.outcome === 'win' ? 1 : 0) },
   { id: 'play2', text: _t('Spiele 2 Partien'), goal: 2, count: () => 1 },
@@ -227,6 +260,7 @@ const DAILY_POOL = [
   { id: 'hard', text: _t('Gewinne gegen „Normal“ oder stärker'), goal: 1, minRank: rankAt('Duellant'), count: (c) => (c.outcome === 'win' && c.difficulty >= 1 ? 1 : 0) },
   { id: 'perfect', text: _t('Gewinne ein Spiel ohne verlorene Runde'), goal: 1, minRank: rankAt('Duellant'), count: (c) => (c.outcome === 'win' && c.stats.roundsLost === 0 ? 1 : 0) },
 ];
+/** @type {Mission[]} */
 const WEEKLY_POOL = [
   { id: 'wins5', text: _t('Gewinne 5 Spiele'), goal: 5, count: (c) => (c.outcome === 'win' ? 1 : 0) },
   { id: 'games10', text: _t('Spiele 10 Partien'), goal: 10, count: () => 1 },
@@ -242,12 +276,14 @@ const DAILY_XP = 100;
 const DAILY_ALL_XP = 100;
 const WEEKLY_XP = 400;
 
+/** @param {Mission[]} pool @param {string} seed @param {Profile} profile */
 function pickMissions(pool, seed, profile, n = 3) {
   const open = pool.filter((m) => (m.minRank ?? 0) <= rankIndex(profile.xp));
   let hash = 0;
   for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   // Mischen mit einem kleinen, vom Datum abhängigen Zufallsgenerator (gleiche Auswahl den ganzen Tag)
   const rest = [...open];
+  /** @type {Mission[]} */
   const picked = [];
   while (picked.length < n && rest.length) {
     hash = (Math.imul(hash ^ (hash >>> 15), 2246822507) + 0x9e3779b9) >>> 0;
@@ -266,14 +302,18 @@ export function missionState(profile = getProfile()) {
   // Auswahl einmal pro Tag/Woche festhalten (sonst ändert ein Rangaufstieg die Liste)
   if (!Array.isArray(state.dailyIds)) state.dailyIds = pickMissions(DAILY_POOL, day, profile).map((m) => m.id);
   if (!Array.isArray(state.weeklyIds)) state.weeklyIds = pickMissions(WEEKLY_POOL, `w${week}`, profile).map((m) => m.id);
-  const daily = state.dailyIds.map((id) => DAILY_POOL.find((m) => m.id === id)).filter(present);
-  const weekly = state.weeklyIds.map((id) => WEEKLY_POOL.find((m) => m.id === id)).filter(present);
+  /** @type {Mission[]} */
+  const daily = state.dailyIds.map((/** @type {string} */ id) => DAILY_POOL.find((m) => m.id === id)).filter(present);
+  /** @type {Mission[]} */
+  const weekly = state.weeklyIds.map((/** @type {string} */ id) => WEEKLY_POOL.find((m) => m.id === id)).filter(present);
   return { state, daily, weekly };
 }
 
 // Fortschritt eines Spiels eintragen; gibt die gerade erfüllten Missionen zurück
+/** @param {MissionContext} ctx @param {Profile} profile */
 export function progressMissions(ctx, profile) {
   const { state, daily, weekly } = missionState(profile);
+  /** @type {{ id: string, text: string, kind: string, xp: number }[]} */
   const done = [];
   daily.forEach((m) => {
     if (state.dailyClaimed.includes(m.id)) return;
@@ -303,6 +343,7 @@ export function progressMissions(ctx, profile) {
   return done;
 }
 
+/** @param {Mission[]} list @param {Record<string, number>} progress @param {string[]} claimed */
 function missionList(list, progress, claimed) {
   const ul = el('ul', null, { class: 'mission-list' });
   list.forEach((m) => {
@@ -339,6 +380,7 @@ function renderMissions() {
 
 /* ---------- Auswertung einer Partie ---------- */
 
+/** @param {GameStats} stats @param {string} outcome  win, loss oder draw @param {number} difficulty */
 export function awardGame(stats, outcome, difficulty) {
   const profile = getProfile();
   const beforeRank = rankIndex(profile.xp);
@@ -383,6 +425,7 @@ export function awardGame(stats, outcome, difficulty) {
   profile.trapsTriggered += stats.trapsTriggered;
   profile.cheapWins += stats.cheapWins;
   if (stats.cheapWins) profile.cheapWin = true;
+  /** @param {Record<string, number>} target @param {Record<string, number>} source */
   const add = (target, source) => Object.entries(source).forEach(([k, n]) => { if (n) target[k] = (target[k] ?? 0) + n; });
   add(profile.cardWins, stats.cardWins);
   add(profile.raceWins, stats.byRace);
@@ -431,6 +474,7 @@ export function rankBlock(profile = getProfile()) {
   return box;
 }
 
+/** @param {Profile} profile */
 function renderUnlockOverview(profile) {
   if (!els.gameUnlocks) return;
   const total = UNLOCK_GROUPS.reduce((s, g) => s + g.list.length, 0);
@@ -466,13 +510,17 @@ function renderUnlockOverview(profile) {
 }
 
 // Weitere Vorschau-Abschnitte anderer Bereiche (z. B. Hüllen und Einbände aus sleeves.js)
+/** @typedef {{ id: string, label: string }} Look */
+/** @type {[string, Look[], (item: any) => HTMLElement][]} */
 const extraPreviews = [];
+/** @param {string} title @param {Look[]} list @param {(item: any) => HTMLElement} render */
 export function addRewardPreview(title, list, render) {
   extraPreviews.push([title, list, render]);
 }
 
 function previewGallery() {
   const wrap = el('div', null, { class: 'preview-gallery' });
+  /** @param {string} title @param {Look[]} items @param {(item: any) => HTMLElement} make */
   const section = (title, items, make) => {
     wrap.append(el('h4', title));
     const grid = el('div', null, { class: 'preview-grid' });
@@ -521,6 +569,7 @@ export function renderGameProfile() {
   renderUnlockOverview(profile);
 }
 
+/** @param {Profile} profile @param {number} wanted */
 function maxDifficulty(profile, wanted) {
   const rank = rankIndex(profile.xp);
   let d = Math.min(wanted, DIFFICULTY.length - 1);

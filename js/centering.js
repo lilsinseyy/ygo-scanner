@@ -1,13 +1,15 @@
 // Zentrierung messen: Karte im Foto finden, geradeziehen und den Bildrahmen vermessen.
 // Reine Bildgeometrie, die Bedienung liegt in grading.js.
 
-import { clamp, ctx2d } from './core.js';
+import { clamp, ctx2d, pixelSize } from './core.js';
 
 /* Bildanalyse: Graustufen, Kanten entlang vieler Abtastlinien, Geraden-Fit */
 
+/** @typedef {{ g: Float32Array, w: number, h: number }} Gray */
+
+/** @param {Picture} source @param {number} maxSide @returns {Gray} */
 export function grayOf(source, maxSide) {
-  const sw = source.naturalWidth || source.width;
-  const sh = source.naturalHeight || source.height;
+  const { w: sw, h: sh } = pixelSize(source);
   const scale = Math.min(1, maxSide / Math.max(sw, sh));
   const w = Math.max(40, Math.round(sw * scale));
   const h = Math.max(40, Math.round(sh * scale));
@@ -24,16 +26,19 @@ export function grayOf(source, maxSide) {
 
 // Erste deutliche Helligkeitsstufe von außen nach innen (mit Subpixel-Genauigkeit).
 // horizontal: läuft in x entlang Zeile `fixed`, sonst in y entlang Spalte `fixed`.
+/** @param {Gray} G @param {number} fixed @param {boolean} horizontal @param {number} from @param {number} to */
 function scanEdge(G, fixed, horizontal, from, to) {
   const len = horizontal ? G.w : G.h;
   const across = horizontal ? G.h : G.w;
   if (fixed < 1 || fixed > across - 2) return null;
+  /** @param {number} i */
   const at = (i) => {
     let sum = 0;
     for (let d = -1; d <= 1; d++) sum += horizontal ? G.g[(fixed + d) * G.w + i] : G.g[i * G.w + fixed + d];
     return sum / 3;
   };
   const step = from <= to ? 1 : -1;
+  /** @type {number[][]} */
   const grads = [];
   let max = 0;
   for (let i = Math.round(from); step > 0 ? i <= to : i >= to; i += step) {
@@ -55,7 +60,9 @@ function scanEdge(G, fixed, horizontal, from, to) {
 }
 
 // Gerade s = a·t + b durch Punkte [t, s], Ausreißer werden verworfen
+/** @param {(number | null)[][]} points */
 export function fitLine(points) {
+  /** @param {number[][]} pts */
   const fit = (pts) => {
     const n = pts.length;
     const mt = pts.reduce((s, p) => s + p[0], 0) / n;
@@ -66,7 +73,7 @@ export function fitLine(points) {
     const a = den ? num / den : 0;
     return { a, b: ms - a * mt };
   };
-  let pts = points.filter((p) => p[1] != null);
+  let pts = /** @type {number[][]} */ (points.filter((p) => p[1] != null));
   if (pts.length < 6) return null;
   let line = fit(pts);
   for (let round = 0; round < 2; round++) {
@@ -80,6 +87,7 @@ export function fitLine(points) {
   return line;
 }
 
+/** @param {number[]} values */
 export function median(values) {
   const v = [...values].sort((a, b) => a - b);
   if (!v.length) return 0;
@@ -87,15 +95,18 @@ export function median(values) {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
+/** @param {number[]} values @param {number} p */
 export function percentile(values, p) {
   const v = [...values].sort((a, b) => a - b);
   return v.length ? v[Math.min(v.length - 1, Math.max(0, Math.round((p / 100) * (v.length - 1))))] : 0;
 }
 
+/** @param {number} from @param {number} to @param {number} n */
 const range = (from, to, n) => Array.from({ length: n }, (_, i) => Math.round(from + ((to - from) * i) / (n - 1)));
 
 /* 1. Karte finden: vier Kanten als Geraden → vier Ecken (Schrägaufnahmen inklusive) */
 
+/** @param {Picture} img @returns {Point[] | null} */
 export function detectQuad(img) {
   const G = grayOf(img, 1000);
   const { w, h } = G;
@@ -107,11 +118,13 @@ export function detectQuad(img) {
   const B = fitLine(cols.map((x) => [x, scanEdge(G, x, false, h - 2, h * 0.7)]));
   if (!L || !R || !T || !B) return null;
   // Schnittpunkt der senkrechten Kante x = a·y + b mit der waagrechten y = c·x + d
+  /** @param {{ a: number, b: number }} V @param {{ a: number, b: number }} H */
   const meet = (V, H) => {
     const x = (V.a * H.b + V.b) / (1 - V.a * H.a);
     return [x, H.a * x + H.b];
   };
   const quad = [meet(L, T), meet(R, T), meet(R, B), meet(L, B)];
+  /** @param {Point} p @param {Point} q */
   const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
   const width = (dist(quad[0], quad[1]) + dist(quad[3], quad[2])) / 2;
   const height = (dist(quad[0], quad[3]) + dist(quad[1], quad[2])) / 2;
@@ -125,7 +138,9 @@ export function detectQuad(img) {
 
 export const WARP = { W: 1000, H: 1458, M: 40 };
 
+/** @param {Point[]} from @param {Point[]} to */
 export function solveHomography(from, to) {
+  /** @type {number[][]} */
   const A = [];
   from.forEach(([u, v], i) => {
     const [x, y] = to[i];
@@ -146,14 +161,15 @@ export function solveHomography(from, to) {
   return [...hm, 1];
 }
 
+/** @param {Picture} img @param {Point[]} quad */
 export function warpCard(img, quad) {
   return warpQuad(img, quad, WARP.W, WARP.H, WARP.M);
 }
 
 // Viereck (normierte Ecken: oben links, oben rechts, unten rechts, unten links) → Rechteck W×H mit Rand M
+/** @param {Picture} img @param {Point[]} quad @param {number} W @param {number} H */
 export function warpQuad(img, quad, W, H, M = 0) {
-  const sw = img.naturalWidth || img.width;
-  const sh = img.naturalHeight || img.height;
+  const { w: sw, h: sh } = pixelSize(img);
   const src = document.createElement('canvas');
   src.width = sw;
   src.height = sh;
@@ -203,6 +219,7 @@ export function warpQuad(img, quad, W, H, M = 0) {
 
 /* 3. Bildrahmen an vielen Stellen messen (auf dem geradegezogenen Bild) */
 
+/** @param {HTMLCanvasElement} canvas */
 export function measureFrame(canvas) {
   const G = grayOf(canvas, Math.max(canvas.width, canvas.height));
   const { W, H, M } = WARP;
@@ -217,6 +234,7 @@ export function measureFrame(canvas) {
   const near = 0.006;
   const far = 0.14; // auch stark verschobene Drucke (bis 14 % Rand) werden erfasst
   // Messpunkt nur, wenn beide Kanten gefunden wurden: [Position, erste Kante, zweite Kante]
+  /** @param {number} pos @param {number | null} a @param {number | null} b */
   const pair = (pos, a, b) => (a != null && b != null ? [[pos, a, b]] : []);
   const lr = rows.flatMap((y) => pair(y, scanEdge(G, y, true, oL + W * near, oL + W * far), scanEdge(G, y, true, oR - W * near, oR - W * far)));
   const tb = cols.flatMap((x) => pair(x, scanEdge(G, x, false, oT + H * near, oT + H * far), scanEdge(G, x, false, oB - H * near, oB - H * far)));

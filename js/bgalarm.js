@@ -58,6 +58,7 @@ function scheduleBgAlarmSync() {
   bgAlarmTimer = setTimeout(syncBgAlarm, 1500);
 }
 
+/** @param {{ granted?: boolean, lastRun?: number, lastChecked?: number } | null} status */
 function renderBgAlarmStatus(status) {
   if (!els.bgAlarmBox || !status) return;
   const count = bgAlarmPayload().alarms.length;
@@ -67,7 +68,7 @@ function renderBgAlarmStatus(status) {
   if (!bgAlarmOn()) text = _t('Aus – Alarme werden nur beim Öffnen der App geprüft.');
   else if (!status.granted) text = _t('Benachrichtigungen sind für die App ausgeschaltet – erlaube sie in den Android-Einstellungen.');
   else if (!count) text = _t('An – sobald du auf der Wunschliste einen Wunschpreis einträgst, wird geprüft.');
-  else if (status.lastRun) text = _t('An · zuletzt im Hintergrund geprüft: {0} ({1})', new Date(status.lastRun).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }), pl(status.lastChecked, 'Karte', 'Karten'));
+  else if (status.lastRun) text = _t('An · zuletzt im Hintergrund geprüft: {0} ({1})', new Date(status.lastRun).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' }), pl(status.lastChecked ?? 0, 'Karte', 'Karten'));
   else text = _t('An · die erste Prüfung im Hintergrund kommt in etwa einer Stunde.');
   els.bgAlarmStatus.textContent = text;
   els.alarmHint.textContent = bgAlarmOn() && status.granted

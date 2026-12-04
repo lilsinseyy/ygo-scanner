@@ -11,8 +11,11 @@ export const unlockAllOn = () => load(UNLOCK_ALL_KEY, false) === true;
 
 export function getProfile() {
   const raw = load(PROFILE_KEY, {}) ?? {};
-  const int = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
+  /** @param {unknown} v */
+  const int = (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0);
+  /** @param {unknown} obj */
   const counts = (obj) => {
+    /** @type {Record<string, number>} */
     const out = {};
     if (obj && typeof obj === 'object') Object.entries(obj).forEach(([k, v]) => { if (int(v)) out[String(k).slice(0, 64)] = int(v); });
     return out;
@@ -28,4 +31,5 @@ export function getProfile() {
   };
 }
 
+/** @param {Partial<Profile>} profile */
 export const saveProfile = (profile) => save(PROFILE_KEY, { ...(load(PROFILE_KEY, {}) ?? {}), ...profile });

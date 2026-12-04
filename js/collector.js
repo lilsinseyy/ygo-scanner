@@ -16,7 +16,9 @@ const COLLECTOR_KEY = 'ygo.collectorLevel';
 export const collectorStats = cachedUntilChange(() => {
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const singles = owned.filter((e) => e.kind !== 'sealed');
+  /** @param {CollectionEntry[]} list */
   const qty = (list) => list.reduce((s, e) => s + e.quantity, 0);
+  /** @param {RegExp} re */
   const rarity = (re) => qty(singles.filter((e) => re.test(e.rarity ?? '')));
   return {
     cards: qty(singles),
@@ -37,8 +39,10 @@ export const collectorStats = cachedUntilChange(() => {
   };
 });
 
+/** @typedef {ReturnType<typeof collectorStats>} CollectorStats */
+
 // Woher die Punkte kommen: [Kennzahl, Punkte je Einheit, Beschriftung]
-/** @type {[string, number, () => string][]} */
+/** @type {[keyof CollectorStats, number, () => string][]} */
 const COLLECTOR_XP = [
   ['cards', 1, () => _t('je Karte')],
   ['distinct', 4, () => _t('je verschiedene Karte')],
@@ -60,7 +64,9 @@ function collectorXp(stats = collectorStats()) {
 
 // Level n braucht insgesamt 40·(n−1)² Punkte: Level 10 = 3.240, Level 50 = 96.040, Level 100 = 392.040
 const LEVEL_STEP = 40;
+/** @param {number} level */
 export const xpForLevel = (level) => LEVEL_STEP * (level - 1) ** 2;
+/** @param {number} xp */
 export const levelForXp = (xp) => Math.floor(Math.sqrt(Math.max(0, xp) / LEVEL_STEP)) + 1;
 
 // Sammler-Ränge: ab Level … (jeder mit eigenem Orden)
@@ -79,6 +85,7 @@ const COLLECTOR_RANKS = [
   { level: 100, name: _t('Kartengott'), icon: '🌌', design: { shape: 'sun', metal: 'obsidian', enamel: 'lapis', ribbon: 'rainbow' } },
 ];
 
+/** @param {number} level */
 function collectorRank(level) {
   return [...COLLECTOR_RANKS].reverse().find((r) => level >= r.level) ?? COLLECTOR_RANKS[0];
 }
@@ -93,11 +100,12 @@ export function collectorProgress(stats = collectorStats()) {
   return { ...xp, level, from, to, pct: Math.round(((xp.total - from) / (to - from)) * 100), rank, nextRank };
 }
 
+/** @param {number} n */
 const fmtInt = (n) => n.toLocaleString(LOCALE);
 const MEDAL_TIER_METALS = ['bronze', 'silver', 'gold', 'platinum', 'rose', 'obsidian'];
 
 // [Kennzahl, Symbol, Form, Emaille, Band, Stufen, Beschriftung]
-/** @type {[string, string, string, string, string, number[], (n: number) => string][]} */
+/** @type {[keyof CollectorStats, string, string, string, string, number[], (n: number) => string][]} */
 const COLLECTOR_MEDALS = [
   ['cards', '🃏', 'round', 'blue', 'royal', [1, 100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000],
     (n) => (n === 1 ? _t('Erste Karte') : _t('{0} Karten', fmtInt(n)))],
@@ -118,13 +126,16 @@ const COLLECTOR_MEDALS = [
   ['goals', '🎯', 'round', 'red', 'crimson', [1, 5, 25, 100], (n) => (n === 1 ? _t('Erstes Sammelziel erreicht') : _t('{0} Sammelziele erreicht', n))],
 ];
 
+/** @param {string} shape @param {string} enamel @param {string} ribbon @param {number} tier @param {number} tiers  Anzahl Stufen */
 export function tierDesign(shape, enamel, ribbon, tier, tiers) {
   const step = Math.min(MEDAL_TIER_METALS.length - 1, Math.floor((tier / Math.max(1, tiers - 1)) * (MEDAL_TIER_METALS.length - 1)));
   const top = tier === tiers - 1 && tiers > 2;
   return { shape: top ? 'laurel' : shape, metal: MEDAL_TIER_METALS[step], enamel, ribbon };
 }
 
+/** @param {CollectorStats} [stats] @param {{ all?: boolean }} [options]  all: auch spätere Stufen */
 export function collectorMedals(stats = collectorStats(), { all = false } = {}) {
+  /** @type {import('./medals.js').Medal[]} */
   const out = [];
   COLLECTOR_MEDALS.forEach(([key, icon, shape, enamel, ribbon, tiers, label]) => {
     const have = stats[key];

@@ -17,7 +17,8 @@ async function weeklyReport(now = new Date()) {
   const collection = getCollection();
   const owned = collection.filter((e) => e.collectionId !== WISHLIST);
   const value = owned.reduce((sum, e) => sum + entryValue(e), 0);
-  const history = load(VALUE_HISTORY_KEY, []).filter((p) => Array.isArray(p) && p.length === 3);
+  /** @type {[string, number, number][]} Tag, Wert, Karten */
+  const history = load(VALUE_HISTORY_KEY, []).filter((/** @type {unknown} */ p) => Array.isArray(p) && p.length === 3);
   const base = [...history].reverse().find((p) => p[0] <= from) ?? history.find((p) => p[0] < localDay(now)) ?? null;
 
   const added = owned.filter((e) => e.added && e.added.slice(0, 10) > from);
@@ -54,9 +55,16 @@ async function weeklyReport(now = new Date()) {
   };
 }
 
+/** @param {Date} date */
 const shortDate = (date) => date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+/** @param {number} v */
 const signed = (v) => `${v >= 0 ? '▲' : '▼'} ${euro.format(Math.abs(v))}`;
 
+/**
+ * @param {string} title @param {string} iconName
+ * @param {[string, string, string, string, (string | null)?][]} items  Name, Detail, Betrag, CSS-Klasse, Symbol
+ * @param {string} empty
+ */
 function weeklySection(title, iconName, items, empty) {
   const box = el('section', null, { class: 'weekly-section' });
   box.append(withIcon(el('h3', title), iconName));
@@ -68,7 +76,7 @@ function weeklySection(title, iconName, items, empty) {
   items.forEach(([name, detail, amount, cls, mark]) => {
     const li = el('li');
     const text = el('div');
-    text.append(withIcon(el('strong', name), mark), el('small', detail));
+    text.append(withIcon(el('strong', name), mark ?? null), el('small', detail));
     li.append(text, el('span', amount, { class: cls ?? '' }));
     ul.append(li);
   });
@@ -101,7 +109,7 @@ async function renderWeekly() {
     _t('Keine Karte ist billiger geworden.')));
   body.push(weeklySection(_t('Wunschliste'), 'star', r.wish.map((w) => [
     w.name,
-    w.hit && w.target != null ? _t('Wunschpreis {0} erreicht', euro.format(w.target)) : _t('vorher {0}', euro.format(w.from)),
+    w.hit && w.target != null ? _t('Wunschpreis {0} erreicht', euro.format(w.target)) : _t('vorher {0}', w.from != null ? euro.format(w.from) : '–'),
     w.to != null ? euro.format(w.to) : '–', 'up', w.hit ? 'bell' : null,
   ]), _t('Keine Wunschkarte ist günstiger geworden.')));
   if (r.sales) body.push(withIcon(el('p', _t('Diese Woche verkauft: {0} für {1}', pl(r.sales, 'Karte', 'Karten'), euro.format(r.soldFor)), { class: 'weekly-note' }), 'euro'));

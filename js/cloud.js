@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { els, IS_NATIVE, nativePlugin, pl } from './core.js';
+import { asArray, els, errorText, IS_NATIVE, nativePlugin, pl } from './core.js';
 import { getCollection } from './collection.js';
 import { buildBackup, dataHash, hasData, importBackupData, markBackedUp, withPhotos } from './backup.js';
 import { INTERNAL_PHOTO_SIDE } from './photos.js';
@@ -14,6 +14,7 @@ const CLOUD = {
   keys: { internal: 'ygo.internalBackup', drive: 'ygo.drive', restoreAsked: 'ygo.restoreAsked' },
 };
 
+/** @param {string} iso */
 const formatWhen = (iso) => new Date(iso).toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
 
 /* ---------- A) Android-Sicherung ---------- */
@@ -44,7 +45,7 @@ async function offerInternalRestore() {
   try {
     const file = await fs.readFile({ path: CLOUD.internalFile, directory: 'DATA', encoding: 'utf8' });
     const data = JSON.parse(file.data);
-    const cards = (data.collection ?? []).reduce((s, e) => s + (Number(e.quantity) || 1), 0);
+    const cards = asArray(data.collection).reduce((s, e) => s + (Number(e.quantity) || 1), 0);
     if (!cards) return;
     save(CLOUD.keys.restoreAsked, true);
     if (window.confirm(_t('Sicherung vom {0} gefunden ({1}). Wiederherstellen?', formatWhen(data.exported), pl(cards, 'Karte', 'Karten')))) {
@@ -61,17 +62,19 @@ function driveState() {
   const s = load(CLOUD.keys.drive, null);
   return s && typeof s === 'object' ? s : { connected: false };
 }
+/** @param {Record<string, unknown>} patch */
 const saveDriveState = (patch) => save(CLOUD.keys.drive, { ...driveState(), ...patch });
 
 const SETUP_HINT = _t('Google-Drive ist für diese App noch nicht eingerichtet (Google-Cloud-Projekt fehlt oder ist unvollständig).');
 
+/** @param {boolean} interactive  Anmeldedialog zeigen, wenn nötig @returns {Promise<string>} */
 async function driveToken(interactive) {
   const plugin = nativePlugin('DriveAuth');
   if (!plugin?.authorize) throw new Error(_t('Google Drive geht nur in der Android-App.'));
   try {
     const res = await plugin.authorize({ interactive });
     return res.accessToken;
-  } catch (err) {
+  } catch (/** @type {any} */ err) { // vom Android-Plugin: { code, message }
     const code = err?.code ?? '';
     if (code === 'SETUP') throw new Error(SETUP_HINT);
     if (code === 'CANCELLED') throw new Error(_t('Anmeldung abgebrochen.'));
@@ -80,6 +83,7 @@ async function driveToken(interactive) {
   }
 }
 
+/** @param {string} token @param {string} url @param {RequestInit} [options] */
 async function driveFetch(token, url, options = {}) {
   const res = await fetch(url, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.headers ?? {}) } });
   if (res.status === 401 || res.status === 403) {
@@ -91,6 +95,7 @@ async function driveFetch(token, url, options = {}) {
   return res;
 }
 
+/** @param {string} token @returns {Promise<{ id: string, modifiedTime: string } | null>} */
 async function findDriveFile(token) {
   const q = encodeURIComponent(`name='${CLOUD.driveName}' and trashed=false`);
   const res = await driveFetch(token, `https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,modifiedTime,size)&pageSize=1`);
@@ -98,6 +103,7 @@ async function findDriveFile(token) {
   return (await res.json()).files?.[0] ?? null;
 }
 
+/** @param {string} token @param {string | null} fileId */
 async function writeDriveFile(token, fileId) {
   const body = JSON.stringify(await withPhotos(buildBackup()));
   if (fileId) {
@@ -165,8 +171,8 @@ async function connectDrive() {
     const report = await syncWithDrive(true);
     showToast(_t('Mit Google Drive verbunden. {0}', syncSummary(report)), { icon: 'cloud' });
   } catch (err) {
-    saveDriveState({ error: err.message });
-    showToast(err.message);
+    saveDriveState({ error: errorText(err) });
+    showToast(errorText(err));
   } finally {
     els.driveConnect.disabled = false;
     renderCloudStatus();
@@ -179,8 +185,8 @@ async function backupToDriveNow() {
     const report = await syncWithDrive(true);
     showToast(_t('Abgeglichen. {0}', syncSummary(report)), { icon: 'cloud' });
   } catch (err) {
-    saveDriveState({ error: err.message });
-    showToast(err.message);
+    saveDriveState({ error: errorText(err) });
+    showToast(errorText(err));
   } finally {
     els.driveBackup.disabled = false;
     renderCloudStatus();
@@ -199,7 +205,7 @@ async function restoreFromDrive() {
     importBackupData(await res.json());
     saveDriveState({ connected: true, fileId: file.id });
   } catch (err) {
-    showToast(err.message);
+    showToast(errorText(err));
   } finally {
     els.driveRestore.disabled = false;
     renderCloudStatus();
@@ -220,7 +226,7 @@ async function autoDriveBackup() {
     const report = await syncWithDrive(false);
     if (report.changes?.length) showToast(syncSummary(report), { icon: 'cloud' });
   } catch (err) {
-    saveDriveState({ error: err.message });
+    saveDriveState({ error: errorText(err) });
   }
   renderCloudStatus();
 }

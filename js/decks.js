@@ -1,6 +1,6 @@
 import { _t, _tn } from './i18n.js';
-import { API_LANG, el, els, euro, newId, pl, session, targetClosest } from './core.js';
-import { getCollection, mergeInto, sameCard, sanitizeEntry, saveCollection, WISHLIST } from './collection.js';
+import { API_LANG, el, els, errorText, euro, newId, pl, session, targetClosest } from './core.js';
+import { getCollection, mergeInto, newEntry, sameCard, saveCollection, WISHLIST } from './collection.js';
 import { takeSnapshot } from './backup.js';
 import { markNews } from './nav.js';
 import { Events } from './events.js';
@@ -10,17 +10,21 @@ import { exportYdk, importYdk } from './deck-io.js';
 import { renderDeckOdds } from './deck-odds.js';
 import { showToast } from './toast.js';
 import {
-  DECK_LIMITS, deckCardFromApi, deckFrom, getDecks, missingCards, ownedCount, partCount, saveDecks,
-  updateDeck,
+  DECK_LIMITS, DECK_PARTS, deckCardFromApi, deckFrom, deckPart, getDecks, missingCards, ownedCount,
+  partCount, saveDecks, updateDeck,
 } from './decks-data.js';
 
+/** @type {Record<string, string>} */
 const PART_NAMES = { main: _t('Main'), extra: _t('Extra'), side: _t('Side') };
 
+/** @type {string | null} */
 export let currentDeckId = null;
 
 // Prüfung der Deck-Regeln
 
+/** @param {Deck} deck */
 function checkDeck(deck) {
+  /** @type {string[]} */
   const warnings = [];
   const [minMain, maxMain] = DECK_LIMITS.main;
   const main = partCount(deck.main);
@@ -31,15 +35,16 @@ function checkDeck(deck) {
   if (extra > DECK_LIMITS.extra[1]) warnings.push(_t('Extra-Deck: {0} Karten – höchstens 15 erlaubt.', extra));
   if (side > DECK_LIMITS.side[1]) warnings.push(_t('Side-Deck: {0} Karten – höchstens 15 erlaubt.', side));
 
+  /** @type {Map<number, { name: string, qty: number }>} */
   const totals = new Map();
-  ['main', 'extra', 'side'].forEach((part) => deck[part].forEach((c) => {
+  DECK_PARTS.forEach((part) => deck[part].forEach((c) => {
     const t = totals.get(c.id) ?? { name: c.name, qty: 0 };
     t.qty += c.qty;
     totals.set(c.id, t);
   }));
   totals.forEach((t, id) => {
     const status = banStatus(id);
-    const limit = BAN_LIMIT[status] ?? 3;
+    const limit = status ? BAN_LIMIT[status] : 3;
     if (t.qty > limit) {
       warnings.push(status
         ? _t('{0}: {1}× – {2}, erlaubt {3}.', t.name, t.qty, BAN_LABEL[status], limit)
@@ -66,7 +71,7 @@ function addMissingToWishlist() {
       .reduce((sum, e) => sum + e.quantity, 0);
     const qty = c.missing - wished;
     if (qty <= 0) return;
-    mergeInto(collection, sanitizeEntry({
+    mergeInto(collection, newEntry({
       id: newId(), name: c.name, cardId: c.id, quantity: qty, price: c.price,
       language: els.language.value, condition: 'NM', collectionId: WISHLIST, note: _t('für Deck „{0}“', deck.name),
     }));
@@ -79,6 +84,7 @@ function addMissingToWishlist() {
 
 /* Ansichten */
 
+/** @param {string} view  decks oder banlist */
 export function showDeckView(view) {
   const banView = view === 'banlist';
   els.viewDecks.setAttribute('aria-pressed', String(!banView));
@@ -116,6 +122,7 @@ export function renderDeckList() {
   });
 }
 
+/** @param {DeckCard[]} list @param {DeckPart} part @param {Deck} deck @param {CollectionEntry[]} collection */
 function renderDeckPart(list, part, deck, collection) {
   const target = { main: els.deckMain, extra: els.deckExtra, side: els.deckSide }[part];
   target.replaceChildren();
@@ -136,7 +143,7 @@ function renderDeckPart(list, part, deck, collection) {
     const move = part === 'side' ? (c.extra ? 'extra' : 'main') : 'side';
     const actions = el('div', null, { class: 'deck-card-actions' });
     actions.append(
-      el('button', '−', { type: 'button', 'data-act': 'dec', 'data-part': part, 'data-id': String(c.id), 'aria-label': `${c.name} entfernen` }),
+      el('button', '−', { type: 'button', 'data-act': 'dec', 'data-part': part, 'data-id': String(c.id), 'aria-label': _t('{0} entfernen', c.name) }),
       el('span', `${c.qty}×`, { class: 'qty' }),
       el('button', '+', { type: 'button', 'data-act': 'inc', 'data-part': part, 'data-id': String(c.id), 'aria-label': _t('{0} hinzufügen', c.name) }),
       el('button', `→ ${PART_NAMES[move]}`, { type: 'button', 'data-act': 'move', 'data-part': part, 'data-to': move, 'data-id': String(c.id) }),
@@ -163,9 +170,9 @@ export function renderDeckEditor() {
   }
   if (document.activeElement !== els.deckName) els.deckName.value = deck.name;
   const check = checkDeck(deck);
-  els.countMain.textContent = check.main;
-  els.countExtra.textContent = check.extra;
-  els.countSide.textContent = check.side;
+  els.countMain.textContent = String(check.main);
+  els.countExtra.textContent = String(check.extra);
+  els.countSide.textContent = String(check.side);
   els.deckStats.replaceChildren(
     el('span', check.legal ? _t('✓ Regelkonform (TCG)') : _t('Noch nicht regelkonform'), { class: check.legal ? 'ok' : 'warn' }),
     el('small', _t('Main {0}/40–60 · Extra {1}/15 · Side {2}/15', check.main, check.extra, check.side)),
@@ -198,6 +205,7 @@ export function renderDeckEditor() {
   }
 }
 
+/** @param {string} id */
 export function openDeck(id) {
   currentDeckId = id;
   els.deckSearchResults.replaceChildren();
@@ -220,14 +228,16 @@ export function createDeck(name = _t('Neues Deck')) {
 }
 
 // Karte einem Deck hinzufügen; Extra-Deck-Monster landen automatisch im Extra-Deck
+/** @param {string | null} deckId @param {Omit<DeckCard, 'qty'> & { qty?: number }} card @param {DeckPart | null} [part] */
 function addCardToDeck(deckId, card, part = null) {
-  const item = card.qty ? card : { ...card, qty: 1 };
+  const item = { ...card, qty: card.qty || 1 };
   let message = '';
   updateDeck(deckId, (deck) => {
     const target = part ?? (item.extra ? 'extra' : 'main');
     const existing = deck[target].find((c) => c.id === item.id);
-    const total = ['main', 'extra', 'side'].reduce((s, p) => s + (deck[p].find((c) => c.id === item.id)?.qty ?? 0), 0);
-    const limit = BAN_LIMIT[banStatus(item.id)] ?? 3;
+    const total = DECK_PARTS.reduce((s, p) => s + (deck[p].find((c) => c.id === item.id)?.qty ?? 0), 0);
+    const status = banStatus(item.id);
+    const limit = status ? BAN_LIMIT[status] : 3;
     if (total >= 3) {
       message = _t('{0}: schon 3× im Deck.', item.name);
       return;
@@ -235,17 +245,18 @@ function addCardToDeck(deckId, card, part = null) {
     if (existing) existing.qty += 1;
     else deck[target].push({ ...item, qty: 1 });
     message = _t('{0} → {1}-Deck', item.name, PART_NAMES[target])
-      + (total + 1 > limit ? _t(' ({0}: max. {1})', BAN_LABEL[banStatus(item.id)], limit) : '');
+      + (status && total + 1 > limit ? _t(' ({0}: max. {1})', BAN_LABEL[status], limit) : '');
   });
   return message;
 }
 
+/** @param {DeckPart} part @param {number} id @param {string} action @param {DeckPart} to  Ziel beim Verschieben */
 function changeDeckCard(part, id, action, to) {
   updateDeck(currentDeckId, (deck) => {
     const card = deck[part].find((c) => c.id === id);
     if (!card) return;
     if (action === 'inc') {
-      const total = ['main', 'extra', 'side'].reduce((s, p) => s + (deck[p].find((c) => c.id === id)?.qty ?? 0), 0);
+      const total = DECK_PARTS.reduce((s, p) => s + (deck[p].find((c) => c.id === id)?.qty ?? 0), 0);
       if (total < 3) card.qty += 1;
       else showToast(_t('{0}: höchstens 3 pro Deck.', card.name));
     } else if (action === 'dec') {
@@ -264,6 +275,7 @@ function changeDeckCard(part, id, action, to) {
   renderDeckEditor();
 }
 
+/** @param {Event} event */
 async function searchDeckCards(event) {
   event.preventDefault();
   const query = els.deckSearch.value.trim();
@@ -288,7 +300,7 @@ async function searchDeckCards(event) {
       if (status) info.append(el('span', BAN_LABEL[status], { class: `ban-badge ban-${status.toLowerCase()}` }));
       const actions = el('div', null, { class: 'deck-card-actions' });
       const mainPart = item.extra ? 'extra' : 'main';
-      [[mainPart, `+ ${PART_NAMES[mainPart]}`], ['side', _t('+ Side')]].forEach(([part, label]) => {
+      /** @type {[DeckPart, string][]} */ ([[mainPart, `+ ${PART_NAMES[mainPart]}`], ['side', _t('+ Side')]]).forEach(([part, label]) => {
         const button = el('button', label, { type: 'button' });
         button.addEventListener('click', () => {
           showToast(addCardToDeck(currentDeckId, item, part));
@@ -300,11 +312,9 @@ async function searchDeckCards(event) {
       els.deckSearchResults.append(li);
     });
   } catch (err) {
-    els.deckSearchResults.replaceChildren(el('li', _t('Suche fehlgeschlagen: {0}', err.message), { class: 'empty' }));
+    els.deckSearchResults.replaceChildren(el('li', _t('Suche fehlgeschlagen: {0}', errorText(err)), { class: 'empty' }));
   }
 }
-
-/* .ydk – das übliche Deck-Format (Kartennummern, eine pro Zeile) */
 
 /* Aus der Preissuche heraus einem Deck hinzufügen */
 
@@ -348,7 +358,7 @@ export function initDecks() {
   Events.on('decks:changed', renderDeckList);
   els.deckList.addEventListener('click', (event) => {
     const item = targetClosest(event, '[data-deck]');
-    if (item) openDeck(item.dataset.deck);
+    if (item?.dataset.deck) openDeck(item.dataset.deck);
   });
   els.deckBack.addEventListener('click', closeDeck);
   els.deckName.addEventListener('change', () => {
@@ -357,12 +367,12 @@ export function initDecks() {
   els.deckSearchForm.addEventListener('submit', searchDeckCards);
   [els.deckMain, els.deckExtra, els.deckSide].forEach((list) => list.addEventListener('click', (event) => {
     const button = targetClosest(event, 'button[data-act]');
-    if (button) changeDeckCard(button.dataset.part, Number(button.dataset.id), button.dataset.act, button.dataset.to);
+    if (button) changeDeckCard(deckPart(button.dataset.part), Number(button.dataset.id), button.dataset.act ?? '', deckPart(button.dataset.to));
   }));
   els.deckOdds.addEventListener('click', (event) => {
     const button = targetClosest(event, 'button[data-going]');
     if (!button) return;
-    updateDeck(currentDeckId, (deck) => { deck.going = button.dataset.going; });
+    updateDeck(currentDeckId, (deck) => { deck.going = button.dataset.going === 'second' ? 'second' : 'first'; });
     renderDeckEditor();
   });
   els.exportYdk.addEventListener('click', () => exportYdk(currentDeckId));

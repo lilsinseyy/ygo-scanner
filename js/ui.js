@@ -1,7 +1,7 @@
 import { _t } from './i18n.js';
-import { APK_URL, APP_VERSION, CONFIG, el, els, IS_NATIVE, newId, RELEASE_API, session } from './core.js';
+import { APK_URL, APP_VERSION, CONFIG, el, els, errorText, IS_NATIVE, newId, RELEASE_API, session } from './core.js';
 import {
-  collectionName, defaultTarget, getCollection, mergeKey, removeFromWishlist, sanitizeEntry,
+  collectionName, defaultTarget, getCollection, mergeKey, newEntry, removeFromWishlist,
   saveCollection, WISHLIST,
 } from './collection.js';
 import { authSummary } from './auth.js';
@@ -13,6 +13,7 @@ import { Events } from './events.js';
 import { load, save } from './store.js';
 import { showToast } from './toast.js';
 
+/** @param {string} a @param {string} b  Versionen wie 2.1.0 */
 function compareVersions(a, b) {
   const pa = a.split('.').map(Number);
   const pb = b.split('.').map(Number);
@@ -59,8 +60,9 @@ function updateSeriesInfo() {
 }
 
 // Fügt eine Karte hinzu bzw. erhöht die Anzahl; liefert eine Rückgängig-Funktion
+/** @param {import('./core.js').Lookup & { collectionId?: string, auth?: CollectionEntry['auth'] }} prefill */
 export function addToCollection(prefill) {
-  const data = sanitizeEntry({
+  const data = newEntry({
     id: newId(),
     name: prefill.name,
     code: prefill.code,
@@ -78,7 +80,6 @@ export function addToCollection(prefill) {
     grading: prefill.grading ?? null,
     collectionId: prefill.collectionId ?? els.seriesTarget.value ?? defaultTarget(),
   });
-  if (!data) throw new Error('Karte ohne Namen');
   let collection = getCollection();
   if (data.collectionId !== WISHLIST) collection = removeFromWishlist(collection, data, 1).list;
   const existing = collection.find((e) => mergeKey(e) === mergeKey(data));
@@ -126,6 +127,7 @@ export function seriesAdd() {
   });
 }
 
+/** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} h @param {number} r */
 export function roundRect(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y);
@@ -137,6 +139,7 @@ export function roundRect(g, x, y, w, h, r) {
 }
 
 // Bild laden; bei Fehler null statt Ausnahme
+/** @param {string | null | undefined} src @returns {Promise<HTMLImageElement | null>} */
 export const loadPicture = (src) => new Promise((resolve) => {
   if (!src) {
     resolve(null);
@@ -149,6 +152,7 @@ export const loadPicture = (src) => new Promise((resolve) => {
 });
 
 // Canvas als PNG teilen: in der App über das Teilen-Menü, im Browser per Web-Share oder Download
+/** @param {HTMLCanvasElement} canvas @param {string} name  Dateiname @param {string} title */
 export async function shareCanvas(canvas, name, title, dialogTitle = title) {
   try {
     if (IS_NATIVE) {
@@ -158,7 +162,9 @@ export async function shareCanvas(canvas, name, title, dialogTitle = title) {
       await Share.share({ title, files: [file.uri], dialogTitle });
       return;
     }
+    /** @type {Blob | null} */
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('Bild konnte nicht erzeugt werden');
     const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], title });
@@ -171,7 +177,7 @@ export async function shareCanvas(canvas, name, title, dialogTitle = title) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
   } catch (error) {
-    if (!/cancel|abort/i.test(error?.message ?? '')) {
+    if (!/cancel|abort/i.test(errorText(error))) {
       logError(`Bild teilen: ${name}`, error);
       showToast(_t('Teilen hat nicht geklappt.'));
     }

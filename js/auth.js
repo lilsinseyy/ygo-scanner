@@ -6,7 +6,8 @@ import { cardMeta } from './cardapi.js';
 
 /** @type {Record<string, any> | null} gewählte Karte als Vergleich für den Echtheits-Check */
 let refCard = null;
-let authAnswers = {}; // Antworten der Checkliste { checkId: 'ok' | 'unsure' | 'bad' }
+/** @type {Record<string, string>} Antworten der Checkliste: ok, unsure oder bad */
+let authAnswers = {};
 
 /* ---------- Echtheits-Check (Checkliste) ---------- */
 
@@ -75,6 +76,7 @@ function evaluateAuth() {
   let bad = 0;
   let total = 0;
   let criticalBad = false;
+  /** @type {string[]} */
   const failed = [];
 
   AUTH_CHECKS.forEach((check) => {
@@ -191,6 +193,7 @@ export function resetAuth() {
 }
 
 // Vergleichsdaten der gewählten Karte (offizieller Text, Werte, Ausgabe)
+/** @param {ApiCard} card @param {ApiCardSet | null} print @param {string} lang */
 export function setRefCard(card, print, lang) {
   if (refCard && refCard.name !== card.name) resetAuth();
   refCard = { ...card, print, lang };
@@ -231,7 +234,7 @@ export function initAuth() {
   els.authList.addEventListener('change', (event) => {
     const input = /** @type {HTMLInputElement | null} */ (targetClosest(event, 'input[data-check]'));
     if (!input) return;
-    authAnswers[input.dataset.check] = input.value;
+    authAnswers[input.dataset.check ?? ''] = input.value;
     renderAuthResult();
   });
   els.authReset.addEventListener('click', () => {

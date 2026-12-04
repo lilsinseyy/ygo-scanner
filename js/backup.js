@@ -1,5 +1,8 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { APP_VERSION, CONFIG, el, els, IS_NATIVE, localDay, nativePlugin, pl, present, targetClosest } from './core.js';
+import {
+  APP_VERSION, CONFIG, el, els, errorText, IS_NATIVE, localDay, nativePlugin, pl, present, takeFile,
+  targetClosest,
+} from './core.js';
 import { getHistory, renderHistory } from './history.js';
 import {
   ALL, getCollection, getCollections, sanitizeEntry, saveCollection, saveCollections, WISHLIST,
@@ -47,6 +50,9 @@ export function buildBackup() {
 }
 
 // Kurzer Fingerabdruck des Datenstands (um unveränderte Stände nicht doppelt zu sichern)
+/** @typedef {ReturnType<typeof buildBackup>} Backup */
+
+/** @param {{ collection: unknown[], collections: unknown[], decks: unknown[], sales?: unknown[] }} backup */
 export function dataHash(backup) {
   const text = JSON.stringify([backup.collection, backup.collections, backup.decks, backup.sales ?? []]);
   let h = 0;
@@ -54,8 +60,10 @@ export function dataHash(backup) {
   return `${text.length}-${h >>> 0}`;
 }
 
+/** @param {Backup} b */
 export const hasData = (b) => b.collection.length > 0 || b.decks.length > 0;
 
+/** @param {string | null} iso */
 function daysSince(iso) {
   if (!iso) return Infinity;
   return Math.floor((Date.now() - Date.parse(iso)) / 86_400_000);
@@ -69,8 +77,10 @@ export function markBackedUp() {
 /* Jetzt sichern: Datei teilen (App) bzw. herunterladen (Browser) */
 
 // Datei-Backups enthalten auch deine Kartenfotos (Schnappschüsse im Browser-Speicher nicht – zu groß)
+/** @param {Backup} backup */
 export async function withPhotos(backup, maxSide = BACKUP_PHOTO_SIDE) {
   const ids = new Set(backup.collection.map((e) => e.id));
+  /** @type {Record<string, string>} */
   const photos = {};
   for (const [id, url] of Object.entries(await PhotoDB.all())) {
     if (ids.has(id) && isPhoto(url)) photos[id] = await shrinkPhoto(url, maxSide);
@@ -103,6 +113,7 @@ export function takeSnapshot(reason = 'täglich') {
   const list = getSnapshots();
   const hash = dataHash(backup);
   if (list[0]?.hash === hash) return false; // nichts geändert seit dem letzten Stand
+  /** @type {{ id: string, date: string, reason: string, hash: string, cards: number, decks: number, data?: Backup }} */
   const meta = {
     id: `${backup.exported}-${Math.random().toString(36).slice(2, 6)}`,
     date: backup.exported,
@@ -147,6 +158,7 @@ function dailySnapshot() {
 }
 
 // Einen Stand komplett zurückholen (vorher den aktuellen sichern)
+/** @param {number} index */
 export async function restoreSnapshot(index) {
   const snap = getSnapshots()[index];
   if (!snap) return;
@@ -190,7 +202,7 @@ async function autoBackupToDocuments() {
     markBackedUp();
     els.autoDocsStatus.textContent = _t('Zuletzt automatisch gesichert: {0} (Dokumente/{1}).', new Date().toLocaleString(LOCALE, { dateStyle: 'medium', timeStyle: 'short' }), BACKUP.docsFolder);
   } catch (err) {
-    els.autoDocsStatus.textContent = _t('Automatische Sicherung nicht möglich: {0}. Nutze „Jetzt sichern“.', err?.message ?? err);
+    els.autoDocsStatus.textContent = _t('Automatische Sicherung nicht möglich: {0}. Nutze „Jetzt sichern“.', errorText(err));
   }
 }
 
@@ -263,21 +275,21 @@ export function initBackup() {
   renderBackupStatus();
 }
 
+/** @param {Event} event */
 export async function importBackup(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
+  const file = takeFile(event);
   if (!file) return;
 
   try {
     if (file.size > 80 * 1024 * 1024) throw new Error(_t('Datei ist zu groß.'));
     importBackupData(JSON.parse(await file.text()));
   } catch (err) {
-    els.collectionStatus.textContent = _t('Import fehlgeschlagen: {0}', err instanceof SyntaxError ? _t('Datei ist kein gültiges JSON.') : err.message);
+    els.collectionStatus.textContent = _t('Import fehlgeschlagen: {0}', err instanceof SyntaxError ? _t('Datei ist kein gültiges JSON.') : errorText(err));
   }
 }
 
-// Backup-Inhalt übernehmen (aus Datei, Android-Sicherung oder Google Drive); wirft bei ungültigen Daten
 // Listen mit ID zusammenführen: Vorhandenes bleibt, nur neue IDs kommen dazu
+/** @template {{ id: string }} T @param {T[]} current @param {any[]} incoming @returns {T[]} */
 export function mergeById(current, incoming) {
   const known = new Map(current.map((x) => [x.id, x]));
   incoming.forEach((x) => { if (x && typeof x.id === 'string' && !known.has(x.id)) known.set(x.id, x); });
@@ -285,6 +297,7 @@ export function mergeById(current, incoming) {
 }
 
 // Nebendaten aus dem Backup: Spielstand, Verkäufe, Öffnungen, Fotos, Sammlungsnamen, Historie
+/** @param {any} data  Inhalt der Backup-Datei @param {CollectionEntry[]} entries */
 function importBackupExtras(data, entries) {
   // Spielstand (Rang, Siege) übernehmen, wenn er weiter ist als der aktuelle
   if (data?.game && typeof data.game === 'object') {
@@ -300,21 +313,22 @@ function importBackupExtras(data, entries) {
   if (Array.isArray(data?.collections)) {
     const known = getCollections();
     data.collections
-      .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && ![WISHLIST, ALL].includes(c.id))
-      .forEach((c) => {
+      .filter((/** @type {any} */ c) => c && typeof c.id === 'string' && typeof c.name === 'string' && ![WISHLIST, ALL].includes(c.id))
+      .forEach((/** @type {{ id: string, name: string }} */ c) => {
         if (!known.some((k) => k.id === c.id)) known.push({ id: c.id.slice(0, 64), name: c.name.trim().slice(0, 40) || _t('Sammlung') });
       });
     saveCollections(known);
   }
   if (Array.isArray(data?.history) && !getHistory().length) {
     save(CONFIG.storage.history, data.history
-      .filter((h) => h && typeof h.date === 'string' && !Number.isNaN(Date.parse(h.date)))
+      .filter((/** @type {any} */ h) => h && typeof h.date === 'string' && !Number.isNaN(Date.parse(h.date)))
       .slice(0, CONFIG.maxHistory));
     renderHistory();
   }
 }
 
 // Gleiche ID → überschreiben, neue ID → hinzufügen (mehrfacher Import erzeugt keine Duplikate)
+/** @template {{ id: string }} T @param {T[]} current @param {T[]} incoming */
 export function upsertById(current, incoming) {
   const byId = new Map(current.map((x) => [x.id, x]));
   let added = 0;
@@ -325,6 +339,8 @@ export function upsertById(current, incoming) {
   return { list: [...byId.values()], added, replaced: incoming.length - added };
 }
 
+// Backup-Inhalt übernehmen (aus Datei, Android-Sicherung oder Google Drive); wirft bei ungültigen Daten
+/** @param {any} data */
 export function importBackupData(data) {
   const incoming = Array.isArray(data) ? data : data?.collection;
   const incomingDecks = Array.isArray(data?.decks) ? data.decks.map(sanitizeDeck).filter(present) : [];

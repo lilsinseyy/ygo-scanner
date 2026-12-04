@@ -6,13 +6,16 @@ import { Events } from './events.js';
 import { load, save } from './store.js';
 import { apiGet } from './cardapi.js';
 
+/** @type {Record<string, number>} */
 export const BAN_LIMIT = { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 };
 
+/** @type {Record<string, string>} */
 export const BAN_LABEL = { Forbidden: _t('Verboten'), Limited: _t('Limitiert'), 'Semi-Limited': _t('Semi-limitiert') };
 
 /** @type {{ updated: string, dbDate: string | null, cards: Record<string, { name: string, status: string }> } | null} */
 let banlist = null;
 
+/** @param {number} id */
 export function banStatus(id) {
   return banlist?.cards?.[id]?.status ?? null;
 }
@@ -30,9 +33,9 @@ export async function loadBanlist(force = false) {
     const version = await apiGet('checkDBVer.php', {}).catch(() => null);
     /** @type {Record<string, { name: string, status: string }>} */
     const cards = {};
-    json.data.forEach((c) => {
+    json.data.forEach((/** @type {ApiCard} */ c) => {
       const status = c.banlist_info?.ban_tcg;
-      if (BAN_LIMIT[status] !== undefined) cards[c.id] = { name: c.name, status };
+      if (status && BAN_LIMIT[status] !== undefined) cards[c.id] = { name: c.name, status };
     });
     const dbDate = Array.isArray(version) ? version[0]?.last_update ?? null : null;
     banlist = { updated: new Date().toISOString(), dbDate, cards };

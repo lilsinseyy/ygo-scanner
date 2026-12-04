@@ -22,6 +22,7 @@ const FP_COS = Array.from({ length: FP.freq }, (_, u) =>
   Float64Array.from({ length: FP.grid }, (__, x) => Math.cos(((2 * x + 1) * u * Math.PI) / (2 * FP.grid))));
 
 // Mittelwert über Blöcke mit festen Grenzen – identisch zu _area_resize in Python
+/** @param {ArrayLike<number>} values @param {number} w @param {number} h @param {number} channels @param {number} size */
 function areaResize(values, w, h, channels, size) {
   const out = new Float64Array(size * size * channels);
   for (let i = 0; i < size; i++) {
@@ -42,6 +43,9 @@ function areaResize(values, w, h, channels, size) {
   return out;
 }
 
+/** @typedef {NonNullable<ReturnType<typeof artFingerprint>>} Fingerprint */
+
+/** @param {HTMLCanvasElement} source */
 function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 }) {
   const zx = Math.round(source.width * zone.left);
   const zy = Math.round(source.height * zone.top);
@@ -115,12 +119,14 @@ function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 })
   return { phash, color };
 }
 
+/** @param {number} n */
 const popcount = (n) => {
   n -= (n >>> 1) & 0x55555555;
   n = (n & 0x33333333) + ((n >>> 2) & 0x33333333);
   return (((n + (n >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
 };
 
+/** @param {string} text */
 function base64Bytes(text) {
   const bin = atob(text);
   const out = new Uint8Array(bin.length);
@@ -152,6 +158,7 @@ export const loadCardIndex = () => fetchCardIndex().catch((err) => {
 
 // Sucht die ähnlichsten Kartenbilder für mehrere (versetzte) Fingerabdrücke.
 // Ergebnis: [{ id, name, distance }] – kleiner = ähnlicher
+/** @param {Fingerprint[]} fps @param {NonNullable<Awaited<ReturnType<typeof fetchCardIndex>>>} index */
 function matchArtwork(fps, index) {
   const words = FP.phashBytes / 4;
   const queries = fps.map((fp) => new Uint32Array(fp.phash.buffer));
@@ -184,10 +191,14 @@ function matchArtwork(fps, index) {
     .map((r) => ({ ...r, name: index.names[String(r.id)] ?? '' }));
 }
 
+/** @typedef {Awaited<ReturnType<typeof recognizeArtwork>>} ArtResult */
+
 // Bilderkennung für einen Scan: { status, best?, candidates }
+/** @param {HTMLCanvasElement} canvas */
 export async function recognizeArtwork(canvas) {
   const index = await loadCardIndex();
   if (!index) return { status: 'unavailable', candidates: [] };
+  /** @type {Fingerprint[]} */
   const fps = [];
   ART_OFFSETS.forEach((oy) => ART_OFFSETS.forEach((ox) => {
     const fp = artFingerprint(canvas, {

@@ -1,5 +1,8 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { API_LANG, CONFIG, EDITIONS, el, els, LANG_NAMES, loadOnce, session, setLines, targetClosest } from './core.js';
+import {
+  API_LANG, CONFIG, EDITIONS, el, els, errorText, LANG_NAMES, loadOnce, session, setLines,
+  targetClosest,
+} from './core.js';
 import { renderAuthResult, setRefCard } from './auth.js';
 import { seriesAdd } from './ui.js';
 import { priceHistoryChart, recordPrices } from './values.js';
@@ -17,12 +20,14 @@ let lastResults = null;
 
 /* ---------- Preisabfrage ---------- */
 
+/** @param {string | undefined} value @param {string} currency */
 function formatPrice(value, currency) {
-  const num = Number.parseFloat(value);
+  const num = Number.parseFloat(value ?? '');
   if (!Number.isFinite(num) || num <= 0) return '–';
   return new Intl.NumberFormat(LOCALE, { style: 'currency', currency }).format(num);
 }
 
+/** @param {string} text */
 function showMessage(text) {
   els.priceResult.textContent = text;
   els.addFromPrice.hidden = true;
@@ -64,6 +69,7 @@ function showMatches() {
   markNews('preis');
 }
 
+/** @param {ApiCard} card */
 function showCard(card) {
   if (!lastResults) return;
   const { cards, lang, code } = lastResults;
@@ -97,7 +103,7 @@ function showCard(card) {
     els.priceResult.append(el('button', _t('Andere Karte wählen ({0} Treffer)', cards.length), { type: 'button', class: 'back-to-matches' }));
   }
 
-  const cmPrice = Number.parseFloat(prices.cardmarket_price);
+  const cmPrice = Number.parseFloat(prices.cardmarket_price ?? '');
   session.lastLookup = {
     name: card.name,
     code: code?.full ?? '',
@@ -123,6 +129,7 @@ function showCard(card) {
 }
 
 // Kartentext aufklappbar, mit Umschalten Deutsch ⇄ Englisch
+/** @param {ApiCard} card @param {string} lang */
 function renderCardText(card, lang) {
   if (!card.desc) return;
   const box = el('details', null, { class: 'card-text' });
@@ -135,17 +142,21 @@ function renderCardText(card, lang) {
   els.priceResult.append(box);
 }
 
+/** @param {HTMLButtonElement} button */
 async function switchCardText(button) {
   const box = button.closest('.card-text');
-  const target = button.dataset.textLang;
+  const target = button.dataset.textLang ?? 'EN';
   button.disabled = true;
   try {
-    const params = { id: button.dataset.cardId };
+    /** @type {Record<string, string>} */
+    const params = { id: button.dataset.cardId ?? '' };
     if (API_LANG[target]) params.language = API_LANG[target];
     const card = (await apiGet('cardinfo.php', params))?.data?.[0];
     if (!card?.desc) throw new Error(_t('kein Text'));
-    box.querySelector('.card-desc').textContent = card.desc;
-    box.querySelector('summary').textContent = _t('Kartentext ({0}) – {1}', LANG_NAMES[target], card.name);
+    const desc = box?.querySelector('.card-desc');
+    const summary = box?.querySelector('summary');
+    if (desc) desc.textContent = card.desc;
+    if (summary) summary.textContent = _t('Kartentext ({0}) – {1}', LANG_NAMES[target], card.name);
     const back = target === 'EN' ? 'DE' : 'EN';
     button.dataset.textLang = back;
     button.textContent = _t('Auf {0} anzeigen', LANG_NAMES[back]);
@@ -155,10 +166,11 @@ async function switchCardText(button) {
   button.disabled = false;
 }
 
+/** @param {Event} event */
 function handlePriceResultClick(event) {
   const textButton = targetClosest(event, 'button[data-text-lang]');
   if (textButton) {
-    switchCardText(textButton);
+    switchCardText(/** @type {HTMLButtonElement} */ (textButton));
     return;
   }
   if (!lastResults) return;
@@ -177,9 +189,12 @@ function handlePriceResultClick(event) {
 /* Fehlertolerante Suche für ungenau erkannte Namen */
 
 // Ähnlichkeit 0–1 über gemeinsame Buchstabenpaare (robust gegen Tippfehler und Müll-Zeichen)
+/** @param {string} a @param {string} b */
 function similarity(a, b) {
+  /** @param {string} text */
   const pairs = (text) => {
     const t = normalizeName(text);
+    /** @type {string[]} */
     const list = [];
     for (let i = 0; i < t.length - 1; i++) list.push(t.slice(i, i + 2));
     return list;
@@ -187,6 +202,7 @@ function similarity(a, b) {
   const pa = pairs(a);
   const pb = pairs(b);
   if (!pa.length || !pb.length) return 0;
+  /** @type {Map<string, number>} */
   const counts = new Map();
   pb.forEach((p) => counts.set(p, (counts.get(p) ?? 0) + 1));
   let shared = 0;
@@ -197,6 +213,7 @@ function similarity(a, b) {
   return (2 * shared) / (pa.length + pb.length);
 }
 
+/** @param {string} query @param {string} lang @returns {Promise<ApiCard[]>} */
 async function fuzzySearch(query, lang) {
   const hints = session.scanHints;
   // Wortteile aus der Suche und aus allen gelesenen Namensvarianten
@@ -229,6 +246,7 @@ async function fuzzySearch(query, lang) {
 
   const compareText = `${query} ${hints?.extraText ?? ''}`;
   const partial = hints?.partial;
+  /** @param {ApiCard} card */
   const hasPartial = (card) => partial != null && (card.card_sets ?? [])
     .some((s) => s.set_code?.endsWith(partial.num));
 
@@ -246,6 +264,7 @@ async function fuzzySearch(query, lang) {
     .map((x) => x.card);
 }
 
+/** @param {{ id: number }[]} candidates @param {string} lang @param {SetCode | null} code */
 export async function showArtCandidates(candidates, lang, code) {
   showMessage(_t('Lade mögliche Karten…'));
   const cards = await cardsByIds(candidates.map((c) => c.id), lang);
@@ -299,11 +318,12 @@ export async function lookupPrice(name, lang, code = null) {
   } catch (err) {
     console.error(err);
     showMessage(navigator.onLine
-      ? _t('Preisabfrage fehlgeschlagen: {0}', err.message)
+      ? _t('Preisabfrage fehlgeschlagen: {0}', errorText(err))
       : _t('Keine Internetverbindung.'));
   }
 }
 
+/** @param {Event} event */
 function handlePriceSubmit(event) {
   event.preventDefault();
   session.seriesArmed = false; // manuelle Suche fügt nie automatisch hinzu
@@ -314,6 +334,7 @@ function handlePriceSubmit(event) {
 /* ---------- In welchen Ausgaben (Sets) gibt es die Karte? ---------- */
 
 const SET_DATES_KEY = 'ygo.setDates';
+/** @type {() => Promise<Record<string, string>>} */
 const fetchSetDates = loadOnce(async () => {
   const cached = load(SET_DATES_KEY, null);
   if (cached?.dates && Date.now() - Date.parse(cached.updated) < 7 * 86_400_000) return cached.dates;
@@ -330,6 +351,7 @@ const fetchSetDates = loadOnce(async () => {
 
 const loadSetDates = () => fetchSetDates().catch(() => ({}));
 
+/** @param {ApiCard} card @param {ApiCardSet | null} print */
 function renderSetOverview(card, print) {
   const sets = Array.isArray(card.card_sets) ? card.card_sets : [];
   if (!sets.length) return;
@@ -342,6 +364,7 @@ function renderSetOverview(card, print) {
   els.priceResult.append(box);
 
   const fmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', year: 'numeric' });
+  /** @param {Record<string, string>} [dates] */
   const render = (dates = {}) => {
     const rows = sets.map((s) => ({ ...s, date: dates[s.set_name] ?? null }))
       .sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || a.set_code.localeCompare(b.set_code));
@@ -368,6 +391,7 @@ function renderSetOverview(card, print) {
    PSA bietet keine Suche nach Kartennamen an – deshalb öffnen wir die
    passende Suche im Browser (englischer Kartenname + Set). */
 
+/** @param {ApiCard} card @param {ApiCardSet | null} print @param {string} lang */
 function renderGradingLinks(card, print, lang) {
   const box = el('div', null, { class: 'grading-links' });
   box.append(el('strong', _t('Grading-Population')));
@@ -376,6 +400,7 @@ function renderGradingLinks(card, print, lang) {
   box.append(psa, pc, el('small', _t('Wie oft die Karte schon mit PSA 1–10 bewertet wurde – öffnet im Browser.')));
   els.priceResult.append(box);
 
+  /** @param {string} englishName */
   const setLinks = (englishName) => {
     const setName = print?.set_name ?? '';
     psa.href = `https://www.google.com/search?q=${encodeURIComponent(`site:psacard.com/pop "${englishName}" ${setName} yugioh`.trim())}`;

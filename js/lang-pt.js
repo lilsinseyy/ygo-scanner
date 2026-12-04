@@ -1683,4 +1683,5 @@ I18N_DATA.pt = {
   "{0} sind dazugekommen": "Novidades de {0}",
   "passt ({0})": "encaixa ({0})",
   "{0} gewonnen": "{0} ganha(s)",
+  "{0} neu": "{0} novos",
 };

@@ -1,29 +1,32 @@
 // Zugriff auf die Kartendatenbank (YGOPRODeck)
 
 import { _t } from './i18n.js';
-import { API_LANG, CONFIG, session } from './core.js';
+import { API_LANG, CONFIG, present, session } from './core.js';
 import { extractSetCode, sameSetNum } from './cardtext.js';
 
 // Karten per ID laden (in der gewählten Sprache, sonst Englisch)
+/** @param {number[]} ids @param {string} lang @returns {Promise<ApiCard[]>} */
 export async function cardsByIds(ids, lang) {
   const cards = await Promise.all(ids.map(async (id) => {
     let json = API_LANG[lang] ? await apiGet('cardinfo.php', { id, language: API_LANG[lang] }).catch(() => null) : null;
     if (!json?.data?.length) json = await apiGet('cardinfo.php', { id }).catch(() => null);
     return json?.data?.[0] ?? null;
   }));
-  return cards.filter(Boolean); // Reihenfolge bleibt erhalten (wahrscheinlichste zuerst)
+  return cards.filter(present); // Reihenfolge bleibt erhalten (wahrscheinlichste zuerst)
 }
 
+/** @param {string} endpoint @param {Record<string, string | number>} params @returns {Promise<any>} */
 export async function apiGet(endpoint, params) {
   let res;
   try {
-    res = await fetch(`${CONFIG.api}/${endpoint}?${new URLSearchParams(params)}`, {
+    const query = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]));
+    res = await fetch(`${CONFIG.api}/${endpoint}?${query}`, {
       credentials: 'omit',          // keine Cookies mitsenden
       referrerPolicy: 'no-referrer',
       signal: AbortSignal.timeout?.(CONFIG.fetchTimeout),
     });
   } catch (err) {
-    if (err.name === 'TimeoutError' || err.name === 'AbortError') {
+    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
       throw new Error(_t('Zeitüberschreitung – Server antwortet nicht.'));
     }
     throw err;
@@ -33,6 +36,7 @@ export async function apiGet(endpoint, params) {
   return res.json();
 }
 
+/** @param {SetCode} code @param {string} lang */
 export async function nameFromSetCode(code, lang) {
   // Datenbank führt Codes auf Englisch: LOB-DE005 → LOB-EN005 (alte Karten: LOB-005)
   const nums = [code.num, code.alt].filter(Boolean);
@@ -48,6 +52,7 @@ export async function nameFromSetCode(code, lang) {
 }
 
 // Kartennummer → Kartenname (die Datenbank nutzt die Kartennummer als ID)
+/** @param {string[]} passcodes @param {string} lang */
 export async function nameFromPasscode(passcodes, lang) {
   for (const id of passcodes.slice(0, 3)) {
     if (API_LANG[lang]) {
@@ -60,21 +65,26 @@ export async function nameFromPasscode(passcodes, lang) {
   return '';
 }
 
+/** @param {string} name @param {string} lang @returns {Promise<ApiCard[]>} */
 export async function fetchCards(name, lang) {
+  /** @type {Record<string, string>} */
   const params = { fname: name };
   if (API_LANG[lang]) params.language = API_LANG[lang];
   const json = await apiGet('cardinfo.php', params);
   return json?.data ?? [];
 }
 
+/** @param {ApiCard[]} cards @param {string} name */
 export function pickCard(cards, name) {
   const lower = name.toLowerCase();
   return cards.find((c) => c.name.toLowerCase() === lower) ?? cards[0];
 }
 
 // Sortiert Treffer: passender Set-Code > exakter Name > Name beginnt mit Suche > Rest (A–Z)
+/** @param {ApiCard[]} cards @param {string} query @param {SetCode | null} code */
 export function rankCards(cards, query, code) {
   const q = query.toLowerCase();
+  /** @param {ApiCard} c */
   const rank = (c) => {
     const n = c.name.toLowerCase();
     if (code && findPrint(c, code)) return -1;
@@ -86,6 +96,7 @@ export function rankCards(cards, query, code) {
   return [...cards].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de'));
 }
 
+/** @param {ApiCard} card */
 export function cardMeta(card) {
   const stats = card.atk != null
     ? (card.def != null ? _t('ATK {0} / DEF {1}', card.atk, card.def) : _t('ATK {0}', card.atk))
@@ -99,6 +110,7 @@ export function cardMeta(card) {
   ].filter(Boolean).join(' · ');
 }
 
+/** @param {ApiCard} card @param {SetCode | null} code */
 export function findPrint(card, code) {
   if (!code || !card.card_sets) return null;
   return card.card_sets.find((s) => {

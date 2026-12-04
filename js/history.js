@@ -8,6 +8,7 @@ export function getHistory() {
   return Array.isArray(history) ? history : [];
 }
 
+/** @param {{ date: string, source: string, name: string, code: string, edition: string, score: number, status: string }} entry */
 export function addHistory(entry) {
   const history = [entry, ...getHistory()].slice(0, CONFIG.maxHistory);
   save(CONFIG.storage.history, history);

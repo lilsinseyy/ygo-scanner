@@ -1683,4 +1683,5 @@ I18N_DATA.en = {
   "{0} sind dazugekommen": "New in {0}",
   "passt ({0})": "fits ({0})",
   "{0} gewonnen": "{0} won",
+  "{0} neu": "{0} new",
 };

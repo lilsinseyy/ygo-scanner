@@ -6,15 +6,22 @@ import { markNews } from './nav.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { BAN_LABEL, BAN_LIMIT } from './banlist.js';
-import { getDecks } from './decks-data.js';
+import { DECK_PARTS, getDecks } from './decks-data.js';
 
 export const BAN_REPORT_KEY = 'ygo.banReport';
-const banLimitOf = (status) => BAN_LIMIT[status] ?? 3;
-const banLabelOf = (status) => BAN_LABEL[status] ?? _t('Unbegrenzt');
+/** @param {string | null} status  null = unbegrenzt */
+const banLimitOf = (status) => (status ? BAN_LIMIT[status] : undefined) ?? 3;
+/** @param {string | null} status */
+const banLabelOf = (status) => (status ? BAN_LABEL[status] : undefined) ?? _t('Unbegrenzt');
+
+/** @typedef {Record<string, { name: string, status: string }>} BanCards */
+/** @typedef {{ id: number, name: string, from: string | null, to: string | null }} BanChange */
 
 // Alle Karten, deren Status sich geändert hat (null = unbegrenzt)
+/** @param {BanCards} before @param {BanCards} after */
 function banlistChanges(before, after) {
   const ids = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
+  /** @type {BanChange[]} */
   const changes = [];
   ids.forEach((id) => {
     const from = before?.[id]?.status ?? null;
@@ -22,29 +29,35 @@ function banlistChanges(before, after) {
     if (from !== to) changes.push({ id: Number(id), name: after?.[id]?.name ?? before?.[id]?.name ?? '', from, to });
   });
   // strengere Änderungen zuerst, dann nach Name
+  /** @param {BanChange} c */
   const tighter = (c) => banLimitOf(c.to) < banLimitOf(c.from);
   return changes.sort((a, b) => Number(tighter(b)) - Number(tighter(a)) || a.name.localeCompare(b.name));
 }
 
 // Welche Decks enthalten geänderte Karten – und sind sie jetzt über dem Limit?
+/** @param {BanChange[]} changes */
 function affectedDecks(changes, decks = getDecks()) {
   const byId = new Map(changes.map((c) => [c.id, c]));
   return decks.map((deck) => {
+    /** @type {Map<number, number>} */
     const counts = new Map();
-    ['main', 'extra', 'side'].forEach((part) => deck[part].forEach((c) => counts.set(c.id, (counts.get(c.id) ?? 0) + c.qty)));
-    const cards = [...counts]
-      .filter(([id]) => byId.has(id))
-      .map(([id, qty]) => ({ ...byId.get(id), qty, over: qty > banLimitOf(byId.get(id).to) }));
+    DECK_PARTS.forEach((part) => deck[part].forEach((c) => counts.set(c.id, (counts.get(c.id) ?? 0) + c.qty)));
+    const cards = [...counts].flatMap(([id, qty]) => {
+      const change = byId.get(id);
+      return change ? [{ ...change, qty, over: qty > banLimitOf(change.to) }] : [];
+    });
     return { id: deck.id, name: deck.name, cards, illegal: cards.some((c) => c.over) };
   }).filter((d) => d.cards.length);
 }
 
+/** @returns {{ date: string, dbDate: string | null, changes: BanChange[], seen: boolean } | null} */
 export function getBanReport() {
   const r = load(BAN_REPORT_KEY, null);
   return r && Array.isArray(r.changes) ? r : null;
 }
 
 // Von loadBanlist gemeldet: neue Liste unterscheidet sich von der alten
+/** @param {AppEvents['banlist:changed']} report */
 function onBanlistChanged({ before, after, dbDate }) {
   const changes = banlistChanges(before, after);
   if (!changes.length) return;
@@ -54,6 +67,7 @@ function onBanlistChanged({ before, after, dbDate }) {
   renderBanWatch();
 }
 
+/** @param {BanChange} c */
 function changeLine(c) {
   const arrow = banLimitOf(c.to) < banLimitOf(c.from) ? '↓' : '↑';
   return _t('{0} {1} → {2}', arrow, banLabelOf(c.from), banLabelOf(c.to));
@@ -140,7 +154,7 @@ export function initBanWatch() {
     if (open) {
       els.banWatchDialog.close();
       showDeckView('decks');
-      openDeck(open.dataset.deck);
+      openDeck(open.dataset.deck ?? '');
     }
   });
   renderBanWatch();

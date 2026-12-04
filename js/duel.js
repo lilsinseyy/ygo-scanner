@@ -20,7 +20,7 @@ function loadDuel() {
   const data = load(DUEL_KEY, null);
   if (data && Array.isArray(data.lp) && data.lp.length === 2 && data.lp.every(Number.isFinite)) {
     duel = { lp: data.lp, log: Array.isArray(data.log) ? data.log.slice(-30) : [] };
-    if (Array.isArray(data.names) && data.names.length === 2) duel.names = data.names.map((n) => String(n).slice(0, 24));
+    if (Array.isArray(data.names) && data.names.length === 2) duel.names = data.names.map((/** @type {unknown} */ n) => String(n).slice(0, 24));
     if (data.match && Number.isInteger(data.match.round) && Number.isInteger(data.match.match)) duel.match = data.match;
   }
 }
@@ -35,8 +35,10 @@ export function startDuel(names = null, match = null) {
   renderDuel();
 }
 
+/** @param {number} player  0 oder 1 */
 const duelName = (player) => duel.names?.[player] ?? _t('Spieler {0}', player + 1);
 
+/** @param {number} player @param {number} delta */
 export function changeLp(player, delta) {
   if (!delta) return;
   const before = duel.lp[player];
@@ -72,6 +74,7 @@ function renderDuel() {
   els.lpName2.textContent = duelName(1);
 }
 
+/** @param {Event} event */
 function handleDuelClick(event) {
   const button = targetClosest(event, '[data-lp]');
   if (!button) return;
@@ -120,6 +123,7 @@ function renderHandDecks() {
   if (decks.some((d) => d.id === current)) els.handDeck.value = current;
 }
 
+/** @param {number | 'new'} count */
 function drawHand(count) {
   const deck = getDecks().find((d) => d.id === els.handDeck.value);
   if (!deck) {

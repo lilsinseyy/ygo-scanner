@@ -1,5 +1,7 @@
+/** @type {Record<string, string>} */
 const APP_LANGS = { de: 'Deutsch', en: 'English', fr: 'Français', it: 'Italiano', es: 'Español', pt: 'Português' };
 const APP_LANG_KEY = 'ygo.lang';
+/** @type {Record<string, Record<string, string>>} */
 export const I18N_DATA = {};
 
 // Gewählte Sprache, sonst die Handysprache, sonst Englisch
@@ -21,10 +23,11 @@ export const LANG = (() => {
 // Zahlen, Datum und Euro im Format der Sprache
 export const LOCALE = { de: 'de-LU', en: 'en-GB', fr: 'fr-LU', it: 'it-IT', es: 'es-ES', pt: 'pt-PT' }[LANG];
 
+/** @param {string} text @param {unknown[]} args */
 export function _t(text, ...args) {
   const dict = I18N_DATA[LANG];
   const out = (dict && dict[text]) || text.split('§')[0]; // „Wort§n“: Zusatz nur zur Unterscheidung
-  return args.length ? out.replace(/\{(\d)\}/g, (match, i) => String(args[i] ?? '')) : out;
+  return args.length ? out.replace(/\{(\d)\}/g, (_, i) => String(args[i] ?? '')) : out;
 }
 
 // Statische Texte aus index.html übersetzen (Textknoten und einige Attribute)
@@ -50,6 +53,7 @@ function translateDom(root = document.body) {
   if (title) document.title = title;
 }
 
+/** @param {string} code */
 export function setAppLanguage(code) {
   if (!APP_LANGS[code] || code === LANG) return;
   try {
@@ -61,6 +65,7 @@ export function setAppLanguage(code) {
 }
 
 // Einzahl/Mehrzahl: _tn(n, '{0} Karte', '{0} Karten') → „1 Karte“ / „3 Karten“ ({0} = n)
+/** @param {number} n @param {string} one @param {string} many @param {unknown[]} args */
 export function _tn(n, one, many, ...args) {
   return _t(n === 1 ? one : many, n, ...args);
 }

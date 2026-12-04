@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { API_LANG, daysAgo, el, els, euro, localDay, sleep, toPrice } from './core.js';
+import { API_LANG, asArray, daysAgo, el, els, euro, localDay, sleep, toPrice } from './core.js';
 import { withIcon } from './icons.js';
 import { entryValue, getCollection, saveCollection, WISHLIST } from './collection.js';
 import { renderBalance } from './market.js';
@@ -16,6 +16,7 @@ export const VALUE_HISTORY_KEY = 'ygo.valueHistory';
 const ALARM_CHECK_KEY = 'ygo.alarmCheck';
 const MAX_POINTS = 120;
 
+/** @param {CardRef} card */
 export const priceKey = (card) => (card.cardId != null ? `id:${card.cardId}` : `n:${normalizeName(card.name)}`);
 
 /* Preisverlauf je Karte in einer eigenen Datenbank (ein Eintrag pro Karte):
@@ -32,12 +33,13 @@ async function migratePriceHistory() {
     if (!Array.isArray(list)) continue;
     const have = await PriceDB.get(key);
     // falls schon neue Punkte da sind: zusammenführen, ein Punkt pro Tag
-    const merged = new Map([...list, ...(Array.isArray(have) ? have : [])].map((p) => [p[0], p]));
+    const merged = new Map([...list, ...asArray(have)].map((p) => [p[0], p]));
     await PriceDB.set(key, [...merged.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-MAX_POINTS));
   }
   forget(PRICE_HISTORY_KEY);
 }
 
+/** @param {string} key @returns {Promise<[string, number][]>} Tag und Preis */
 export async function priceList(key) {
   await priceMigration;
   const list = await PriceDB.get(key);
@@ -45,9 +47,11 @@ export async function priceList(key) {
 }
 
 // Ein Preis pro Karte und Tag – neuere Werte am selben Tag ersetzen ältere
+/** @param {{ card: CardRef, price: number }[]} items */
 export async function recordPrices(items) {
   await priceMigration;
   const today = localDay();
+  /** @type {Map<string, number>} */
   const latest = new Map();
   items.forEach(({ card, price }) => { if (price > 0) latest.set(priceKey(card), price); });
   for (const [key, price] of latest) {
@@ -73,6 +77,7 @@ function recordCollectionValue() {
 
 /* Kleines Liniendiagramm als SVG */
 
+/** @param {[string, number][]} points  Tag und Wert @param {{ height?: number, label?: (v: number) => string }} [options] */
 function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {}) {
   const width = 320;
   const pad = { l: 6, r: 6, t: 14, b: 18 };
@@ -80,7 +85,9 @@ function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {})
   let min = Math.min(...values);
   let max = Math.max(...values);
   if (max - min < 0.01) { min -= 1; max += 1; }
+  /** @param {number} i */
   const x = (i) => pad.l + (points.length === 1 ? 0.5 : i / (points.length - 1)) * (width - pad.l - pad.r);
+  /** @param {number} v */
   const y = (v) => pad.t + (1 - (v - min) / (max - min)) * (height - pad.t - pad.b);
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -88,7 +95,7 @@ function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {})
   svg.setAttribute('class', 'line-chart');
   svg.setAttribute('role', 'img');
   const first = values[0];
-  const last = values.at(-1);
+  const last = values[values.length - 1];
   svg.setAttribute('aria-label', _t('Verlauf von {0} auf {1}', label(first), label(last)));
   const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
   const area = document.createElementNS(ns, 'path');
@@ -98,17 +105,19 @@ function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {})
   path.setAttribute('d', d);
   path.setAttribute('class', last >= first ? 'chart-line up' : 'chart-line down');
   svg.append(area, path);
+  /** @param {string} content @param {number} tx @param {number} ty @param {string} anchor */
   const text = (content, tx, ty, anchor) => {
     const t = document.createElementNS(ns, 'text');
     t.textContent = content;
-    t.setAttribute('x', tx);
-    t.setAttribute('y', ty);
+    t.setAttribute('x', String(tx));
+    t.setAttribute('y', String(ty));
     t.setAttribute('text-anchor', anchor);
     svg.append(t);
   };
+  /** @param {string} s */
   const fmtDay = (s) => new Date(`${s}T12:00:00`).toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' });
   text(fmtDay(points[0][0]), pad.l, height - 4, 'start');
-  text(fmtDay(points.at(-1)[0]), width - pad.r, height - 4, 'end');
+  text(fmtDay(points[points.length - 1][0]), width - pad.r, height - 4, 'end');
   text(label(max), width - pad.r, 10, 'end');
   const dot = document.createElementNS(ns, 'circle');
   dot.setAttribute('cx', String(x(points.length - 1)));
@@ -119,12 +128,13 @@ function lineChart(points, { height = 120, label = (v) => euro.format(v) } = {})
   return svg;
 }
 
+/** @param {CardRef} card */
 export async function priceHistoryChart(card) {
   const list = await priceList(priceKey(card));
   if (!Array.isArray(list) || list.length < 2) return null;
   const box = el('div', null, { class: 'price-history' });
   const first = list[0][1];
-  const last = list.at(-1)[1];
+  const last = list[list.length - 1][1];
   const change = first ? ((last - first) / first) * 100 : 0;
   box.append(
     el('small', _t('Dein Preisverlauf seit {0}: {1}{2} %', new Date(`${list[0][0]}T12:00:00`).toLocaleDateString(LOCALE), change >= 0 ? '+' : '', change.toFixed(0))),
@@ -137,19 +147,22 @@ export async function priceHistoryChart(card) {
 
 export async function movers(days = 7) {
   const cutoff = daysAgo(days);
+  /** @type {Map<string, { name: string, qty: number, key: string }>} */
   const seen = new Map();
   getCollection().filter((e) => e.collectionId !== WISHLIST).forEach((e) => {
     const key = priceKey(e);
-    if (!seen.has(key)) seen.set(key, { name: e.name, qty: 0, key });
-    seen.get(key).qty += e.quantity;
+    const item = seen.get(key) ?? { name: e.name, qty: 0, key };
+    item.qty += e.quantity;
+    seen.set(key, item);
   });
+  /** @type {{ name: string, qty: number, key: string, from: number, to: number, diff: number, pct: number }[]} */
   const out = [];
   const lists = await Promise.all([...seen.values()].map((item) => priceList(item.key)));
   [...seen.values()].forEach((item, i) => {
     const list = lists[i];
     if (!Array.isArray(list) || list.length < 2) return;
     const base = [...list].reverse().find((p) => p[0] <= cutoff) ?? list[0];
-    const now = list.at(-1);
+    const now = list[list.length - 1];
     if (base === now || !(base[1] > 0)) return;
     const diff = (now[1] - base[1]) * item.qty;
     if (Math.abs(diff) < 0.01) return;
@@ -168,7 +181,7 @@ export function renderValueView() {
   const now = el('div', null, { class: 'value-now' });
   now.append(el('strong', euro.format(value)), el('small', _t('Wert aller Sammlungen (ohne Wunschliste)')));
   els.valueSummary.append(now);
-  [[7, _t('einer Woche')], [30, _t('einem Monat')]].forEach(([days, label]) => {
+  /** @type {[number, string][]} */ ([[7, _t('einer Woche')], [30, _t('einem Monat')]]).forEach(([days, label]) => {
     const cutoff = daysAgo(days);
     const base = [...history].reverse().find((p) => p[0] <= cutoff);
     if (!base) return;
@@ -180,6 +193,7 @@ export function renderValueView() {
   if (history.length >= 2) els.valueChart.append(lineChart(history.slice(-90)));
   else els.valueChart.append(el('p', _t('Der Verlauf entsteht ab jetzt: Jeden Tag, an dem du die App nutzt oder Preise aktualisierst, kommt ein Punkt dazu.'), { class: 'hint' }));
 
+  /** @param {HTMLElement} target @param {Awaited<ReturnType<typeof movers>>} items @param {string} empty */
   const fill = (target, items, empty) => {
     target.replaceChildren();
     if (!items.length) {

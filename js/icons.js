@@ -53,6 +53,7 @@ const ICONS = {
   trendDown: '<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
 };
 
+/** @param {string} name */
 export function icon(name, extraClass = '') {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', `ico${extraClass ? ` ${extraClass}` : ''}`);
@@ -64,12 +65,14 @@ export function icon(name, extraClass = '') {
 }
 
 // Symbol vor den Inhalt eines Elements setzen: withIcon(el('strong', 'Text'), 'bell')
+/** @template {Element} T @param {T} node @param {string | null} name @returns {T} */
 export function withIcon(node, name) {
   if (name) node.prepend(icon(name));
   return node;
 }
 
 // Text eines Elements samt Symbol neu setzen (statt textContent, das das Symbol löschen würde)
+/** @param {Element} node @param {string | null} name @param {string} text */
 export function setIconText(node, name, text) {
   node.replaceChildren(...(name ? [icon(name)] : []), text);
 }

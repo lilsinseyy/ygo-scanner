@@ -2,7 +2,9 @@ import { ctx2d } from './core.js';
 import { _t } from './i18n.js';
 
 export const QR = (() => {
+  /** @type {Record<string, number>} Fehlerkorrektur-Stufe → Zeile der Tabellen */
   const ECL = { L: 0, M: 1, Q: 2, H: 3 };
+  /** @type {Record<string, number>} */
   const FORMAT_BITS = { L: 1, M: 0, Q: 3, H: 2 };
   const ECC_PER_BLOCK = [
     [-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
@@ -17,6 +19,7 @@ export const QR = (() => {
     [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32, 35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81],
   ];
 
+  /** @param {number} ver */
   function numRawDataModules(ver) {
     let result = (16 * ver + 128) * ver + 64;
     if (ver >= 2) {
@@ -26,9 +29,11 @@ export const QR = (() => {
     }
     return result;
   }
+  /** @param {number} ver @param {string} ecl */
   const numDataCodewords = (ver, ecl) => Math.floor(numRawDataModules(ver) / 8) - ECC_PER_BLOCK[ECL[ecl]][ver] * NUM_BLOCKS[ECL[ecl]][ver];
 
   /* Reed-Solomon über GF(2^8), Polynom 0x11D */
+  /** @param {number} x @param {number} y */
   function rsMultiply(x, y) {
     let z = 0;
     for (let i = 7; i >= 0; i--) {
@@ -37,6 +42,7 @@ export const QR = (() => {
     }
     return z & 0xFF;
   }
+  /** @param {number} degree @returns {number[]} */
   function rsDivisor(degree) {
     const result = new Array(degree).fill(0);
     result[degree - 1] = 1;
@@ -50,22 +56,25 @@ export const QR = (() => {
     }
     return result;
   }
+  /** @param {number[]} data @param {number[]} divisor */
   function rsRemainder(data, divisor) {
     const result = divisor.map(() => 0);
     for (const b of data) {
-      const factor = b ^ result.shift();
+      const factor = b ^ (result.shift() ?? 0);
       result.push(0);
       divisor.forEach((coef, i) => { result[i] ^= rsMultiply(coef, factor); });
     }
     return result;
   }
 
+  /** @param {number[]} data @param {number} ver @param {string} ecl */
   function addEccAndInterleave(data, ver, ecl) {
     const numBlocks = NUM_BLOCKS[ECL[ecl]][ver];
     const blockEccLen = ECC_PER_BLOCK[ECL[ecl]][ver];
     const rawCodewords = Math.floor(numRawDataModules(ver) / 8);
     const numShortBlocks = numBlocks - (rawCodewords % numBlocks);
     const shortBlockLen = Math.floor(rawCodewords / numBlocks);
+    /** @type {number[][]} */
     const blocks = [];
     const divisor = rsDivisor(blockEccLen);
     for (let i = 0, k = 0; i < numBlocks; i++) {
@@ -75,6 +84,7 @@ export const QR = (() => {
       if (i < numShortBlocks) dat.push(0);
       blocks.push(dat.concat(ecc));
     }
+    /** @type {number[]} */
     const result = [];
     for (let i = 0; i < blocks[0].length; i++) {
       blocks.forEach((block, j) => {
@@ -84,6 +94,7 @@ export const QR = (() => {
     return result;
   }
 
+  /** @param {number} ver */
   function alignmentPositions(ver) {
     if (ver === 1) return [];
     const numAlign = Math.floor(ver / 7) + 2;
@@ -93,6 +104,7 @@ export const QR = (() => {
     return result;
   }
 
+  /** @param {number[] | Uint8Array} bytes @param {string} [ecl] @param {number | null} [forceMask]  nur für Tests */
   function encode(bytes, ecl = 'M', forceMask = null) {
     // kleinste passende Version suchen
     let ver = 1;
@@ -103,7 +115,9 @@ export const QR = (() => {
     if (ver > 40) throw new Error(_t('Zu viele Daten für einen QR-Code.'));
 
     // Bitstrom: Modus Byte (0100), Länge, Daten, Terminator, Auffüllen
+    /** @type {number[]} */
     const bits = [];
+    /** @param {number} val @param {number} len */
     const push = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
     push(4, 4);
     push(bytes.length, ver < 10 ? 8 : 16);
@@ -112,12 +126,14 @@ export const QR = (() => {
     push(0, Math.min(4, capacity - bits.length));
     push(0, (8 - (bits.length % 8)) % 8);
     for (let pad = 0xEC; bits.length < capacity; pad ^= 0xEC ^ 0x11) push(pad, 8);
+    /** @type {number[]} */
     const data = [];
     for (let i = 0; i < bits.length; i += 8) data.push(bits.slice(i, i + 8).reduce((a, b) => (a << 1) | b, 0));
 
     const size = ver * 4 + 17;
     const modules = Array.from({ length: size }, () => new Array(size).fill(false));
     const isFunction = Array.from({ length: size }, () => new Array(size).fill(false));
+    /** @param {number} x @param {number} y @param {boolean} dark */
     const set = (x, y, dark) => { modules[y][x] = dark; isFunction[y][x] = true; };
 
     // Funktionsmuster
@@ -125,6 +141,7 @@ export const QR = (() => {
       set(6, i, i % 2 === 0);
       set(i, 6, i % 2 === 0);
     }
+    /** @param {number} cx @param {number} cy */
     const finder = (cx, cy) => {
       for (let dy = -4; dy <= 4; dy++) {
         for (let dx = -4; dx <= 4; dx++) {
@@ -143,11 +160,13 @@ export const QR = (() => {
       if ((i === 0 && j === 0) || (i === 0 && j === align.length - 1) || (i === align.length - 1 && j === 0)) return;
       for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
     }));
+    /** @param {number} mask */
     const drawFormat = (mask) => {
       const dataBits = (FORMAT_BITS[ecl] << 3) | mask;
       let rem = dataBits;
       for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
       const b = ((dataBits << 10) | rem) ^ 0x5412;
+      /** @param {number} i */
       const bit = (i) => ((b >>> i) & 1) !== 0;
       for (let i = 0; i <= 5; i++) set(8, i, bit(i));
       set(8, 7, bit(6));
@@ -190,6 +209,7 @@ export const QR = (() => {
       }
     }
 
+    /** @type {((x: number, y: number) => boolean)[]} */
     const maskFn = [
       (x, y) => (x + y) % 2 === 0,
       (x, y) => y % 2 === 0,
@@ -200,6 +220,7 @@ export const QR = (() => {
       (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 === 0,
       (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 === 0,
     ];
+    /** @param {number} m */
     const applyMask = (m) => {
       for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!isFunction[y][x] && maskFn[m](x, y)) modules[y][x] = !modules[y][x];
     };
@@ -207,11 +228,13 @@ export const QR = (() => {
     // Strafpunkte nach Norm – die Maske mit den wenigsten gewinnt
     const penalty = () => {
       let score = 0;
+      /** @param {(a: number, b: number) => boolean} get */
       const runs = (get) => {
         for (let a = 0; a < size; a++) {
           let runColor = false;
           let runLen = 0;
           const history = [0, 0, 0, 0, 0, 0, 0];
+          /** @param {number} len */
           const addHistory = (len) => {
             if (history[0] === 0) len += size;
             history.pop();
@@ -275,6 +298,7 @@ export const QR = (() => {
     return { size, modules, version: ver };
   }
 
+  /** @param {{ size: number, modules: boolean[][] }} qr */
   function toCanvas(qr, scale = 8, border = 4) {
     const c = document.createElement('canvas');
     const n = (qr.size + border * 2) * scale;

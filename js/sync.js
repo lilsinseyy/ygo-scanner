@@ -6,7 +6,7 @@ import { currentDeckId, renderDeckEditor, renderDeckList } from './decks.js';
 import { buildBackup, dataHash, takeSnapshot } from './backup.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { load, save } from './store.js';
-import { present } from './core.js';
+import { asArray, present } from './core.js';
 import { hashMap, merge3, presence } from './merge.js';
 import { getOpenings, OPENINGS_KEY } from './openings.js';
 import { getProfile, PROFILE_KEY } from './profile.js';
@@ -15,25 +15,35 @@ import { getDecks, sanitizeDeck, saveDecks } from './decks-data.js';
 
 const SYNC_BASE_KEY = 'ygo.syncBase';
 
+/** @param {unknown} list @returns {any[]} */
 const validIdList = (list) => (Array.isArray(list) ? list.filter((x) => x && typeof x === 'object' && typeof x.id === 'string' && x.id) : []);
 
 // Stand aus Drive in die App übernehmen; gibt eine Zusammenfassung zurück
+/** @param {any} remote  Inhalt der Datei in Google Drive */
 export function applyRemoteBackup(remote) {
   const base = load(SYNC_BASE_KEY, null) ?? {};
   const total = { added: 0, changed: 0, removed: 0, conflicts: 0 };
-  const add = (c) => Object.keys(total).forEach((k) => { total[k] += c[k]; });
+  /** @param {typeof total} c */
+  const add = (c) => {
+    total.added += c.added;
+    total.changed += c.changed;
+    total.removed += c.removed;
+    total.conflicts += c.conflicts;
+  };
+  /** @type {string[]} */
   const changes = [];
 
-  const coll = merge3(getCollection(), (Array.isArray(remote.collection) ? remote.collection : []).map(sanitizeEntry).filter(present), base.collection);
-  const decks = merge3(getDecks(), (Array.isArray(remote.decks) ? remote.decks : []).map(sanitizeDeck).filter(present), base.decks, {
+  const coll = merge3(getCollection(), asArray(remote.collection).map(sanitizeEntry).filter(present), base.collection);
+  const decks = merge3(getDecks(), asArray(remote.decks).map(sanitizeDeck).filter(present), base.decks, {
     resolve: (l, r) => (Date.parse(r.updated) > Date.parse(l.updated) ? r : l),
   });
   const folders = merge3(getCollections(), validIdList(remote.collections).map((c) => ({ id: c.id.slice(0, 64), name: String(c.name ?? '').trim().slice(0, 40) || _t('Sammlung') })), base.collections);
   const sales = merge3(getSales(), validIdList(remote.sales), base.sales, { hash: presence });
   const openings = merge3(getOpenings(), validIdList(remote.openings), base.openings, { hash: presence });
 
-  [coll, decks, folders, sales, openings].filter(Boolean).forEach((m) => add(m.count));
-  const touched = (m) => m && (m.fromRemote.length || m.count.removed);
+  [coll, decks, folders, sales, openings].forEach((m) => add(m.count));
+  /** @param {{ fromRemote: string[], count: typeof total }} m */
+  const touched = (m) => m.fromRemote.length > 0 || m.count.removed > 0;
   if ([coll, decks, folders, sales, openings].some(touched)) takeSnapshot('vor Abgleich');
 
   if (touched(folders)) { saveCollections(folders.list); changes.push(_t('Ordner§sync')); }
@@ -73,7 +83,9 @@ export function saveSyncBase() {
 }
 
 // Fingerabdruck unabhängig von der Reihenfolge (die darf auf beiden Geräten verschieden sein)
+/** @param {{ id: string }[]} list */
 const sortById = (list) => [...list].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+/** @param {{ collection?: { id: string }[], collections?: { id: string }[], decks?: { id: string }[], sales?: { id: string }[] }} data */
 function syncHash(data) {
   return dataHash({
     collection: sortById(data.collection ?? []),
@@ -85,19 +97,22 @@ function syncHash(data) {
 
 export const localSyncHash = () => syncHash(buildBackup());
 
+/** @param {any} remote */
 export function remoteHash(remote) {
   return syncHash({
-    collection: (Array.isArray(remote.collection) ? remote.collection : []).map(sanitizeEntry).filter(present),
+    collection: asArray(remote.collection).map(sanitizeEntry).filter(present),
     collections: validIdList(remote.collections).map((c) => ({ id: c.id.slice(0, 64), name: String(c.name ?? '').trim().slice(0, 40) || _t('Sammlung') })),
-    decks: (Array.isArray(remote.decks) ? remote.decks : []).map(sanitizeDeck).filter(present),
+    decks: asArray(remote.decks).map(sanitizeDeck).filter(present),
     sales: validIdList(remote.sales),
   });
 }
 
+/** @param {ReturnType<typeof applyRemoteBackup> | null} report */
 export function syncSummary(report) {
   if (!report) return '';
+  /** @type {string[]} */
   const parts = [];
-  if (report.added) parts.push(`${report.added} neu`);
+  if (report.added) parts.push(_t('{0} neu', report.added));
   if (report.changed) parts.push(_t('{0} geändert', report.changed));
   if (report.removed) parts.push(_t('{0} gelöscht', report.removed));
   if (report.conflicts) parts.push(_t('{0} auf beiden Geräten bearbeitet', report.conflicts));

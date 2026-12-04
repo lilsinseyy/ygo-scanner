@@ -7,10 +7,15 @@ import { downloadFile } from './files.js';
 let lastScanReport = null;
 
 // nur einfache Werte übernehmen (keine Bilder/Canvas-Objekte)
+/** @param {object} obj */
 function plainValues(obj) {
   return Object.fromEntries(Object.entries(obj ?? {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v) || v === null));
 }
 
+/**
+ * @param {{ result: ReturnType<typeof import('./photocheck.js').evaluate>,
+ *   found: Awaited<ReturnType<typeof import('./scan.js').recognizeScan>>, source: string }} scan
+ */
 export function rememberScanReport({ result, found, source }) {
   const { art, card, ocrNote } = found;
   lastScanReport = {

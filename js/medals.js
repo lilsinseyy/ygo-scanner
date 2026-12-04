@@ -3,6 +3,7 @@ import { el, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 
 // Metalle: dunkel → mittel → Glanz → mittel (für Verläufe)
+/** @type {Record<string, string[]>} */
 const MEDAL_METALS = {
   bronze: ['#4a2810', '#a5622c', '#f2b77c', '#7a4520'],
   silver: ['#4d5157', '#b5bac1', '#f7f9fb', '#7c8188'],
@@ -12,6 +13,7 @@ const MEDAL_METALS = {
   obsidian: ['#020203', '#25252e', '#7a7a92', '#111117'],
 };
 
+/** @type {Record<string, string[]>} */
 const MEDAL_ENAMEL = {
   red: ['#ff6b6b', '#b3202b', '#5c0c12'],
   blue: ['#6fa0ff', '#1f4fa8', '#0b2350'],
@@ -25,6 +27,7 @@ const MEDAL_ENAMEL = {
 };
 
 // Ordensbänder: Streifen von links nach rechts
+/** @type {Record<string, string[]>} */
 const RIBBONS = {
   royal: ['#1f4fa8', '#f3d27a', '#1f4fa8'],
   crimson: ['#9c1c28', '#f5f1e6', '#9c1c28'],
@@ -40,6 +43,8 @@ const RIBBONS = {
 };
 
 /* Entwürfe. shape: round | hex | star5 | star8 | sun | cross | shield | laurel */
+/** @typedef {{ shape: string, metal: string, enamel: string, ribbon: string, icon?: string }} MedalDesign */
+/** @type {Record<string, MedalDesign>} */
 export const MEDAL_DESIGNS = {
   // Sammlung
   first: { shape: 'round', metal: 'bronze', enamel: 'blue', ribbon: 'royal' },
@@ -102,6 +107,7 @@ export const MEDAL_DESIGNS = {
 };
 
 // Ränge: Metall und Form steigen mit
+/** @type {MedalDesign[]} */
 export const RANK_DESIGNS = [
   { shape: 'round', metal: 'bronze', enamel: 'green', ribbon: 'forest' },
   { shape: 'round', metal: 'silver', enamel: 'blue', ribbon: 'ocean' },
@@ -127,11 +133,14 @@ const MCX = 50;
 const MCY = 88;
 const MR = 32;
 
+/** @param {number[][]} points */
 function medalPolygon(points) {
   return `M${points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z`;
 }
 
+/** @param {number} n @param {number} outer @param {number} inner */
 function medalStarPoints(n, outer, inner, rotate = -Math.PI / 2) {
+  /** @type {number[][]} */
   const pts = [];
   for (let i = 0; i < n * 2; i++) {
     const r = i % 2 ? inner : outer;
@@ -141,6 +150,7 @@ function medalStarPoints(n, outer, inner, rotate = -Math.PI / 2) {
   return pts;
 }
 
+/** @param {string} shape */
 function medalShapePath(shape) {
   switch (shape) {
     case 'hex': return medalPolygon(Array.from({ length: 6 }, (_, i) => {
@@ -152,6 +162,7 @@ function medalShapePath(shape) {
     case 'sun': return medalPolygon(medalStarPoints(16, MR + 3, MR * 0.8));
     case 'cross': {
       const arm = [[-6, -9], [-16, -MR - 1], [0, -MR + 6], [16, -MR - 1], [6, -9]];
+      /** @type {number[][]} */
       const pts = [];
       for (let k = 0; k < 4; k++) {
         const a = (k * Math.PI) / 2;
@@ -166,6 +177,7 @@ function medalShapePath(shape) {
   }
 }
 
+/** @param {string} fill */
 function laurelLeaves(fill) {
   let out = '';
   for (const side of [-1, 1]) {
@@ -180,6 +192,7 @@ function laurelLeaves(fill) {
   return out;
 }
 
+/** @param {string} id @param {string[]} colors */
 function ribbonSvg(id, colors) {
   const stops = colors.map((c, i) => {
     const a = (i / colors.length) * 100;
@@ -193,6 +206,7 @@ function ribbonSvg(id, colors) {
     <path d="M36,52 H64 L62,47 H38 Z" fill="#000" opacity=".3"/>`;
 }
 
+/** @param {MedalDesign} design @param {string} icon */
 function medalSvg(design, icon) {
   const id = `md${++medalSeq}`;
   const [dark, mid, shine, mid2] = MEDAL_METALS[design.metal] ?? MEDAL_METALS.bronze;
@@ -228,6 +242,11 @@ function medalSvg(design, icon) {
 /* ---------- Bausteine für die Oberfläche ---------- */
 
 // Ein Orden als <li>: vorne die Medaille, antippen dreht sie um (Rückseite: wofür es ihn gibt)
+/**
+ * @typedef {{ key: string, icon: string, label: string, need?: string, done: boolean, design?: MedalDesign }} Medal
+ */
+
+/** @param {Medal} medal */
 export function medalItem({ key, icon, label, need, done, design }) {
   const li = el('li', null, { class: done ? 'badge medal done' : 'badge medal', 'data-medal': key });
   const button = el('button', null, { type: 'button', class: 'medal-flip', 'aria-label': `${label} – ${done ? _t('Erreicht') : _t('Noch nicht erreicht')}${need ? `: ${need}` : ''}` });
@@ -243,18 +262,21 @@ export function medalItem({ key, icon, label, need, done, design }) {
   return li;
 }
 
+/** @param {Medal[]} items */
 export function medalList(items) {
   const ul = el('ul', null, { class: 'badges medals' });
   items.forEach((item) => ul.append(medalItem(item)));
   return ul;
 }
 
+/** @param {MedalDesign} design @param {string} icon */
 export function medalBadge(design, icon, cls = 'medal-mini') {
   const span = el('span', null, { class: cls, 'aria-hidden': 'true' });
   span.innerHTML = medalSvg(design, icon);
   return span;
 }
 
+/** @param {number} index */
 export const rankDesign = (index) => RANK_DESIGNS[Math.min(index, RANK_DESIGNS.length - 1)];
 
 export function initMedals() {

@@ -17,6 +17,7 @@ export const SHOWCASE_KEY = 'ygo.showcase';
 
 const quizBest = () => quizStats().best;
 
+/** @type {(Unlock & { count: number })[]} */
 export const SHOWCASE_LAYOUTS = [
   { id: 'grid9', label: _t('3 × 3'), need: _t('immer verfügbar'), ok: () => true, free: true, count: 9 },
   { id: 'grid4', label: _t('2 × 2'), need: _t('immer verfügbar'), ok: () => true, free: true, count: 4 },
@@ -25,8 +26,10 @@ export const SHOWCASE_LAYOUTS = [
   { id: 'grid12', label: _t('4 × 3'), need: _t('250 Karten gesammelt'), ok: cardsAtLeast(250), count: 12 },
 ];
 
+/** @param {string} id */
 const layoutCount = (id) => SHOWCASE_LAYOUTS.find((l) => l.id === id)?.count ?? 9;
 
+/** @type {Unlock[]} */
 const SHOWCASE_BACKGROUNDS = [
   { id: 'velvet', label: _t('Samt'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'parchment', label: _t('Pergament'), need: _t('immer verfügbar'), ok: () => true, free: true },
@@ -38,6 +41,7 @@ const SHOWCASE_BACKGROUNDS = [
   { id: 'millennium', label: _t('Millennium-Gold'), need: _t('erstes komplettes Set'), ok: () => cs().sets >= 1 },
 ];
 
+/** @type {Unlock[]} */
 export const SHOWCASE_FRAMES = [
   { id: 'plain', label: _t('Schlicht'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'gold', label: _t('Goldrahmen'), need: _t('25 Karten gesammelt'), ok: cardsAtLeast(25) },
@@ -47,6 +51,7 @@ export const SHOWCASE_FRAMES = [
 ];
 
 // Gehäuse der Vitrine
+/** @type {Unlock[]} */
 const SHOWCASE_CASES = [
   { id: 'oak', label: _t('Eiche'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'black', label: _t('Klavierlack'), need: _t('immer verfügbar'), ok: () => true, free: true },
@@ -71,6 +76,7 @@ const SHOWCASE_PICKS = [
 export function showcaseSettings() {
   const raw = load(SHOWCASE_KEY, {}) ?? {};
   const profile = getProfile();
+  /** @param {Unlock[]} list @param {string} id */
   const pick = (list, id) => (list.find((x) => x.id === id && available(x, profile)) ?? list[0]).id;
   return {
     pick: SHOWCASE_PICKS.some(([id]) => id === raw.pick) ? raw.pick : 'value',
@@ -80,18 +86,22 @@ export function showcaseSettings() {
     cabinet: pick(SHOWCASE_CASES, raw.cabinet),
     title: typeof raw.title === 'string' ? raw.title.slice(0, 30) : '',
     prices: raw.prices !== false,
-    custom: Array.isArray(raw.custom) ? raw.custom.filter((id) => typeof id === 'string').slice(0, 12) : [],
+    /** @type {string[]} */
+    custom: Array.isArray(raw.custom) ? raw.custom.filter((/** @type {unknown} */ id) => typeof id === 'string').slice(0, 12) : [],
   };
 }
 
+/** @param {Partial<ReturnType<typeof showcaseSettings>>} patch */
 const saveShowcase = (patch) => save(SHOWCASE_KEY, { ...showcaseSettings(), ...patch });
 
+/** @type {Record<string, number>} */
 const FOIL_RANK = { secret: 2, holo: 1, plain: 0 };
 
 function showcaseCandidates() {
   return getCollection().filter((e) => e.collectionId !== WISHLIST && e.kind !== 'sealed');
 }
 
+/** @param {ReturnType<typeof showcaseSettings>} settings */
 export function showcaseCards(settings) {
   const count = layoutCount(settings.layout);
   const all = showcaseCandidates();
@@ -99,7 +109,9 @@ export function showcaseCards(settings) {
     const byId = new Map(all.map((e) => [e.id, e]));
     return settings.custom.map((id) => byId.get(id)).filter(present).slice(0, count);
   }
+  /** @param {CollectionEntry} e */
   const price = (e) => Number(e.price) || 0;
+  /** @type {Record<string, (a: CollectionEntry, b: CollectionEntry) => number>} */
   const sorters = {
     value: (a, b) => price(b) - price(a),
     rare: (a, b) => FOIL_RANK[foilOf(b.rarity)] - FOIL_RANK[foilOf(a.rarity)] || price(b) - price(a),
@@ -147,6 +159,7 @@ function renderShowcaseControls() {
 }
 
 // Eigene Auswahl: Karten antippen (Reihenfolge = Reihenfolge in der Vitrine)
+/** @param {ReturnType<typeof showcaseSettings>} settings */
 function renderShowcasePicker(settings) {
   els.showcaseChoose.hidden = settings.pick !== 'custom';
   if (settings.pick !== 'custom') return;
@@ -161,6 +174,7 @@ function renderShowcasePicker(settings) {
   }));
 }
 
+/** @param {string} id */
 function toggleShowcaseCard(id) {
   const settings = showcaseSettings();
   const count = layoutCount(settings.layout);
@@ -195,6 +209,7 @@ export function initShowcase() {
   els.showcaseOpen.addEventListener('click', openShowcase);
   els.showcaseClose.addEventListener('click', () => els.showcaseDialog.close());
   els.showcaseShare.addEventListener('click', shareShowcase);
+  /** @param {HTMLInputElement | HTMLSelectElement} input @param {string} key @param {() => unknown} [value] */
   const bind = (input, key, value = () => input.value) => input.addEventListener(input.tagName === 'INPUT' && input.type === 'text' ? 'input' : 'change', () => {
     saveShowcase({ [key]: value() });
     refreshShowcase();
@@ -208,6 +223,7 @@ export function initShowcase() {
   bind(els.showcasePrices, 'prices', () => els.showcasePrices.checked);
   els.showcaseChooseList.addEventListener('click', (event) => {
     const button = targetClosest(event, '[data-showcase-card]');
-    if (button) toggleShowcaseCard(button.dataset.showcaseCard);
+    const id = button?.dataset.showcaseCard;
+    if (id) toggleShowcaseCard(id);
   });
 }

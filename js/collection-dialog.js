@@ -2,11 +2,12 @@
 
 import { _t } from './i18n.js';
 import {
-  CONDITIONS, CONFIG, EDITIONS, els, LANG_NAMES, localDay, newId, session, targetClosest, toPrice,
+  $$, CONDITIONS, CONFIG, EDITIONS, els, LANG_NAMES, localDay, newId, session, targetClosest,
+  toPrice,
 } from './core.js';
 import {
   collectionName, defaultTarget, fillCollectionOptions, getCollection, GRADERS, MARKS, mergeInto,
-  mergeKey, PRODUCTS, removeFromWishlist, sanitizeEntry, saveCollection, WISHLIST,
+  mergeKey, newEntry, PRODUCTS, removeFromWishlist, saveCollection, WISHLIST,
 } from './collection.js';
 import { authSummary } from './auth.js';
 import { isPhoto, PhotoDB } from './photos.js';
@@ -16,19 +17,25 @@ import { Events } from './events.js';
 import { save } from './store.js';
 import { showToast } from './toast.js';
 
-let dialogAuth = null; // Check-Ergebnis, das mit dem Dialog gespeichert wird
-let dialogCardId = null; // Datenbank-ID der Karte im Dialog
-let dialogExtra = {}; // Foto, Archetyp, Grading – werden mit dem Dialog gespeichert
-let editingId = null; // ID des Eintrags, der im Dialog bearbeitet wird
-let dialogApiPrice = null; // vorbefüllter API-Preis, um manuelle Änderungen zu erkennen
+/** @type {CollectionEntry['auth']} Check-Ergebnis, das mit dem Dialog gespeichert wird */
+let dialogAuth = null;
+/** @type {number | null} Datenbank-ID der Karte im Dialog */
+let dialogCardId = null;
+/** @type {{ photo?: string | null, archetype?: string, grading?: CollectionEntry['grading'] }} wird mit dem Dialog gespeichert */
+let dialogExtra = {};
+/** @type {string | null} ID des Eintrags, der im Dialog bearbeitet wird */
+let editingId = null;
+/** @type {number | null} vorbefüllter API-Preis, um manuelle Änderungen zu erkennen */
+let dialogApiPrice = null;
 
 let dialogKind = 'card';
 
+/** @param {string} kind  card oder sealed */
 function setDialogKind(kind) {
   dialogKind = kind;
-  els.fKind.querySelectorAll('[data-kind]').forEach((/** @type {HTMLElement} */ b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
-  els.cardDialog.querySelectorAll('.card-only').forEach((/** @type {HTMLElement} */ n) => { n.hidden = kind !== 'card'; });
-  els.cardDialog.querySelectorAll('.sealed-only').forEach((/** @type {HTMLElement} */ n) => { n.hidden = kind !== 'sealed'; });
+  $$('[data-kind]', els.fKind).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
+  $$('.card-only', els.cardDialog).forEach((n) => { n.hidden = kind !== 'card'; });
+  $$('.sealed-only', els.cardDialog).forEach((n) => { n.hidden = kind !== 'sealed'; });
   els.fNameLabel.textContent = kind === 'sealed' ? _t('Produktname *') : _t('Kartenname *');
   els.fName.placeholder = kind === 'sealed' ? _t('z. B. Legend of Blue Eyes Booster') : '';
 }
@@ -39,6 +46,7 @@ function updateGradeFields() {
   els.fCert.hidden = !graded;
 }
 
+/** @param {Record<string, any>} [prefill]  Eintrag, Preisabfrage oder einzelne Felder @param {string | null} [id]  beim Bearbeiten */
 export function openCardDialog(prefill = {}, id = null) {
   editingId = id;
   els.dialogTitle.textContent = id ? _t('Karte bearbeiten') : _t('Karte hinzufügen');
@@ -91,6 +99,7 @@ function readCardForm() {
   const quantity = Number.parseInt(els.fQuantity.value, 10);
   const priceRaw = els.fPrice.value.trim();
   const price = priceRaw === '' ? null : toPrice(priceRaw);
+  /** @param {string} text @param {HTMLElement} field */
   const fail = (text, field) => {
     els.formError.textContent = text;
     field.focus();
@@ -102,10 +111,11 @@ function readCardForm() {
   return { name, quantity, price };
 }
 
+/** @param {{ name: string, quantity: number, price: number | null }} input */
 function buildEntryFromForm({ name, quantity, price }) {
   const priceManual = price != null && price !== dialogApiPrice;
   const hasPurchase = els.fPurchase.value.trim() !== '';
-  return sanitizeEntry({
+  return newEntry({
     id: editingId ?? newId(),
     name,
     code: els.fCode.value,
@@ -137,6 +147,7 @@ function buildEntryFromForm({ name, quantity, price }) {
 }
 
 // Bearbeiten: Eintrag ersetzen, dabei Hinzufügedatum und ermittelte Daten behalten
+/** @param {CollectionEntry[]} collection @param {CollectionEntry} data */
 function replaceEntry(collection, data) {
   const index = collection.findIndex((e) => e.id === editingId);
   if (index === -1) {
@@ -152,6 +163,7 @@ function replaceEntry(collection, data) {
 }
 
 // Neu: gleiche Karte (Sammlung, Name, Set, Sprache, Zustand, Auflage) → Anzahl erhöhen; Wunschliste abhaken
+/** @param {CollectionEntry[]} collection @param {CollectionEntry} data */
 function addEntry(collection, data) {
   const before = collection.find((e) => mergeKey(e) === mergeKey(data));
   const merged = mergeInto(collection, data);
@@ -168,6 +180,7 @@ function addEntry(collection, data) {
   return result.list;
 }
 
+/** @param {Event} event */
 function handleCardSubmit(event) {
   event.preventDefault();
   const input = readCardForm();
@@ -188,7 +201,7 @@ export function initCardDialog() {
   els.cancelDialog.addEventListener('click', closeCardDialog);
   els.fKind.addEventListener('click', (event) => {
     const button = targetClosest(event, '[data-kind]');
-    if (button) setDialogKind(button.dataset.kind);
+    if (button) setDialogKind(button.dataset.kind ?? 'card');
   });
   els.fGradeCompany.addEventListener('change', updateGradeFields);
   els.addSealed.addEventListener('click', () => openCardDialog({ kind: 'sealed' }));

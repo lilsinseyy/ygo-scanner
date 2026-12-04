@@ -7,8 +7,8 @@ import {
 import { withIcon } from './icons.js';
 import {
   ALL, collectionName, defaultTarget, entryValue, fillCollectionOptions, getCollection,
-  getCollections, MAIN_COLLECTION, MARKS, mergeInto, PRODUCTS, sameCard, sanitizeEntry,
-  saveCollection, saveCollections, WISHLIST,
+  getCollections, MAIN_COLLECTION, MARKS, mergeInto, newEntry, PRODUCTS, sameCard, saveCollection,
+  saveCollections, WISHLIST,
 } from './collection.js';
 import { takeSnapshot } from './backup.js';
 import { PhotoDB } from './photos.js';
@@ -34,6 +34,7 @@ function renderCollectionPicker() {
   if ([...els.seriesTarget.options].some((o) => o.value === seriesTo)) els.seriesTarget.value = seriesTo;
 }
 
+/** @param {string} text */
 export function setCollectionStatus(text) {
   els.collectionStatus.textContent = text;
 }
@@ -53,7 +54,9 @@ export function filteredCollection() {
     return [e.name, e.code, e.rarity, e.note, e.location].some((v) => v.toLowerCase().includes(query));
   });
 
+  /** @param {CollectionEntry} a @param {CollectionEntry} b */
   const byName = (a, b) => a.name.localeCompare(b.name, 'de');
+  /** @type {Record<string, (a: CollectionEntry, b: CollectionEntry) => number>} */
   const sorters = {
     date: (a, b) => b.added.localeCompare(a.added),
     name: byName,
@@ -131,6 +134,7 @@ export function renderCollection() {
   appendCollectionItems(0, collectionShown);
 }
 
+/** @param {number} from @param {number} to */
 function appendCollectionItems(from, to) {
   if (!collectionPage) return;
   const { list, ace, gameProfile } = collectionPage;
@@ -160,6 +164,7 @@ function showMoreCollection() {
   appendCollectionItems(from, collectionShown);
 }
 
+/** @param {CollectionEntry} e @param {string | null} ace  Eintrag mit den meisten Siegen im Kartenspiel @param {Profile} gameProfile */
 function collectionItem(e, ace, gameProfile) {
   const li = el('li', null, { class: 'card-entry' });
 
@@ -231,10 +236,11 @@ function collectionItem(e, ace, gameProfile) {
   return li;
 }
 
+/** @param {Event} event */
 function handleCollectionClick(event) {
   const button = targetClosest(event, 'button[data-action]');
   if (!button) return;
-  const { action, id } = button.dataset;
+  const { action, id = '' } = button.dataset;
   if (action === 'more') {
     showMoreCollection();
     return;
@@ -274,20 +280,23 @@ function handleCollectionClick(event) {
   }
 }
 
+/** @type {string | null} */
 let movingId = null;
 
+/** @param {CollectionEntry} entry */
 function openMoveDialog(entry) {
   movingId = entry.id;
   const fromWishlist = entry.collectionId === WISHLIST;
   els.moveTitle.textContent = fromWishlist ? _t('Karte bekommen – wohin?') : _t('Verschieben');
   els.moveCard.textContent = `${entry.name} · ${entry.quantity}× in „${collectionName(entry.collectionId)}“`;
   fillCollectionOptions(els.moveTarget, { exclude: entry.collectionId, includeWishlist: !fromWishlist, value: defaultTarget() });
-  els.moveQty.max = entry.quantity;
-  els.moveQty.value = entry.quantity;
+  els.moveQty.max = String(entry.quantity);
+  els.moveQty.value = String(entry.quantity);
   els.moveSell.hidden = fromWishlist;
   els.moveDialog.showModal();
 }
 
+/** @param {Event} event */
 function handleMove(event) {
   event.preventDefault();
   const collection = getCollection();
@@ -296,7 +305,7 @@ function handleMove(event) {
   const qty = clamp(Number.parseInt(els.moveQty.value, 10) || 1, 1, entry?.quantity ?? 1);
   if (!entry || !target) return;
   entry.quantity -= qty;
-  mergeInto(collection, sanitizeEntry({ ...entry, id: newId(), quantity: qty, collectionId: target, added: new Date().toISOString() }));
+  mergeInto(collection, newEntry({ ...entry, id: newId(), quantity: qty, collectionId: target, added: new Date().toISOString() }));
   saveCollection(collection.filter((e) => e.quantity > 0));
   els.moveDialog.close();
   showToast(`${qty}× ${entry.name} → ${collectionName(target)}`);
@@ -304,6 +313,7 @@ function handleMove(event) {
 
 let collDialogMode = 'new';
 
+/** @param {string} mode  new oder rename */
 function openCollDialog(mode) {
   collDialogMode = mode;
   els.collDialogTitle.textContent = mode === 'new' ? _t('Neue Sammlung') : _t('Sammlung umbenennen');
@@ -314,6 +324,7 @@ function openCollDialog(mode) {
   els.collName.focus();
 }
 
+/** @param {Event} event */
 function handleCollSubmit(event) {
   event.preventDefault();
   const name = els.collName.value.trim().slice(0, 40);
@@ -362,6 +373,7 @@ function deleteActiveCollection() {
   if (!window.confirm(question)) return;
   takeSnapshot('vor Löschen einer Sammlung');
   const collection = getCollection();
+  /** @type {CollectionEntry[]} */
   const moved = [];
   collection.forEach((e) => {
     if (e.collectionId === session.activeCollection) moved.push({ ...e, collectionId: MAIN_COLLECTION });
@@ -409,13 +421,14 @@ export function initCollection() {
   });
 }
 
+/** @param {{ name: string, id: number, code?: string, rarity?: string, archetype?: string, price?: number | null }[]} cards */
 export function wishCards(cards) {
   const collection = getCollection();
   let added = 0;
   cards.forEach((c) => {
     const wished = collection.some((e) => e.collectionId === WISHLIST && sameCard(e, { name: c.name, cardId: c.id }));
     if (wished) return;
-    mergeInto(collection, sanitizeEntry({
+    mergeInto(collection, newEntry({
       id: newId(), name: c.name, cardId: c.id, code: c.code, rarity: c.rarity, archetype: c.archetype,
       quantity: 1, price: c.price, language: els.language.value, condition: 'NM', collectionId: WISHLIST,
     }));

@@ -1,4 +1,4 @@
-import { $, CONFIG, els, targetClosest } from './core.js';
+import { $, $$, byId, CONFIG, els, targetClosest } from './core.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 
@@ -8,20 +8,23 @@ import { load, save } from './store.js';
    hinter dem Zahnrad oben rechts. */
 
 const TABS = ['scan', 'preis', 'echtheit', 'sammlung', 'decks', 'handel', 'spielen', 'einstellungen'];
+/** @type {Record<string, string>} */
 const TAB_GROUP = { preis: 'scan', echtheit: 'scan' };
 const SCAN_SUBS = ['scan', 'preis', 'echtheit'];
 let currentTab = 'scan';
 let lastScanSub = 'scan';
 let lastMainTab = 'scan';
 
+/** @param {string} name */
 const tabGroup = (name) => TAB_GROUP[name] || name;
 
+/** @param {string} name @param {{ push?: boolean }} [options]  push: im Verlauf merken (Zurück-Taste) */
 export function showTab(name, { push = true } = {}) {
   if (!TABS.includes(name)) name = 'scan';
   const group = tabGroup(name);
-  TABS.forEach((tab) => { els[`panel-${tab}`].hidden = tab !== name; });
-  document.querySelectorAll('.tabbar [data-tab]').forEach((/** @type {HTMLElement} */ tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === group)));
-  SCAN_SUBS.forEach((sub) => els[`sub-${sub}`].setAttribute('aria-pressed', String(sub === name)));
+  TABS.forEach((tab) => { byId(`panel-${tab}`).hidden = tab !== name; });
+  $$('.tabbar [data-tab]').forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === group)));
+  SCAN_SUBS.forEach((sub) => byId(`sub-${sub}`).setAttribute('aria-pressed', String(sub === name)));
   els.scanSwitch.hidden = group !== 'scan';
   els['tab-einstellungen'].classList.toggle('is-open', name === 'einstellungen');
   if (group === 'scan') lastScanSub = name;
@@ -36,6 +39,7 @@ export function showTab(name, { push = true } = {}) {
   if (push && location.hash !== `#${name}`) history.pushState(null, '', `#${name}`);
 }
 
+/** @param {string} name  Bereich mit Neuigkeiten */
 export function markNews(name) {
   if (!$(`panel-${name}`)?.hidden) return;
   $(`tab-${tabGroup(name)}`)?.classList.add('has-news');
@@ -47,18 +51,19 @@ export function initTabs() {
     const tab = targetClosest(event, '[data-tab]');
     if (!tab) return;
     // „Scannen“ öffnet die zuletzt benutzte Unteransicht
-    const target = tab.dataset.tab === 'scan' && tabGroup(currentTab) !== 'scan' ? lastScanSub : tab.dataset.tab;
+    const target = tab.dataset.tab === 'scan' && tabGroup(currentTab) !== 'scan' ? lastScanSub : tab.dataset.tab ?? 'scan';
     showTab(target);
   });
   document.addEventListener('click', (event) => {
     const link = targetClosest(event, '[data-goto]');
-    if (link) showTab(link.dataset.goto);
+    if (link) showTab(link.dataset.goto ?? 'scan');
   });
   els.settingsBack.addEventListener('click', () => showTab(lastMainTab));
   window.addEventListener('popstate', () => showTab(location.hash.slice(1), { push: false }));
   showTab(location.hash.slice(1), { push: false });
 }
 
+/** @param {string} theme  light oder dark */
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   els.themeButton.setAttribute('aria-pressed', String(theme === 'dark'));

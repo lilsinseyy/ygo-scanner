@@ -22,9 +22,11 @@ export function longestScanStreak() {
   return best;
 }
 
+/** @param {CollectionEntry[]} owned */
 function completeSets(owned) {
   const sets = load(SETS_INFO_KEY, null)?.sets;
   if (!sets) return 0;
+  /** @type {Record<string, Set<string>>} */
   const have = {};
   owned.forEach((e) => {
     const code = splitCode(e.code);
@@ -48,4 +50,5 @@ export const cs = cachedUntilChange(() => {
 });
 
 
+/** @param {number} n */
 export const cardsAtLeast = (n) => () => cs().cards >= n;

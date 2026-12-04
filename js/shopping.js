@@ -1,11 +1,12 @@
 import { _t, _tn } from './i18n.js';
 import {
-  clamp, EDITIONS, el, els, euro, LANG_NAMES, localDay, newId, pl, session, targetClosest, toPrice,
+  clamp, EDITIONS, el, els, euro, LANG_NAMES, localDay, newId, pl, present, session, targetClosest,
+  toPrice,
 } from './core.js';
 import { setIconText } from './icons.js';
 import {
-  collectionName, defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, removeFromWishlist,
-  sameCard, sanitizeEntry, saveCollection, WISHLIST,
+  collectionName, defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, newEntry,
+  removeFromWishlist, sameCard, saveCollection, WISHLIST,
 } from './collection.js';
 import { takeSnapshot } from './backup.js';
 import { searchCardsInto } from './trade.js';
@@ -26,11 +27,14 @@ const SHOP_LEVELS = [
   { upTo: 1.15, level: 'warn', text: () => _t('Etwas über Marktwert') },
   { upTo: Infinity, level: 'bad', text: () => _t('Zu teuer') },
 ];
+/** @param {number} ratio */
 const shopLevel = (ratio) => SHOP_LEVELS.find((l) => ratio <= l.upTo) ?? SHOP_LEVELS[SHOP_LEVELS.length - 1];
 
 export function getShopping() {
   const data = load(SHOP_KEY, null);
-  const items = (Array.isArray(data?.items) ? data.items : []).filter((i) => i && typeof i.name === 'string').map((i) => ({
+  /** @type {any[]} */
+  const raw = Array.isArray(data?.items) ? data.items : [];
+  const items = raw.filter((i) => i && typeof i.name === 'string').map((i) => ({
     uid: typeof i.uid === 'string' ? i.uid : newId(),
     name: i.name.slice(0, 120),
     cardId: Number.isInteger(i.cardId) ? i.cardId : null,
@@ -45,18 +49,33 @@ export function getShopping() {
   return { items, bundle: toPrice(data?.bundle) };
 }
 
+/** @typedef {ReturnType<typeof getShopping>} Shop */
+/** @typedef {Shop['items'][number]} ShopItem */
+/** @typedef {ReturnType<typeof shopContext>} ShopContext */
+
+/** @param {Shop} shop */
 const saveShopping = (shop) => save(SHOP_KEY, shop);
 
+/** @param {Partial<ShopItem> & { name: string }} item */
 function addShopItem(item) {
   const shop = getShopping();
   const same = shop.items.find((i) => sameCard(i, item) && i.code === (item.code ?? ''));
-  if (same) same.qty = Math.min(99, same.qty + 1);
-  else shop.items.push({ uid: newId(), qty: 1, ask: null, ...item });
+  if (same) {
+    same.qty = Math.min(99, same.qty + 1);
+  } else {
+    shop.items.push({ ...newShopItem(), ...item });
+  }
   saveShopping(shop);
   renderShopping();
-  return same?.uid ?? shop.items.at(-1).uid;
+  return (same ?? shop.items[shop.items.length - 1]).uid;
 }
 
+/** @returns {ShopItem} */
+const newShopItem = () => ({
+  uid: newId(), name: '', cardId: null, code: '', rarity: '', language: 'EN', edition: 'unlimited', market: null, ask: null, qty: 1,
+});
+
+/** @param {string} uid */
 function removeShopItem(uid) {
   const shop = getShopping();
   const item = shop.items.find((i) => i.uid === uid);
@@ -67,45 +86,51 @@ function removeShopItem(uid) {
   renderShopping();
 }
 
+/** @param {import('./core.js').Lookup} lookup */
 const shopItemFromLookup = ({ name, cardId, code, rarity, language, price, edition }) => ({ name, cardId, code, rarity, language, edition, market: price });
 
 /* ---------- Rechnen ---------- */
 
 // Was weißt du schon über die Karte: Wunschliste, Anzahl im Besitz, Bedarf deiner Decks
+/** @param {ShopItem} item */
 function shopContext(item, collection = getCollection(), needs = deckNeeds()) {
   const wish = collection.filter((e) => e.collectionId === WISHLIST && sameCard(e, item));
   const owned = collection.filter((e) => e.collectionId !== WISHLIST && e.kind !== 'sealed' && sameCard(e, item)).reduce((s, e) => s + e.quantity, 0);
   const need = Math.max(needs.get(`id:${item.cardId}`) ?? 0, needs.get(`name:${normalizeName(item.name)}`) ?? 0);
-  const targets = wish.map((e) => e.target).filter((t) => t != null);
+  const targets = wish.map((e) => e.target).filter(present);
   return { wished: wish.length > 0, target: targets.length ? Math.max(...targets) : null, owned, deckMissing: Math.max(0, need - owned) };
 }
 
 // Gesamtpreis auf die Karten verteilen (nach Marktwert, ohne Marktwert zu gleichen Teilen)
+/** @param {ShopItem[]} items @param {number} bundle */
 function shareBundle(items, bundle) {
-  const known = items.filter((i) => i.market != null);
-  const avg = known.length ? known.reduce((s, i) => s + i.market, 0) / known.length : 1;
+  const known = items.flatMap((i) => (i.market != null ? [i.market] : []));
+  const avg = known.length ? known.reduce((s, m) => s + m, 0) / known.length : 1;
+  /** @param {ShopItem} i */
   const weight = (i) => (i.market ?? avg) || 1;
   const total = items.reduce((s, i) => s + weight(i) * i.qty, 0);
   const shares = new Map(items.map((i) => [i.uid, Math.round(bundle * weight(i) / total * 100) / 100]));
   // Rundungscent der teuersten Einzelkarte zuschlagen, damit die Summe genau stimmt
-  const rest = Math.round((bundle - items.reduce((s, i) => s + shares.get(i.uid) * i.qty, 0)) * 100) / 100;
+  const rest = Math.round((bundle - items.reduce((s, i) => s + (shares.get(i.uid) ?? 0) * i.qty, 0)) * 100) / 100;
   const single = items.filter((i) => i.qty === 1).sort((a, b) => weight(b) - weight(a))[0];
-  if (rest && single) shares.set(single.uid, Math.max(0, Math.round((shares.get(single.uid) + rest) * 100) / 100));
+  if (rest && single) shares.set(single.uid, Math.max(0, Math.round(((shares.get(single.uid) ?? 0) + rest) * 100) / 100));
   return shares;
 }
 
+/** @param {Shop} shop @returns {Map<string, number | null>} */
 export function shopPaid(shop) {
   if (shop.bundle != null && shop.items.length) return shareBundle(shop.items, shop.bundle);
   return new Map(shop.items.map((i) => [i.uid, i.ask]));
 }
 
+/** @param {Shop} shop */
 function shopSummary(shop) {
   const market = shop.items.reduce((s, i) => s + (i.market ?? 0) * i.qty, 0);
   const cards = shop.items.reduce((s, i) => s + i.qty, 0);
   const noMarket = shop.items.filter((i) => i.market == null).reduce((s, i) => s + i.qty, 0);
   // verglichen werden nur Karten, für die beides bekannt ist
   const compared = shop.bundle != null ? shop.items : shop.items.filter((i) => i.ask != null);
-  const offer = shop.bundle ?? compared.reduce((s, i) => s + i.ask * i.qty, 0);
+  const offer = shop.bundle ?? compared.reduce((s, i) => s + (i.ask ?? 0) * i.qty, 0);
   const comparedMarket = compared.reduce((s, i) => s + (i.market ?? 0) * i.qty, 0);
   const ratio = compared.length && comparedMarket > 0 ? offer / comparedMarket : null;
   return { market, cards, noMarket, offer, comparedMarket, ratio, priced: compared.length };
@@ -113,7 +138,9 @@ function shopSummary(shop) {
 
 /* ---------- Anzeige ---------- */
 
+/** @param {ShopItem} item @param {ShopContext} context @param {number | null | undefined} paid */
 function shopBadges(item, context, paid) {
+  /** @type {string[]} */
   const badges = [];
   if (context.wished) {
     badges.push(context.target != null && paid != null && paid <= context.target
@@ -130,16 +157,23 @@ function shopBadges(item, context, paid) {
 }
 
 // Veränderliche Teile einer Zeile; Preise ändern nur diese, damit ein Antippen danach nicht ins Leere geht
+/**
+ * @param {HTMLElement} li @param {ShopItem} item @param {ShopContext} context
+ * @param {number | null | undefined} paid @param {boolean} bundle  Gesamtpreis statt Einzelpreisen
+ */
 function fillShopItem(li, item, context, paid, bundle) {
   if (paid != null && item.market) li.dataset.level = shopLevel(paid / item.market).level;
   else delete li.dataset.level;
-  li.querySelector('.shop-badges').textContent = shopBadges(item, context, paid).join(' · ');
-  const ask = li.querySelector('.shop-ask');
+  const badges = li.querySelector('.shop-badges');
+  const ask = /** @type {HTMLInputElement | null} */ (li.querySelector('.shop-ask'));
+  if (!badges || !ask) return;
+  badges.textContent = shopBadges(item, context, paid).join(' · ');
   ask.placeholder = bundle ? (paid != null ? euro.format(paid) : '') : _t('Preis');
   if (document.activeElement !== ask) ask.value = item.ask != null ? item.ask.toFixed(2) : '';
   ask.disabled = bundle;
 }
 
+/** @param {ShopItem} item */
 function renderShopItem(item) {
   const li = el('li', null, { class: 'shop-item', 'data-uid': item.uid });
   const text = el('div');
@@ -161,6 +195,7 @@ function renderShopItem(item) {
   return li;
 }
 
+/** @param {Shop} shop @param {ReturnType<typeof shopSummary>} sum */
 function renderShopVerdict(shop, sum) {
   const box = els.shopVerdict;
   box.replaceChildren();
@@ -188,6 +223,7 @@ function renderShopVerdict(shop, sum) {
 }
 
 // Zeilen nur neu anlegen, wenn sich Karten oder Mengen geändert haben
+/** @param {Shop} shop */
 function shopListKey(shop) {
   return shop.items.map((i) => `${i.uid}:${i.qty}`).join('|');
 }
@@ -200,24 +236,26 @@ export function renderShopping() {
   const needs = deckNeeds();
   const bundle = shop.bundle != null;
   const contexts = new Map(shop.items.map((i) => [i.uid, shopContext(i, collection, needs)]));
+  /** @param {ShopItem} item */
+  const contextOf = (item) => contexts.get(item.uid) ?? shopContext(item, collection, needs);
   if (els.shopList.dataset.key !== shopListKey(shop)) {
     els.shopList.dataset.key = shopListKey(shop);
     els.shopList.replaceChildren();
     if (!shop.items.length) els.shopList.append(el('li', _t('Noch nichts – scanne die Karten des Verkäufers oder suche sie.'), { class: 'empty' }));
     // Wunschlisten-Treffer zuerst
-    [...shop.items].sort((a, b) => Number(contexts.get(b.uid).wished) - Number(contexts.get(a.uid).wished))
+    [...shop.items].sort((a, b) => Number(contextOf(b).wished) - Number(contextOf(a).wished))
       .forEach((item) => els.shopList.append(renderShopItem(item)));
   }
   shop.items.forEach((item) => {
-    const li = els.shopList.querySelector(`li[data-uid="${item.uid}"]`);
+    const li = /** @type {HTMLElement | null} */ (els.shopList.querySelector(`li[data-uid="${item.uid}"]`));
     if (!li) return;
-    li.classList.toggle('wished', contexts.get(item.uid).wished);
-    fillShopItem(li, item, contexts.get(item.uid), paid.get(item.uid), bundle);
+    li.classList.toggle('wished', contextOf(item).wished);
+    fillShopItem(li, item, contextOf(item), paid.get(item.uid), bundle);
   });
   const sum = shopSummary(shop);
   els.shopMarket.textContent = euro.format(sum.market);
   if (document.activeElement !== els.shopBundle) els.shopBundle.value = shop.bundle != null ? shop.bundle.toFixed(2) : '';
-  const wished = shop.items.filter((i) => contexts.get(i.uid).wished).length;
+  const wished = shop.items.filter((i) => contextOf(i).wished).length;
   els.shopWishInfo.hidden = !wished;
   setIconText(els.shopWishInfo, 'star', _tn(wished, '{0} Karte von deiner Wunschliste dabei', '{0} Karten von deiner Wunschliste dabei'));
   renderShopVerdict(shop, sum);
@@ -236,7 +274,7 @@ function completePurchase() {
   const paid = shopPaid(shop);
   let collection = getCollection();
   shop.items.forEach((item) => {
-    mergeInto(collection, sanitizeEntry({
+    mergeInto(collection, newEntry({
       id: newId(), name: item.name, cardId: item.cardId, code: item.code, rarity: item.rarity, language: item.language,
       edition: item.edition, quantity: item.qty, price: item.market, condition: 'NM', collectionId: target,
       purchase: paid.get(item.uid), purchased: paid.get(item.uid) != null ? localDay() : null, note: _t('aus Einkauf'),
@@ -262,18 +300,21 @@ function shopFromScan() {
   showToast(_t('„{0}“ hinzugefügt.', session.lastLookup.name));
 }
 
+/** @param {import('./core.js').Lookup} lookup */
 export function shopSeriesAdd(lookup) {
   const uid = addShopItem(shopItemFromLookup(lookup));
   return () => removeShopItem(uid);
 }
 
+/** @param {Event} event */
 function handleShopInput(event) {
-  const uid = event.target.dataset.shopAsk;
+  const input = /** @type {HTMLInputElement} */ (event.target);
+  const uid = input.dataset.shopAsk;
   if (!uid) return;
   const shop = getShopping();
   const item = shop.items.find((i) => i.uid === uid);
   if (!item) return;
-  item.ask = toPrice(event.target.value);
+  item.ask = toPrice(input.value);
   saveShopping(shop);
   renderShopping();
 }
@@ -285,7 +326,7 @@ export function initShopping() {
     const button = targetClosest(event, '[data-shop]');
     if (!button) return;
     if (button.dataset.shop === 'dec') {
-      removeShopItem(button.dataset.uid);
+      removeShopItem(button.dataset.uid ?? '');
       return;
     }
     const shop = getShopping();

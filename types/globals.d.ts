@@ -36,3 +36,6 @@ interface MediaTrackConstraintSet {
   exposureTime?: number;
   iso?: number;
 }
+
+/** Tesseract.js-Worker (die Bibliothek wird nachgeladen und bringt keine Typen mit) */
+type TesseractWorker = any;

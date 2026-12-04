@@ -17,6 +17,7 @@ export function getErrorLog() {
   }
 }
 
+/** @param {string} where @param {unknown} error */
 export function logError(where, error) {
   try {
     const text = error instanceof Error ? `${error.name}: ${error.message}` : String(error ?? '');

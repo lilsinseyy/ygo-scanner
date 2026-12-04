@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el, els, pl, targetClosest } from './core.js';
+import { el, els, errorText, pl, targetClosest } from './core.js';
 import { getCollection, WISHLIST } from './collection.js';
 import { createDeck, openDeck } from './decks.js';
 import { fillArchetypes } from './binder.js';
@@ -22,6 +22,7 @@ const STAPLES = [
   'Mirror Force', 'Dark Ruler No More', 'Evenly Matched',
 ];
 
+/** @param {ApiCard} card */
 const cardViews = (card) => card.misc_info?.[0]?.views ?? 0;
 
 // Besitzte Archetypen (ohne Wunschliste) – meiste verschiedene Karten zuerst
@@ -39,20 +40,32 @@ function ownedArchetypes() {
 }
 
 // Englische Liste: sie ist vollständig (übersetzte Listen lassen nicht erschienene Karten weg)
+/** @param {Record<string, string>} params @returns {Promise<ApiCard[]>} */
 async function fetchCardList(params) {
   const json = await apiGet('cardinfo.php', { ...params, misc: 'yes' });
   return json?.data ?? [];
 }
 
 /* Kern: aus Kartenliste + Besitz ein Deck zusammenstellen (ohne Netz, gut testbar) */
+/**
+ * @param {ApiCard[]} archetypeCards @param {ApiCard[]} stapleCards
+ * @param {(card: { id: number, name: string }) => number} owned  wie oft die Karte in der Sammlung ist
+ */
 function planDeck(archetypeCards, stapleCards, owned) {
-  const limit = (card) => Math.min(3, BAN_LIMIT[banStatus(card.id)] ?? 3);
-  const have = (card) => owned(card);
+  /** @param {ApiCard} card */
+  const limit = (card) => {
+    const status = banStatus(card.id);
+    return status ? BAN_LIMIT[status] : 3;
+  };
+  const have = owned;
+  /** @type {DeckCard[]} */
   const main = [];
+  /** @type {DeckCard[]} */
   const extra = [];
   const used = new Set();
   const mainCount = () => main.reduce((s, c) => s + c.qty, 0);
   const extraCount = () => extra.reduce((s, c) => s + c.qty, 0);
+  /** @param {DeckCard[]} list @param {ApiCard} card @param {number} qty */
   const add = (list, card, qty) => {
     if (qty <= 0 || used.has(card.id)) return;
     used.add(card.id);
@@ -87,6 +100,7 @@ function planDeck(archetypeCards, stapleCards, owned) {
   return { main, extra, ownedMain, ownedTotal, total };
 }
 
+/** @param {string} archetype */
 async function buildDeckFromCollection(archetype) {
   els.autoDeckStatus.textContent = _t('Lade Karten des Archetyps „{0}“…', archetype);
   els.autoDeckList.querySelectorAll('button').forEach((b) => { b.disabled = true; });
@@ -112,7 +126,7 @@ async function buildDeckFromCollection(archetype) {
       ? _t('Deck gebaut: {0} von {1} Karten hast du schon. Die fehlenden kannst du unten auf die Wunschliste setzen.', plan.ownedTotal, plan.total)
       : _t('Deck gebaut – du hast schon alle {0} Karten!', plan.total));
   } catch (error) {
-    els.autoDeckStatus.textContent = navigator.onLine ? error.message : _t('Keine Internetverbindung.');
+    els.autoDeckStatus.textContent = navigator.onLine ? errorText(error) : _t('Keine Internetverbindung.');
   } finally {
     els.autoDeckList.querySelectorAll('button').forEach((b) => { b.disabled = false; });
   }
@@ -148,6 +162,6 @@ export function initDeckBuilder() {
   });
   els.autoDeckList.addEventListener('click', (event) => {
     const button = /** @type {HTMLButtonElement | null} */ (targetClosest(event, 'button[data-archetype]'));
-    if (button && !button.disabled) buildDeckFromCollection(button.dataset.archetype);
+    if (button?.dataset.archetype && !button.disabled) buildDeckFromCollection(button.dataset.archetype);
   });
 }

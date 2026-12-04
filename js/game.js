@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { API_LANG, CONFIG, els, pl, shuffle, sleep, targetClosest } from './core.js';
+import { API_LANG, CONFIG, els, errorText, pl, shuffle, sleep, targetClosest } from './core.js';
 import { ALL, fillCollectionOptions, getCollection, WISHLIST } from './collection.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { entryPicture } from './cardimages.js';
@@ -16,19 +16,20 @@ import { unlockAllOn } from './profile.js';
 const GAME_CARDS_KEY = 'ygo.gameCards';
 
 /**
- * @typedef {{ uid: string, name: string, entryId: string, photo: string | null, info: any, kind: string, uses?: number }} GameCard
+ * @typedef {{ uid: string, name: string, entryId: string, photo: string | null, info: import('./game-rules.js').CardInfo, kind: string, uses?: number }} GameCard
  * @typedef {{ pile: GameCard[], zone: GameCard[], active: { spell: GameCard, rounds: number }[], card: GameCard | null, used: GameCard[], won: number }} Player
+ * @typedef {'me' | 'cpu'} Side
  * @typedef {object} GameState
  * @property {Player} me
  * @property {Player} cpu
  * @property {number} round
- * @property {string} chooser
+ * @property {Side} chooser
  * @property {string | null} stat
  * @property {string} phase
  * @property {string[]} log
  * @property {boolean} over
  * @property {Record<string, number>} avg
- * @property {string} difficulty
+ * @property {number} difficulty
  * @property {ReturnType<typeof awardGame> | null} reward
  * @property {ReturnType<typeof newStats>} stats
  * @property {ReturnType<typeof cosmetics>} look
@@ -40,6 +41,8 @@ const GAME_CARDS_KEY = 'ygo.gameCards';
 
 /** @type {GameState | null} */
 let current = null;
+/** @type {Side[]} */
+const SIDES = ['me', 'cpu'];
 export const currentGame = () => current;
 
 // Nur aufrufen, während ein Spiel läuft
@@ -49,6 +52,7 @@ export function activeGame() {
 }
 
 // Fehlende Datenbank-IDs über den Namen nachschlagen (ältere, manuell erfasste Karten)
+/** @param {CollectionEntry[]} entries @param {(text: string) => void} onStep */
 async function resolveCardIds(entries, onStep) {
   const missing = entries.filter((e) => e.cardId == null).slice(0, 40);
   if (!missing.length) return;
@@ -71,33 +75,38 @@ async function resolveCardIds(entries, onStep) {
   save(CONFIG.storage.collection, collection);
 }
 
+/** @param {number[]} ids @param {(text: string) => void} onStep @returns {Promise<Record<string, import('./game-rules.js').CardInfo>>} */
 async function loadGameInfo(ids, onStep) {
   const cache = load(GAME_CARDS_KEY, {});
   const missing = ids.filter((id) => !cache[id]);
   for (let i = 0; i < missing.length; i += 50) {
     onStep(_t('Kartenwerte werden geladen… {0}/{1}', Math.min(i + 50, missing.length), missing.length));
     const res = await apiGet('cardinfo.php', { id: missing.slice(i, i + 50).join(',') });
-    (res?.data ?? []).forEach((card) => { cache[card.id] = compactInfo(card); });
+    (res?.data ?? []).forEach((/** @type {ApiCard} */ card) => { cache[card.id] = compactInfo(card); });
   }
   if (missing.length) save(GAME_CARDS_KEY, cache);
   return cache;
 }
 
+/** @param {Side} side @param {string} stat */
 export function totalValue(side, stat) {
   const game = activeGame();
   const p = game[side];
-  let value = baseValue(p.card, stat);
+  const { card } = p;
+  if (!card) return { value: 0, parts: [] };
+  let value = baseValue(card, stat);
+  /** @type {string[]} */
   const parts = [];
   // dauerhafte Effekte (Feld, Permanent)
   p.active.forEach((a) => {
-    const b = spellBonus(a.spell, p.card, stat);
+    const b = spellBonus(a.spell, card, stat);
     if (b.usable) {
       value += b.value;
       parts.push(`${a.spell.name} +${fmtStat(stat, b.value)}`);
     }
   });
   p.used.forEach((spell) => {
-    const b = spellBonus(spell, p.card, stat);
+    const b = spellBonus(spell, card, stat);
     if (b.usable) {
       value += b.value;
       parts.push(`${spell.name} +${fmtStat(stat, b.value)}`);
@@ -124,6 +133,7 @@ function newStats() {
 }
 
 // Karten der gewählten Sammlung samt Spielwerten laden (offline nur bereits bekannte)
+/** @param {(text: string) => void} step */
 async function gameEntries(step) {
   const source = els.gameCollection.value;
   let entries = getCollection().filter((e) => e.collectionId !== WISHLIST && e.kind !== 'sealed' && (source === ALL || e.collectionId === source));
@@ -139,16 +149,19 @@ async function gameEntries(step) {
 }
 
 // Spielkarten: je Eintrag bis zu 3 Exemplare, mit Bild (offiziell oder eigenes Foto, wie im Ordner)
+/** @param {CollectionEntry[]} entries */
 async function gamePool(entries) {
   const info = load(GAME_CARDS_KEY, {});
+  /** @type {Record<string, string | null>} */
   const photos = {};
   await Promise.all(entries.map(async (e) => {
     const own = await PhotoDB.get(e.id).catch(() => null);
     photos[e.id] = (await entryPicture(e, own)).src;
   }));
+  /** @type {GameCard[]} */
   const pool = [];
   entries.forEach((e) => {
-    const data = info[e.cardId];
+    const data = info[e.cardId ?? ''];
     if (!data || data.kind === 'other') return;
     for (let i = 0; i < Math.min(e.quantity, 3); i++) {
       pool.push({
@@ -161,13 +174,17 @@ async function gamePool(entries) {
 }
 
 // Austeilen; stärkere Gegner tauschen manchmal ihr schwächeres Monster gegen deins
+/** @param {GameCard[]} pool @param {number} difficulty */
 function dealGame(pool, difficulty) {
   const shuffled = shuffle(pool);
   const size = Math.min(GAME.maxDeck, Math.floor(shuffled.length / 2));
+  /** @type {GameCard[]} */
   const me = [];
+  /** @type {GameCard[]} */
   const cpu = [];
   shuffled.slice(0, size * 2).forEach((c, i) => (i % 2 ? cpu : me).push(c));
   const steal = DIFFICULTY[difficulty].steal;
+  /** @param {GameCard} c */
   const power = (c) => (c.kind === 'monster' ? c.info.atk + c.info.def + c.info.lv * 200 : -1);
   if (steal) {
     for (let i = 0; i < Math.min(me.length, cpu.length); i++) {
@@ -177,7 +194,7 @@ function dealGame(pool, difficulty) {
   return { me, cpu };
 }
 
-/** @returns {GameState} */
+/** @param {GameCard[]} pool @param {{ me: GameCard[], cpu: GameCard[] }} hands @param {number} difficulty @returns {GameState} */
 function newGameState(pool, hands, difficulty) {
   /** @type {GameState} */
   const state = {
@@ -187,13 +204,14 @@ function newGameState(pool, hands, difficulty) {
   // Durchschnittswerte für den Computer (welcher Wert ist bei seiner Karte stark?)
   const monsters = pool.filter((c) => c.kind === 'monster');
   Object.keys(STATS).forEach((s) => {
-    state.avg[s] = Math.max(1, monsters.reduce((sum, c) => sum + (c.info[s] ?? 0), 0) / monsters.length);
+    state.avg[s] = Math.max(1, monsters.reduce((sum, c) => sum + baseValue(c, s), 0) / monsters.length);
   });
   return state;
 }
 
 async function startGame() {
   els.gameStart.disabled = true;
+  /** @param {string} text */
   const step = (text) => { els.gameSetupInfo.textContent = text; };
   try {
     const pool = await gamePool(await gameEntries(step));
@@ -209,7 +227,7 @@ async function startGame() {
     els.gameBoard.className = `field-${game.look.field}`;
     nextRound();
   } catch (err) {
-    step(err.message);
+    step(errorText(err));
   } finally {
     els.gameStart.disabled = false;
   }
@@ -218,21 +236,20 @@ async function startGame() {
 /* ---------- Ablauf einer Runde ---------- */
 
 // Oberste Karte ziehen; Zauber/Fallen wandern in die Zone, bis ein Monster kommt
+/** @param {Side} side */
 function drawMonster(side) {
   const game = activeGame();
   const p = game[side];
-  while (p.pile.length) {
-    const card = p.pile.shift();
+  for (let card = p.pile.shift(); card; card = p.pile.shift()) {
     if (card.kind === 'monster') return card;
     p.zone.push(card);
-    if (p.zone.length > GAME.zoneSize) {
-      const dropped = p.zone.shift();
-      if (side === 'me') game.log.push(_t('Zone voll – „{0}“ abgelegt.', dropped.name));
-    }
+    const dropped = p.zone.length > GAME.zoneSize ? p.zone.shift() : null;
+    if (dropped && side === 'me') game.log.push(_t('Zone voll – „{0}“ abgelegt.', dropped.name));
   }
   return null;
 }
 
+/** @param {Side} side */
 export function cardsLeft(side) {
   const game = activeGame();
   const p = game[side];
@@ -247,7 +264,7 @@ function nextRound() {
     return;
   }
   game.round++;
-  ['me', 'cpu'].forEach((side) => {
+  SIDES.forEach((side) => {
     const p = game[side];
     p.used = [];
     p.active = p.active.filter((a) => a.rounds > 0);
@@ -286,12 +303,12 @@ function cpuChooseStat(card) {
     const keys = Object.keys(STATS);
     return keys[Math.floor(Math.random() * keys.length)];
   }
-  return Object.keys(STATS).sort((a, b) => card.info[b] / game.avg[b] - card.info[a] / game.avg[a])[0];
+  return Object.keys(STATS).sort((a, b) => baseValue(card, b) / game.avg[b] - baseValue(card, a) / game.avg[a])[0];
 }
 
 function cpuPreSpells() {
   const { game, stat, hisCard } = roundState();
-  const strength = hisCard.info[stat] / game.avg[stat];
+  const strength = baseValue(hisCard, stat) / game.avg[stat];
   game.cpu.zone.filter((c) => c.kind === 'spell' && !spellType(c).quick).forEach((spell) => {
     const b = spellBonus(spell, hisCard, stat);
     if (!b.usable) return;
@@ -301,6 +318,7 @@ function cpuPreSpells() {
   });
 }
 
+/** @param {Side} side @param {GameCard} spell */
 function activateSpell(side, spell) {
   const game = activeGame();
   const p = game[side];
@@ -312,6 +330,7 @@ function activateSpell(side, spell) {
   if (side === 'me' && game.stats) game.stats.spellsUsed++;
 }
 
+/** @param {string} stat */
 function chooseStat(stat) {
   const game = activeGame();
   if (game.phase !== 'choose') return;
@@ -326,19 +345,19 @@ function reveal() {
   if (game.chooser === 'me') cpuPreSpells();
   game.phase = 'revealed';
   game.justRevealed = true; // beim nächsten Zeichnen dreht sich die Karte des Computers um
-  const hasQuick = game.me.zone.some((c) => c.kind === 'spell' && spellType(c).quick && spellBonus(c, game.me.card, game.stat).usable);
+  const { stat, myCard } = roundState();
+  const hasQuick = game.me.zone.some((c) => c.kind === 'spell' && spellType(c).quick && spellBonus(c, myCard, stat).usable);
   if (!hasQuick) resolveRound();
   else Events.emit('game:changed');
 }
 
 // Nach dem Aufdecken: Computer kontert mit Schnellzauber, wenn er sonst verliert
 function cpuQuickSpells() {
-  const game = activeGame();
-  const p = game.cpu;
-  p.zone.filter((c) => c.kind === 'spell' && spellType(c).quick).forEach((spell) => {
-    const mine = totalValue('me', game.stat).value;
-    const his = totalValue('cpu', game.stat).value;
-    const b = spellBonus(spell, p.card, game.stat);
+  const { game, stat, hisCard } = roundState();
+  game.cpu.zone.filter((c) => c.kind === 'spell' && spellType(c).quick).forEach((spell) => {
+    const mine = totalValue('me', stat).value;
+    const his = totalValue('cpu', stat).value;
+    const b = spellBonus(spell, hisCard, stat);
     if (b.usable && his <= mine && his + b.value > mine) activateSpell('cpu', spell);
   });
 }
@@ -348,6 +367,7 @@ function resolveRound() {
   cpuQuickSpells();
   const mine = totalValue('me', stat);
   const his = totalValue('cpu', stat);
+  /** @type {Side | 'draw'} */
   let winner = mine.value > his.value ? 'me' : his.value > mine.value ? 'cpu' : 'draw';
   let trapNote = '';
   /** @type {GameCard | null} */
@@ -399,7 +419,7 @@ function resolveRound() {
   }
   game.me.card = null;
   game.cpu.card = null;
-  ['me', 'cpu'].forEach((side) => game[side].active.forEach((x) => { x.rounds -= 1; }));
+  SIDES.forEach((side) => game[side].active.forEach((x) => { x.rounds -= 1; }));
   game.result = { winner, mine, his, trapNote, a: myCard, b: hisCard };
   game.phase = 'result';
   Events.emit('game:changed');
@@ -418,10 +438,11 @@ function endGame() {
   Events.emit('game:changed');
 }
 
+/** @param {Event} event */
 function handleGameClick(event) {
   const statButton = targetClosest(event, '[data-stat]');
   if (statButton) {
-    chooseStat(statButton.dataset.stat);
+    chooseStat(statButton.dataset.stat ?? '');
     return;
   }
   const spellButton = targetClosest(event, '[data-spell]');
@@ -452,6 +473,7 @@ export function showGameSetup() {
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const info = load(GAME_CARDS_KEY, {});
   const known = owned.filter((e) => info[e.cardId]);
+  /** @param {string} kind */
   const count = (kind) => known.filter((e) => info[e.cardId].kind === kind).reduce((s, e) => s + Math.min(e.quantity, 3), 0);
   els.gameSetupInfo.textContent = known.length
     ? _t('Bekannt aus deiner Sammlung: {0} Monster, {1} Zauber, {2} Fallen.', count('monster'), count('spell'), count('trap'))

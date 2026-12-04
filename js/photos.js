@@ -17,9 +17,11 @@ export const PhotoDB = (() => {
   };
 })();
 
+/** @param {unknown} v @returns {v is string} */
 export const isPhoto = (v) => typeof v === 'string' && v.startsWith('data:image/') && v.length < 12_000_000;
 
 /* Fotoqualität (längste Seite in Pixeln) – einstellbar in den Einstellungen */
+/** @type {Record<string, { side: number, q: number, label: string }>} */
 const PHOTO_QUALITY = {
   standard: { side: 720, q: 0.82, label: _t('Standard – 720 px, ca. 80 KB je Foto') },
   high: { side: 1600, q: 0.88, label: _t('Hoch – 1600 px, ca. 400 KB je Foto') },
@@ -34,10 +36,8 @@ export function photoQuality() {
   return PHOTO_QUALITY[id] ? { id, ...PHOTO_QUALITY[id] } : { id: 'high', ...PHOTO_QUALITY.high };
 }
 
-/** @typedef {{ sx: number, sy: number, sw: number, sh: number }} Crop */
-
 // Bild (Canvas, Image, ImageBitmap) – optional ein Ausschnitt – als JPEG in der eingestellten Qualität
-/** @param {any} source @param {Crop | null} [crop] */
+/** @param {any} source @param {Crop | null} [crop] @param {{ side: number, q: number }} [quality] */
 export function encodePhoto(source, crop = null, quality = photoQuality()) {
   const sw = crop?.sw ?? (source.naturalWidth || source.width);
   const sh = crop?.sh ?? (source.naturalHeight || source.height);
@@ -58,6 +58,7 @@ export function encodePhoto(source, crop = null, quality = photoQuality()) {
    Klappt etwas nicht, wird das Foto unverändert gespeichert. */
 const CARD_ASPECT = 59 / 86;
 
+/** @param {HTMLCanvasElement} canvas */
 function autoLevels(canvas) {
   const ctx = ctx2d(canvas, { willReadFrequently: true });
   const { width: w, height: h } = canvas;
@@ -73,6 +74,7 @@ function autoLevels(canvas) {
     n++;
   }
   if (!n) return false;
+  /** @param {number} share */
   const pick = (share) => {
     let acc = 0;
     for (let v = 0; v < 256; v++) {
@@ -100,7 +102,7 @@ function autoLevels(canvas) {
   return true;
 }
 
-/** @param {any} source @param {Crop | null} [crop] */
+/** @param {any} source @param {Crop | null} [crop] @param {{ side: number, q: number }} [quality] */
 export function enhanceCardPhoto(source, crop = null, quality = photoQuality()) {
   try {
     const sw = crop?.sw ?? (source.naturalWidth || source.width);
@@ -121,6 +123,7 @@ export function enhanceCardPhoto(source, crop = null, quality = photoQuality()) 
       return a + x * ny - nx * y;
     }, 0)) / 2 : 1;
     if (quad && area < 0.9) {
+      /** @param {Point} a @param {Point} b */
       const dist = (a, b) => Math.hypot((a[0] - b[0]) * canvas.width, (a[1] - b[1]) * canvas.height);
       const cardH = Math.round(Math.max(dist(quad[0], quad[3]), dist(quad[1], quad[2])));
       const H = clamp(cardH, 200, quality.side);
@@ -134,6 +137,7 @@ export function enhanceCardPhoto(source, crop = null, quality = photoQuality()) 
 }
 
 // Foto verkleinern (für Backups); kleinere Fotos bleiben unverändert
+/** @param {string} dataUrl @param {number} maxSide @returns {Promise<string>} */
 export function shrinkPhoto(dataUrl, maxSide, q = 0.85) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -163,7 +167,7 @@ async function cleanupPhotos() {
   if (!collection.length) return;
   const ids = new Set(collection.map((e) => e.id));
   const keys = await PhotoDB.keys();
-  await Promise.all(keys.filter((k) => !ids.has(k)).map((k) => PhotoDB.remove(k)));
+  await Promise.all(keys.filter((k) => !ids.has(String(k))).map((k) => PhotoDB.remove(k)));
 }
 
 /* Einstellung in den Einstellungen */

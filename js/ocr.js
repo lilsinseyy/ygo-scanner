@@ -8,9 +8,10 @@ export const getWorker = loadOnce(async () => {
   return window.Tesseract.createWorker(CONFIG.ocrLanguages);
 });
 
+/** @param {ArrayLike<number> & Iterable<number>} values */
 function otsuThreshold(values) {
   const hist = new Array(256).fill(0);
-  values.forEach((v) => hist[v]++);
+  for (const v of values) hist[v]++;
   const total = values.length;
   let sum = 0;
   for (let i = 0; i < 256; i++) sum += i * hist[i];
@@ -31,6 +32,7 @@ function otsuThreshold(values) {
 
 // Lokale (adaptive) Schwelle: vergleicht jeden Pixel mit seiner Umgebung –
 // robust gegen Spiegelungen, die nur Teile der Schrift aufhellen
+/** @param {ArrayLike<number>} values @param {number} w @param {number} h @param {number} radius */
 function adaptiveThreshold(values, w, h, radius, offset = 10) {
   const integral = new Float64Array((w + 1) * (h + 1));
   for (let y = 0; y < h; y++) {
@@ -56,16 +58,21 @@ function adaptiveThreshold(values, w, h, radius, offset = 10) {
 
 // Schneidet einen Bereich aus, bringt die Schrift auf eine gut lesbare Höhe und erzeugt
 // die in zone.variants gewünschten Varianten: gray, adaptive, binary, inverted, blue
+/** @param {HTMLCanvasElement} source @param {OcrZone} zone */
 function ocrVariants(source, zone) {
   const sx = Math.round(source.width * zone.left);
   const sy = Math.round(source.height * zone.top);
   const sw = Math.max(1, Math.round(source.width * zone.width));
   const sh = Math.max(1, Math.round(source.height * zone.height));
   const linePx = source.height * zone.line; // erwartete Schrifthöhe im Original
+  /** @typedef {{ w: number, h: number, lum: Uint8ClampedArray, blue: Uint8ClampedArray, lineHeight: number }} Prepared */
+  /** @type {Map<number, Prepared>} */
   const cache = new Map();
 
+  /** @param {number} lineHeight @returns {Prepared} */
   const prepare = (lineHeight) => {
-    if (cache.has(lineHeight)) return cache.get(lineHeight);
+    const cached = cache.get(lineHeight);
+    if (cached) return cached;
     let scale = clamp(lineHeight / linePx, 0.5, 4);
     scale = Math.min(scale, Math.sqrt(2_500_000 / (sw * sh))); // Speicher schonen
     const w = Math.max(1, Math.round(sw * scale));
@@ -89,9 +96,11 @@ function ocrVariants(source, zone) {
   };
 
   // Kontrast strecken: 2. bis 98. Perzentil auf 0–255
+  /** @param {Uint8ClampedArray} values */
   const stretch = (values) => {
     const hist = new Uint32Array(256);
     values.forEach((v) => hist[v]++);
+    /** @param {number} q */
     const pick = (q) => {
       let acc = 0;
       for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= values.length * q) return i; }
@@ -101,11 +110,13 @@ function ocrVariants(source, zone) {
     const range = Math.max(1, pick(0.98) - lo);
     return values.map((v) => ((v - lo) * 255) / range);
   };
+  /** @param {Uint8ClampedArray} values */
   const binarize = (values) => {
     const t = otsuThreshold(values);
     return values.map((v) => (v > t ? 255 : 0));
   };
 
+  /** @param {Prepared} size @param {ArrayLike<number>} values */
   const toCanvas = ({ w, h }, values) => {
     const c = document.createElement('canvas');
     c.width = w;
@@ -120,6 +131,7 @@ function ocrVariants(source, zone) {
     return c;
   };
 
+  /** @type {Record<string, (p: Prepared) => ArrayLike<number>>} */
   const make = {
     gray: (p) => stretch(p.lum),
     adaptive: (p) => adaptiveThreshold(stretch(p.lum), p.w, p.h, Math.max(8, Math.round(p.lineHeight * 0.75))),
@@ -135,17 +147,21 @@ function ocrVariants(source, zone) {
   });
 }
 
-// Liest einen Bereich in allen Varianten; stopWhen(ergebnisse) kann früh abbrechen
-/** @param {(results: { text: string, confidence: number }[]) => boolean} [stopWhen] */
 /** @typedef {{ text: string, confidence: number }} OcrResult */
 
 // Liest einen Bereich in mehreren Aufbereitungen, bis stopWhen mit dem neuesten Ergebnis zufrieden ist
-/** @param {(latest: OcrResult) => boolean} [stopWhen] @returns {Promise<OcrResult[]>} */
+/**
+ * @param {TesseractWorker} worker
+ * @param {HTMLCanvasElement} source
+ * @param {OcrZone} zone
+ * @param {(latest: OcrResult) => boolean} [stopWhen]
+ */
 export async function recognizeAll(worker, source, zone, stopWhen = () => false) {
   await worker.setParameters({
     tessedit_pageseg_mode: zone.psm,
     tessedit_char_whitelist: zone.whitelist ?? '',
   });
+  /** @type {OcrResult[]} */
   const results = [];
   try {
     for (const makeVariant of ocrVariants(source, zone)) {
@@ -163,6 +179,12 @@ export async function recognizeAll(worker, source, zone, stopWhen = () => false)
 // Bereiche auf einer zugeschnittenen Karte (Anteile von Breite/Höhe).
 // line = erwartete Schrifthöhe · psm 6 = Textblock, 11 = verstreuter Text
 // variants = [Aufbereitung, Ziel-Schrifthöhe in px] – Reihenfolge nach Erfolgsquote in Tests
+/**
+ * @typedef {{ left: number, top: number, width: number, height: number, line: number, psm: string,
+ *   whitelist?: string, variants: [string, number][] }} OcrZone
+ */
+
+/** @type {Record<string, OcrZone>} */
 export const OCR_ZONES = {
   name: {
     left: 0.05, top: 0.025, width: 0.78, height: 0.085, line: 0.045, psm: '6',

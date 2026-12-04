@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { ctx2d, el, els, euro, present, targetClosest } from './core.js';
+import { $$, ctx2d, el, els, euro, present, targetClosest } from './core.js';
 import { setIconText, withIcon } from './icons.js';
 import { entryValue, getCollection, WISHLIST } from './collection.js';
 import { loadPicture, roundRect, shareCanvas } from './ui.js';
@@ -16,7 +16,8 @@ import { splitCode } from './sets.js';
 import { longestScanStreak, SCAN_DAYS_KEY } from './stats.js';
 
 const RECAP_SEEN_KEY = 'ygo.recapSeen';
-const monthName = (i, /** @type {'long' | 'narrow'} */ style = 'long') => new Date(2024, i, 15).toLocaleDateString(LOCALE, { month: style });
+/** @param {number} i @param {'long' | 'narrow'} [style] */
+const monthName = (i, style = 'long') => new Date(2024, i, 15).toLocaleDateString(LOCALE, { month: style });
 
 // Dezember und Januar: Rückblick aufs (gerade endende bzw. vergangene) Jahr
 export function recapYear(now = new Date()) {
@@ -24,9 +25,11 @@ export function recapYear(now = new Date()) {
 }
 export const recapSeason = (now = new Date()) => now.getMonth() === 11 || now.getMonth() === 0;
 
+/** @param {unknown[]} values */
 function mostCommon(values) {
+  /** @type {Map<string, number>} */
   const counts = new Map();
-  values.filter(Boolean).forEach((v) => counts.set(v, (counts.get(v) ?? 0) + 1));
+  values.forEach((v) => { if (typeof v === 'string' && v) counts.set(v, (counts.get(v) ?? 0) + 1); });
   return [...counts].sort((a, b) => b[1] - a[1])[0] ?? null;
 }
 
@@ -35,11 +38,13 @@ export function recapStats(year = recapYear()) {
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const singles = owned.filter((e) => e.kind !== 'sealed');
   const added = singles.filter((e) => e.added?.startsWith(y));
+  /** @type {number[]} */
   const months = Array(12).fill(0);
   added.forEach((e) => { months[Number(e.added.slice(5, 7)) - 1] += e.quantity; });
+  /** @template {{ price?: number | null }} T @param {T[]} list */
   const byPrice = (list) => [...list].sort((a, b) => (b.price ?? 0) - (a.price ?? 0))[0] ?? null;
 
-  const history = load(VALUE_HISTORY_KEY, []).filter((p) => Array.isArray(p) && String(p[0]).startsWith(y));
+  const history = load(VALUE_HISTORY_KEY, []).filter((/** @type {unknown[]} */ p) => Array.isArray(p) && String(p[0]).startsWith(y));
   const valueNow = owned.reduce((s, e) => s + entryValue(e), 0);
   const valueStart = history.length ? Number(history[0][1]) || 0 : null;
 
@@ -53,7 +58,7 @@ export function recapStats(year = recapYear()) {
   const bestPull = byPrice(pulls);
   const packs = openings.reduce((s, o) => s + (o.packs ?? 0), 0);
 
-  const days = (load(SCAN_DAYS_KEY, []) ?? []).filter((d) => String(d).startsWith(y));
+  const days = (load(SCAN_DAYS_KEY, []) ?? []).filter((/** @type {unknown} */ d) => String(d).startsWith(y));
   const sales = getSales().filter((s) => s.date?.startsWith(y));
   const profile = getProfile();
 
@@ -87,10 +92,12 @@ export function recapStats(year = recapYear()) {
 
 /* ---------- Folien ---------- */
 
+/** @param {HTMLElement} node @param {number} to @param {(n: number) => string} [format] */
 function countUp(node, to, format = (n) => Math.round(n).toLocaleString(LOCALE)) {
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (calm) { node.textContent = format(to); return; }
   const start = performance.now();
+  /** @param {number} now */
   const step = (now) => {
     const p = Math.min(1, (now - start) / 900);
     node.textContent = format(to * (1 - (1 - p) ** 3));
@@ -99,15 +106,21 @@ function countUp(node, to, format = (n) => Math.round(n).toLocaleString(LOCALE))
   requestAnimationFrame(step);
 }
 
+// Format je großer Zahl, damit sie beim Einblenden richtig hochzählt
+/** @type {WeakMap<Element, (n: number) => string>} */
+const numberFormats = new WeakMap();
+
+/** @param {number} value @param {(n: number) => string} [format] */
 function bigNumber(value, format) {
   const n = el('div', '0', { class: 'rc-big' });
   n.dataset.to = String(value);
-  n.__format = format;
+  if (format) numberFormats.set(n, format);
   return n;
 }
 
 // Die Seiten des Rückblicks: [Farbe, gibt es die Seite für dieses Jahr?, Inhalt]
-/** @type {[string, (st: any) => any, (box: HTMLElement, st: any) => void][]} */
+/** @typedef {ReturnType<typeof recapStats>} RecapStats */
+/** @type {[string, (st: RecapStats) => unknown, (box: HTMLElement, st: RecapStats) => void][]} */
 const RECAP_SLIDES = [
   ['gold', () => true, recapSlideIntro],
   ['blue', (st) => st.cards, recapSlideNewCards],
@@ -119,15 +132,18 @@ const RECAP_SLIDES = [
   ['gold', () => true, recapSlideSummary],
 ];
 
+/** @param {RecapStats} st */
 function recapSlides(st) {
   return RECAP_SLIDES
     .filter(([, shown]) => shown(st))
-    .map(([theme, , build]) => ({ theme, build: (box) => build(box, st) }));
+    .map(([theme, , build]) => ({ theme, build: (/** @type {HTMLElement} */ box) => build(box, st) }));
 }
 
 // Die Top-Karte: lieber der wertvollste Neuzugang des Jahres, sonst die wertvollste Karte
+/** @param {RecapStats} st */
 const recapStar = (st) => (st.topNew?.price ? st.topNew : st.topCard);
 
+/** @param {HTMLElement} box @param {RecapStats} st */
 function recapSlideIntro(box, st) {
   box.append(
     el('p', _t('Dein Sammeljahr'), { class: 'rc-kicker' }),
@@ -136,6 +152,7 @@ function recapSlideIntro(box, st) {
   );
 }
 
+/** @param {RecapStats} st */
 function recapMonthBars(st) {
   const bars = el('div', null, { class: 'rc-bars' });
   const max = Math.max(1, ...st.months);
@@ -150,6 +167,7 @@ function recapMonthBars(st) {
   return bars;
 }
 
+/** @param {HTMLElement} box @param {RecapStats} st */
 function recapSlideNewCards(box, st) {
   box.append(
     el('p', _t('{0} sind dazugekommen', st.year), { class: 'rc-kicker' }),
@@ -160,6 +178,7 @@ function recapSlideNewCards(box, st) {
   );
 }
 
+/** @param {HTMLElement} box @param {RecapStats} st */
 function recapSlideTopCard(box, st) {
   const star = recapStar(st);
   const card = el('div', null, { class: 'rc-card' });
@@ -170,11 +189,12 @@ function recapSlideTopCard(box, st) {
     el('p', star === st.topNew ? _t('Dein wertvollster Neuzugang') : _t('Deine wertvollste Karte'), { class: 'rc-kicker' }),
     card,
     el('h3', star.name, { class: 'rc-name' }),
-    bigNumber(star.price, (n) => euro.format(n)),
+    bigNumber(star.price ?? 0, (n) => euro.format(n)),
     el('p', [star.rarity, star.code].filter(Boolean).join(' · '), { class: 'rc-small' }),
   );
 }
 
+/** @param {HTMLElement} box @param {RecapStats} st */
 function recapSlideValue(box, st) {
   const diff = st.valueStart != null ? st.valueNow - st.valueStart : null;
   const change = diff == null
@@ -188,6 +208,7 @@ function recapSlideValue(box, st) {
   );
 }
 
+/** @param {HTMLElement} box @param {RecapStats} st */
 function recapSlideStyle(box, st) {
   box.append(el('p', _t('Dein Stil'), { class: 'rc-kicker' }));
   const favourite = st.archetype
@@ -203,6 +224,7 @@ function recapSlideStyle(box, st) {
   }
 }
 
+/** @param {HTMLElement} box @param {RecapStats} st */
 function recapSlideBoosters(box, st) {
   const best = st.bestPull
     ? _t('Bester Zug: {0}{1}', st.bestPull.name, st.bestPull.price ? ` (${euro.format(st.bestPull.price)})` : '')
@@ -215,6 +237,7 @@ function recapSlideBoosters(box, st) {
   );
 }
 
+/** @param {HTMLElement} box @param {RecapStats} st */
 function recapSlideMore(box, st) {
   box.append(el('p', _t('Und sonst so'), { class: 'rc-kicker' }));
   if (st.scanDays) {
@@ -225,6 +248,7 @@ function recapSlideMore(box, st) {
   if (st.sold) box.append(withIcon(el('p', _t('{0} Karten für {1} verkauft', st.sold, euro.format(st.soldFor)), { class: 'rc-small' }), 'euro'));
 }
 
+/** @param {HTMLElement} box @param {RecapStats} st */
 function recapSlideSummary(box, st) {
   const star = recapStar(st);
   const lines = [
@@ -256,6 +280,7 @@ export const Recap = (() => {
   let stats = null;
   const DURATION = 6000;
 
+  /** @param {number} i */
   function show(i) {
     index = Math.max(0, Math.min(slides.length - 1, i));
     const slide = slides[index];
@@ -263,7 +288,7 @@ export const Recap = (() => {
     const box = el('div', null, { class: 'rc-slide' });
     slide.build(box);
     els.recapBody.replaceChildren(box);
-    box.querySelectorAll('.rc-big').forEach((n) => countUp(n, Number(n.dataset.to), n.__format));
+    $$('.rc-big', box).forEach((n) => countUp(n, Number(n.dataset.to), numberFormats.get(n)));
     els.recapProgress.replaceChildren(...slides.map((_, k) => {
       const seg = el('span', null, { class: k < index ? 'done' : k === index ? 'now' : '' });
       seg.append(el('i'));
@@ -330,6 +355,7 @@ export function renderRecapBanner() {
 
 /* ---------- Teilen als Bild ---------- */
 
+/** @param {RecapStats} st @param {ReturnType<typeof recapStar>} star */
 export async function recapImage(st, star) {
   const c = document.createElement('canvas');
   c.width = 1080;
@@ -396,6 +422,7 @@ export async function recapImage(st, star) {
   return c;
 }
 
+/** @param {RecapStats} st @param {ReturnType<typeof recapStar>} star */
 async function shareRecapImage(st, star) {
   const canvas = await recapImage(st, star);
   await shareCanvas(canvas, `sammeljahr-${st.year}.png`, _t('Mein Sammeljahr {0}', st.year), _t('Jahresrückblick teilen'));

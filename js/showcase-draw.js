@@ -10,15 +10,27 @@ export const SC_H = 1350;
 const SC_CASE = { x: 40, y: 200, w: 1000, h: 1010, border: 34 };
 const CARD_RATIO = 86 / 59;
 
+/**
+ * @typedef {CanvasRenderingContext2D} Ctx
+ * @typedef {{ left: number, top: number, right: number, bottom: number }} Box
+ * @typedef {Box & { w: number, h: number }} Section  Querschnitt des Innenraums in einer Tiefe
+ * @typedef {{ stops: string[], edge: string, shine: string, grain?: string }} Material
+ * @typedef {number[]} Slot  Platz einer Karte: [x, y, Breite]
+ * @typedef {ReturnType<typeof import('./showcase.js').showcaseSettings>} Settings
+ */
+
 /* ---------- Wand ---------- */
 
+/** @param {Ctx} g @param {string} id */
 function paintBackground(g, id) {
+  /** @param {[number, string][]} stops */
   const fill = (stops, x0 = 0, y0 = 0, x1 = 0, y1 = SC_H) => {
     const grad = g.createLinearGradient(x0, y0, x1, y1);
     stops.forEach(([at, color]) => grad.addColorStop(at, color));
     g.fillStyle = grad;
     g.fillRect(0, 0, SC_W, SC_H);
   };
+  /** @param {number} count @param {string} color @param {number} maxR */
   const dots = (count, color, maxR) => {
     g.fillStyle = color;
     for (let i = 0; i < count; i++) {
@@ -65,11 +77,13 @@ function paintBackground(g, id) {
   }
 }
 
+/** @param {string} id */
 const darkBackground = (id) => !['parchment', 'glacier', 'holo'].includes(id);
 
 /* ---------- Gehäuse ---------- */
 
 // Material des Gehäuses: Verlauf quer übers Holz/Metall + Kanten
+/** @type {Record<string, Material>} */
 const CASE_MATERIALS = {
   oak: { stops: ['#4a2c14', '#8a5a2b', '#a8733c', '#6b4220', '#4a2c14'], edge: '#2a170a', shine: 'rgba(255,220,170,0.35)', grain: 'rgba(40,20,5,0.35)' },
   black: { stops: ['#050506', '#26262c', '#3a3a42', '#141418', '#050506'], edge: '#000', shine: 'rgba(255,255,255,0.45)' },
@@ -79,6 +93,7 @@ const CASE_MATERIALS = {
 
 const caseInner = (c = SC_CASE) => ({ left: c.x + c.border, top: c.y + c.border, right: c.x + c.w - c.border, bottom: c.y + c.h - c.border });
 
+/** @param {Ctx} g @param {Material} material @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 */
 function materialFill(g, material, x0, y0, x1, y1) {
   const grad = g.createLinearGradient(x0, y0, x1, y1);
   material.stops.forEach((color, i) => grad.addColorStop(i / (material.stops.length - 1), color));
@@ -90,6 +105,7 @@ function materialFill(g, material, x0, y0, x1, y1) {
 const CASE_DEPTH = 0.74; // Rückwand im Verhältnis zur Öffnung vorn
 const CARD_DEPTH = 0.45;
 
+/** @param {Box} inner @param {number} t @returns {Section} */
 function caseDepth(inner, t) {
   const vx = (inner.left + inner.right) / 2;
   const vy = inner.top + (inner.bottom - inner.top) * 0.42;
@@ -101,6 +117,7 @@ function caseDepth(inner, t) {
   return { left, top, right, bottom, w: right - left, h: bottom - top };
 }
 
+/** @param {Ctx} g @param {number[][]} points @param {string | CanvasGradient} style */
 function fillPolygon(g, points, style) {
   g.beginPath();
   points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
@@ -110,6 +127,7 @@ function fillPolygon(g, points, style) {
 }
 
 // Innenraum: Rückwand (Hintergrund), Seitenwände und Decke dunkler, Boden im Holz/Metall des Gehäuses
+/** @param {Ctx} g @param {Box} inner @param {string} bg @param {Material} material */
 function drawCaseBack(g, inner, bg, material) {
   const front = caseDepth(inner, 0);
   const back = caseDepth(inner, 1);
@@ -127,15 +145,23 @@ function drawCaseBack(g, inner, bg, material) {
   paintBackground(g, bg);
   g.fillStyle = 'rgba(0,0,0,0.3)';
   g.fillRect(back.left, back.top, back.w, back.h);
+  /**
+   * @param {number[][]} points @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1
+   * @param {number} near @param {number} far  Abdunklung vorn und hinten
+   */
   const wall = (points, x0, y0, x1, y1, near, far) => {
     const grad = g.createLinearGradient(x0, y0, x1, y1);
     grad.addColorStop(0, `rgba(0,0,0,${near})`);
     grad.addColorStop(1, `rgba(0,0,0,${far})`);
     fillPolygon(g, points, grad);
   };
+  /** @param {Box} r */
   const tl = (r) => [r.left, r.top];
+  /** @param {Box} r */
   const tr = (r) => [r.right, r.top];
+  /** @param {Box} r */
   const bl = (r) => [r.left, r.bottom];
+  /** @param {Box} r */
   const br = (r) => [r.right, r.bottom];
   wall([tl(front), tl(back), bl(back), bl(front)], front.left, 0, back.left, 0, 0.72, 0.5);
   wall([tr(front), tr(back), br(back), br(front)], front.right, 0, back.right, 0, 0.72, 0.5);
@@ -146,16 +172,19 @@ function drawCaseBack(g, inner, bg, material) {
   // Kanten, an denen die Wände zusammenstoßen
   g.strokeStyle = 'rgba(255,255,255,0.08)';
   g.lineWidth = 2;
-  [[tl, tl], [tr, tr], [bl, bl], [br, br]].forEach(([a]) => {
+  [tl, tr, bl, br].forEach((corner) => {
+    const [fx, fy] = corner(front);
+    const [bx, by] = corner(back);
     g.beginPath();
-    g.moveTo(...a(front));
-    g.lineTo(...a(back));
+    g.moveTo(fx, fy);
+    g.lineTo(bx, by);
     g.stroke();
   });
   g.strokeRect(back.left, back.top, back.w, back.h);
   g.restore();
 }
 
+/** @param {Ctx} g @param {Box} inner @param {number[]} columns  x-Positionen der Lichtkegel */
 function drawCaseLights(g, inner, columns) {
   const front = caseDepth(inner, 0);
   const back = caseDepth(inner, 1);
@@ -184,6 +213,7 @@ function drawCaseLights(g, inner, columns) {
 
 // Glasboden in Höhe v (0 = oben, 1 = unten). Zwei Schritte: die Fläche vor den Karten zeichnen,
 // die vordere Glaskante danach – sie liegt vor den Karten.
+/** @param {Ctx} g @param {Box} inner @param {number} v @param {'plane' | 'edge'} pass */
 function drawGlassShelf(g, inner, v, pass) {
   const front = caseDepth(inner, 0.02);
   const back = caseDepth(inner, 0.98);
@@ -206,6 +236,7 @@ function drawGlassShelf(g, inner, v, pass) {
   g.restore();
 }
 
+/** @param {Ctx} g @param {number} x @param {number} y @param {number} w */
 function drawStand(g, x, y, w) {
   g.save();
   fillPolygon(g, [[x + w * 0.12, y - 10], [x + w * 0.88, y - 10], [x + w * 0.96, y + 8], [x + w * 0.04, y + 8]], 'rgba(210,240,255,0.22)');
@@ -215,6 +246,10 @@ function drawStand(g, x, y, w) {
 }
 
 // Siegertreppchen als Klötze: Vorderseite, Oberseite nach hinten, sichtbare Seite, Platzziffer
+/**
+ * @param {Ctx} g @param {Box} inner @param {number} x @param {number} y @param {number} w
+ * @param {number} rank @param {Material} material
+ */
 function drawPodiumStep(g, inner, x, y, w, rank, material) {
   const mid = caseDepth(inner, CARD_DEPTH);
   const near = caseDepth(inner, 0.28);
@@ -222,6 +257,7 @@ function drawPodiumStep(g, inner, x, y, w, rank, material) {
   const u0 = (x - 16 - mid.left) / mid.w;
   const u1 = (x + w + 16 - mid.left) / mid.w;
   const v = (y - mid.top) / mid.h;
+  /** @param {Section} r @param {number} u @param {number} vv */
   const at = (r, u, vv) => [r.left + u * r.w, r.top + vv * r.h];
   const [fx0, fy] = at(near, u0, v);
   const [fx1] = at(near, u1, v);
@@ -256,6 +292,7 @@ function drawPodiumStep(g, inner, x, y, w, rank, material) {
   g.restore();
 }
 
+/** @param {Ctx} g @param {Box} inner */
 function drawGlassPane(g, inner) {
   const { left, top, right, bottom } = inner;
   const height = bottom - top;
@@ -299,6 +336,7 @@ function drawGlassPane(g, inner) {
   g.restore();
 }
 
+/** @param {Ctx} g @param {Material} material */
 function drawCaseFrame(g, material) {
   const { x, y, w, h, border } = SC_CASE;
   const inner = caseInner();
@@ -351,6 +389,7 @@ function drawCaseFrame(g, material) {
   g.restore();
 }
 
+/** @param {Ctx} g @param {string} title */
 function drawPlaque(g, title) {
   g.save();
   g.font = '700 64px Georgia, serif';
@@ -391,6 +430,7 @@ function drawPlaque(g, title) {
 /* ---------- Anordnung ---------- */
 
 // Raster passend zur Kartenzahl: 1–3 in einer Reihe, 4 als 2 × 2, bis 6 als 3 × 2, bis 9 als 3 × 3, sonst 4 Spalten
+/** @param {number} count */
 function gridShape(count) {
   const cols = count <= 3 ? Math.max(1, count) : count === 4 ? 2 : count <= 9 ? 3 : 4;
   return { cols, rows: Math.ceil(Math.max(1, count) / cols) };
@@ -398,6 +438,7 @@ function gridShape(count) {
 
 // Plätze im Innenraum: [x, y, Breite] im Kartenformat 59 × 86.
 // Hat die Sammlung weniger Karten als die Anordnung Plätze, rücken sie zusammen und werden größer.
+/** @param {string} id @param {Box} inner @param {number} count @returns {Slot[]} */
 function layoutSlots(id, inner, count) {
   const pad = 20;
   const left = inner.left + pad;
@@ -405,11 +446,13 @@ function layoutSlots(id, inner, count) {
   const top = inner.top + 34;
   const bottom = inner.bottom - 30;
   const maxWidth = 330; // eine einzelne Karte soll nicht riesig werden
+  /** @param {number} n @param {number} gapX @param {number} gapY */
   const grid = (n, gapX, gapY) => {
     const { cols, rows } = gridShape(n);
     const w = Math.min(maxWidth, (width - gapX * (cols - 1)) / cols, (bottom - top - gapY * (rows - 1)) / rows / CARD_RATIO);
     const h = w * CARD_RATIO;
     const y0 = top + (bottom - top - (rows * h + (rows - 1) * gapY)) / 2;
+    /** @type {Slot[]} */
     const out = [];
     for (let r = 0; r < rows; r++) {
       const inRow = Math.min(cols, n - r * cols);
@@ -438,9 +481,10 @@ function layoutSlots(id, inner, count) {
     // Mitte Platz 1 (am höchsten), links 2, rechts 3
     return [[left + w + gap, base - h - 230, w], [left, base - h - 150, w], [left + 2 * (w + gap), base - h - 90, w]].slice(0, count);
   }
-  return grid(count, ...gaps);
+  return grid(count, gaps[0], gaps[1]);
 }
 
+/** @param {Ctx} g @param {Settings} settings @param {Slot[]} slots @param {Box} inner @param {Material} material */
 function drawFixtures(g, settings, slots, inner, material) {
   if (settings.layout === 'podium') {
     // hintere Klötze zuerst (die Seiten der äußeren Klötze liegen hinter dem mittleren)
@@ -453,6 +497,7 @@ function drawFixtures(g, settings, slots, inner, material) {
 }
 
 // Höhen der Glasböden: unter jeder Kartenreihe (nur bei Rastern)
+/** @param {Slot[]} slots @param {Box} inner */
 function shelfLevels(slots, inner) {
   const mid = caseDepth(inner, CARD_DEPTH);
   return [...new Set(slots.map(([, y, w]) => Math.round(y + w * CARD_RATIO)))].map((y) => (y - mid.top) / mid.h);
@@ -463,6 +508,7 @@ function shelfLevels(slots, inner) {
 // Platzierungsmedaille auf dem Siegertreppchen (1–3): Metallscheibe mit Zahl
 const PLACE_METALS = [['#fff3c4', '#d9a93a', '#8a6114'], ['#ffffff', '#c3c8d0', '#6f757e'], ['#ffe0c2', '#c07a43', '#6d3c17']];
 
+/** @param {Ctx} g @param {number} index @param {number} cx @param {number} cy */
 function drawPlaceMedal(g, index, cx, cy) {
   const metal = PLACE_METALS[index];
   if (!metal) return;
@@ -493,6 +539,10 @@ function drawPlaceMedal(g, index, cx, cy) {
   g.fillText(String(index + 1), cx, cy + 1);
   g.restore();
 }
+/**
+ * @param {Ctx} g @param {string} id @param {number} x @param {number} y @param {number} w @param {number} h
+ * @returns {{ stroke: string | CanvasGradient, width: number, glow?: string } | null}
+ */
 function frameStyle(g, id, x, y, w, h) {
   if (id === 'holo') {
     const grad = g.createLinearGradient(x, y, x + w, y + h);
@@ -511,6 +561,7 @@ function frameStyle(g, id, x, y, w, h) {
   return null;
 }
 
+/** @param {Ctx} g @param {CollectionEntry} entry @param {Slot} slot @param {Settings} settings @param {number} index */
 async function drawShowcaseCard(g, entry, [x, y, w], settings, index) {
   const h = w * CARD_RATIO;
   const img = await loadPicture(await entryPictureSrc(entry));
@@ -569,7 +620,7 @@ async function drawShowcaseCard(g, entry, [x, y, w], settings, index) {
 
 /* ---------- Ganzes Bild ---------- */
 
-// settings: Gestaltung der Vitrine, cards: die ausgestellten Karten (siehe showcase.js)
+/** @param {Settings} settings  Gestaltung der Vitrine @param {CollectionEntry[]} cards  ausgestellte Karten */
 export async function renderShowcaseCanvas(settings, cards) {
   const c = document.createElement('canvas');
   c.width = SC_W;
@@ -584,7 +635,7 @@ export async function renderShowcaseCanvas(settings, cards) {
   drawCaseBack(g, inner, settings.bg, material);
   drawCaseLights(g, inner, [...new Set(slots.slice(0, Math.max(1, cards.length)).map(([x, , w]) => Math.round(x + w / 2)))]);
   drawFixtures(g, settings, slots.slice(0, cards.length), inner, material);
-  for (let i = 0; i < cards.length; i++) await drawShowcaseCard(g, cards[i], /** @type {[number, number, number]} */ (slots[i]), settings, i);
+  for (let i = 0; i < cards.length; i++) await drawShowcaseCard(g, cards[i], slots[i], settings, i);
   if (settings.layout === 'hero') slots.slice(0, cards.length).forEach(([x, y, w]) => drawStand(g, x, y + w * CARD_RATIO, w));
   else if (settings.layout !== 'podium') shelfLevels(slots.slice(0, cards.length), inner).forEach((v) => drawGlassShelf(g, inner, v, 'edge'));
   if (!cards.length) {

@@ -9,6 +9,7 @@ import { shareText } from './files.js';
 
 const MB = 1024 * 1024;
 
+/** @param {number} bytes */
 function formatBytes(bytes) {
   if (bytes == null) return '?';
   if (bytes < 1024) return `${bytes} B`;

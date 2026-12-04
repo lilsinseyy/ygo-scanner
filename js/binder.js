@@ -29,10 +29,9 @@ let binderPage = 0;
 /** @type {string | null} */
 let openSetCode = null;
 
-/* Hilfen */
-
 /* Ansicht umschalten */
 
+/** @param {string} view  list, binder, progress oder value */
 function showCollectionView(view) {
   collectionView = view;
   /** @type {[string, HTMLElement][]} */ ([['list', els.viewList], ['binder', els.viewBinder], ['progress', els.viewProgress], ['value', els.viewValue]])
@@ -84,8 +83,9 @@ export async function renderBinder() {
     const pocket = el('div', null, { class: 'pocket' });
     if (e) {
       pocket.dataset.id = e.id;
-      if (isPhoto(photos[i])) {
-        pocket.append(el('img', null, { src: photos[i], alt: e.name, loading: 'lazy' }));
+      const photo = photos[i];
+      if (isPhoto(photo)) {
+        pocket.append(el('img', null, { src: photo, alt: e.name, loading: 'lazy' }));
       } else {
         pocket.classList.add('no-photo');
         pocket.append(el('strong', e.name), el('small', e.code || ''), withIcon(el('small', _t('Foto hinzufügen'), { class: 'add-photo' }), 'camera'));
@@ -127,6 +127,7 @@ function scheduleBinderRefresh() {
    darunter liegt schon die neue. Nur Drehen/Ausblenden → flüssig. */
 export let binderFlipping = false;
 
+/** @param {number} dir  1 vor, -1 zurück */
 export async function turnBinderPage(dir) {
   const pages = Math.max(1, Math.ceil(filteredCollection().length / BINDER_PAGE));
   const target = binderPage + dir;
@@ -169,13 +170,13 @@ export async function turnBinderPage(dir) {
     { transform: `perspective(1600px) rotateY(${s * 160}deg) skewY(${s * -1.5}deg) translateZ(6px)`, offset: 0.85 },
     { transform: `perspective(1600px) rotateY(${s * 180}deg)` },
   ], timing);
-  leaf.querySelector('.leaf-shade').animate([{ opacity: 0 }, { opacity: 0.5, offset: 0.5 }, { opacity: 0 }], timing);
+  leaf.querySelector('.leaf-shade')?.animate([{ opacity: 0 }, { opacity: 0.5, offset: 0.5 }, { opacity: 0 }], timing);
   grid.animate([{ filter: 'brightness(0.55)' }, { filter: 'brightness(1)' }], { duration: 700, easing: 'ease-out' });
   // am Ende sanft ausblenden statt hart verschwinden
   // Vorder- und Rückseite selbst umschalten, statt sich nur auf „backface-visibility“ zu
   // verlassen: manche Handys zeigen sonst Text der Vorderseite gespiegelt am Rand
   front.animate([{ opacity: 1 }, { opacity: 1, offset: 0.48 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], timing);
-  leaf.querySelector('.leaf-back').animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.52 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], timing);
+  leaf.querySelector('.leaf-back')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.52 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], timing);
   try {
     await turn.finished;
   } catch {
@@ -185,6 +186,7 @@ export async function turnBinderPage(dir) {
   binderFlipping = false;
 }
 
+/** @param {Event} event */
 function handleBinderClick(event) {
   const pocket = targetClosest(event, '.pocket[data-id]');
   if (!pocket) return;
@@ -201,17 +203,20 @@ export async function renderProgress() {
   renderBadges();
 
   // Sets
+  /** @type {Map<string, Set<string>>} */
   const bySet = new Map();
   owned.forEach((e) => {
     const c = splitCode(e.code);
     if (!c) return;
-    if (!bySet.has(c.prefix)) bySet.set(c.prefix, new Set());
-    bySet.get(c.prefix).add(c.num);
+    const nums = bySet.get(c.prefix) ?? new Set();
+    nums.add(c.num);
+    bySet.set(c.prefix, nums);
   });
   els.setProgress.replaceChildren();
   if (!bySet.size) {
     els.setProgress.append(el('li', _t('Noch keine Karten mit Set-Code (z. B. LOB-DE005).'), { class: 'empty' }));
   } else {
+    /** @type {Record<string, import('./sets.js').SetInfo>} */
     let sets = {};
     try {
       sets = await loadSetsInfo();
@@ -230,12 +235,13 @@ export async function renderProgress() {
         if (openSetCode === prefix) li.append(el('div', _t('Lade fehlende Karten …'), { class: 'missing-box', id: 'missingBox' }));
         els.setProgress.append(li);
       });
-    if (openSetCode && sets[openSetCode]) renderMissing(openSetCode, sets[openSetCode], bySet.get(openSetCode));
+    if (openSetCode && sets[openSetCode]) renderMissing(openSetCode, sets[openSetCode], bySet.get(openSetCode) ?? new Set());
   }
 
   renderArchetypes(owned);
 }
 
+/** @param {string} prefix @param {import('./sets.js').SetInfo} info @param {Set<string>} ownedNums */
 async function renderMissing(prefix, info, ownedNums) {
   const box = document.getElementById('missingBox');
   if (!box) return;
@@ -278,8 +284,10 @@ async function renderMissing(prefix, info, ownedNums) {
 
 const SET_BOX_MODE_KEY = 'ygo.setBoxMode';
 let setBoxMode = load(SET_BOX_MODE_KEY, 'stamps') === 'missing' ? 'missing' : 'stamps';
+/** @param {number} id */
 const SMALL_IMAGE_URL = (id) => `https://images.ygoprodeck.com/images/cards_small/${id}.jpg`;
 
+/** @param {import('./sets.js').SetCard[]} cards @param {Set<string>} ownedNums */
 function stampCard(cards, ownedNums) {
   const wished = getCollection().filter((e) => e.collectionId === WISHLIST);
   const grid = el('div', null, { class: 'stamp-grid' });
@@ -301,6 +309,7 @@ function stampCard(cards, ownedNums) {
   return grid;
 }
 
+/** @param {HTMLElement} button @param {import('./sets.js').SetCard[]} cards */
 function handleStamp(button, cards) {
   const card = cards.find((c) => c.num === button.dataset.stamp);
   if (!card) return;
@@ -321,6 +330,7 @@ function handleStamp(button, cards) {
   button.append(el('span', '★', { class: 'stamp-star' }));
 }
 
+/** @param {Event} event */
 function handleProgressClick(event) {
   const setButton = targetClosest(event, '[data-set]');
   if (setButton) {
@@ -335,6 +345,7 @@ function handleProgressClick(event) {
     renderProgress();
     return;
   }
+  if (!openSetCode) return;
   const cards = setCardsCache.get(openSetCode) ?? [];
   const stamp = targetClosest(event, '[data-stamp]');
   if (stamp) {
@@ -366,30 +377,36 @@ export async function fillArchetypes() {
   if (!ids.length) return false;
   const res = await apiGet('cardinfo.php', { id: ids.join(',') }).catch(() => null);
   if (!res) return false;
-  const map = new Map((res?.data ?? []).map((c) => [c.id, c.archetype ?? '']));
+  /** @type {Map<number, string>} */
+  const map = new Map((res?.data ?? []).map((/** @type {ApiCard} */ c) => [c.id, c.archetype ?? '']));
   collection.forEach((e) => {
-    if (map.has(e.cardId) && map.get(e.cardId)) e.archetype = map.get(e.cardId).slice(0, 60);
+    const archetype = e.cardId != null ? map.get(e.cardId) : '';
+    if (archetype) e.archetype = archetype.slice(0, 60);
   });
   save('ygo.archetypeChecked', [...new Set([...checked, ...ids])].slice(-2000));
   save(CONFIG.storage.collection, collection);
   return true;
 }
 
+/** @param {string} name */
 async function archetypeTotal(name) {
   const cards = await loadArchetypeCards(name).catch(() => []);
   return cards.length || null;
 }
 
+/** @param {CollectionEntry[]} owned */
 async function renderArchetypes(owned) {
   const checked = new Set(load('ygo.archetypeChecked', []));
   if (!archetypeFill && owned.some((e) => e.cardId != null && !e.archetype && !checked.has(e.cardId))) {
     archetypeFill = fillArchetypes().finally(() => { archetypeFill = null; });
     if (await archetypeFill) owned = ownedEntries();
   }
+  /** @type {Map<string, Set<number | string>>} */
   const groups = new Map();
   owned.filter((e) => e.archetype).forEach((e) => {
-    if (!groups.has(e.archetype)) groups.set(e.archetype, new Set());
-    groups.get(e.archetype).add(e.cardId ?? normalizeName(e.name));
+    const cards = groups.get(e.archetype) ?? new Set();
+    cards.add(e.cardId ?? normalizeName(e.name));
+    groups.set(e.archetype, cards);
   });
   els.archetypeProgress.replaceChildren();
   if (!groups.size) {
@@ -419,6 +436,7 @@ async function renderArchetypes(owned) {
 /* Orden (Zeichnung in medals.js) */
 
 function renderBadges() {
+  /** @type {[string, import('./medals.js').Medal[]][]} */
   const groups = [
     [_t('Sammlung'), collectorMedals()],
     [_t('Kartenspiel'), gameBadges()],

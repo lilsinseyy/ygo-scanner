@@ -22,9 +22,10 @@ export let tourney = { format: 'league', players: [], rounds: [], started: false
 function loadTourney() {
   const data = load(TOURNEY_KEY, null);
   if (!data || typeof data !== 'object' || !Array.isArray(data.players)) return;
-  const players = data.players.filter((p) => typeof p === 'string' && p.trim()).map((p) => p.trim().slice(0, 24)).slice(0, TOURNEY_MAX_PLAYERS);
+  const players = data.players.filter((/** @type {unknown} */ p) => typeof p === 'string' && p.trim()).map((/** @type {string} */ p) => p.trim().slice(0, 24)).slice(0, TOURNEY_MAX_PLAYERS);
+  /** @param {any} m */
   const okMatch = (m) => m && (m.a === BYE || Number.isInteger(m.a)) && (m.b === BYE || Number.isInteger(m.b));
-  const rounds = Array.isArray(data.rounds) ? data.rounds.filter((r) => Array.isArray(r) && r.every(okMatch)) : [];
+  const rounds = Array.isArray(data.rounds) ? data.rounds.filter((/** @type {unknown} */ r) => Array.isArray(r) && r.every(okMatch)) : [];
   tourney = { format: data.format === 'ko' ? 'ko' : 'league', players, rounds, started: Boolean(data.started) && rounds.length > 0 };
 }
 
@@ -33,7 +34,7 @@ const saveTourney = () => save(TOURNEY_KEY, tourney);
 /* ---------- Auslosung ---------- */
 
 // Jeder gegen jeden nach dem Kreisverfahren (Spieler 0 bleibt stehen, die anderen rotieren)
-/** @returns {Match[][]} */
+/** @param {number} count @returns {Match[][]} */
 function leagueRounds(count) {
   /** @type {(number | null)[]} */
   const ids = [...Array(count).keys()];
@@ -56,7 +57,7 @@ function leagueRounds(count) {
 }
 
 // K.-o.: auf die nächste Zweierpotenz auffüllen, Freilose gegen die ersten Plätze der Auslosung
-/** @returns {Match[]} */
+/** @param {number} count @returns {Match[]} */
 function koFirstRound(count) {
   let size = 2;
   while (size < count) size *= 2;
@@ -66,8 +67,14 @@ function koFirstRound(count) {
   return round;
 }
 
+/** @param {number} count */
 const koRoundCount = (count) => Math.ceil(Math.log2(Math.max(2, count)));
 
+// Sieger eines Spiels (Spielerindex) oder null
+/** @param {Match} m */
+const winnerOf = (m) => (m.winner === 'a' ? m.a : m.winner === 'b' ? m.b : null);
+
+/** @param {Match[]} round */
 function settleByes(round) {
   round.forEach((m) => {
     if (m.winner == null && (m.a === BYE || m.b === BYE)) m.winner = m.a === BYE ? 'b' : 'a';
@@ -99,7 +106,7 @@ function advanceKo() {
   for (;;) {
     const last = tourney.rounds.at(-1);
     if (!last || !last.every((m) => m.winner) || last.length === 1) return;
-    const winners = last.map((m) => (m.winner === 'b' ? m.b : m.a));
+    const winners = last.map(winnerOf);
     /** @type {Match[]} */
     const next = [];
     for (let i = 0; i < winners.length; i += 2) next.push({ a: winners[i], b: winners[i + 1], winner: null });
@@ -108,6 +115,7 @@ function advanceKo() {
   }
 }
 
+/** @param {number} r  Runde @param {number} i  Spiel @param {'a' | 'b' | 'draw'} result */
 export function setResult(r, i, result) {
   const match = tourney.rounds[r]?.[i];
   if (!match || match.a === BYE || match.b === BYE) return;
@@ -146,6 +154,7 @@ export function leagueTable() {
     }
   });
   // direkter Vergleich als Gleichstand-Brecher
+  /** @param {number} x @param {number} y */
   const beat = (x, y) => tourney.rounds.flat().some((m) => (m.a === x && m.b === y && m.winner === 'a') || (m.a === y && m.b === x && m.winner === 'b'));
   return rows.sort((x, y) => y.points - x.points || y.won - x.won || (beat(y.id, x.id) ? 1 : beat(x.id, y.id) ? -1 : 0) || x.name.localeCompare(y.name));
 }
@@ -154,13 +163,14 @@ export function tourneyChampion() {
   if (!tourney.started) return null;
   if (tourney.format === 'ko') {
     const last = tourney.rounds.at(-1);
-    return last?.length === 1 && last[0].winner ? last[0][last[0].winner] : null;
+    return last?.length === 1 ? winnerOf(last[0]) : null;
   }
   const all = tourney.rounds.flat().filter((m) => m.a !== BYE && m.b !== BYE);
   if (!all.every((m) => m.winner)) return null;
   return leagueTable()[0].id;
 }
 
+/** @param {number} r */
 export function roundTitle(r) {
   if (tourney.format !== 'ko') return _t('Runde {0} von {1}', r + 1, tourney.rounds.length);
   const left = koRoundCount(tourney.players.length) - r;
@@ -172,6 +182,7 @@ export function roundTitle(r) {
 
 /* ---------- Anzeige ---------- */
 
+/** @param {HTMLElement} box */
 function renderTourneySetup(box) {
   const form = el('form', null, { class: 'tourney-add' });
   const input = el('input', null, { type: 'text', id: 'tourneyName', maxlength: '24', placeholder: _t('Name'), autocomplete: 'off', 'aria-label': _t('Name des Spielers') });
@@ -212,13 +223,16 @@ function renderTourneySetup(box) {
     withIcon(el('button', _t('Auslosen & starten'), { type: 'button', class: 'add-button', 'data-tourney-start': '1' }), 'dice'));
 }
 
+/** @param {Match} m @param {number} r @param {number} i */
 function matchRow(m, r, i) {
   const li = el('li', null, { class: `tourney-match${m.winner ? ' done' : ''}` });
-  const name = (id) => (id === BYE ? _t('Freilos') : tourney.players[id]);
+  /** @param {number | null} id */
+  const name = (id) => (id === BYE || id == null ? _t('Freilos') : tourney.players[id]);
   if (m.a === BYE || m.b === BYE) {
     li.append(el('span', _t('{0} hat spielfrei', name(m.a === BYE ? m.b : m.a)), { class: 'tourney-bye' }));
     return li;
   }
+  /** @param {'a' | 'b'} key */
   const side = (key) => el('button', name(m[key]), {
     type: 'button', class: 'tourney-side', 'data-tourney-result': key, 'data-round': r, 'data-match': i,
     'aria-pressed': String(m.winner === key), 'aria-label': _t('{0} hat gewonnen', name(m[key])),
@@ -233,6 +247,7 @@ function matchRow(m, r, i) {
   return li;
 }
 
+/** @param {HTMLElement} box */
 function renderTourneyRunning(box) {
   const champ = tourneyChampion();
   if (champ != null) box.append(withIcon(el('p', _t('{0} gewinnt das Turnier!', tourney.players[champ]), { class: 'tourney-champion' }), 'trophy'));
@@ -281,6 +296,7 @@ function renderTourney() {
   else renderTourneySetup(box);
 }
 
+/** @param {number} r @param {number} i */
 function duelFromMatch(r, i) {
   const m = tourney.rounds[r]?.[i];
   if (!m || m.a === BYE || m.b === BYE) return;
@@ -289,13 +305,16 @@ function duelFromMatch(r, i) {
 }
 
 // Vom Duell gemeldet: player (0/1) hat keine Lebenspunkte mehr
+/** @param {{ round: number, match: number } | undefined} ref @param {number} loser */
 export function tourneyDuelLost(ref, loser) {
-  const m = tourney.rounds[ref?.round]?.[ref?.match];
+  if (!ref) return false;
+  const m = tourney.rounds[ref.round]?.[ref.match];
   if (!m || m.winner) return false;
   setResult(ref.round, ref.match, loser === 0 ? 'b' : 'a');
   return true;
 }
 
+/** @param {Event} event */
 function handleTourneyClick(event) {
   const t = targetClosest(event, 'button');
   if (!t) return;
@@ -308,7 +327,8 @@ function handleTourneyClick(event) {
     startTourney();
     return;
   } else if (dataset.tourneyResult) {
-    setResult(Number(dataset.round), Number(dataset.match), dataset.tourneyResult);
+    const result = dataset.tourneyResult;
+    if (result === 'a' || result === 'b' || result === 'draw') setResult(Number(dataset.round), Number(dataset.match), result);
     return;
   } else if (dataset.tourneyDuel) {
     duelFromMatch(Number(dataset.round), Number(dataset.match));

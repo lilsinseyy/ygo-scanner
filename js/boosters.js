@@ -9,6 +9,7 @@ import { showToast } from './toast.js';
 import { getOpenings, saveOpenings } from './openings.js';
 
 // Wird beim Hinzufügen zur Sammlung aufgerufen
+/** @param {CollectionEntry} entry */
 function recordPull(entry, qty = 1) {
   if (!entry || entry.kind === 'sealed' || entry.collectionId === WISHLIST) return;
   const list = getOpenings();
@@ -19,17 +20,23 @@ function recordPull(entry, qty = 1) {
   if (!els.boosterSection.hidden) renderBoosters();
 }
 
+/** @typedef {ReturnType<typeof getOpenings>[number]} Opening */
+
+/** @param {Opening} o */
 function openingStats(o) {
   const value = o.pulls.reduce((s, p) => s + (p.price ?? 0) * p.qty, 0);
   const cards = o.pulls.reduce((s, p) => s + p.qty, 0);
+  /** @type {Map<string, number>} */
   const rarities = new Map();
   o.pulls.forEach((p) => rarities.set(p.rarity || 'unbekannt', (rarities.get(p.rarity || 'unbekannt') ?? 0) + p.qty));
   const best = [...o.pulls].sort((a, b) => (b.price ?? 0) - (a.price ?? 0))[0] ?? null;
   return { value, cards, rarities, best, profit: o.cost != null ? value - o.cost : null };
 }
 
+/** @param {number} v */
 const signedEuro = (v) => `${v >= 0 ? '+' : '−'}${euro.format(Math.abs(v))}`;
 
+/** @param {Opening} o @param {boolean} live  läuft gerade */
 function renderOpening(o, live) {
   const st = openingStats(o);
   const box = el('div', null, { class: `opening${live ? ' live' : ''}` });
@@ -66,6 +73,7 @@ function renderOpening(o, live) {
 
 async function renderCalendar() {
   els.releaseList.replaceChildren(el('li', _t('Lade Erscheinungstermine…'), { class: 'empty' }));
+  /** @type {{ name: string, code: string, date: string, total: number }[]} */
   let list;
   try {
     list = await loadSetList();
@@ -77,11 +85,13 @@ async function renderCalendar() {
   const soon = list.filter((s) => s.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
   const recent = list.filter((s) => s.date < today).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   els.releaseList.replaceChildren();
+  /** @param {(typeof list)[number]} s @param {boolean} upcoming */
   const add = (s, upcoming) => {
     const li = el('li', null, { class: upcoming ? 'upcoming' : '' });
     const days = Math.round((Date.parse(`${s.date}T12:00:00`) - Date.parse(`${today}T12:00:00`)) / 86_400_000);
-    li.append(el('div', null), el('small', upcoming ? (days === 0 ? _t('heute') : _t('in {0}', pl(days, 'Tag', 'Tagen'))) : _t('erschienen')));
-    li.firstChild.append(el('strong', s.name), el('small', `${new Date(`${s.date}T12:00:00`).toLocaleDateString(LOCALE)} · ${s.code} · ${pl(s.total, 'Karte', 'Karten')}`));
+    const text = el('div');
+    li.append(text, el('small', upcoming ? (days === 0 ? _t('heute') : _t('in {0}', pl(days, 'Tag', 'Tagen'))) : _t('erschienen')));
+    text.append(el('strong', s.name), el('small', `${new Date(`${s.date}T12:00:00`).toLocaleDateString(LOCALE)} · ${s.code} · ${pl(s.total, 'Karte', 'Karten')}`));
     els.releaseList.append(li);
   };
   if (soon.length) els.releaseList.append(el('li', _t('Demnächst'), { class: 'cal-head' }));
@@ -128,6 +138,7 @@ async function fillSetSuggestions() {
   } catch { /* ohne Vorschläge */ }
 }
 
+/** @param {Event} event */
 function startOpening(event) {
   event.preventDefault();
   const set = els.openingSet.value.trim();
@@ -144,6 +155,7 @@ function startOpening(event) {
   showToast(_t('Öffnung „{0}“ läuft – jetzt die Karten scannen.', set), { icon: 'box' });
 }
 
+/** @param {Event} event */
 function handleBoosterClick(event) {
   const action = targetClosest(event, '[data-opening]')?.dataset.opening;
   const del = targetClosest(event, '[data-opening-delete]')?.dataset.openingDelete;

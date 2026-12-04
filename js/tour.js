@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { CONFIG, el, els } from './core.js';
+import { $$, CONFIG, el, els } from './core.js';
 import { icon } from './icons.js';
 import { getCollection } from './collection.js';
 import { load, save } from './store.js';
@@ -49,13 +49,14 @@ let tourIndex = 0;
 function renderTourSlide() {
   const slide = TOUR_SLIDES[tourIndex];
   const box = el('div', null, { class: 'tour-card' });
+  const iconBox = el('div', null, { class: 'tour-icon', 'aria-hidden': 'true' });
+  iconBox.append(icon(slide.icon));
   box.append(
-    el('div', null, { class: 'tour-icon', 'aria-hidden': 'true' }),
+    iconBox,
     el('h2', slide.title, { id: 'tourTitle' }),
     el('p', slide.text),
     el('small', `${tourIndex + 1} / ${TOUR_SLIDES.length}`, { class: 'tour-step' }),
   );
-  box.firstChild.append(icon(slide.icon));
   els.tourSlide.replaceChildren(box);
   els.tourDots.replaceChildren(...TOUR_SLIDES.map((_, i) => el('span', null, { class: i === tourIndex ? 'on' : '' })));
   els.tourBack.hidden = tourIndex === 0;
@@ -63,7 +64,7 @@ function renderTourSlide() {
   els.tourNext.textContent = last ? _t('Los geht’s') : _t('Weiter');
   els.tourSkip.hidden = last;
   // passenden Bereich im Hintergrund zeigen
-  document.querySelectorAll('.tabbar [data-tab], .settings-open').forEach((/** @type {HTMLElement} */ tab) => tab.classList.toggle('tour-hint', (tab.dataset.tab || tab.dataset.goto) === slide.tab));
+  $$('.tabbar [data-tab], .settings-open').forEach((tab) => tab.classList.toggle('tour-hint', (tab.dataset.tab || tab.dataset.goto) === slide.tab));
 }
 
 function showTour() {

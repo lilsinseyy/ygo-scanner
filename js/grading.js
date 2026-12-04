@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { clamp, ctx2d, el, els, session, targetClosest } from './core.js';
+import { $$, clamp, ctx2d, el, els, session, takeFile, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { loadImage } from './camera.js';
 import { getCollection, sameCard, sanitizeGrading, saveCollection, WISHLIST } from './collection.js';
@@ -9,31 +9,40 @@ import { showToast } from './toast.js';
 // PSA-Zentrierung: größerer Rand in % (Vorderseite / Rückseite) → höchstmögliche Note
 const PSA_FRONT = [[55, 10], [60, 9], [65, 8], [70, 7], [80, 6], [85, 5], [90, 4]];
 const PSA_BACK = [[75, 10], [90, 9]];
+/** @type {Record<string, number>} */
 const CONDITION_CAP = { none: 10, light: 8, clear: 6 };
 const LINES = ['oL', 'oR', 'oT', 'oB', 'iL', 'iR', 'iT', 'iB'];
 
+/** @typedef {Record<string, any>} GradingSide  Foto, Ecken, Messlinien { oL: 0.03, … } */
+
 export const grading = {
   side: 'front',
-  /** @type {Record<string, any>} je Seite: Foto, Ecken, Messlinien { oL: 0.03, … } */
+  /** @type {Record<string, GradingSide | null>} */
   sides: { front: null, back: null },
+  /** @type {Record<string, string>} Ecken, Kanten, Oberfläche: none, light oder clear */
   condition: { corners: 'none', edges: 'none', surface: 'none' },
 };
 
+/** @param {number} worst @param {number[][]} table @param {number} fallback */
 const gradeFor = (worst, table, fallback) => (table.find(([limit]) => worst <= limit)?.[1] ?? fallback);
 
 /* Messung */
 
+/** @param {GradingSide} state */
 function measure(state) {
   const { lines } = state;
   const left = lines.iL - lines.oL;
   const right = lines.oR - lines.iR;
   const top = lines.iT - lines.oT;
   const bottom = lines.oB - lines.iB;
+  /** @param {number} a @param {number} b */
   const ratio = (a, b) => (a + b > 0 ? Math.round((100 * Math.max(a, b)) / (a + b)) : 50);
+  /** @type {{ lr: number, tb: number, leftBigger: boolean, topBigger: boolean, lrSpread?: number[], tbSpread?: number[] }} */
   const result = { lr: ratio(left, right), tb: ratio(top, bottom), leftBigger: left > right, topBigger: top > bottom };
 
   // Spanne über alle Messpunkte (10.–90. Perzentil), Anteil der jeweils größeren Seite
   if (state.offsets) {
+    /** @param {number[][]} pairs @param {number} a0 @param {number} a1 @param {number} b0 @param {number} b1 */
     const share = (pairs, a0, a1, b0, b1) => pairs.map(([da, db]) => {
       const a = a1 + da - a0;
       const b = b0 - (b1 + db);
@@ -56,6 +65,7 @@ function gradingResult() {
   const caps = [];
   if (front) caps.push({ label: _t('Zentrierung vorne'), grade: gradeFor(Math.max(front.lr, front.tb), PSA_FRONT, 3) });
   if (back) caps.push({ label: _t('Zentrierung hinten'), grade: gradeFor(Math.max(back.lr, back.tb), PSA_BACK, 7) });
+  /** @type {Record<string, string>} */
   const names = { corners: _t('Ecken'), edges: _t('Kanten'), surface: _t('Oberfläche') };
   Object.entries(grading.condition).forEach(([key, value]) => {
     if (value !== 'none') caps.push({ label: names[key], grade: CONDITION_CAP[value] });
@@ -66,10 +76,12 @@ function gradingResult() {
 
 /* Anzeige */
 
+/** @type {Record<string, string>} */
 const LINE_NAMES = {
   oL: _t('Kartenkante links'), oR: _t('Kartenkante rechts'), oT: _t('Kartenkante oben'), oB: _t('Kartenkante unten'),
   iL: _t('Bildrahmen links'), iR: _t('Bildrahmen rechts'), iT: _t('Bildrahmen oben'), iB: _t('Bildrahmen unten'),
 };
+/** @param {string} key */
 const isVertical = (key) => key.endsWith('L') || key.endsWith('R');
 /** @type {string | null} */
 let activeLine = null;
@@ -82,9 +94,9 @@ function setStageLines() {
   els.gradingStage.classList.toggle('corner-mode', Boolean(cornerMode));
   if (!state) return;
   if (cornerMode) {
-    const pts = state.quad.map(([x, y]) => `${(x * 100).toFixed(2)},${(y * 100).toFixed(2)}`).join(' ');
+    const pts = state.quad.map((/** @type {Point} */ [x, y]) => `${(x * 100).toFixed(2)},${(y * 100).toFixed(2)}`).join(' ');
     els.gradingQuad.setAttribute('points', pts);
-    els.gradingStage.querySelectorAll('[data-corner]').forEach((/** @type {HTMLElement} */ handle) => {
+    $$('[data-corner]', els.gradingStage).forEach((handle) => {
       const [x, y] = state.quad[Number(handle.dataset.corner)];
       handle.style.left = `${(x * 100).toFixed(2)}%`;
       handle.style.top = `${(y * 100).toFixed(2)}%`;
@@ -120,12 +132,14 @@ function renderGrading() {
 
   const r = gradingResult();
   els.gradingResult.replaceChildren();
+  /** @param {string} label @param {ReturnType<typeof measure> | null} m @param {GradingSide | null} side @param {number} limit */
   const row = (label, m, side, limit) => {
     if (!m) return el('p', _t('{0}: noch nicht gemessen', label), { class: 'hint' });
     const p = el('p');
     p.append(el('strong', `${label}: `), _t('Links/Rechts {0}/{1} · Oben/Unten {2}/{3}', m.lr, 100 - m.lr, m.tb, 100 - m.tb),
       el('small', _t(' (PSA 10 braucht ≤ {0}/{1})', limit, 100 - limit)));
-    if (m.lrSpread) {
+    if (m.lrSpread && m.tbSpread) {
+      /** @param {number[]} spread */
       const fmt = ([a, b]) => (a === b ? `${a}/${100 - a}` : _t('{0}/{1} bis {2}/{3}', a, 100 - a, b, 100 - b));
       p.append(el('br'), el('small', _t('Spanne: L/R {0} · O/U {1}', fmt(m.lrSpread), fmt(m.tbSpread))));
     }
@@ -183,6 +197,7 @@ function renderCorners() {
 /* Lupe: vergrößerter Ausschnitt mit den Linien, über dem Finger */
 
 let loupeTimer = 0;
+/** @param {number} nx @param {number} ny  Position als Anteil der Bildgröße */
 function showLoupe(nx, ny) {
   const state = currentState();
   if (!state) return;
@@ -234,11 +249,13 @@ function hideLoupe(delay = 0) {
 }
 
 // Mitte einer Linie (für die Lupe nach ‹ ›)
+/** @param {string} key @returns {[number, number]} */
 function lineCenter(key) {
-  const { lines } = currentState();
+  const { lines } = currentState() ?? {};
   return isVertical(key) ? [lines[key], (lines.iT + lines.iB) / 2] : [(lines.iL + lines.iR) / 2, lines[key]];
 }
 
+/** @param {number} dir  -1 oder 1 */
 function nudgeLine(dir) {
   const state = currentState();
   if (!state || !activeLine) return;
@@ -251,6 +268,7 @@ function nudgeLine(dir) {
 
 /* Bildquelle → Ecken finden → geradeziehen → messen */
 
+/** @param {GradingSide} state */
 function applyWarp(state) {
   state.warped = warpCard(state.origImg, state.quad);
   state.warpedSrc = state.warped.toDataURL('image/jpeg', 0.92);
@@ -271,11 +289,13 @@ function applyWarp(state) {
   state.mode = 'lines';
 }
 
+/** @param {string} src */
 function loadGradingImage(src) {
   const side = grading.side;
   const img = new Image();
   img.onload = () => {
     const quad = detectQuad(img);
+    /** @type {GradingSide} */
     const state = { orig: src, origImg: img, quad: quad ?? [[0.06, 0.05], [0.94, 0.05], [0.94, 0.95], [0.06, 0.95]] };
     grading.sides[side] = state;
     activeLine = null;
@@ -291,9 +311,9 @@ function loadGradingImage(src) {
   img.src = src;
 }
 
+/** @param {Event} event */
 async function gradingFromFile(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
+  const file = takeFile(event);
   if (!file || !file.type.startsWith('image/')) return;
   const img = await loadImage(file);
   const scale = Math.min(1, 3840 / Math.max(img.width, img.height));
@@ -321,6 +341,7 @@ function toggleCornerMode() {
 function initLineDragging() {
   /** @type {string | null} */
   let dragging = null;
+  /** @param {PointerEvent} event */
   const pos = (event) => {
     const rect = els.gradingStage.getBoundingClientRect();
     return [clamp((event.clientX - rect.left) / rect.width, 0, 1), clamp((event.clientY - rect.top) / rect.height, 0, 1)];
@@ -335,8 +356,8 @@ function initLineDragging() {
     setStageLines();
   });
   els.gradingStage.addEventListener('pointermove', (event) => {
-    if (!dragging) return;
     const state = currentState();
+    if (!dragging || !state) return;
     const [x, y] = pos(event);
     if (dragging.startsWith('c')) {
       state.quad[Number(dragging.slice(1))] = [x, y];
@@ -372,8 +393,9 @@ function saveGrading() {
 
   // Gibt es die Karte schon in der Sammlung? Dann beim zuletzt hinzugefügten Eintrag speichern
   const collection = getCollection();
-  const target = session.lastLookup && collection
-    .filter((e) => e.collectionId !== WISHLIST && sameCard(e, session.lastLookup))
+  const lookup = session.lastLookup;
+  const target = lookup && collection
+    .filter((e) => e.collectionId !== WISHLIST && sameCard(e, lookup))
     .sort((a, b) => b.added.localeCompare(a.added))[0];
   if (target) {
     target.grading = result;
@@ -389,6 +411,7 @@ function saveGrading() {
 
 /* Umschalten Echtheit / Grading und Vorder-/Rückseite */
 
+/** @param {string} view  auth oder grading */
 function showCheckView(view) {
   const isGrading = view === 'grading';
   els.viewAuth.setAttribute('aria-pressed', String(!isGrading));
@@ -423,7 +446,7 @@ export function initGrading() {
   els.gradingConditions.addEventListener('change', (event) => {
     const select = /** @type {HTMLSelectElement | null} */ (targetClosest(event, 'select[data-cond]'));
     if (!select) return;
-    grading.condition[select.dataset.cond] = select.value;
+    grading.condition[select.dataset.cond ?? ''] = select.value;
     renderGrading();
   });
   els.gradingSave.addEventListener('click', saveGrading);

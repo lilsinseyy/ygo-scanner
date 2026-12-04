@@ -38,7 +38,7 @@ export function cachedUntilChange(compute) {
    Ein Schlüssel-Wert-Speicher je Datenbank. Genutzt für App-Daten (Store),
    eigene Fotos (PhotoDB) und offizielle Kartenbilder (CardImageDB). */
 
-/** @returns {Promise<IDBDatabase>} */
+/** @param {string} name @param {string} store @returns {Promise<IDBDatabase>} */
 function idbOpen(name, store) {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) { reject(new Error('kein IndexedDB')); return; }
@@ -51,6 +51,13 @@ function idbOpen(name, store) {
 }
 
 // Eine Transaktion ausführen; action(objectStore) darf mehrere Anfragen stellen
+/**
+ * @param {IDBDatabase} db
+ * @param {string} store
+ * @param {IDBTransactionMode} mode
+ * @param {(os: IDBObjectStore) => IDBRequest | void} action
+ * @returns {Promise<any>}
+ */
 function idbRun(db, store, mode, action) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(store, mode);
@@ -62,25 +69,33 @@ function idbRun(db, store, mode, action) {
 }
 
 // Einfacher Speicher: get/set/remove/keys/count/entries – Fehler ergeben null bzw. leere Werte
+/** @param {string} name @param {string} store */
 export function idbKV(name, store) {
   const db = loadOnce(() => idbOpen(name, store));
+  /** @param {IDBTransactionMode} mode @param {(os: IDBObjectStore) => IDBRequest | void} action */
   const run = async (mode, action) => idbRun(await db(), store, mode, action);
   return {
     db,
+    /** @param {IDBValidKey} key */
     get: (key) => run('readonly', (s) => s.get(key)).catch(() => null),
+    /** @param {IDBValidKey} key @param {unknown} value */
     set: (key, value) => run('readwrite', (s) => s.put(value, key)).catch(() => null),
+    /** @param {IDBValidKey} key */
     remove: (key) => run('readwrite', (s) => s.delete(key)).catch(() => null),
+    /** @returns {Promise<IDBValidKey[]>} */
     keys: () => run('readonly', (s) => s.getAllKeys()).catch(() => []),
     count: () => run('readonly', (s) => s.count()).catch(() => 0),
     // Alles als { schlüssel: wert }
     async entries() {
       try {
+        /** @type {Record<string, any>} */
         const out = {};
         await run('readonly', (s) => {
-          s.openCursor().onsuccess = (event) => {
-            const cursor = event.target.result;
+          const request = s.openCursor();
+          request.onsuccess = () => {
+            const cursor = request.result;
             if (cursor) {
-              out[cursor.key] = cursor.value;
+              out[String(cursor.key)] = cursor.value;
               cursor.continue();
             }
           };
@@ -96,8 +111,10 @@ export function idbKV(name, store) {
 export const Store = (() => {
   const DB_NAME = 'ygo-data';
   const OS = 'kv';
-  const cache = new Map();   // Schlüssel → JSON-Text
-  const pending = new Map(); // noch nicht geschrieben: Schlüssel → JSON-Text oder null (= löschen)
+  /** @type {Map<string, string>} Schlüssel → JSON-Text */
+  const cache = new Map();
+  /** @type {Map<string, string | null>} noch nicht geschrieben (null = löschen) */
+  const pending = new Map();
   /** @type {IDBDatabase | null} */
   let db = null;
   let mode = 'local';        // 'idb', sobald die Datenbank bereit ist
@@ -106,12 +123,15 @@ export const Store = (() => {
   let warned = false;
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('ygo-store') : null;
 
+  /** @param {IDBRequest} r @returns {Promise<any>} */
   const req = (r) => new Promise((resolve, reject) => {
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
   });
 
-  function writeAll(entries) {
+  /** @param {[string, string | null][]} entries */
+  async function writeAll(entries) {
+    if (!db) throw new Error('Datenbank nicht bereit');
     return idbRun(db, OS, 'readwrite', (os) => {
       entries.forEach(([key, json]) => (json == null ? os.delete(key) : os.put(json, key)));
     });
@@ -122,6 +142,7 @@ export const Store = (() => {
       const opened = await idbOpen(DB_NAME, OS);
       db = opened;
       const tx = opened.transaction(OS, 'readonly');
+      /** @type {[string[], string[]]} */
       const [keys, values] = await Promise.all([req(tx.objectStore(OS).getAllKeys()), req(tx.objectStore(OS).getAll())]);
       keys.forEach((key, i) => cache.set(key, values[i]));
       // localStorage → Datenbank (erstes Update oder Daten, die von außen hineingelegt wurden)
@@ -133,7 +154,10 @@ export const Store = (() => {
       }
       if (moved.length) {
         await writeAll(moved);
-        moved.forEach(([key, json]) => { cache.set(key, json); localStorage.removeItem(key); });
+        moved.forEach(([key, json]) => {
+          if (json != null) cache.set(key, json);
+          localStorage.removeItem(key);
+        });
       }
       opened.onversionchange = () => opened.close();
       mode = 'idb';
@@ -170,6 +194,7 @@ export const Store = (() => {
     return flushing;
   }
 
+  /** @param {unknown} error */
   function saveFailed(error) {
     logError('Speichern fehlgeschlagen', error);
     if (warned) return;
@@ -182,10 +207,12 @@ export const Store = (() => {
   return {
     ready,
     get mode() { return mode; },
+    /** @param {string} key */
     get(key) {
       if (mode === 'idb' && !LOCAL_ONLY_KEYS.has(key)) return cache.get(key) ?? null;
       return localStorage.getItem(key);
     },
+    /** @param {string} key @param {string} json @param {{ quiet?: boolean }} [options] */
     set(key, json, { quiet = false } = {}) {
       version++;
       if (mode === 'idb' && !LOCAL_ONLY_KEYS.has(key)) {
@@ -203,6 +230,7 @@ export const Store = (() => {
         return false;
       }
     },
+    /** @param {string} key */
     remove(key) {
       version++;
       if (mode === 'idb' && !LOCAL_ONLY_KEYS.has(key)) {
@@ -232,6 +260,7 @@ export const Store = (() => {
   };
 })();
 
+/** @param {string} key @param {any} fallback  wenn nichts (Lesbares) gespeichert ist @returns {any} */
 export function load(key, fallback) {
   try {
     const value = Store.get(key);
@@ -242,6 +271,7 @@ export function load(key, fallback) {
 }
 
 // Gibt false zurück, wenn sofort klar ist, dass nicht gespeichert werden konnte
+/** @param {string} key @param {unknown} value @param {{ quiet?: boolean }} [options] */
 export function save(key, value, options) {
   let json;
   try {
@@ -253,6 +283,7 @@ export function save(key, value, options) {
   return Store.set(key, json, options);
 }
 
+/** @param {string} key */
 export function forget(key) {
   Store.remove(key);
 }

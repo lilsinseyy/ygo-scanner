@@ -18,6 +18,7 @@ const QUIZ_ZOOMS = [3, 2.2, 1.5, 1];
 const QUIZ_POINTS = [40, 30, 20, 10];
 const QUIZ_DAILY_XP = 120;
 const QUIZ_MIN_CARDS = 4;
+/** @param {number} id */
 const CROPPED_IMAGE_URL = (id) => `https://images.ygoprodeck.com/images/cards_cropped/${id}.jpg`;
 
 /**
@@ -41,7 +42,8 @@ export let quiz = null;
 
 export function quizStats() {
   const raw = load(QUIZ_KEY, {}) ?? {};
-  const int = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
+  /** @param {unknown} v */
+  const int = (v) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0);
   return { best: int(raw.best), games: int(raw.games), day: typeof raw.day === 'string' ? raw.day : '', xpToday: int(raw.xpToday) };
 }
 
@@ -57,7 +59,9 @@ function quizPool() {
 }
 
 // Bild laden: zuerst der Bildausschnitt aus dem Netz, sonst das gespeicherte offizielle Kartenbild
+/** @param {QuizCard} card @returns {Promise<{ src: string, full: boolean }>} */
 function quizImage(card) {
+  /** @param {string} src @param {boolean} full @returns {Promise<{ src: string, full: boolean }>} */
   const tryLoad = (src, full) => new Promise((resolve, reject) => {
     const img = new Image();
     img.decoding = 'async';
@@ -90,6 +94,7 @@ async function nextQuizQuestion() {
   let picture = null;
   for (let tries = 0; tries < 4 && quiz.queue.length && !picture; tries++) {
     card = quiz.queue.shift();
+    if (!card) break;
     picture = await quizImage(card).catch(() => null);
     if (!quiz) return;
   }
@@ -130,6 +135,7 @@ function applyQuizZoom() {
   els.quizPoints.textContent = quiz.answered ? '' : _t('Welche Karte ist das? · +{0} Punkte', QUIZ_POINTS[quiz.step]);
 }
 
+/** @param {number} id */
 function answerQuiz(id) {
   if (!quiz?.card || quiz.answered) return;
   const { card } = quiz;

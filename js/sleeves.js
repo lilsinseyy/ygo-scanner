@@ -22,6 +22,7 @@ function recordScanDay() {
   checkCollectionUnlocks();
 }
 
+/** @type {Unlock[]} */
 export const SLEEVES = [
   { id: 'standard', label: _t('Klar'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'matte', label: _t('Matt Schwarz'), need: _t('25 Karten gesammelt'), ok: cardsAtLeast(25) },
@@ -34,6 +35,7 @@ export const SLEEVES = [
   { id: 'millennium', label: _t('Millennium'), need: _t('Quartett: Rang Duell-Meister'), ok: (p) => atRank('Duell-Meister')(p) },
 ];
 
+/** @type {Unlock[]} */
 export const COVERS = [
   { id: 'standard', label: _t('Leder braun'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'black', label: _t('Schwarzes Leder & Gold'), need: _t('50 Karten gesammelt'), ok: cardsAtLeast(50) },
@@ -47,11 +49,13 @@ export const COVERS = [
 
 /* Sammel-Freischaltungen: jede Gruppe erscheint unter „Alle Belohnungen“ und wird
    beim Sammeln auf Neues geprüft (checkCollectionUnlocks). Die Vitrine hängt ihre an. */
+/** @type {UnlockGroup[]} */
 const COLLECTION_UNLOCKS = [
   { key: 'sleeve', label: _t('Hülle'), plural: _t('Hüllen (Ordner)'), list: SLEEVES, where: _t('Unter Sammlung → Ordner → „Ordner gestalten“.') },
   { key: 'cover', label: _t('Einband'), plural: _t('Einbände (Ordner)'), list: COVERS, where: _t('Unter Sammlung → Ordner → „Ordner gestalten“.') },
 ];
 
+/** @param {UnlockGroup[]} groups */
 export function addCollectionUnlocks(...groups) {
   COLLECTION_UNLOCKS.push(...groups);
   UNLOCK_GROUPS.push(...groups);
@@ -77,10 +81,12 @@ export function binderStyle(collectionId = session.activeCollection) {
   const all = load(BINDER_STYLE_KEY, {}) ?? {};
   const raw = all[collectionId] ?? all['*'] ?? {};
   const profile = getProfile();
+  /** @param {Unlock[]} list @param {string} id */
   const pick = (list, id) => (list.find((x) => x.id === id && available(x, profile)) ?? list[0]).id;
   return { sleeve: pick(SLEEVES, raw.sleeve), cover: pick(COVERS, raw.cover) };
 }
 
+/** @param {string} kind  sleeve oder cover @param {string} id */
 function setBinderStyle(kind, id) {
   const all = load(BINDER_STYLE_KEY, {}) ?? {};
   const current = all[session.activeCollection] ?? {};
@@ -143,20 +149,23 @@ function playCoverOpen() {
   els.binderView.querySelector('.binder-lid')?.remove();
   const lid = el('div', null, { class: 'binder-lid', 'aria-hidden': 'true' });
   lid.dataset.cover = binderStyle().cover;
-  lid.append(el('div', null, { class: 'lid-front' }), el('div', null, { class: 'lid-inside' }));
-  lid.querySelector('.lid-front').append(el('span', folderName(), { class: 'lid-title' }));
+  const front = el('div', null, { class: 'lid-front' });
+  const inside = el('div', null, { class: 'lid-inside' });
+  front.append(el('span', folderName(), { class: 'lid-title' }));
+  lid.append(front, inside);
   Object.assign(lid.style, {
     top: `${grid.offsetTop}px`, left: `${grid.offsetLeft}px`, width: `${grid.offsetWidth}px`, height: `${grid.offsetHeight}px`,
   });
   els.binderView.append(lid);
+  /** @type {KeyframeAnimationOptions} */
   const timing = { duration: 900, delay: 150, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' };
   const anim = lid.animate([
     { transform: 'perspective(1800px) rotateY(0deg)' },
     { transform: 'perspective(1800px) rotateY(-178deg)' },
   ], timing);
   // Seiten selbst umschalten (siehe Umblättern): kein gespiegelter Titel am Rand
-  lid.querySelector('.lid-front').animate([{ opacity: 1 }, { opacity: 1, offset: 0.48 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], timing);
-  lid.querySelector('.lid-inside').animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.52 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], timing);
+  front.animate([{ opacity: 1 }, { opacity: 1, offset: 0.48 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], timing);
+  inside.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.52 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], timing);
   anim.finished.catch(() => {}).finally(() => lid.remove());
 }
 

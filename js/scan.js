@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { EDITIONS, els, session, setStatus } from './core.js';
+import { EDITIONS, els, errorText, session, setStatus } from './core.js';
 import { rememberLastScan, setBusy, setCaptureHandler } from './camera.js';
 import { identifyCard } from './recognition.js';
 import { rememberScanReport } from './scanreport.js';
@@ -11,7 +11,8 @@ import { recognizeArtwork } from './artwork.js';
 import { analyzeImage, evaluate, showResult } from './photocheck.js';
 
 // Erkennung: zuerst das Bild (schnell, sprachunabhängig), dann Text (Kartennummer, Set-Code, Name)
-async function recognizeScan(canvas, result) {
+/** @param {HTMLCanvasElement} canvas @param {ReturnType<typeof evaluate>} result */
+export async function recognizeScan(canvas, result) {
   /** @type {Awaited<ReturnType<typeof recognizeArtwork>>} */
   let art = { status: 'skipped', candidates: [] };
   if (result.isCropped) {
@@ -36,14 +37,17 @@ async function recognizeScan(canvas, result) {
 }
 
 // Ergebniszeilen unter dem Scan: was erkannt wurde, woher, und ein Tipp falls unsicher
+/** @param {ReturnType<typeof evaluate>} result @param {Awaited<ReturnType<typeof recognizeScan>>} found */
 function scanResultLines(result, { art, card, ocrNote }) {
   const sure = [_t('Kartennummer'), _t('Set-Code'), _t('Bilderkennung')].includes(card.nameSource);
-  const artLine = {
+  /** @type {Record<string, string>} */
+  const artLines = {
     strong: _t('Bilderkennung: {0}', art.best?.name),
     candidates: _tn(art.candidates.length, 'Bilderkennung: {0} mögliche Karte', 'Bilderkennung: {0} mögliche Karten'),
     none: _t('Bilderkennung: keine passende Karte gefunden'),
     unavailable: _t('Bilderkennung: Datenbank noch nicht verfügbar'),
-  }[art.status] ?? '';
+  };
+  const artLine = artLines[art.status] ?? '';
   let tip = '';
   if (!result.isCropped) {
     tip = _t('Tipp: Schneide das Foto vorher so zu, dass nur die Karte zu sehen ist – oder nutze die Kamera mit dem Rahmen.');
@@ -62,6 +66,7 @@ function scanResultLines(result, { art, card, ocrNote }) {
   ];
 }
 
+/** @param {HTMLCanvasElement} canvas @param {string} source  Kamera oder Foto */
 export async function processCanvas(canvas, source) {
   setBusy(true);
   els.scoreCircle.textContent = '…';
@@ -101,7 +106,7 @@ export async function processCanvas(canvas, source) {
     els.resultLinks.hidden = !(card.name || art.candidates.length);
   } catch (err) {
     console.error(err);
-    setStatus(_t('Fehler bei der Analyse'), err.message);
+    setStatus(_t('Fehler bei der Analyse'), errorText(err));
   } finally {
     setBusy(false);
   }

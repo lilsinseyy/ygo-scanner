@@ -8,8 +8,7 @@
     "module": "ES2022",
     "moduleResolution": "bundler",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "strict": false,
-    "strictNullChecks": true, // null/undefined müssen geprüft werden
+    "strict": true, // alle Typen angegeben, null/undefined geprüft
     "skipLibCheck": true
   },
   "include": ["js/**/*.js", "types/**/*.d.ts"]

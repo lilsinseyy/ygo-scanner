@@ -1,7 +1,7 @@
 import { _t, _tn } from './i18n.js';
-import { clamp, ctx2d, el, els, nativePlugin, newId, pl, targetClosest } from './core.js';
+import { asArray, clamp, ctx2d, el, els, errorText, nativePlugin, newId, pl, takeFile, targetClosest } from './core.js';
 import { loadImage } from './camera.js';
-import { getCollection, mergeInto, sanitizeEntry, saveCollection, WISHLIST } from './collection.js';
+import { getCollection, mergeInto, newEntry, saveCollection, WISHLIST } from './collection.js';
 import { currentDeckId } from './decks.js';
 import { addTradeItem } from './trade.js';
 import { QR } from './qr.js';
@@ -18,22 +18,28 @@ const SHARE_MAX_BYTES = 1800; // darüber werden QR-Codes zu dicht zum Abfotogra
 
 /* ---------- Verpacken ---------- */
 
+/** @param {Uint8Array} bytes */
 const toB64Url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** @param {string} text */
 const fromB64Url = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
+/** @param {string} text */
 async function deflate(text) {
   const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
+/** @param {Uint8Array<ArrayBuffer>} bytes */
 async function inflate(bytes) {
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
   return new Response(stream).text();
 }
 
+/** @param {object} obj */
 async function packPayload(obj) {
   return `${SHARE_URL}#s=${toB64Url(await deflate(JSON.stringify(obj)))}`;
 }
 
+/** @param {unknown} text */
 export async function unpackPayload(text) {
   const match = /#s=([A-Za-z0-9_-]+)/.exec(String(text ?? ''));
   if (!match) throw new Error(_t('Das ist kein QR-Code der YGO-Scanner-App.'));
@@ -54,15 +60,20 @@ export async function unpackPayload(text) {
  */
 
 // Alles, was von außen kommt, streng prüfen
-/** @returns {SharedDeck | SharedList} */
+/** @param {any} data @returns {SharedDeck | SharedList} */
 function sanitizePayload(data) {
+  /** @param {unknown} v @param {number} n */
   const str = (v, n) => String(v ?? '').slice(0, n);
+  /** @param {any} v @param {number} max */
   const int = (v, max) => clamp(Number.parseInt(v, 10) || 0, 0, max);
   if (data.t === 'd') {
-    const ids = (list) => (Array.isArray(list) ? list : []).slice(0, 200).map((n) => int(n, 999_999_999)).filter(Boolean);
+    /** @param {unknown} list */
+    const ids = (list) => asArray(list).slice(0, 200).map((n) => int(n, 999_999_999)).filter(Boolean);
     return { t: 'd', n: str(data.n, 60) || _t('Geteiltes Deck'), m: ids(data.m), e: ids(data.e), s: ids(data.s) };
   }
-  const cards = (Array.isArray(data.c) ? data.c : []).slice(0, 300).map((c) => ({
+  /** @type {any[]} */
+  const rawCards = Array.isArray(data.c) ? data.c : [];
+  const cards = rawCards.slice(0, 300).map((c) => ({
     id: int(c?.[0], 999_999_999) || null, name: str(c?.[1], 120), qty: Math.max(1, int(c?.[2], 99)), code: str(c?.[3], 20).toUpperCase(),
   })).filter((c) => c.id || c.name);
   return { t: data.t, n: str(data.n, 60), from: str(data.f, 40), c: cards };
@@ -72,6 +83,10 @@ function sanitizePayload(data) {
 
 export let currentShareLink = '';
 
+/**
+ * @param {{ v: number, t: string, n: string, c?: (string | number)[][], m?: number[], e?: number[], s?: number[] }} obj  Inhalt (kurze Schlüssel, damit der Code klein bleibt)
+ * @param {string} title @param {string} hint
+ */
 async function showQr(obj, title, hint) {
   let link = await packPayload(obj);
   // zu groß? Namen weglassen, wo die Kartennummer reicht
@@ -93,7 +108,7 @@ async function showQr(obj, title, hint) {
     canvas.setAttribute('aria-label', _t('QR-Code: {0}', title));
     els.qrBox.append(canvas);
   } catch (err) {
-    els.qrBox.append(el('p', err.message, { class: 'hint' }));
+    els.qrBox.append(el('p', errorText(err), { class: 'hint' }));
   }
   els.qrDialog.showModal();
 }
@@ -101,11 +116,13 @@ async function showQr(obj, title, hint) {
 function shareDeckQr() {
   const deck = getDecks().find((d) => d.id === currentDeckId);
   if (!deck) return;
+  /** @param {DeckCard[]} list @returns {number[]} */
   const ids = (list) => list.flatMap((c) => Array(c.qty).fill(c.id));
   showQr({ v: 1, t: 'd', n: deck.name, m: ids(deck.main), e: ids(deck.extra), s: ids(deck.side) },
     _t('Deck „{0}“', deck.name), _t('Dein Gegenüber scannt den Code mit der YGO-Scanner-App (Decks → QR einlesen) und bekommt das Deck als Kopie.'));
 }
 
+/** @param {'w' | 't'} kind  Wunsch- oder Tauschliste */
 function shareListQr(kind) {
   const all = getCollection();
   const list = kind === 'w'
@@ -124,6 +141,7 @@ function shareListQr(kind) {
 
 /* ---------- QR einlesen ---------- */
 
+/** @param {Blob} file @returns {Promise<string[]>} */
 async function readQrFromFile(file) {
   const img = await loadImage(file);
   const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
@@ -138,14 +156,14 @@ async function readQrFromFile(file) {
   }
   if ('BarcodeDetector' in window) {
     const found = await new window.BarcodeDetector({ formats: ['qr_code'] }).detect(c);
-    return found.map((f) => f.rawValue);
+    return found.map((/** @type {{ rawValue: string }} */ f) => f.rawValue);
   }
   throw new Error(_t('QR-Codes lesen geht hier nicht – öffne den Code mit der Handykamera.'));
 }
 
+/** @param {Event} event */
 async function handleQrFile(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
+  const file = takeFile(event);
   if (!file) return;
   try {
     const codes = await readQrFromFile(file);
@@ -153,7 +171,7 @@ async function handleQrFile(event) {
     if (!ours) throw new Error(codes.length ? _t('Das ist kein QR-Code der YGO-Scanner-App.') : _t('Kein QR-Code gefunden – näher rangehen und scharf stellen.'));
     openImport(await unpackPayload(ours));
   } catch (err) {
-    showToast(err.message);
+    showToast(errorText(err));
   }
 }
 
@@ -162,22 +180,26 @@ async function handleQrFile(event) {
 /** @type {SharedDeck | SharedList | null} */
 let importData = null;
 
+/** @param {SharedCard} card @param {CollectionEntry[]} collection */
 function ownedMatch(card, collection) {
   return collection.filter((e) => e.collectionId !== WISHLIST && (card.id ? e.cardId === card.id : normalizeName(e.name) === normalizeName(card.name)))
     .reduce((s, e) => s + e.quantity, 0);
 }
+/** @param {SharedCard} card @param {CollectionEntry[]} collection */
 function wishedMatch(card, collection) {
   return collection.some((e) => e.collectionId === WISHLIST && (card.id ? e.cardId === card.id : normalizeName(e.name) === normalizeName(card.name)));
 }
 
+/** @param {SharedCard[]} cards */
 async function fillMissingNames(cards) {
   const missing = cards.filter((c) => !c.name && c.id).map((c) => c.id);
   if (!missing.length) return;
   const res = await apiGet('cardinfo.php', { id: [...new Set(missing)].join(',') }).catch(() => null);
-  const names = new Map((res?.data ?? []).map((c) => [c.id, c.name]));
+  const names = new Map((res?.data ?? []).map((/** @type {ApiCard} */ c) => [c.id, c.name]));
   cards.forEach((c) => { if (!c.name) c.name = names.get(c.id) ?? _t('Karte {0}', c.id); });
 }
 
+/** @param {SharedDeck | SharedList} data */
 async function openImport(data) {
   importData = data;
   els.importActions.replaceChildren();
@@ -214,6 +236,7 @@ async function openImport(data) {
   els.importDialog.showModal();
 }
 
+/** @param {Event} event */
 async function handleImportAction(event) {
   const action = targetClosest(event, '[data-import]')?.dataset.import;
   if (!action || !importData) return;
@@ -227,7 +250,7 @@ async function handleImportAction(event) {
       const deck = await importYdkText(ydk, data.n);
       showToast(_t('Deck „{0}“ gespeichert.', deck.name));
     } catch (err) {
-      showToast(_t('Deck konnte nicht gespeichert werden: {0}', err.message));
+      showToast(_t('Deck konnte nicht gespeichert werden: {0}', errorText(err)));
     }
     return;
   }
@@ -251,7 +274,7 @@ async function handleImportAction(event) {
     const list = collection;
     data.c.forEach((c) => {
       if (wishedMatch(c, list)) return;
-      mergeInto(list, sanitizeEntry({ id: newId(), name: c.name, cardId: c.id, code: c.code, quantity: c.qty, collectionId: WISHLIST, note: _t('aus geteilter Liste') }));
+      mergeInto(list, newEntry({ id: newId(), name: c.name, cardId: c.id, code: c.code, quantity: c.qty, collectionId: WISHLIST, note: _t('aus geteilter Liste') }));
     });
     saveCollection(list);
     els.importDialog.close();
@@ -267,7 +290,7 @@ async function checkSharedLink() {
     history.replaceState(null, '', location.pathname + location.search);
     openImport(data);
   } catch (err) {
-    showToast(err.message);
+    showToast(errorText(err));
   }
 }
 

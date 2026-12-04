@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { clamp, els, euro } from './core.js';
+import { clamp, els, euro, takeFile } from './core.js';
 import { setIconText } from './icons.js';
 import { loadImage } from './camera.js';
 import { enhanceCardPhoto, isPhoto, PhotoDB } from './photos.js';
@@ -39,6 +39,7 @@ export const CardViewer = (() => {
     frame = requestAnimationFrame(apply);
   }
 
+  /** @param {DeviceOrientationEvent} event */
   function onOrientation(event) {
     if (dragging || event.beta == null || event.gamma == null) return;
     if (!base) base = { beta: event.beta, gamma: event.gamma };
@@ -52,6 +53,7 @@ export const CardViewer = (() => {
     target.y += (ty - target.y) * 0.35;
   }
 
+  /** @param {PointerEvent} event */
   function onPointer(event) {
     if (!dragging) return;
     const rect = els.cardViewerStage.getBoundingClientRect();
@@ -61,6 +63,7 @@ export const CardViewer = (() => {
     target.x = clamp(-py * 2 * MAX, -MAX, MAX);
   }
 
+  /** @param {string | null} src */
   function showPicture(src) {
     pictures.showing = src;
     els.cardViewerImg.hidden = !src;
@@ -71,6 +74,7 @@ export const CardViewer = (() => {
     if (both) setIconText(els.cardViewerSwitch, src === pictures.own ? 'image' : 'camera', src === pictures.own ? _t('Offizielles Bild') : _t('Mein Foto zeigen'));
   }
 
+  /** @param {CollectionEntry} e */
   async function open(e) {
     entry = e;
     const own = await PhotoDB.get(e.id).catch(() => null);
@@ -146,14 +150,15 @@ export const CardViewer = (() => {
 /** @type {string | null} Karte, für die gerade ein eigenes Foto ausgewählt wird */
 let photoTarget = null;
 
+/** @param {string} id */
 export function startBinderPhoto(id) {
   photoTarget = id;
   els.binderPhoto.click();
 }
 
+/** @param {Event} event */
 async function handleBinderPhoto(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
+  const file = takeFile(event);
   if (!file || !photoTarget || !file.type.startsWith('image/')) return;
   const img = await loadImage(file);
   await PhotoDB.set(photoTarget, enhanceCardPhoto(img));

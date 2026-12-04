@@ -8,8 +8,12 @@ import {
 } from './cardtext.js';
 import { getWorker, OCR_ZONES, recognizeAll } from './ocr.js';
 
+/** @typedef {import('./artwork.js').ArtResult} ArtResult */
+/** @typedef {{ text: string, x?: number, y?: number, w?: number, h?: number }} OcrLine  Zeile der Android-Texterkennung */
+
+/** @param {SetCode | null} code */
 function setLanguageFromCode(code) {
-  const lang = CODE_LANG[code?.lang];
+  const lang = code ? CODE_LANG[code.lang] : undefined;
   if (lang && [...els.language.options].some((o) => o.value === lang)) els.language.value = lang;
 }
 
@@ -19,6 +23,7 @@ function setLanguageFromCode(code) {
 
 // Erster von höchstens drei Set-Codes, zu dem die Datenbank einen Namen kennt.
 // Der Code legt auch die Sprache fest (DE, EN, FR …).
+/** @param {SetCode[]} codes */
 async function firstKnownSetCode(codes) {
   for (const code of codes.slice(0, 3)) {
     setLanguageFromCode(code);
@@ -28,10 +33,12 @@ async function firstKnownSetCode(codes) {
   return null;
 }
 
+/** @param {string[]} passcodes */
 const nameFromPasscodes = (passcodes) => (passcodes.length ? nameFromPasscode(passcodes, els.language.value).catch(() => '') : '');
 
 // Sichere Bilderkennung: Name in der eingestellten Sprache, sonst der englische
-const nameFromArt = async (art) => (await nameFromPasscode([String(art.best.id)], els.language.value).catch(() => '')) || art.best.name;
+/** @param {{ id: number, name: string }} best */
+const nameFromArt = async (best) => (await nameFromPasscode([String(best.id)], els.language.value).catch(() => '')) || best.name;
 
 /**
  * @typedef {object} CardGuess
@@ -45,7 +52,13 @@ const nameFromArt = async (art) => (await nameFromPasscode([String(art.best.id)]
  * @property {Record<string, any>} raw  Rohdaten für den Fehlerbericht
  */
 
-/** @returns {Promise<CardGuess>} */
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {boolean} isCropped  nur die Karte im Bild (Kamera-Rahmen oder zugeschnitten)
+ * @param {ArtResult} art
+ * @param {(step: string) => void} onStep
+ * @returns {Promise<CardGuess>}
+ */
 export async function identifyCard(canvas, isCropped, art, onStep) {
   // In der Android-App zuerst die Google-Texterkennung, bei Problemen Tesseract
   if (IS_NATIVE) {
@@ -60,12 +73,14 @@ export async function identifyCard(canvas, isCropped, art, onStep) {
 }
 
 // Android: Google ML Kit liest das ganze Bild auf einmal, samt Position jeder Zeile
+/** @param {HTMLCanvasElement} canvas @param {boolean} isCropped @param {ArtResult} art @param {(step: string) => void} onStep */
 async function identifyCardNative(canvas, isCropped, art, onStep) {
   const plugin = nativePlugin('CardOcr');
   if (!plugin?.recognize) throw new Error('CardOcr nicht verfügbar');
   onStep(_t('Text wird gelesen…'));
   const image = canvas.toDataURL('image/jpeg', 0.92).split(',')[1];
   const res = await plugin.recognize({ image });
+  /** @type {OcrLine[]} */
   const lines = Array.isArray(res?.lines) ? res.lines : [];
   const allText = res?.text ?? lines.map((l) => l.text).join('\n');
 
@@ -83,25 +98,27 @@ async function identifyCardNative(canvas, isCropped, art, onStep) {
 
   const byCode = await firstKnownSetCode(codes);
   if (byCode) return { ...out, ...byCode, nameSource: _t('Set-Code') };
-  if (art.status === 'strong') return { ...out, name: await nameFromArt(art), nameSource: _t('Bilderkennung') };
+  if (art.status === 'strong' && art.best) return { ...out, name: await nameFromArt(art.best), nameSource: _t('Bilderkennung') };
   const byPasscode = await nameFromPasscodes(passcodes);
   if (byPasscode) return { ...out, name: byPasscode, nameSource: _t('Kartennummer') };
   const name = nativeNameLine(lines, isCropped, res, canvas) || guessName(allText);
   return { ...out, name, nameSource: name ? _t('Texterkennung, unsicher') : '' };
 }
 
+/** @param {OcrLine[]} lines @param {boolean} isCropped @param {{ width?: number, height?: number } | null} res @param {HTMLCanvasElement} canvas */
 function nativeNameLine(lines, isCropped, res, canvas) {
   if (!isCropped) return '';
   const H = res?.height || canvas.height;
   const W = res?.width || canvas.width;
   const top = lines
-    .filter((l) => l.y != null && l.y + l.h / 2 < H * 0.13 && l.x < W * 0.8 && plausibleName(l.text))
+    .filter((l) => l.y != null && l.y + (l.h ?? 0) / 2 < H * 0.13 && (l.x ?? 0) < W * 0.8 && plausibleName(l.text))
     .sort((a, b) => b.text.length - a.text.length)[0];
   const name = top ? cleanName(top.text) : '';
   return name.length >= 3 ? name : '';
 }
 
 // Tesseract, zugeschnittene Karte: nur die nötigen Bereiche lesen, Schritt für Schritt
+/** @param {TesseractWorker} worker @param {HTMLCanvasElement} canvas @param {ArtResult} art @param {(step: string) => void} onStep */
 async function identifyCroppedCard(worker, canvas, art, onStep) {
   /** @type {CardGuess} */
   const out = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '', raw: { engine: 'tesseract' } };
@@ -118,7 +135,7 @@ async function identifyCroppedCard(worker, canvas, art, onStep) {
   out.code = codes[0] ?? null;
 
   // 2. Bilderkennung sicher → fertig (Kartennummer und Name nicht mehr nötig)
-  if (art.status === 'strong') return { ...out, name: await nameFromArt(art), nameSource: _t('Bilderkennung') };
+  if (art.status === 'strong' && art.best) return { ...out, name: await nameFromArt(art.best), nameSource: _t('Bilderkennung') };
 
   // 3. Kartennummer
   onStep(_t('Kartennummer wird gelesen…'));
@@ -142,6 +159,7 @@ async function identifyCroppedCard(worker, canvas, art, onStep) {
 }
 
 // Tesseract, unbeschnittenes Foto: ganzes Bild lesen (langsamer, nur hier nötig)
+/** @param {TesseractWorker} worker @param {HTMLCanvasElement} canvas @param {(step: string) => void} onStep */
 async function identifyFullPhoto(worker, canvas, onStep) {
   onStep(_t('Text wird gelesen…'));
   const text = (await worker.recognize(canvas)).data.text;

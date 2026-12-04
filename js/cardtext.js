@@ -1,8 +1,10 @@
 // Karteninfos aus gelesenem Text: Set-Code, Kartennummer, Name, Auflage. Reine Textlogik ohne Browser.
 
 // Typische OCR-Verwechslungen im Zahlenteil des Set-Codes korrigieren
+/** @type {Record<string, string>} */
 const DIGIT_FIX = { O: '0', D: '0', Q: '0', I: '1', L: '1', Z: '2', S: '5', B: '8', G: '6' };
 
+/** @param {string} text */
 const fixDigits = (text) => text.replace(/[ODQILZSBG]/g, (c) => DIGIT_FIX[c]);
 
 // Nummernteil: drei Ziffern (LOB-DE005) oder – bei Speed Duel – Buchstabe + zwei Ziffern
@@ -11,7 +13,7 @@ const SET_NUM = '([0-9ODQILZSBG]{3}|[A-Z][0-9ODQILZSBG]{2})';
 
 /** @typedef {{ full: string, set: string, lang: string, num: string, alt: string | null }} SetCode */
 
-/** @returns {SetCode | null} */
+/** @param {string} text @returns {SetCode | null} */
 export function extractSetCode(text) {
   const t = text.toUpperCase().replace(/[–—_~]/g, '-');
   // Normalfall mit Bindestrich: MAMS-EN122, LOB-DE005, LOB-005, SGX1-DEA01
@@ -39,9 +41,11 @@ export function extractSetCode(text) {
 }
 
 // Gleiche Karte? (Nummer oder – bei Speed Duel – die Buchstaben-Variante)
+/** @param {SetCode} code @param {SetCode} parsed */
 export const sameSetNum = (code, parsed) => parsed.set === code.set && (parsed.num === code.num || (code.alt != null && parsed.num === code.alt));
 
 // Kartennummer (Passcode): 8 Ziffern unten links auf der Karte, eindeutig pro Karte
+/** @param {string} text */
 export function extractPasscodes(text) {
   const tokens = text.toUpperCase().match(/(?<![0-9A-Z])[0-9ODQILZSBG]{8}(?![0-9A-Z])/g) ?? [];
   const codes = tokens
@@ -50,6 +54,7 @@ export function extractPasscodes(text) {
   return [...new Set(codes)];
 }
 
+/** @param {string} text */
 export function cleanName(text) {
   return text
     .replace(/[^A-Za-zÀ-ÿß0-9 '\-&.,!?]/g, ' ')
@@ -57,6 +62,7 @@ export function cleanName(text) {
     .trim();
 }
 
+/** @param {string} text */
 export function guessName(text) {
   return text
     .split('\n')
@@ -65,11 +71,13 @@ export function guessName(text) {
 }
 
 // Teil-Code ohne Set-Kürzel, z. B. "EN122" – hilft bei der Auswahl ähnlicher Karten
+/** @param {string} text */
 export function extractPartialCode(text) {
   const match = text.toUpperCase().match(/(EN|DE|FR|IT|SP|PT)([0-9ODQILZSBG]{3})(?![0-9A-Z])/);
   return match ? { lang: match[1], num: fixDigits(match[2]) } : null;
 }
 
+/** @param {string} text */
 export function plausibleName(text) {
   const name = cleanName(text);
   const letters = name.replace(/[^A-Za-zÀ-ÿß]/g, '').length;
@@ -81,6 +89,7 @@ const FIRST_EDITION = /1\.\s*Auflage|1st\s*Edition|1(?:re|ère)\s*[ÉE]dition|1a
 const LIMITED_EDITION = /Limited\s*Edition|Limitierte\s*Auflage|[ÉE]dition\s*Limit[ée]e|Edizione\s*Limitata|Edici[oó]n\s*Limitada/i;
 
 // Ohne Schriftzug ist die Karte Unlimited
+/** @param {string} text */
 export function detectEdition(text) {
   if (FIRST_EDITION.test(text)) return 'first';
   if (LIMITED_EDITION.test(text)) return 'limited';
@@ -88,7 +97,9 @@ export function detectEdition(text) {
 }
 
 // Set-Codes aus mehreren gelesenen Texten, ohne Doppelte
+/** @param {string[]} texts */
 export function uniqueSetCodes(texts) {
+  /** @type {SetCode[]} */
   const codes = [];
   texts.forEach((t) => {
     const c = extractSetCode(t);
@@ -97,6 +108,7 @@ export function uniqueSetCodes(texts) {
   return codes;
 }
 
+/** @param {string} text */
 export function normalizeName(text) {
   return text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ß]/g, '');
 }

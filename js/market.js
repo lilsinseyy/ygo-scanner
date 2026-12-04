@@ -15,8 +15,10 @@ import { loadSetsInfo, splitCode } from './sets.js';
 const BUDGET_KEY = 'ygo.budget';
 const EN_NAMES_KEY = 'ygo.enNames';
 
+/** @type {string | null} */
 let sellingId = null;
 
+/** @param {string | null} entryId */
 export function openSellDialog(entryId) {
   const entry = getCollection().find((e) => e.id === entryId);
   if (!entry) return;
@@ -31,6 +33,7 @@ export function openSellDialog(entryId) {
   els.sellDialog.showModal();
 }
 
+/** @param {Event} event */
 function handleSell(event) {
   event.preventDefault();
   const collection = getCollection();
@@ -73,7 +76,9 @@ export function renderBalance() {
     .reduce((s, e) => s + (e.purchase ?? 0) * e.quantity, 0);
   const budget = toPrice(load(BUDGET_KEY, null));
 
+  /** @param {number} v */
   const signed = (v) => `${v >= 0 ? '+' : '−'}${euro.format(Math.abs(v))}`;
+  /** @param {string} label @param {string} value */
   const row = (label, value, cls = '') => {
     const li = el('li');
     li.append(el('span', label), el('strong', value, { class: cls }));
@@ -130,21 +135,23 @@ export function fillLocationSuggestions() {
 }
 
 // Cardmarket führt Karten unter dem englischen Namen → einmalig nachschlagen und merken
+/** @param {CollectionEntry[]} entries @returns {Promise<Record<string, string>>} */
 async function englishNames(entries) {
   const cache = load(EN_NAMES_KEY, {});
   const missing = [...new Set(entries.filter((e) => e.cardId != null && !cache[e.cardId]).map((e) => e.cardId))];
   for (let i = 0; i < missing.length; i += 50) {
     const res = await apiGet('cardinfo.php', { id: missing.slice(i, i + 50).join(',') }).catch(() => null);
-    (res?.data ?? []).forEach((c) => { cache[c.id] = c.name; });
+    (res?.data ?? []).forEach((/** @type {ApiCard} */ c) => { cache[c.id] = c.name; });
   }
   if (missing.length) save(EN_NAMES_KEY, cache);
   return cache;
 }
 
+/** @param {string} code */
 async function setNameFor(code) {
   const prefix = splitCode(code)?.prefix;
   if (!prefix) return '';
-  const sets = await loadSetsInfo().catch(() => ({}));
+  const sets = await loadSetsInfo().catch(() => /** @type {Record<string, import('./sets.js').SetInfo>} */ ({}));
   return sets[prefix]?.name ?? '';
 }
 

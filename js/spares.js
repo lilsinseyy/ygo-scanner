@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { el, els, euro, newId, pl, targetClosest } from './core.js';
+import { el, els, euro, newId, pl, present, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { getCollection, MARKS, saveCollection, WISHLIST } from './collection.js';
 import { markNews } from './nav.js';
@@ -7,16 +7,19 @@ import { Events } from './events.js';
 import { load, save } from './store.js';
 import { normalizeName } from './cardtext.js';
 import { showToast } from './toast.js';
-import { getDecks } from './decks-data.js';
+import { DECK_PARTS, getDecks } from './decks-data.js';
 
 const SPARE_KEEP_KEY = 'ygo.spareKeep';
 const spareKeep = () => (load(SPARE_KEEP_KEY, 1) === 3 ? 3 : 1);
 
+// Wie oft brauchen deine Decks eine Karte höchstens? Schlüssel id:… und name:…
 export function deckNeeds() {
+  /** @type {Map<string, number>} */
   const needs = new Map();
   getDecks().forEach((deck) => {
+    /** @type {Map<string, number>} */
     const inDeck = new Map();
-    ['main', 'extra', 'side'].forEach((part) => deck[part].forEach((c) => {
+    DECK_PARTS.forEach((part) => deck[part].forEach((c) => {
       [`id:${c.id}`, `name:${normalizeName(c.name)}`].forEach((k) => inDeck.set(k, (inDeck.get(k) ?? 0) + c.qty));
     }));
     inDeck.forEach((qty, k) => needs.set(k, Math.max(needs.get(k) ?? 0, qty)));
@@ -27,22 +30,24 @@ export function deckNeeds() {
 // Einzelkarten (ohne Wunschliste, versiegelte Produkte und gegradete Karten) nach Karte gruppiert
 export function spareGroups(collection = getCollection(), keep = spareKeep()) {
   const needs = deckNeeds();
+  /** @type {Map<string, { key: string, name: string, entries: CollectionEntry[], total: number }>} */
   const groups = new Map();
   collection
     .filter((e) => e.collectionId !== WISHLIST && e.kind !== 'sealed' && !e.gradeCompany)
     .forEach((e) => {
       const key = Number.isInteger(e.cardId) ? `id:${e.cardId}` : `name:${normalizeName(e.name)}`;
-      if (!groups.has(key)) groups.set(key, { key, name: e.name, entries: [], total: 0 });
-      const g = groups.get(key);
+      const g = groups.get(key) ?? { key, name: e.name, entries: [], total: 0 };
       g.entries.push(e);
       g.total += e.quantity;
+      groups.set(key, g);
     });
   return [...groups.values()]
     .map((g) => {
       const need = Math.max(needs.get(g.key) ?? 0, needs.get(`name:${normalizeName(g.name)}`) ?? 0);
       const kept = Math.max(keep, need);
-      const priced = g.entries.filter((e) => e.price != null);
-      const price = priced.length ? Math.min(...priced.map((e) => e.price)) : null; // vorsichtig: das günstigste Exemplar
+      const priced = g.entries.map((e) => e.price).filter(present);
+      const price = priced.length ? Math.min(...priced) : null; // vorsichtig: das günstigste Exemplar
+      /** @param {string} mark */
       const marked = (mark) => g.entries.filter((e) => e.mark === mark).reduce((s, e) => s + e.quantity, 0);
       const codes = [...new Set(g.entries.map((e) => e.code).filter(Boolean))];
       return { ...g, need, kept, spare: g.total - kept, price, codes, trade: marked('trade'), sell: marked('sell') };
@@ -54,12 +59,17 @@ export function spareGroups(collection = getCollection(), keep = spareKeep()) {
 /* Markieren: so viele Exemplare wie überzählig bekommen die Markierung.
    Schon anders markierte Überzählige werden umgestellt, behaltene Exemplare bleiben unmarkiert;
    Einträge mit mehr Exemplaren werden dafür aufgeteilt. */
+/** @typedef {ReturnType<typeof spareGroups>[number]} SpareGroup */
+
+/** @param {CollectionEntry[]} collection @param {SpareGroup} group @param {string} mark  trade oder sell */
 function markSpares(collection, group, mark) {
+  /** @param {CollectionEntry[]} list */
   const sum = (list) => list.reduce((s, e) => s + e.quantity, 0);
   const same = sum(group.entries.filter((e) => e.mark === mark));
   const other = group.entries.filter((e) => e.mark && e.mark !== mark);
   let need = group.spare - same;
   if (need <= 0) return 0;
+  /** @param {CollectionEntry[]} entries @param {number} count */
   const take = (entries, count) => {
     let left = count;
     for (const entry of entries) {
@@ -84,6 +94,7 @@ function markSpares(collection, group, mark) {
   return fromFree + take(other, need);
 }
 
+/** @param {string} mark */
 function markAllSpares(mark) {
   const collection = getCollection();
   const groups = spareGroups(collection);
@@ -97,6 +108,7 @@ function markAllSpares(mark) {
   markNews('sammlung');
 }
 
+/** @param {string} key @param {string} mark */
 function markOneSpare(key, mark) {
   const collection = getCollection();
   const group = spareGroups(collection).find((g) => g.key === key);
@@ -149,7 +161,7 @@ export function initSpares() {
   els.spareMarkSell.addEventListener('click', () => markAllSpares('sell'));
   els.spareList.addEventListener('click', (event) => {
     const button = targetClosest(event, 'button[data-spare]');
-    if (button) markOneSpare(button.dataset.spare, button.dataset.mark);
+    if (button) markOneSpare(button.dataset.spare ?? '', button.dataset.mark ?? 'trade');
   });
   Events.on('collection:changed', renderSpares);
   Events.on('view:shown', renderSpares); // Decks können sich geändert haben

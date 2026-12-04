@@ -9,10 +9,13 @@ import { MEDAL_DESIGNS, medalBadge } from './medals.js';
 import { rankBlock, titleName } from './rewards.js';
 import { Events } from './events.js';
 import {
-  attrLabel, fmtStat, GAME, raceLabel, spellBonus, spellFit, spellType, STATS, trapType,
+  attrLabel, baseValue, fmtStat, GAME, raceLabel, spellBonus, spellFit, spellType, STATS, trapType,
 } from './game-rules.js';
 import { unlockAllOn } from './profile.js';
 
+/** @typedef {import('./game.js').Side} Side */
+
+/** @param {HTMLElement} tile */
 function flipIn(tile) {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || typeof tile.animate !== 'function') return;
   tile.animate([
@@ -42,16 +45,17 @@ function gameCardTile(card, { hidden = false, stat = null, total = null, own = f
     body.append(el('small', [`★${card.info.lv}`, raceLabel(card.info.race), attrLabel(card.info.attr)].filter(Boolean).join(' · ')));
     const stats = el('div', null, { class: 'gcard-stats' });
     Object.entries(STATS).forEach(([key, s]) => {
-      const v = key === 'price' ? euro.format(card.info.price) : String(card.info[key]);
+      const v = key === 'price' ? euro.format(card.info.price) : String(baseValue(card, key));
       stats.append(el('span', `${s.short} ${v}`, { class: key === stat ? 'chosen' : '' }));
     });
     body.append(stats);
   }
   tile.append(body);
-  if (total != null) tile.append(el('div', fmtStat(stat, total), { class: 'gcard-total' }));
+  if (total != null && stat) tile.append(el('div', fmtStat(stat, total), { class: 'gcard-total' }));
   return tile;
 }
 
+/** @param {Side} side @param {boolean} interactive  Zauber dürfen jetzt eingesetzt werden */
 function zoneList(side, interactive) {
   const game = activeGame();
   const p = game[side];
@@ -80,7 +84,8 @@ function zoneList(side, interactive) {
         const fit = spellFit(c, game.me.card);
         const b = stat ? spellBonus(c, game.me.card, stat) : null;
         const canNow = interactive && b?.usable && (game.phase === 'prepare' || (game.phase === 'revealed' && t.quick));
-        text.append(el('small', `${fit.mult ? '✓' : '✗'} ${fit.label}${b?.usable ? ` · +${fmtStat(stat, b.value)} ${STATS[stat].short}` : ''}`, { class: fit.mult ? 'fit-ok' : 'fit-no' }));
+        const bonus = b?.usable && stat ? ` · +${fmtStat(stat, b.value)} ${STATS[stat].short}` : '';
+        text.append(el('small', `${fit.mult ? '✓' : '✗'} ${fit.label}${bonus}`, { class: fit.mult ? 'fit-ok' : 'fit-no' }));
         if (canNow) li.append(el('button', _t('Einsetzen'), { type: 'button', 'data-spell': c.uid }));
       }
     }
@@ -109,6 +114,7 @@ export function renderGame() {
 
 function gameScoreLine() {
   const game = activeGame();
+  /** @param {Side} side */
   const total = (side) => cardsLeft(side) + game[side].zone.length;
   const me = (titleName() ? _t('Du („{0}“)', titleName()) : _t('Du')) + (unlockAllOn() ? _t(' (Testmodus)') : '');
   return _t('Runde {0}/{1} · {2} {3} · Computer {4}', Math.min(game.round, GAME.maxRounds), GAME.maxRounds,
@@ -120,9 +126,10 @@ function renderGameTable() {
   const game = activeGame();
   const result = game.phase === 'result' ? game.result : null;
   const showHis = game.phase === 'revealed' || game.phase === 'result';
+  /** @param {Side} side @param {{ value: number } | undefined} done */
   const shownTotal = (side, done) => {
     if (!game.stat || !showHis) return null;
-    return result ? done.value : totalValue(side, game.stat).value;
+    return done ? done.value : totalValue(side, game.stat).value;
   };
   els.gameMine.append(el('small', _t('Deine Karte')),
     gameCardTile(result ? result.a : game.me.card, { stat: game.stat, total: shownTotal('me', result?.mine), own: true }));
@@ -136,23 +143,26 @@ function renderGameTable() {
   els.gameZoneTheirs.replaceChildren(el('small', _t('Zone Computer')), zoneList('cpu', false));
 }
 
+/** @param {string} label @param {string} action */
 const gameButton = (label, action) => el('button', label, { type: 'button', 'data-game': action, class: 'primary' });
 
 // Hinweis und Knöpfe je nach Spielabschnitt
+/** @type {Record<string, () => void>} */
 const GAME_PHASES = {
   choose() {
     const card = activeGame().me.card;
     if (!card) return;
     els.gameInfo.append(el('strong', _t('Du bist dran – wähle einen Wert:')));
     Object.entries(STATS).forEach(([key, s]) => {
-      const v = key === 'price' ? euro.format(card.info.price) : card.info[key];
+      const v = key === 'price' ? euro.format(card.info.price) : baseValue(card, key);
       els.gameActions.append(el('button', `${s.label} ${v}`, { type: 'button', 'data-stat': key }));
     });
   },
   prepare() {
     const game = activeGame();
-    const stat = STATS[game.stat].label;
-    els.gameInfo.append(el('strong', game.chooser === 'cpu' ? _t('Computer wählt {0}.', stat) : _t('Du vergleichst {0}.', stat)),
+    if (!game.stat) return;
+    const label = STATS[game.stat].label;
+    els.gameInfo.append(el('strong', game.chooser === 'cpu' ? _t('Computer wählt {0}.', label) : _t('Du vergleichst {0}.', label)),
       el('small', _t('Willst du vorher einen Zauber einsetzen? Dann tippe bei ihm auf „Einsetzen“.')));
     const mine = totalValue('me', game.stat);
     if (mine.parts.length) els.gameInfo.append(el('small', _t('Dein Wert: {0} ({1})', fmtStat(game.stat, mine.value), mine.parts.join(', '))));
@@ -163,16 +173,19 @@ const GAME_PHASES = {
     els.gameActions.append(gameButton(_t('Auswerten'), 'resolve'));
   },
   result() {
-    const game = activeGame();
-    const result = game.result;
-    const text = {
+    const { result, stat } = activeGame();
+    if (!stat) return;
+    /** @type {Record<string, string>} */
+    const texts = {
       me: _t('Runde gewonnen! Beide Karten gehören dir.'),
       cpu: _t('Runde verloren – der Computer nimmt beide Karten.'),
-    }[result.winner] ?? _t('Unentschieden – jeder behält seine Karte.');
+    };
+    const text = texts[result.winner] ?? _t('Unentschieden – jeder behält seine Karte.');
     els.gameInfo.append(el('strong', text, { class: `round-${result.winner}` }));
     if (result.trapNote) els.gameInfo.append(el('small', result.trapNote, { class: 'trap-note' }));
-    const detail = (label, t) => `${label}: ${fmtStat(game.stat, t.value)}${t.parts.length ? ` (${t.parts.join(', ')})` : ''}`;
-    els.gameInfo.append(el('small', `${STATS[game.stat].label} – ${detail(_t('Du'), result.mine)} · ${detail(_t('Computer'), result.his)}`));
+    /** @param {string} label @param {{ value: number, parts: string[] }} t */
+    const detail = (label, t) => `${label}: ${fmtStat(stat, t.value)}${t.parts.length ? ` (${t.parts.join(', ')})` : ''}`;
+    els.gameInfo.append(el('small', `${STATS[stat].label} – ${detail(_t('Du'), result.mine)} · ${detail(_t('Computer'), result.his)}`));
     els.gameActions.append(gameButton(_t('Nächste Runde'), 'next'));
   },
 };
@@ -182,7 +195,9 @@ function renderGameOver() {
   const game = activeGame();
   if (!game.final) return;
   const { mine, his } = game.final;
-  const outcome = { win: _t('Du gewinnst!'), loss: _t('Der Computer gewinnt.'), draw: _t('Unentschieden!') }[game.outcome];
+  /** @type {Record<string, string>} */
+  const outcomes = { win: _t('Du gewinnst!'), loss: _t('Der Computer gewinnt.'), draw: _t('Unentschieden!') };
+  const outcome = outcomes[game.outcome ?? 'draw'];
   els.gameInfo.append(withIcon(el('strong', outcome, { class: 'game-outcome' }), game.outcome === 'win' ? 'trophy' : null),
     el('small', _t('Endstand: {0} zu {1} · gewonnene Runden {2}:{3}', mine, pl(his, 'Karte', 'Karten'), game.me.won, game.cpu.won)));
   if (game.reward) renderGameReward(game.reward);
@@ -192,8 +207,10 @@ function renderGameOver() {
   els.gameZoneTheirs.replaceChildren();
 }
 
+/** @param {NonNullable<ReturnType<typeof import('./rewards.js').awardGame>>} r */
 function renderGameReward(r) {
   const info = els.gameInfo;
+  /** @param {string} text @param {string} iconName */
   const news = (text, iconName) => info.append(withIcon(el('small', text, { class: 'new-badge' }), iconName));
   info.append(el('strong', _t('+{0} Punkte', r.xp), { class: 'xp-gain' }), el('small', r.parts.join(' · ')));
   if (r.rankUp) info.append(el('strong', _t('Neuer Rang: {0} {1}!', r.rankUp.icon, r.rankUp.name), { class: 'rank-up' }));

@@ -5,8 +5,10 @@ import { el, els, pl } from './core.js';
 import { atLeast, hyper } from './deckmath.js';
 import { partCount } from './decks-data.js';
 
+/** @param {number} p */
 const pct = (p) => `${(p * 100).toFixed(p > 0.995 && p < 1 ? 1 : 0)} %`;
 
+/** @param {string} label @param {number} p */
 function oddsBar(label, p, cls = '') {
   const row = el('div', null, { class: `odds-row ${cls}` });
   const bar = el('div', null, { class: 'odds-bar' });
@@ -17,6 +19,7 @@ function oddsBar(label, p, cls = '') {
   return row;
 }
 
+/** @param {Deck} deck */
 export function renderDeckOdds(deck) {
   const box = els.deckOdds;
   if (!box) return;

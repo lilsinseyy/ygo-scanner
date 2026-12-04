@@ -11,6 +11,7 @@ import { normalizeName } from './cardtext.js';
 // Bringt jeden Eintrag (auch aus importierten Backups) in eine sichere, einheitliche Form
 /** @typedef {NonNullable<ReturnType<typeof sanitizeEntry>>} CollectionEntry */
 
+/** @param {any} raw */
 export function sanitizeEntry(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const name = String(raw.name ?? '').trim().slice(0, 120);
@@ -55,8 +56,10 @@ export function sanitizeEntry(raw) {
 export const MAIN_COLLECTION = 'main';
 export const WISHLIST = 'wishlist';
 export const ALL = 'all';
+/** @type {Record<string, string>} */
 export const MARKS = { trade: _t('Zum Tauschen'), sell: _t('Zu verkaufen') };
 export const GRADERS = ['PSA', 'BGS', 'CGC', 'SGC', 'TAG', 'ACE'];
+/** @type {Record<string, string>} */
 export const PRODUCTS = { booster: _t('Booster'), display: _t('Display'), structure: _t('Structure Deck'), tin: _t('Tin'), collection: _t('Collection Box'), other: _t('Versiegelt') };
 
 export function getCollections() {
@@ -71,10 +74,12 @@ export function getCollections() {
   return list;
 }
 
+/** @param {{ id: string, name: string }[]} list */
 export function saveCollections(list) {
   save(CONFIG.storage.collections, list);
 }
 
+/** @param {string} id */
 export function collectionName(id) {
   if (id === WISHLIST) return _t('Wunschliste');
   if (id === ALL) return _t('Alle Sammlungen');
@@ -90,7 +95,16 @@ export function defaultTarget() {
   return last === WISHLIST || getCollections().some((c) => c.id === last) ? last : MAIN_COLLECTION;
 }
 
+// Neuer Eintrag aus bekannten Werten (ein fehlender Name wäre ein Programmfehler)
+/** @param {Record<string, unknown>} fields */
+export function newEntry(fields) {
+  const entry = sanitizeEntry(fields);
+  if (!entry) throw new Error('Karte ohne Namen');
+  return entry;
+}
+
 // Fügt einen Eintrag hinzu oder erhöht einen gleichen in derselben Sammlung
+/** @param {CollectionEntry[]} collection @param {CollectionEntry} entry */
 export function mergeInto(collection, entry) {
   const existing = collection.find((e) => mergeKey(e) === mergeKey(entry));
   if (existing) {
@@ -118,11 +132,13 @@ export function mergeInto(collection, entry) {
   return entry;
 }
 
+/** @param {CardRef} a @param {CardRef} b */
 export const sameCard = (a, b) => (a.cardId != null && b.cardId != null
   ? a.cardId === b.cardId
   : normalizeName(a.name) === normalizeName(b.name));
 
 // Bekommst du eine Karte, verschwindet sie (in dieser Anzahl) von der Wunschliste
+/** @param {CollectionEntry[]} collection @param {CardRef} card @param {number} qty */
 export function removeFromWishlist(collection, card, qty) {
   let left = qty;
   let removed = 0;
@@ -153,30 +169,20 @@ export function saveCollection(collection) {
   Events.emit('collection:changed'); // die Liste zeichnet sich daraufhin neu
 }
 
+/** @param {CollectionEntry} e */
 export function mergeKey(e) {
   return [e.collectionId, e.name.toLowerCase(), e.code, e.language, e.condition, e.edition, e.kind, e.product, e.gradeCompany, e.grade, e.cert || (e.gradeCompany ? e.id : '')].join('|');
 }
 
+/** @param {CollectionEntry} e */
 export function entryValue(e) {
   return (e.price ?? 0) * e.quantity;
 }
 
-/* Dialog */
-
-/* Liste */
-
-/* Verschieben (auch Teilmengen) */
-
-/* Sammlungen anlegen, umbenennen, löschen */
-
-/* Liste als Text teilen (z. B. Tausch- oder Wunschliste per WhatsApp) */
-
-/* Preise aktualisieren */
-
-/* Export & Import */
-
+/** @param {any} raw */
 export function sanitizeAuth(raw) {
   if (!raw || typeof raw !== 'object' || typeof raw.verdict !== 'string') return null;
+  /** @param {any} v */
   const pct = (v) => (Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : null);
   return {
     verdict: raw.verdict.slice(0, 60),
@@ -187,8 +193,10 @@ export function sanitizeAuth(raw) {
   };
 }
 
+/** @param {any} raw */
 export function sanitizeGrading(raw) {
   if (!raw || typeof raw !== 'object') return null;
+  /** @param {any} v */
   const pct = (v) => (Number.isFinite(v) && v >= 50 && v <= 100 ? Math.round(v) : null);
   const ceiling = Number.isInteger(raw.ceiling) && raw.ceiling >= 1 && raw.ceiling <= 10 ? raw.ceiling : null;
   if (!ceiling) return null;

@@ -7,6 +7,7 @@ import { showToast } from './toast.js';
 
 const SOUND_KEY = 'ygo.sound';
 const SOUND_VOLUME_KEY = 'ygo.soundVolume';
+/** @type {Record<string, number>} */
 const SOUND_LEVELS = { leise: 0.35, mittel: 0.7, laut: 1 };
 
 export const Sounds = (() => {
@@ -18,6 +19,7 @@ export const Sounds = (() => {
   const level = () => SOUND_LEVELS[load(SOUND_VOLUME_KEY, 'mittel')] ?? SOUND_LEVELS.mittel;
 
   // 2 s weißes Rauschen als Grundstoff für Wischen und Rascheln
+  /** @param {BaseAudioContext} ctx */
   function whiteNoise(ctx) {
     const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = buffer.getChannelData(0);
@@ -51,6 +53,7 @@ export const Sounds = (() => {
     return audio;
   }
 
+  /** @param {GainNode} gain @param {number} t @param {number} attack @param {number} peak @param {number} decay */
   function env(gain, t, attack, peak, decay) {
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(peak, t + attack);
@@ -104,6 +107,7 @@ export const Sounds = (() => {
     src.stop(t + dur + 0.05);
   }
 
+  /** @type {Record<string, (t: number) => void>} */
   const RECIPES = {
     // Karte erkannt: zwei helle Glockentöne (E6 → H6) mit Obertönen
     scan(t) {
@@ -123,6 +127,7 @@ export const Sounds = (() => {
   };
 
   return {
+    /** @param {string} name */
     play(name) {
       if (!enabled() || !RECIPES[name]) return false;
       try {
@@ -143,6 +148,7 @@ export const Sounds = (() => {
     },
     unlock: () => { if (enabled()) ensure(); },
     // für Tests: Klang offline berechnen und Lautheit messen
+    /** @param {string} name */
     async render(name) {
       const saved = audio;
       const ctx = new OfflineAudioContext(1, 44100, 44100);
@@ -186,6 +192,6 @@ export function initSounds() {
   els.soundPreview.addEventListener('click', (event) => {
     const button = targetClosest(event, 'button[data-sound]');
     if (!button) return;
-    if (!Sounds.play(button.dataset.sound)) showToast(_t('Soundeffekte sind ausgeschaltet.'));
+    if (!Sounds.play(button.dataset.sound ?? '')) showToast(_t('Soundeffekte sind ausgeschaltet.'));
   });
 }

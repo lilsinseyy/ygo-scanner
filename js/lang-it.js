@@ -1683,4 +1683,5 @@ I18N_DATA.it = {
   "{0} sind dazugekommen": "Novità del {0}",
   "passt ({0})": "adatto ({0})",
   "{0} gewonnen": "{0} vinta/e",
+  "{0} neu": "{0} nuovi",
 };

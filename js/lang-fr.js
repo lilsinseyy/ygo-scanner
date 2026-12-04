@@ -1683,4 +1683,5 @@ I18N_DATA.fr = {
   "{0} sind dazugekommen": "Nouveautés {0}",
   "passt ({0})": "correspond ({0})",
   "{0} gewonnen": "{0} gagnée(s)",
+  "{0} neu": "{0} nouveaux",
 };

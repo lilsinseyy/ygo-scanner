@@ -6,14 +6,21 @@ import { getCollection, WISHLIST } from './collection.js';
 import { load, save } from './store.js';
 import { normalizeName } from './cardtext.js';
 
+/** @typedef {'main' | 'extra' | 'side'} DeckPart */
+/** @type {DeckPart[]} */
+export const DECK_PARTS = ['main', 'extra', 'side'];
+/** @param {string | undefined} value @returns {DeckPart} */
+export const deckPart = (value) => (value === 'extra' || value === 'side' ? value : 'main');
 export const DECK_LIMITS = { main: [40, 60], extra: [0, 15], side: [0, 15] };
 
 const EXTRA_FRAMES = ['fusion', 'synchro', 'xyz', 'link', 'fusion_pendulum', 'synchro_pendulum', 'xyz_pendulum'];
 
-export const isExtraCard = (card) => EXTRA_FRAMES.includes(card.frameType)
+/** @param {ApiCard} card */
+export const isExtraCard = (card) => EXTRA_FRAMES.includes(card.frameType ?? '')
   || /fusion|synchro|xyz|link/i.test(card.type ?? '');
 
 // Nur das Nötigste einer Karte im Deck speichern
+/** @param {ApiCard} card */
 export function deckCardFromApi(card) {
   return {
     id: card.id,
@@ -24,6 +31,9 @@ export function deckCardFromApi(card) {
   };
 }
 
+/** @typedef {NonNullable<ReturnType<typeof sanitizeDeckCard>>} DeckCard */
+
+/** @param {any} raw */
 export function sanitizeDeckCard(raw) {
   if (!raw || !Number.isInteger(raw.id)) return null;
   return {
@@ -38,12 +48,15 @@ export function sanitizeDeckCard(raw) {
 
 /** @typedef {ReturnType<typeof deckFrom>} Deck */
 
+/** @param {unknown} raw */
 export function sanitizeDeck(raw) {
   return raw && typeof raw === 'object' ? deckFrom(raw) : null;
 }
 
 // Deck aus einem Objekt; fehlende oder kaputte Felder bekommen Standardwerte
+/** @param {any} raw */
 export function deckFrom(raw) {
+  /** @param {unknown} list */
   const part = (list) => (Array.isArray(list) ? list.map(sanitizeDeckCard).filter(present) : []);
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 64) : newId(),
@@ -71,6 +84,7 @@ export function saveDecks(decks) {
   save(CONFIG.storage.decks, decks);
 }
 
+/** @param {string | null} id @param {(deck: Deck) => void} change */
 export function updateDeck(id, change) {
   const decks = getDecks();
   const deck = decks.find((d) => d.id === id);
@@ -81,9 +95,11 @@ export function updateDeck(id, change) {
   return deck;
 }
 
+/** @param {{ qty: number }[]} list */
 export const partCount = (list) => list.reduce((sum, c) => sum + c.qty, 0);
 
 // Zählt über alle Sammlungen – ohne Wunschliste und ohne Karten "zu verkaufen"
+/** @param {{ id: number, name: string }} card @param {CollectionEntry[]} collection */
 export function ownedCount(card, collection) {
   const name = normalizeName(card.name);
   return collection
@@ -92,10 +108,12 @@ export function ownedCount(card, collection) {
     .reduce((sum, e) => sum + e.quantity, 0);
 }
 
+/** @param {Deck} deck */
 export function missingCards(deck) {
   const collection = getCollection();
+  /** @type {Map<number, DeckCard>} */
   const needed = new Map();
-  ['main', 'extra', 'side'].forEach((part) => deck[part].forEach((c) => {
+  DECK_PARTS.forEach((part) => deck[part].forEach((c) => {
     const n = needed.get(c.id) ?? { ...c, qty: 0 };
     n.qty += c.qty;
     needed.set(c.id, n);
