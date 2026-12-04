@@ -11,14 +11,17 @@ import { showToast } from './toast.js';
 
 export const CardViewer = (() => {
   const MAX = 12; // maximale Neigung in Grad
+  /** @type {import('./collection.js').CollectionEntry | null} */
   let entry = null;
+  /** @type {{ official: string | null, own: string | null, showing: string | null }} */
   let pictures = { official: null, own: null, showing: null };
   let target = { x: 0, y: 0 };
   let cur = { x: 0, y: 0 };
+  /** @type {{ beta: number, gamma: number } | null} Lage beim Öffnen = Mitte */
   let base = null;
   let sensor = false;
   let dragging = false;
-  let frame = null;
+  let frame = 0;
 
   function apply() {
     cur.x += (target.x - cur.x) * 0.14;
@@ -100,7 +103,7 @@ export const CardViewer = (() => {
   function close() {
     window.removeEventListener('deviceorientation', onOrientation);
     cancelAnimationFrame(frame);
-    frame = null;
+    frame = 0;
     if (els.cardViewer.open) els.cardViewer.close();
   }
 
@@ -140,7 +143,7 @@ export const CardViewer = (() => {
   return { open, close, init, get entry() { return entry; } };
 })();
 
-// Karte, für die gerade ein eigenes Foto ausgewählt wird
+/** @type {string | null} Karte, für die gerade ein eigenes Foto ausgewählt wird */
 let photoTarget = null;
 
 export function startBinderPhoto(id) {

@@ -1,7 +1,7 @@
 // Kennzahlen der Sammlung für Freischaltungen und Sammler-Level (Karten, Wert, komplette Sets, Scan-Serie)
 
 import { entryValue, getCollection, WISHLIST } from './collection.js';
-import { dataVersion, load } from './store.js';
+import { cachedUntilChange, load } from './store.js';
 import { getOpenings } from './openings.js';
 import { SETS_INFO_KEY, splitCode } from './sets.js';
 
@@ -33,15 +33,10 @@ function completeSets(owned) {
   return Object.entries(have).filter(([prefix, nums]) => sets[prefix]?.total && nums.size >= sets[prefix].total).length;
 }
 
-let collStats = null;
-
-let collStatsVersion = -1;
-
-function collectionStats() {
-  if (collStats && collStatsVersion === dataVersion()) return collStats;
+export const cs = cachedUntilChange(() => {
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const singles = owned.filter((e) => e.kind !== 'sealed');
-  collStats = {
+  return {
     cards: singles.reduce((s, e) => s + e.quantity, 0),
     value: owned.reduce((s, e) => s + entryValue(e), 0),
     maxPrice: singles.reduce((m, e) => Math.max(m, Number(e.price) || 0), 0),
@@ -50,11 +45,7 @@ function collectionStats() {
     sets: completeSets(singles),
     streak: longestScanStreak(),
   };
-  collStatsVersion = dataVersion();
-  return collStats;
-}
-
-export const cs = () => collectionStats();
+});
 
 
 export const cardsAtLeast = (n) => () => cs().cards >= n;

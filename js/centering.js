@@ -1,7 +1,7 @@
 // Zentrierung messen: Karte im Foto finden, geradeziehen und den Bildrahmen vermessen.
 // Reine Bildgeometrie, die Bedienung liegt in grading.js.
 
-import { clamp } from './core.js';
+import { clamp, ctx2d } from './core.js';
 
 /* Bildanalyse: Graustufen, Kanten entlang vieler Abtastlinien, Geraden-Fit */
 
@@ -14,7 +14,7 @@ export function grayOf(source, maxSide) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const ctx = ctx2d(c, { willReadFrequently: true });
   ctx.drawImage(source, 0, 0, w, h);
   const { data } = ctx.getImageData(0, 0, w, h);
   const g = new Float32Array(w * h);
@@ -157,7 +157,7 @@ export function warpQuad(img, quad, W, H, M = 0) {
   const src = document.createElement('canvas');
   src.width = sw;
   src.height = sh;
-  const sctx = src.getContext('2d', { willReadFrequently: true });
+  const sctx = ctx2d(src, { willReadFrequently: true });
   sctx.drawImage(img, 0, 0);
   const sdata = sctx.getImageData(0, 0, sw, sh).data;
 
@@ -167,7 +167,7 @@ export function warpQuad(img, quad, W, H, M = 0) {
   const out = document.createElement('canvas');
   out.width = CW;
   out.height = CH;
-  const octx = out.getContext('2d', { willReadFrequently: true });
+  const octx = ctx2d(out, { willReadFrequently: true });
   const odata = octx.createImageData(CW, CH);
   const o = odata.data;
   for (let y = 0; y < CH; y++) {

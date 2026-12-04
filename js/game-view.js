@@ -4,7 +4,7 @@ import { _t, _tn } from './i18n.js';
 import { el, els, euro, pl } from './core.js';
 import { withIcon } from './icons.js';
 import { getCollection } from './collection.js';
-import { cardsLeft, game, totalValue } from './game.js';
+import { activeGame, cardsLeft, currentGame, totalValue } from './game.js';
 import { MEDAL_DESIGNS, medalBadge } from './medals.js';
 import { rankBlock, titleName } from './rewards.js';
 import { Events } from './events.js';
@@ -22,8 +22,12 @@ function flipIn(tile) {
   ], { duration: 520, easing: 'cubic-bezier(.2,.7,.3,1)' });
 }
 
+/**
+ * @param {import('./game.js').GameCard} card
+ * @param {{ hidden?: boolean, stat?: string | null, total?: number | null, own?: boolean }} [options]
+ */
 function gameCardTile(card, { hidden = false, stat = null, total = null, own = false } = {}) {
-  const look = game?.look ?? { frame: 'standard', back: 'standard', field: 'standard' };
+  const look = currentGame()?.look ?? { frame: 'standard', back: 'standard', field: 'standard' };
   const extra = hidden ? ` back-${look.back}` : own ? ` frame-${look.frame}` : '';
   // verdeckte Karten ohne Attribut-Farbe – sonst verrät die Farbe die Karte
   const tile = el('div', null, { class: hidden ? `gcard back${extra}` : `gcard ${card.kind} attr-${(card.info.attr || 'none').toLowerCase()}${extra}` });
@@ -49,6 +53,7 @@ function gameCardTile(card, { hidden = false, stat = null, total = null, own = f
 }
 
 function zoneList(side, interactive) {
+  const game = activeGame();
   const p = game[side];
   const ul = el('ul', null, { class: 'gzone' });
   if (!p.zone.length && !p.active.length) ul.append(el('li', _t('leer'), { class: 'empty' }));
@@ -85,6 +90,7 @@ function zoneList(side, interactive) {
 }
 
 export function renderGame() {
+  const game = currentGame();
   if (!game) return;
   els.gameScore.textContent = gameScoreLine();
   els.gameMine.replaceChildren();
@@ -102,6 +108,7 @@ export function renderGame() {
 }
 
 function gameScoreLine() {
+  const game = activeGame();
   const total = (side) => cardsLeft(side) + game[side].zone.length;
   const me = (titleName() ? _t('Du („{0}“)', titleName()) : _t('Du')) + (unlockAllOn() ? _t(' (Testmodus)') : '');
   return _t('Runde {0}/{1} · {2} {3} · Computer {4}', Math.min(game.round, GAME.maxRounds), GAME.maxRounds,
@@ -110,6 +117,7 @@ function gameScoreLine() {
 
 // Spielfeld: beide Karten (die des Computers erst nach dem Aufdecken) und die Zonen
 function renderGameTable() {
+  const game = activeGame();
   const result = game.phase === 'result' ? game.result : null;
   const showHis = game.phase === 'revealed' || game.phase === 'result';
   const shownTotal = (side, done) => {
@@ -133,13 +141,16 @@ const gameButton = (label, action) => el('button', label, { type: 'button', 'dat
 // Hinweis und Knöpfe je nach Spielabschnitt
 const GAME_PHASES = {
   choose() {
+    const card = activeGame().me.card;
+    if (!card) return;
     els.gameInfo.append(el('strong', _t('Du bist dran – wähle einen Wert:')));
     Object.entries(STATS).forEach(([key, s]) => {
-      const v = key === 'price' ? euro.format(game.me.card.info.price) : game.me.card.info[key];
+      const v = key === 'price' ? euro.format(card.info.price) : card.info[key];
       els.gameActions.append(el('button', `${s.label} ${v}`, { type: 'button', 'data-stat': key }));
     });
   },
   prepare() {
+    const game = activeGame();
     const stat = STATS[game.stat].label;
     els.gameInfo.append(el('strong', game.chooser === 'cpu' ? _t('Computer wählt {0}.', stat) : _t('Du vergleichst {0}.', stat)),
       el('small', _t('Willst du vorher einen Zauber einsetzen? Dann tippe bei ihm auf „Einsetzen“.')));
@@ -152,6 +163,7 @@ const GAME_PHASES = {
     els.gameActions.append(gameButton(_t('Auswerten'), 'resolve'));
   },
   result() {
+    const game = activeGame();
     const result = game.result;
     const text = {
       me: _t('Runde gewonnen! Beide Karten gehören dir.'),
@@ -167,6 +179,8 @@ const GAME_PHASES = {
 
 // Ende der Partie: Ergebnis, Belohnungen, Rang und „Nochmal spielen“
 function renderGameOver() {
+  const game = activeGame();
+  if (!game.final) return;
   const { mine, his } = game.final;
   const outcome = { win: _t('Du gewinnst!'), loss: _t('Der Computer gewinnt.'), draw: _t('Unentschieden!') }[game.outcome];
   els.gameInfo.append(withIcon(el('strong', outcome, { class: 'game-outcome' }), game.outcome === 'win' ? 'trophy' : null),

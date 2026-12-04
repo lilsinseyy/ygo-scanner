@@ -1,7 +1,7 @@
 // Sammlungsdaten: Einträge prüfen, laden, speichern und zusammenführen
 
 import { _t } from './i18n.js';
-import { CONDITIONS, CONFIG, EDITIONS, el, LANG_NAMES, newId, session, toPrice } from './core.js';
+import { CONDITIONS, CONFIG, EDITIONS, el, LANG_NAMES, newId, present, session, toPrice } from './core.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { normalizeName } from './cardtext.js';
@@ -141,7 +141,7 @@ export function removeFromWishlist(collection, card, qty) {
 export function getCollection() {
   const data = load(CONFIG.storage.collection, []);
   if (!Array.isArray(data)) return [];
-  const list = data.map(sanitizeEntry).filter(Boolean);
+  const list = data.map(sanitizeEntry).filter(present);
   // Einträge ohne feste ID/Datum einmalig festschreiben – sonst bekämen sie bei jedem Lesen neue Werte
   if (data.some((e) => e && (typeof e.id !== 'string' || !e.id || typeof e.added !== 'string'))) save(CONFIG.storage.collection, list);
   return list;
@@ -198,6 +198,10 @@ export function sanitizeGrading(raw) {
   };
 }
 
+/**
+ * @param {HTMLSelectElement} select
+ * @param {{ includeAll?: boolean, includeWishlist?: boolean, exclude?: string | null, value?: string | null }} [options]
+ */
 export function fillCollectionOptions(select, { includeAll = false, includeWishlist = true, exclude = null, value = null } = {}) {
   select.replaceChildren();
   if (includeAll) select.append(el('option', _t('Alle Sammlungen'), { value: ALL }));

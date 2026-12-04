@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { el, els, euro, targetClosest } from './core.js';
+import { ctx2d, el, els, euro, present, targetClosest } from './core.js';
 import { setIconText, withIcon } from './icons.js';
 import { entryValue, getCollection, WISHLIST } from './collection.js';
 import { loadPicture, roundRect, shareCanvas } from './ui.js';
@@ -232,7 +232,7 @@ function recapSlideSummary(box, st) {
     st.valueNow ? [euro.format(st.valueNow), _t('Sammlungswert')] : null,
     star?.price ? [star.name, _t('Top-Karte · {0}', euro.format(star.price))] : null,
     st.openings ? [String(st.packs || st.openings), _t('Booster')] : null,
-  ].filter(Boolean);
+  ].filter(present);
   const list = el('div', null, { class: 'rc-summary' });
   lines.forEach(([a, b]) => {
     const row = el('div');
@@ -248,9 +248,11 @@ function recapSlideSummary(box, st) {
 /* ---------- Story-Ansicht ---------- */
 
 export const Recap = (() => {
+  /** @type {ReturnType<typeof recapSlides>} */
   let slides = [];
   let index = 0;
-  let timer = null;
+  let timer = 0;
+  /** @type {ReturnType<typeof recapStats> | null} */
   let stats = null;
   const DURATION = 6000;
 
@@ -332,7 +334,7 @@ export async function recapImage(st, star) {
   const c = document.createElement('canvas');
   c.width = 1080;
   c.height = 1920;
-  const g = c.getContext('2d');
+  const g = ctx2d(c);
   const bg = g.createRadialGradient(540, 700, 100, 540, 900, 1200);
   bg.addColorStop(0, '#3a2a12');
   bg.addColorStop(0.6, '#140d06');
@@ -378,7 +380,7 @@ export async function recapImage(st, star) {
     star?.price ? [euro.format(star.price), star.name] : null,
     st.openings ? [String(st.packs || st.openings), _t('Booster geöffnet')] : null,
     st.games ? [String(st.wins), _t('Quartett-Siege')] : null,
-  ].filter(Boolean).slice(0, star?.price ? 3 : 5);
+  ].filter(present).slice(0, star?.price ? 3 : 5);
   rows.forEach(([big, label]) => {
     g.fillStyle = '#f3ead7';
     g.font = '700 84px Georgia, serif';

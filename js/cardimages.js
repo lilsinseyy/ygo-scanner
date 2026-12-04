@@ -88,7 +88,8 @@ export async function cardImage(id, { download = true } = {}) {
 /* Bestes Bild für einen Sammlungseintrag – je nach Einstellung.
    Gibt sofort zurück, was da ist; fehlende offizielle Bilder werden im
    Hintergrund geladen und melden sich über onLoaded. */
-export async function entryPicture(entry, ownPhoto, onLoaded = null) {
+/** @param {(src: string) => void} [onLoaded] */
+export async function entryPicture(entry, ownPhoto, onLoaded) {
   const own = isPhoto(ownPhoto) ? ownPhoto : null;
   const id = Number.isInteger(entry.cardId) ? entry.cardId : null;
   const official = id != null ? await cardImage(id, { download: false }) : null;

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clamp, localDay, pl, toPrice, weekKey } from '../../js/core.js';
+import { clamp, loadOnce, localDay, pl, present, toPrice, weekKey } from '../../js/core.js';
 import { levelForXp, xpForLevel } from '../../js/collector.js';
+import { cachedUntilChange, save } from '../../js/store.js';
 
 test('Preise: Text mit Komma, Rundung, ungültig → null', () => {
   assert.equal(toPrice('3,456'), 3.46);
@@ -35,4 +36,30 @@ test('Sammler-Level: Punkte und Level passen zusammen', () => {
     assert.equal(levelForXp(xpForLevel(level + 1) - 1), level);
   }
   assert.equal(levelForXp(-50), 1);
+});
+
+test('Nur einmal laden – nach einem Fehler neu versuchen', async () => {
+  let calls = 0;
+  const get = loadOnce(async () => {
+    calls++;
+    if (calls === 1) throw new Error('offline');
+    return calls;
+  });
+  await assert.rejects(get(), /offline/);
+  assert.equal(await get(), 2);
+  assert.equal(await get(), 2);
+  assert.equal(calls, 2);
+});
+
+test('present filtert null und undefined, aber nicht 0 oder leere Texte', () => {
+  assert.deepEqual([0, null, '', undefined, 'a'].filter(present), [0, '', 'a']);
+});
+
+test('Zwischenspeicher rechnet erst nach einer Datenänderung neu', () => {
+  let runs = 0;
+  const stats = cachedUntilChange(() => ++runs);
+  assert.equal(stats(), 1);
+  assert.equal(stats(), 1);
+  save('ygo.test.cache', 1);
+  assert.equal(stats(), 2);
 });

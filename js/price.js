@@ -1,5 +1,5 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import { API_LANG, CONFIG, EDITIONS, el, els, LANG_NAMES, session, setLines, targetClosest } from './core.js';
+import { API_LANG, CONFIG, EDITIONS, el, els, LANG_NAMES, loadOnce, session, setLines, targetClosest } from './core.js';
 import { renderAuthResult, setRefCard } from './auth.js';
 import { seriesAdd } from './ui.js';
 import { priceHistoryChart, recordPrices } from './values.js';
@@ -9,7 +9,11 @@ import { apiGet, cardMeta, cardsByIds, fetchCards, findPrint, rankCards } from '
 import { normalizeName } from './cardtext.js';
 import { showToast } from './toast.js';
 
-let lastResults = null; // alle Treffer der letzten Suche { cards, query, lang, code }
+/**
+ * alle Treffer der letzten Suche
+ * @type {{ cards: any[], query: string, lang: string, code: import('./cardtext.js').SetCode | null, fuzzy?: boolean, image?: boolean } | null}
+ */
+let lastResults = null;
 
 /* ---------- Preisabfrage ---------- */
 
@@ -28,6 +32,7 @@ function showMessage(text) {
 }
 
 function showMatches() {
+  if (!lastResults) return;
   const { cards, query } = lastResults;
   els.addFromPrice.hidden = true;
   els.addToDeck.hidden = true;
@@ -60,6 +65,7 @@ function showMatches() {
 }
 
 function showCard(card) {
+  if (!lastResults) return;
   const { cards, lang, code } = lastResults;
   session.lastCard = card;
   const prices = card.card_prices?.[0] ?? {};
@@ -192,9 +198,9 @@ function similarity(a, b) {
 }
 
 async function fuzzySearch(query, lang) {
-  const hints = session.scanHints ?? {};
+  const hints = session.scanHints;
   // Wortteile aus der Suche und aus allen gelesenen Namensvarianten
-  const words = `${query} ${hints.extraText ?? ''}`.match(/[A-Za-zÀ-ÿß]{4,}/g) ?? [];
+  const words = `${query} ${hints?.extraText ?? ''}`.match(/[A-Za-zÀ-ÿß]{4,}/g) ?? [];
   // Lange OCR-Wörter enthalten oft Fehler oder verschmolzene Wörter ("MADAMEAVERRE") –
   // deshalb mit Anfang und Ende suchen ("madam", "verre"), kurze Wörter ganz
   const fragments = new Set();
@@ -217,13 +223,14 @@ async function fuzzySearch(query, lang) {
   }));
   lists.forEach((cards) => cards.slice(0, 300).forEach((c) => found.set(c.id ?? c.name, c)));
 
-  const imageIds = (hints.imageCandidates ?? []).map((c) => c.id);
+  const imageIds = (hints?.imageCandidates ?? []).map((c) => c.id);
   const missing = imageIds.filter((id) => ![...found.values()].some((c) => c.id === id)).slice(0, 3);
   (await cardsByIds(missing, lang).catch(() => [])).forEach((c) => found.set(c.id, c));
 
-  const compareText = `${query} ${hints.extraText ?? ''}`;
-  const hasPartial = (card) => Boolean(hints.partial) && (card.card_sets ?? [])
-    .some((s) => s.set_code?.endsWith(hints.partial.num));
+  const compareText = `${query} ${hints?.extraText ?? ''}`;
+  const partial = hints?.partial;
+  const hasPartial = (card) => partial != null && (card.card_sets ?? [])
+    .some((s) => s.set_code?.endsWith(partial.num));
 
   return [...found.values()]
     .map((card) => {
@@ -250,6 +257,7 @@ export async function showArtCandidates(candidates, lang, code) {
   showMatches();
 }
 
+/** @param {string} name @param {string} lang @param {import('./cardtext.js').SetCode | null} [code] */
 export async function lookupPrice(name, lang, code = null) {
   name = name.trim();
   if (name.length < 2) {
@@ -306,28 +314,21 @@ function handlePriceSubmit(event) {
 /* ---------- In welchen Ausgaben (Sets) gibt es die Karte? ---------- */
 
 const SET_DATES_KEY = 'ygo.setDates';
-let setDatesPromise = null;
+const fetchSetDates = loadOnce(async () => {
+  const cached = load(SET_DATES_KEY, null);
+  if (cached?.dates && Date.now() - Date.parse(cached.updated) < 7 * 86_400_000) return cached.dates;
+  const list = await apiGet('cardsets.php', {});
+  if (!Array.isArray(list)) return cached?.dates ?? {};
+  /** @type {Record<string, string>} */
+  const dates = {};
+  list.forEach((s) => {
+    if (s?.set_name && s.tcg_date) dates[s.set_name] = s.tcg_date;
+  });
+  save(SET_DATES_KEY, { updated: new Date().toISOString(), dates });
+  return dates;
+});
 
-function loadSetDates() {
-  if (!setDatesPromise) {
-    setDatesPromise = (async () => {
-      const cached = load(SET_DATES_KEY, null);
-      if (cached?.dates && Date.now() - Date.parse(cached.updated) < 7 * 86_400_000) return cached.dates;
-      const list = await apiGet('cardsets.php', {});
-      if (!Array.isArray(list)) return cached?.dates ?? {};
-      const dates = {};
-      list.forEach((s) => {
-        if (s?.set_name && s.tcg_date) dates[s.set_name] = s.tcg_date;
-      });
-      save(SET_DATES_KEY, { updated: new Date().toISOString(), dates });
-      return dates;
-    })().catch(() => {
-      setDatesPromise = null;
-      return {};
-    });
-  }
-  return setDatesPromise;
-}
+const loadSetDates = () => fetchSetDates().catch(() => ({}));
 
 function renderSetOverview(card, print) {
   const sets = Array.isArray(card.card_sets) ? card.card_sets : [];

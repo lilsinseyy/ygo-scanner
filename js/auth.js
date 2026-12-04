@@ -4,7 +4,8 @@ import { sanitizeAuth } from './collection.js';
 import { markNews } from './nav.js';
 import { cardMeta } from './cardapi.js';
 
-let refCard = null; // gewählte Karte als Vergleich für den Echtheits-Check
+/** @type {Record<string, any> | null} gewählte Karte als Vergleich für den Echtheits-Check */
+let refCard = null;
 let authAnswers = {}; // Antworten der Checkliste { checkId: 'ok' | 'unsure' | 'bad' }
 
 /* ---------- Echtheits-Check (Checkliste) ---------- */

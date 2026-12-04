@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el, els, euro, targetClosest } from './core.js';
+import { ctx2d, el, els, euro, present, targetClosest } from './core.js';
 import { getCollection, WISHLIST } from './collection.js';
 import { shareCanvas } from './ui.js';
 import { quizStats } from './quiz.js';
@@ -24,6 +24,8 @@ export const SHOWCASE_LAYOUTS = [
   { id: 'podium', label: _t('Siegertreppchen'), need: _t('ein Karten-Quiz gespielt'), ok: () => quizStats().games >= 1, count: 3 },
   { id: 'grid12', label: _t('4 × 3'), need: _t('250 Karten gesammelt'), ok: cardsAtLeast(250), count: 12 },
 ];
+
+const layoutCount = (id) => SHOWCASE_LAYOUTS.find((l) => l.id === id)?.count ?? 9;
 
 const SHOWCASE_BACKGROUNDS = [
   { id: 'velvet', label: _t('Samt'), need: _t('immer verfügbar'), ok: () => true, free: true },
@@ -91,11 +93,11 @@ function showcaseCandidates() {
 }
 
 export function showcaseCards(settings) {
-  const count = SHOWCASE_LAYOUTS.find((l) => l.id === settings.layout).count;
+  const count = layoutCount(settings.layout);
   const all = showcaseCandidates();
   if (settings.pick === 'custom') {
     const byId = new Map(all.map((e) => [e.id, e]));
-    return settings.custom.map((id) => byId.get(id)).filter(Boolean).slice(0, count);
+    return settings.custom.map((id) => byId.get(id)).filter(present).slice(0, count);
   }
   const price = (e) => Number(e.price) || 0;
   const sorters = {
@@ -121,7 +123,7 @@ async function refreshShowcase() {
   const settings = showcaseSettings();
   const canvas = await renderShowcaseCanvas(settings, showcaseCards(settings));
   if (run !== showcaseDraw) return; // inzwischen neu gestaltet
-  const g = els.showcasePreview.getContext('2d');
+  const g = ctx2d(els.showcasePreview);
   els.showcasePreview.width = SC_W;
   els.showcasePreview.height = SC_H;
   g.drawImage(canvas, 0, 0);
@@ -148,7 +150,7 @@ function renderShowcaseControls() {
 function renderShowcasePicker(settings) {
   els.showcaseChoose.hidden = settings.pick !== 'custom';
   if (settings.pick !== 'custom') return;
-  const count = SHOWCASE_LAYOUTS.find((l) => l.id === settings.layout).count;
+  const count = layoutCount(settings.layout);
   els.showcaseChooseInfo.textContent = _t('{0} von {1} gewählt – tippe Karten an.', settings.custom.length, count);
   const list = [...showcaseCandidates()].sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
   els.showcaseChooseList.replaceChildren(...list.slice(0, 200).map((e) => {
@@ -161,7 +163,7 @@ function renderShowcasePicker(settings) {
 
 function toggleShowcaseCard(id) {
   const settings = showcaseSettings();
-  const count = SHOWCASE_LAYOUTS.find((l) => l.id === settings.layout).count;
+  const count = layoutCount(settings.layout);
   const custom = settings.custom.includes(id) ? settings.custom.filter((x) => x !== id) : [...settings.custom, id];
   if (custom.length > count) {
     showToast(_t('Diese Anordnung hat Platz für {0} Karten.', count));

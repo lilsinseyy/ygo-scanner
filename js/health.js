@@ -25,8 +25,10 @@ function showSaveWarning() {
 async function renderStorageInfo() {
   if (!els.storageInfo) return;
   const data = Store.size();
-  let quota = null;
-  let usage = null;
+  /** @type {number | undefined} */
+  let quota;
+  /** @type {number | undefined} */
+  let usage;
   try {
     ({ quota, usage } = await navigator.storage.estimate());
   } catch {
@@ -90,7 +92,7 @@ export function initHealth() {
     renderErrorLog();
     showToast(_t('Fehlerprotokoll geleert.'));
   });
-  let pendingRender = null;
+  let pendingRender = 0;
   window.addEventListener('ygo-error-logged', () => {
     clearTimeout(pendingRender);
     pendingRender = setTimeout(renderErrorLog, 300);

@@ -213,6 +213,7 @@ function renderAlarmList() {
     return;
   }
   alarms.forEach((e) => {
+    if (e.target == null) return;
     const hit = e.price != null && e.price <= e.target;
     const li = el('li', null, { class: hit ? 'hit' : '' });
     const text = el('div');
@@ -233,6 +234,7 @@ async function checkPriceAlarms(force = false) {
   const hits = [];
   const seen = new Map();
   for (const e of alarms) {
+    if (e.target == null) continue;
     const key = `${e.name.toLowerCase()}|${e.language}`;
     try {
       if (!seen.has(key)) {
@@ -253,7 +255,7 @@ async function checkPriceAlarms(force = false) {
       /* nächstes Mal wieder */
     }
   }
-  recordPrices(alarms.filter((e) => e.price > 0).map((e) => ({ card: e, price: e.price })));
+  recordPrices(alarms.flatMap((e) => (e.price != null && e.price > 0 ? [{ card: e, price: e.price }] : [])));
   saveCollection(collection);
   if (hits.length) {
     showToast(hits.length === 1

@@ -1,8 +1,9 @@
 import { _t } from './i18n.js';
-import { APP_VERSION, els, IS_NATIVE, session } from './core.js';
+import { APP_VERSION, ctx2d, els, IS_NATIVE, session } from './core.js';
 import { showToast } from './toast.js';
 import { downloadFile } from './files.js';
 
+/** @type {Record<string, any> | null} */
 let lastScanReport = null;
 
 // nur einfache Werte übernehmen (keine Bilder/Canvas-Objekte)
@@ -52,7 +53,7 @@ function reportPhoto() {
       const c = document.createElement('canvas');
       c.width = Math.round(img.width * scale);
       c.height = Math.round(img.height * scale);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      ctx2d(c).drawImage(img, 0, 0, c.width, c.height);
       resolve(c.toDataURL('image/jpeg', 0.85));
     };
     img.onerror = () => resolve(null);
@@ -76,6 +77,7 @@ function openScanReport() {
 
 async function sendScanReport() {
   if (!lastScanReport) return;
+  /** @type {Record<string, any>} */
   const report = {
     ...lastScanReport,
     correct: els.scanReportName.value.trim().slice(0, 120),

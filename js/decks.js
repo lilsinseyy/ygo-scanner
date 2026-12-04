@@ -10,8 +10,8 @@ import { exportYdk, importYdk } from './deck-io.js';
 import { renderDeckOdds } from './deck-odds.js';
 import { showToast } from './toast.js';
 import {
-  DECK_LIMITS, deckCardFromApi, getDecks, missingCards, ownedCount, partCount, sanitizeDeck,
-  saveDecks, updateDeck,
+  DECK_LIMITS, deckCardFromApi, deckFrom, getDecks, missingCards, ownedCount, partCount, saveDecks,
+  updateDeck,
 } from './decks-data.js';
 
 const PART_NAMES = { main: _t('Main'), extra: _t('Extra'), side: _t('Side') };
@@ -214,7 +214,7 @@ function closeDeck() {
 }
 
 export function createDeck(name = _t('Neues Deck')) {
-  const deck = sanitizeDeck({ id: newId(), name, main: [], extra: [], side: [] });
+  const deck = deckFrom({ id: newId(), name, main: [], extra: [], side: [] });
   saveDecks([deck, ...getDecks()]);
   return deck;
 }

@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { euro } from './core.js';
+import { ctx2d, euro } from './core.js';
 import { loadPicture, roundRect } from './ui.js';
 import { entryPictureSrc } from './cardimages.js';
 
@@ -574,7 +574,7 @@ export async function renderShowcaseCanvas(settings, cards) {
   const c = document.createElement('canvas');
   c.width = SC_W;
   c.height = SC_H;
-  const g = c.getContext('2d');
+  const g = ctx2d(c);
   const material = CASE_MATERIALS[settings.cabinet] ?? CASE_MATERIALS.oak;
   const inner = caseInner();
   // Karten stehen in mittlerer Tiefe: ihre Plätze werden in diesem Querschnitt verteilt

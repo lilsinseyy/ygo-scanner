@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { API_LANG, clamp, el, els, euro, newId, targetClosest, toPrice } from './core.js';
+import { API_LANG, clamp, ctx2d, el, els, euro, newId, targetClosest, toPrice } from './core.js';
 import { loadImage } from './camera.js';
 import { identifyCard } from './recognition.js';
 import {
@@ -17,7 +17,25 @@ import { showToast } from './toast.js';
 
 const PAGE = { cols: 3, rows: 3, cellW: 590, cellH: 860 };
 
-export const pageScan = { img: null, src: null, quad: null, results: [], running: false };
+/**
+ * @typedef {object} CellResult
+ * @property {number} n
+ * @property {string} photo
+ * @property {string} name
+ * @property {import('./cardtext.js').SetCode | null} code
+ * @property {string} source
+ * @property {boolean} selected
+ * @property {boolean} empty
+ * @property {number | null} [cardId]
+ * @property {number | null} [price]
+ * @property {string} [rarity]
+ * @property {string} [archetype]
+ * @property {string} [language]
+ * @property {string} [edition]
+ */
+
+/** @type {{ img: HTMLCanvasElement | null, src: string, quad: number[][] | null, results: CellResult[], running: boolean }} */
+export const pageScan = { img: null, src: '', quad: null, results: [], running: false };
 
 /* Ecken festlegen */
 
@@ -42,6 +60,7 @@ function renderPageStage() {
 }
 
 function initPageDragging() {
+  /** @type {number | null} */
   let dragging = null;
   els.psStage.addEventListener('pointerdown', (event) => {
     const handle = targetClosest(event, '[data-pcorner]');
@@ -51,7 +70,7 @@ function initPageDragging() {
     event.preventDefault();
   });
   els.psStage.addEventListener('pointermove', (event) => {
-    if (dragging == null) return;
+    if (dragging == null || !pageScan.quad) return;
     const rect = els.psStage.getBoundingClientRect();
     pageScan.quad[dragging] = [clamp((event.clientX - rect.left) / rect.width, 0, 1), clamp((event.clientY - rect.top) / rect.height, 0, 1)];
     renderPageStage();
@@ -70,7 +89,7 @@ async function startPageScan(event) {
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * scale);
   c.height = Math.round(img.height * scale);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  ctx2d(c).drawImage(img, 0, 0, c.width, c.height);
   pageScan.src = c.toDataURL('image/jpeg', 0.92);
   pageScan.img = c;
   pageScan.results = [];
@@ -92,7 +111,7 @@ function cellCanvas(page, col, row, cellW = PAGE.cellW, cellH = PAGE.cellH) {
   const c = document.createElement('canvas');
   c.width = cellW;
   c.height = cellH;
-  c.getContext('2d').drawImage(page, col * cellW, row * cellH, cellW, cellH, 0, 0, cellW, cellH);
+  ctx2d(c).drawImage(page, col * cellW, row * cellH, cellW, cellH, 0, 0, cellW, cellH);
   // Innerhalb der Hülle die Karte genauer finden (Hülle/Zwischenraum abschneiden)
   const inner = detectQuad(c);
   if (inner) {
@@ -124,14 +143,14 @@ async function lookupCell(result, name) {
   const print = findPrint(card, result.code);
   const price = toPrice(card.card_prices?.[0]?.cardmarket_price);
   Object.assign(result, {
-    name: card.name, cardId: card.id ?? null, price: price > 0 ? price : null,
+    name: card.name, cardId: card.id ?? null, price: price != null && price > 0 ? price : null,
     rarity: print?.set_rarity ?? '', archetype: card.archetype ?? '', language: lang,
   });
   return true;
 }
 
 async function recognizePage() {
-  if (pageScan.running || !pageScan.img) return;
+  if (pageScan.running || !pageScan.img || !pageScan.quad) return;
   pageScan.running = true;
   els.psRecognize.disabled = true;
   els.psSetup.hidden = true;
@@ -147,6 +166,7 @@ async function recognizePage() {
     for (let col = 0; col < PAGE.cols; col++) {
       const n = row * PAGE.cols + col + 1;
       const { canvas } = cellCanvas(page, col, row, cellW, cellH);
+      /** @type {CellResult} */
       const result = { n, photo: encodePhoto(canvas), name: '', code: null, source: '', selected: false, empty: false };
       pageScan.results.push(result);
 
@@ -158,6 +178,7 @@ async function recognizePage() {
       els.psStatus.textContent = _t('Karte {0} von 9 wird erkannt…', n);
       renderPageResults();
       try {
+        /** @type {Awaited<ReturnType<typeof recognizeArtwork>>} */
         let art = { status: 'skipped', candidates: [] };
         try { art = await recognizeArtwork(canvas); } catch { /* ohne Bild-Datenbank weiter */ }
         const card = await identifyCard(canvas, true, art, (step) => { els.psStatus.textContent = _t('Karte {0} von 9: {1}', n, step); });

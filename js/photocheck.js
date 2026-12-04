@@ -1,7 +1,7 @@
 // Fotoprüfung: Schärfe, Helligkeit und Spiegelungen eines Scans
 
 import { _t } from './i18n.js';
-import { CONFIG, els, setStatus } from './core.js';
+import { CONFIG, ctx2d, els, setStatus } from './core.js';
 
 export function analyzeImage(source) {
   // Für die Analyse auf max. 400 px verkleinern (schnell genug fürs Handy)
@@ -12,7 +12,7 @@ export function analyzeImage(source) {
   const tmp = document.createElement('canvas');
   tmp.width = w;
   tmp.height = h;
-  const ctx = tmp.getContext('2d', { willReadFrequently: true });
+  const ctx = ctx2d(tmp, { willReadFrequently: true });
   ctx.drawImage(source, 0, 0, w, h);
   const { data } = ctx.getImageData(0, 0, w, h);
 

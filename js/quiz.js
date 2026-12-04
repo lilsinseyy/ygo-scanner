@@ -20,6 +20,23 @@ const QUIZ_DAILY_XP = 120;
 const QUIZ_MIN_CARDS = 4;
 const CROPPED_IMAGE_URL = (id) => `https://images.ygoprodeck.com/images/cards_cropped/${id}.jpg`;
 
+/**
+ * @typedef {{ id: number, name: string }} QuizCard
+ * @typedef {object} QuizState
+ * @property {QuizCard[]} pool
+ * @property {QuizCard[]} queue
+ * @property {number} index
+ * @property {number} score
+ * @property {number} correct
+ * @property {QuizCard | null} card
+ * @property {number} step
+ * @property {boolean} answered
+ * @property {{ x: number, y: number }} focus
+ * @property {number} [timer]
+ * @property {boolean} [done]
+ */
+
+/** @type {QuizState | null} */
 export let quiz = null;
 
 export function quizStats() {
@@ -67,14 +84,16 @@ async function nextQuizQuestion() {
   els.quizStage.replaceChildren(el('p', _t('Lade Bild…'), { class: 'hint' }));
   els.quizOptions.replaceChildren();
   // bis zu 4 Karten versuchen, falls ein Bild nicht lädt
-  let card = null;
+  /** @type {QuizCard | undefined} */
+  let card;
+  /** @type {{ src: string, full: boolean } | null} */
   let picture = null;
   for (let tries = 0; tries < 4 && quiz.queue.length && !picture; tries++) {
     card = quiz.queue.shift();
     picture = await quizImage(card).catch(() => null);
     if (!quiz) return;
   }
-  if (!picture) {
+  if (!picture || !card) {
     finishQuiz(_t('Für weitere Fragen fehlen Bilder – bist du online?'));
     return;
   }
@@ -112,17 +131,18 @@ function applyQuizZoom() {
 }
 
 function answerQuiz(id) {
-  if (!quiz || quiz.answered) return;
+  if (!quiz?.card || quiz.answered) return;
+  const { card } = quiz;
   quiz.answered = true;
   clearInterval(quiz.timer);
-  const right = id === quiz.card.id;
+  const right = id === card.id;
   if (right) {
     quiz.score += QUIZ_POINTS[quiz.step];
     quiz.correct++;
   }
   els.quizOptions.querySelectorAll('button').forEach((b) => {
     b.disabled = true;
-    if (Number(b.dataset.quizAnswer) === quiz.card.id) b.classList.add('right');
+    if (Number(b.dataset.quizAnswer) === card.id) b.classList.add('right');
     else if (Number(b.dataset.quizAnswer) === id) b.classList.add('wrong');
   });
   applyQuizZoom();
@@ -148,6 +168,7 @@ function finishQuiz(note = '') {
   stats.xpToday += xp;
   save(QUIZ_KEY, stats);
 
+  /** @type {typeof RANKS[number] | null} */
   let rankUp = null;
   if (xp > 0 && !unlockAllOn()) {
     const profile = getProfile();
@@ -185,7 +206,7 @@ function startQuiz() {
     return;
   }
   if (quiz) clearInterval(quiz.timer);
-  quiz = { pool, queue: shuffle(pool), index: 0, score: 0, correct: 0, card: null, step: 0, answered: false, timer: null };
+  quiz = { pool, queue: shuffle(pool), index: 0, score: 0, correct: 0, card: null, step: 0, answered: false, focus: { x: 50, y: 50 } };
   if (!els.quizDialog.open) els.quizDialog.showModal();
   nextQuizQuestion();
 }

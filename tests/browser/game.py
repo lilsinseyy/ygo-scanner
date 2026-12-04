@@ -112,7 +112,7 @@ with sync_playwright() as p:
     pg.select_option("#gameField", "forest")
     pg.select_option("#gameFrame", "gold"); pg.select_option("#gameBack", "dragon")
     pg.select_option("#gameDifficulty", "2"); pg.click("#gameStart"); pg.wait_for_timeout(800)
-    print("Schwierigkeit im Spiel:", pg.evaluate("game.difficulty"))
+    print("Schwierigkeit im Spiel:", pg.evaluate("currentGame().difficulty"))
     print("Rahmen im Spiel:", pg.locator("#gameMine .gcard.frame-gold").count(), "Rückseite:", pg.locator("#gameTheirs .gcard.back-dragon").count(), "Feld:", pg.locator("#gameBoard.field-forest").count())
     print("Titel im Spiel:", pg.text_content("#gameScore"))
     pg.locator("#gameSection").screenshot(path=OUT + "/game_gold.png")

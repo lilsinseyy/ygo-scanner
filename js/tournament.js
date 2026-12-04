@@ -10,6 +10,13 @@ const TOURNEY_KEY = 'ygo.tournament';
 const TOURNEY_MAX_PLAYERS = 16;
 const BYE = null;
 
+/**
+ * Spieler sind Indizes in players; null ist ein Freilos
+ * @typedef {{ a: number | null, b: number | null, winner: 'a' | 'b' | 'draw' | null }} Match
+ * @typedef {{ format: string, players: string[], rounds: Match[][], started: boolean }} Tourney
+ */
+
+/** @type {Tourney} */
 export let tourney = { format: 'league', players: [], rounds: [], started: false };
 
 function loadTourney() {
@@ -26,7 +33,9 @@ const saveTourney = () => save(TOURNEY_KEY, tourney);
 /* ---------- Auslosung ---------- */
 
 // Jeder gegen jeden nach dem Kreisverfahren (Spieler 0 bleibt stehen, die anderen rotieren)
+/** @returns {Match[][]} */
 function leagueRounds(count) {
+  /** @type {(number | null)[]} */
   const ids = [...Array(count).keys()];
   if (count % 2) ids.push(BYE);
   const n = ids.length;
@@ -41,12 +50,13 @@ function leagueRounds(count) {
       round.push(r % 2 ? { a: b, b: a, winner: null } : { a, b, winner: null });
     }
     rounds.push(round);
-    ring = [ring.at(-1), ...ring.slice(0, -1)];
+    ring = [...ring.slice(-1), ...ring.slice(0, -1)];
   }
   return rounds;
 }
 
 // K.-o.: auf die nächste Zweierpotenz auffüllen, Freilose gegen die ersten Plätze der Auslosung
+/** @returns {Match[]} */
 function koFirstRound(count) {
   let size = 2;
   while (size < count) size *= 2;
@@ -88,8 +98,9 @@ function startTourney() {
 function advanceKo() {
   for (;;) {
     const last = tourney.rounds.at(-1);
-    if (!last.every((m) => m.winner) || last.length === 1) return;
-    const winners = last.map((m) => m[m.winner]);
+    if (!last || !last.every((m) => m.winner) || last.length === 1) return;
+    const winners = last.map((m) => (m.winner === 'b' ? m.b : m.a));
+    /** @type {Match[]} */
     const next = [];
     for (let i = 0; i < winners.length; i += 2) next.push({ a: winners[i], b: winners[i + 1], winner: null });
     settleByes(next);
@@ -272,7 +283,7 @@ function renderTourney() {
 
 function duelFromMatch(r, i) {
   const m = tourney.rounds[r]?.[i];
-  if (!m) return;
+  if (!m || m.a === BYE || m.b === BYE) return;
   startDuel([tourney.players[m.a], tourney.players[m.b]], { round: r, match: i });
   els.duelSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }

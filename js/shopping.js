@@ -26,7 +26,7 @@ const SHOP_LEVELS = [
   { upTo: 1.15, level: 'warn', text: () => _t('Etwas über Marktwert') },
   { upTo: Infinity, level: 'bad', text: () => _t('Zu teuer') },
 ];
-const shopLevel = (ratio) => SHOP_LEVELS.find((l) => ratio <= l.upTo);
+const shopLevel = (ratio) => SHOP_LEVELS.find((l) => ratio <= l.upTo) ?? SHOP_LEVELS[SHOP_LEVELS.length - 1];
 
 export function getShopping() {
   const data = load(SHOP_KEY, null);
@@ -210,12 +210,13 @@ export function renderShopping() {
   }
   shop.items.forEach((item) => {
     const li = els.shopList.querySelector(`li[data-uid="${item.uid}"]`);
+    if (!li) return;
     li.classList.toggle('wished', contexts.get(item.uid).wished);
     fillShopItem(li, item, contexts.get(item.uid), paid.get(item.uid), bundle);
   });
   const sum = shopSummary(shop);
   els.shopMarket.textContent = euro.format(sum.market);
-  if (document.activeElement !== els.shopBundle) els.shopBundle.value = bundle ? shop.bundle.toFixed(2) : '';
+  if (document.activeElement !== els.shopBundle) els.shopBundle.value = shop.bundle != null ? shop.bundle.toFixed(2) : '';
   const wished = shop.items.filter((i) => contexts.get(i.uid).wished).length;
   els.shopWishInfo.hidden = !wished;
   setIconText(els.shopWishInfo, 'star', _tn(wished, '{0} Karte von deiner Wunschliste dabei', '{0} Karten von deiner Wunschliste dabei'));

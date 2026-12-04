@@ -1,3 +1,4 @@
+import { ctx2d } from './core.js';
 import { _t } from './i18n.js';
 
 export const QR = (() => {
@@ -279,7 +280,7 @@ export const QR = (() => {
     const n = (qr.size + border * 2) * scale;
     c.width = n;
     c.height = n;
-    const ctx = c.getContext('2d');
+    const ctx = ctx2d(c);
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, n, n);
     ctx.fillStyle = '#000';

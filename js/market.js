@@ -63,14 +63,14 @@ export function renderBalance() {
   if (!els.balanceBox) return;
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const bought = owned.filter((e) => e.purchase != null);
-  const paid = bought.reduce((s, e) => s + e.purchase * e.quantity, 0);
-  const worth = bought.reduce((s, e) => s + (e.price ?? e.purchase) * e.quantity, 0);
+  const paid = bought.reduce((s, e) => s + (e.purchase ?? 0) * e.quantity, 0);
+  const worth = bought.reduce((s, e) => s + (e.price ?? e.purchase ?? 0) * e.quantity, 0);
   const sales = getSales();
   const revenue = sales.reduce((s, x) => s + x.price * x.qty, 0);
-  const realised = sales.filter((x) => x.purchase != null).reduce((s, x) => s + (x.price - x.purchase) * x.qty, 0);
+  const realised = sales.filter((x) => x.purchase != null).reduce((s, x) => s + (x.price - (x.purchase ?? 0)) * x.qty, 0);
   const month = monthKey();
   const spentMonth = owned.filter((e) => e.purchase != null && (e.purchased ?? '').startsWith(month))
-    .reduce((s, e) => s + e.purchase * e.quantity, 0);
+    .reduce((s, e) => s + (e.purchase ?? 0) * e.quantity, 0);
   const budget = toPrice(load(BUDGET_KEY, null));
 
   const signed = (v) => `${v >= 0 ? '+' : '−'}${euro.format(Math.abs(v))}`;

@@ -1,6 +1,6 @@
 // Sets: Set-Infos aus der Datenbank, Kartennummern und was du davon besitzt
 
-import { toPrice } from './core.js';
+import { loadOnce, toPrice } from './core.js';
 import { getCollection, WISHLIST } from './collection.js';
 import { load, save } from './store.js';
 import { apiGet } from './cardapi.js';
@@ -8,8 +8,6 @@ import { apiGet } from './cardapi.js';
 export const SETS_INFO_KEY = 'ygo.setsInfo';
 
 export const ARCH_CARDS_KEY = 'ygo.archetypeCards';
-
-let setsInfoPromise = null;
 
 // LOB-DE005 → { prefix: 'LOB', num: '005' }; Speed Duel: SGX1-DEA01 → { prefix: 'SGX1', num: 'A01' }
 export function splitCode(code) {
@@ -20,31 +18,23 @@ export function splitCode(code) {
 
 export const ownedEntries = () => getCollection().filter((e) => e.collectionId !== WISHLIST);
 
-export function loadSetsInfo() {
-  if (!setsInfoPromise) {
-    setsInfoPromise = (async () => {
-      const cached = load(SETS_INFO_KEY, null);
-      if (cached?.sets && Date.now() - Date.parse(cached.updated) < WEEK) return cached.sets;
-      const list = await apiGet('cardsets.php', {});
-      if (!Array.isArray(list)) return cached?.sets ?? {};
-      const sets = {};
-      list.forEach((s) => {
-        const prefix = String(s?.set_code ?? '').toUpperCase();
-        if (!prefix || !s.num_of_cards) return;
-        // gleicher Code bei mehreren Sets: das größte gilt
-        if (!sets[prefix] || sets[prefix].total < s.num_of_cards) {
-          sets[prefix] = { name: s.set_name, total: s.num_of_cards, date: s.tcg_date ?? '' };
-        }
-      });
-      save(SETS_INFO_KEY, { updated: new Date().toISOString(), sets });
-      return sets;
-    })().catch((err) => {
-      setsInfoPromise = null;
-      throw err;
-    });
-  }
-  return setsInfoPromise;
-}
+export const loadSetsInfo = loadOnce(async () => {
+  const cached = load(SETS_INFO_KEY, null);
+  if (cached?.sets && Date.now() - Date.parse(cached.updated) < WEEK) return cached.sets;
+  const list = await apiGet('cardsets.php', {});
+  if (!Array.isArray(list)) return cached?.sets ?? {};
+  const sets = {};
+  list.forEach((s) => {
+    const prefix = String(s?.set_code ?? '').toUpperCase();
+    if (!prefix || !s.num_of_cards) return;
+    // gleicher Code bei mehreren Sets: das größte gilt
+    if (!sets[prefix] || sets[prefix].total < s.num_of_cards) {
+      sets[prefix] = { name: s.set_name, total: s.num_of_cards, date: s.tcg_date ?? '' };
+    }
+  });
+  save(SETS_INFO_KEY, { updated: new Date().toISOString(), sets });
+  return sets;
+});
 
 export async function loadSetCards(prefix, info) {
   if (setCardsCache.has(prefix)) return setCardsCache.get(prefix);
@@ -63,7 +53,10 @@ export async function loadSetCards(prefix, info) {
 }
 
 export function ownedSetNums(prefix, owned = ownedEntries()) {
-  return new Set(owned.map((e) => splitCode(e.code)).filter((c) => c?.prefix === prefix).map((c) => c.num));
+  return new Set(owned.flatMap((e) => {
+    const code = splitCode(e.code);
+    return code && code.prefix === prefix ? [code.num] : [];
+  }));
 }
 
 // Alle Karten eines Archetyps (eine Woche zwischengespeichert), für Fortschritt und Sammelziele

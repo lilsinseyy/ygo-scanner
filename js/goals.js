@@ -29,7 +29,7 @@ function goalTitle(goal) {
 
 /* ---------- Erreichte Ziele (still im Hintergrund, ohne Netz) ---------- */
 
-let goalCheckTimer = null;
+let goalCheckTimer = 0;
 function scheduleGoalCheck() {
   clearTimeout(goalCheckTimer);
   goalCheckTimer = setTimeout(checkGoals, 900);
@@ -160,6 +160,7 @@ function updateGoalForm() {
 
 /* ---------- Anzeige ---------- */
 
+/** @type {string | null} */
 let openGoalId = null;
 let goalsRun = 0;
 

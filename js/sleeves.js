@@ -114,7 +114,7 @@ export function renderBinderStylePicker() {
 }
 
 // Neue Freischaltungen aus der Sammlung melden (Spiel-Freischaltungen meldet das Spiel selbst)
-let collUnlockTimer = null;
+let collUnlockTimer = 0;
 function checkCollectionUnlocks() {
   clearTimeout(collUnlockTimer);
   collUnlockTimer = setTimeout(() => {

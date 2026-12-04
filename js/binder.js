@@ -26,6 +26,7 @@ const BINDER_PAGE = 9;
 
 let collectionView = 'list';
 let binderPage = 0;
+/** @type {string | null} */
 let openSetCode = null;
 
 /* Hilfen */
@@ -113,7 +114,7 @@ function binderRings() {
 }
 
 // Nachgeladene offizielle Bilder: Seite einmal gesammelt neu zeichnen
-let binderRefreshTimer = null;
+let binderRefreshTimer = 0;
 function scheduleBinderRefresh() {
   clearTimeout(binderRefreshTimer);
   binderRefreshTimer = setTimeout(() => {
@@ -152,7 +153,7 @@ export async function turnBinderPage(dir) {
     top: `${grid.offsetTop}px`, left: `${grid.offsetLeft}px`, width: `${grid.offsetWidth}px`, height: `${grid.offsetHeight}px`,
     transformOrigin: forward ? 'left center' : 'right center',
   });
-  grid.parentElement.append(leaf);
+  grid.parentElement?.append(leaf);
 
   binderPage = target;
   await renderBinder();
@@ -323,13 +324,13 @@ function handleStamp(button, cards) {
 function handleProgressClick(event) {
   const setButton = targetClosest(event, '[data-set]');
   if (setButton) {
-    openSetCode = openSetCode === setButton.dataset.set ? null : setButton.dataset.set;
+    openSetCode = openSetCode === setButton.dataset.set ? null : setButton.dataset.set ?? null;
     renderProgress();
     return;
   }
   const modeButton = targetClosest(event, '[data-set-mode]');
   if (modeButton) {
-    setBoxMode = modeButton.dataset.setMode;
+    setBoxMode = modeButton.dataset.setMode === 'missing' ? 'missing' : 'stamps';
     save(SET_BOX_MODE_KEY, setBoxMode);
     renderProgress();
     return;
@@ -355,6 +356,7 @@ function handleProgressClick(event) {
 
 /* Archetypen */
 
+/** @type {Promise<boolean> | null} */
 let archetypeFill = null;
 // Ältere Einträge kennen ihren Archetyp noch nicht – einmalig nachladen (bis 50 IDs pro Anfrage)
 export async function fillArchetypes() {
@@ -441,6 +443,7 @@ export function initBinder() {
   els.binderPrev.addEventListener('click', () => turnBinderPage(-1));
   els.binderNext.addEventListener('click', () => turnBinderPage(1));
   // Wischen blättert wie in einem echten Ordner
+  /** @type {{ x: number, y: number } | null} */
   let touch = null;
   els.binderGrid.addEventListener('touchstart', (event) => {
     const t = event.touches[0];

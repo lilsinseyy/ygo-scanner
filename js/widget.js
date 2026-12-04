@@ -49,7 +49,7 @@ function widgetData() {
   };
 }
 
-let widgetTimer = null;
+let widgetTimer = 0;
 
 // Nach Änderungen gebündelt melden (nur in der Android-App)
 export function updateWidget(delay = 1200) {

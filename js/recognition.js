@@ -37,12 +37,12 @@ const nameFromArt = async (art) => (await nameFromPasscode([String(art.best.id)]
  * @typedef {object} CardGuess
  * @property {string} name
  * @property {string} nameSource  wodurch der Name gefunden wurde (Set-Code, Bild …)
- * @property {object | null} code
+ * @property {import('./cardtext.js').SetCode | null} code
  * @property {string[]} passcodes
- * @property {object | null} partial
+ * @property {ReturnType<typeof extractPartialCode>} partial
  * @property {string} extraText
  * @property {string} [edition]   nur die Android-Erkennung liest die Auflage
- * @property {object} raw         Rohdaten für den Fehlerbericht
+ * @property {Record<string, any>} raw  Rohdaten für den Fehlerbericht
  */
 
 /** @returns {Promise<CardGuess>} */
@@ -103,12 +103,13 @@ function nativeNameLine(lines, isCropped, res, canvas) {
 
 // Tesseract, zugeschnittene Karte: nur die nötigen Bereiche lesen, Schritt für Schritt
 async function identifyCroppedCard(worker, canvas, art, onStep) {
+  /** @type {CardGuess} */
   const out = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '', raw: { engine: 'tesseract' } };
 
   // 1. Set-Code: legt Sprache und Ausgabe fest und liefert oft schon den Namen
   onStep(_t('Set-Code wird gelesen…'));
   const codeTexts = (await recognizeAll(worker, canvas, OCR_ZONES.code,
-    (r) => Boolean(extractSetCode(r.at(-1).text)))).map((r) => r.text);
+    (r) => Boolean(extractSetCode(r.text)))).map((r) => r.text);
   out.raw.code = codeTexts;
   const codes = uniqueSetCodes(codeTexts);
   out.partial = codeTexts.map(extractPartialCode).find(Boolean) ?? null;
@@ -122,7 +123,7 @@ async function identifyCroppedCard(worker, canvas, art, onStep) {
   // 3. Kartennummer
   onStep(_t('Kartennummer wird gelesen…'));
   const passTexts = (await recognizeAll(worker, canvas, OCR_ZONES.passcode,
-    (r) => extractPasscodes(r.at(-1).text).length > 0)).map((r) => r.text);
+    (r) => extractPasscodes(r.text).length > 0)).map((r) => r.text);
   out.raw.passcode = passTexts;
   out.passcodes = [...new Set(passTexts.flatMap(extractPasscodes))];
   const byPasscode = await nameFromPasscodes(out.passcodes);
@@ -131,7 +132,7 @@ async function identifyCroppedCard(worker, canvas, art, onStep) {
   // 4. Name (am unzuverlässigsten bei glänzender Schrift)
   onStep(_t('Name wird gelesen…'));
   const names = await recognizeAll(worker, canvas, OCR_ZONES.name,
-    (r) => r.at(-1).confidence >= 85 && plausibleName(r.at(-1).text));
+    (r) => r.confidence >= 85 && plausibleName(r.text));
   out.extraText = names.map((r) => r.text).join(' ');
   out.raw.name = names.map((r) => ({ text: r.text, confidence: Math.round(r.confidence) }));
   const best = names.filter((r) => plausibleName(r.text)).sort((a, b) => b.confidence - a.confidence)[0];

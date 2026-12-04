@@ -10,7 +10,8 @@ export const BAN_LIMIT = { Forbidden: 0, Limited: 1, 'Semi-Limited': 2 };
 
 export const BAN_LABEL = { Forbidden: _t('Verboten'), Limited: _t('Limitiert'), 'Semi-Limited': _t('Semi-limitiert') };
 
-let banlist = null; // { updated, dbDate, cards: { id: { name, status } } }
+/** @type {{ updated: string, dbDate: string | null, cards: Record<string, { name: string, status: string }> } | null} */
+let banlist = null;
 
 export function banStatus(id) {
   return banlist?.cards?.[id]?.status ?? null;
@@ -58,9 +59,10 @@ export function renderBanlist() {
     + (date ? _t(' · Datenbank-Stand {0}', date) : '') + '.';
 
   const query = els.banlistSearch.value.trim().toLowerCase();
+  const cards = Object.values(banlist.cards);
   els.banlistGroups.replaceChildren();
   Object.keys(BAN_LIMIT).forEach((status) => {
-    const names = Object.values(banlist.cards)
+    const names = cards
       .filter((c) => c.status === status && (!query || c.name.toLowerCase().includes(query)))
       .map((c) => c.name)
       .sort((a, b) => a.localeCompare(b, 'de'));

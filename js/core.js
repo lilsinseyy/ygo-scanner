@@ -6,7 +6,7 @@ export const $ = (id) => document.getElementById(id);
 export const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 export const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 export const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-export const APP_VERSION = '2.1.0'; // immer zusammen mit VERSION in sw.js ändern
+export const APP_VERSION = '2.2.0'; // immer zusammen mit VERSION in sw.js ändern
 
 // els.scanButton → <… id="scanButton">, beim ersten Zugriff gesucht und gemerkt.
 // Wirft, wenn es die id nicht gibt (tests/test_checks.py prüft alle ids vorab).
@@ -30,6 +30,14 @@ export const els = /** @type {any} */ (new Proxy({}, {
  * @returns {HTMLElement | null}
  */
 export const targetClosest = (event, selector) => /** @type {Element} */ (event.target).closest(selector);
+
+// 2D-Zeichenfläche eines Canvas (getContext liefert sonst theoretisch null)
+/** @param {HTMLCanvasElement} canvas @param {CanvasRenderingContext2DSettings} [options] */
+export function ctx2d(canvas, options) {
+  const ctx = canvas.getContext('2d', options);
+  if (!ctx) throw new Error('Canvas 2D nicht verfügbar');
+  return ctx;
+}
 
 export const CONFIG = {
   api: 'https://db.ygoprodeck.com/api/v7',
@@ -65,18 +73,47 @@ export const CODE_LANG = {
 // mehrere Module schon beim Laden eintragen (rewards.js, sleeves.js, showcase.js).
 export const UNLOCK_GROUPS = [];
 
+/**
+ * @typedef {object} Lookup  letzte erfolgreiche Preisabfrage
+ * @property {string} name
+ * @property {string} code
+ * @property {string} rarity
+ * @property {string} language
+ * @property {number | null} price
+ * @property {string} edition
+ * @property {number | null} cardId
+ * @property {string} archetype
+ * @property {string | null} photo
+ * @property {ReturnType<typeof import('./collection.js').sanitizeGrading>} grading
+ *
+ * @typedef {object} ScanHints  Zusatzinfos vom letzten Scan für die unscharfe Suche
+ * @property {import('./recognition.js').CardGuess['partial']} partial
+ * @property {string} extraText
+ * @property {{ id: number, name: string }[]} imageCandidates
+ * @property {string | null} edition
+ * @property {string | null} [photo]
+ */
+
 // Zustand der laufenden Sitzung, den mehrere Module lesen und ändern
 export const session = {
-  scanHints: null, // Zusatzinfos vom letzten Scan für die unscharfe Suche
+  /** @type {ScanHints | null} */
+  scanHints: null,
   lastCaptureInfo: '', // z. B. "Foto 1400×2040" – hilft bei der Fehlersuche
   busy: false,
+  /** @type {import('./cardtext.js').SetCode | null} */
   lastSetCode: null,
-  lastLookup: null, // letzte erfolgreiche Preisabfrage – Vorlage für "Zur Sammlung"
-  lastPhoto: null, // Ergebnis der letzten Fotoanalyse
-  lastScanPhoto: null, // Vorschaubild des letzten Scans (für den Sammelordner)
-  pendingGrading: null, // Grading-Ergebnis, das beim nächsten Hinzufügen mitgespeichert wird
-  lastScanFull: null, // letzter Scan in voller Auflösung (für den Grading-Check, nur im Speicher)
-  lastCard: null, // zuletzt angezeigte Karte (vollständige Daten, für Decks)
+  /** @type {Lookup | null} Vorlage für "Zur Sammlung" */
+  lastLookup: null,
+  /** @type {ReturnType<typeof import('./photocheck.js').evaluate> | null} Ergebnis der letzten Fotoanalyse */
+  lastPhoto: null,
+  /** @type {string | null} Vorschaubild des letzten Scans (für den Sammelordner) */
+  lastScanPhoto: null,
+  /** @type {Lookup['grading']} Grading-Ergebnis, das beim nächsten Hinzufügen mitgespeichert wird */
+  pendingGrading: null,
+  /** @type {string | null} letzter Scan in voller Auflösung (für den Grading-Check, nur im Speicher) */
+  lastScanFull: null,
+  /** @type {Record<string, any> | null} zuletzt angezeigte Karte (vollständige Daten, für Decks) */
+  lastCard: null,
   seriesArmed: false, // der laufende Serien-Scan darf automatisch hinzufügen
   activeCollection: 'main', // angezeigte Sammlung (beim Start aus dem Speicher geladen)
 };
@@ -124,7 +161,29 @@ export function loadScript(src) {
   });
 }
 
+/**
+ * Lädt etwas nur einmal und merkt sich das Ergebnis; nach einem Fehler wird beim nächsten Aufruf neu geladen
+ * @template T
+ * @param {() => Promise<T>} create
+ * @returns {() => Promise<T>}
+ */
+export function loadOnce(create) {
+  /** @type {Promise<T> | null} */
+  let promise = null;
+  return () => {
+    promise ??= create().catch((err) => {
+      promise = null;
+      throw err;
+    });
+    return promise;
+  };
+}
+
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Für .filter(present): wirft null/undefined raus, und TypeScript weiß das danach auch
+/** @template T @param {T} value @returns {value is NonNullable<T>} */
+export const present = (value) => value != null;
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 

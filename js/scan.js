@@ -12,6 +12,7 @@ import { analyzeImage, evaluate, showResult } from './photocheck.js';
 
 // Erkennung: zuerst das Bild (schnell, sprachunabhängig), dann Text (Kartennummer, Set-Code, Name)
 async function recognizeScan(canvas, result) {
+  /** @type {Awaited<ReturnType<typeof recognizeArtwork>>} */
   let art = { status: 'skipped', candidates: [] };
   if (result.isCropped) {
     try {
@@ -20,7 +21,8 @@ async function recognizeScan(canvas, result) {
       console.warn(err);
     }
   }
-  let card = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '' };
+  /** @type {import('./recognition.js').CardGuess} */
+  let card = { name: '', nameSource: '', code: null, passcodes: [], partial: null, extraText: '', raw: {} };
   let ocrNote = '';
   try {
     card = await identifyCard(canvas, result.isCropped, art, (step) => showResult(result, [step]));
@@ -28,7 +30,7 @@ async function recognizeScan(canvas, result) {
   } catch (err) {
     console.warn(err);
     ocrNote = _t('Texterkennung nicht verfügbar (offline?). Gib den Namen manuell ein.');
-    if (art.status === 'strong') card = { ...card, name: art.best.name, nameSource: _t('Bilderkennung') };
+    if (art.status === 'strong' && art.best) card = { ...card, name: art.best.name, nameSource: _t('Bilderkennung') };
   }
   return { art, card, ocrNote };
 }

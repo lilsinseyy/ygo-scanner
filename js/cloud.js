@@ -124,6 +124,7 @@ async function writeDriveFile(token, fileId) {
 
 /* Abgleich: Änderungen aus Drive holen, zusammenführen, Ergebnis wieder hochladen.
    Funktioniert mit mehreren Handys, die mit demselben Google-Konto verbunden sind. */
+/** @type {Promise<ReturnType<typeof applyRemoteBackup>> | null} */
 let driveSyncRunning = null;
 
 export function syncWithDrive(interactive = false) {
@@ -132,6 +133,7 @@ export function syncWithDrive(interactive = false) {
     const token = await driveToken(interactive);
     const state = driveState();
     const file = await findDriveFile(token);
+    /** @type {ReturnType<typeof applyRemoteBackup> | null} */
     let report = null;
     let needUpload = !file;
     if (file && (file.modifiedTime !== state.remoteModified || !state.remoteModified)) {

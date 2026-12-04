@@ -1,11 +1,11 @@
 // Decks als .ydk-Datei exportieren und importieren (auch per QR-Code)
 
 import { _t } from './i18n.js';
-import { els, newId, sleep } from './core.js';
+import { els, newId, present, sleep } from './core.js';
 import { Events } from './events.js';
 import { cardsByIds } from './cardapi.js';
 import { downloadFile } from './files.js';
-import { deckCardFromApi, getDecks, sanitizeDeck, sanitizeDeckCard, saveDecks } from './decks-data.js';
+import { deckCardFromApi, deckFrom, getDecks, sanitizeDeckCard, saveDecks } from './decks-data.js';
 
 export function exportYdk(deckId) {
   const deck = getDecks().find((d) => d.id === deckId);
@@ -66,9 +66,9 @@ export async function importYdkText(text, name) {
         item.qty = (item.qty ?? 0) + 1;
         map.set(id, item);
       });
-      return [...map.values()].map(sanitizeDeckCard).filter(Boolean);
+      return [...map.values()].map(sanitizeDeckCard).filter(present);
     };
-    const deck = sanitizeDeck({
+    const deck = deckFrom({
       id: newId(),
       name: String(name ?? '').slice(0, 60) || _t('Importiertes Deck'),
       main: build(parts.main),

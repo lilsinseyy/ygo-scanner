@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { clamp, el, els, session, targetClosest } from './core.js';
+import { clamp, ctx2d, el, els, session, targetClosest } from './core.js';
 import { withIcon } from './icons.js';
 import { loadImage } from './camera.js';
 import { getCollection, sameCard, sanitizeGrading, saveCollection, WISHLIST } from './collection.js';
@@ -14,7 +14,8 @@ const LINES = ['oL', 'oR', 'oT', 'oB', 'iL', 'iR', 'iT', 'iB'];
 
 export const grading = {
   side: 'front',
-  sides: { front: null, back: null }, // { src, lines: { oL: 0.03, … } }
+  /** @type {Record<string, any>} je Seite: Foto, Ecken, Messlinien { oL: 0.03, … } */
+  sides: { front: null, back: null },
   condition: { corners: 'none', edges: 'none', surface: 'none' },
 };
 
@@ -70,6 +71,7 @@ const LINE_NAMES = {
   iL: _t('Bildrahmen links'), iR: _t('Bildrahmen rechts'), iT: _t('Bildrahmen oben'), iB: _t('Bildrahmen unten'),
 };
 const isVertical = (key) => key.endsWith('L') || key.endsWith('R');
+/** @type {string | null} */
 let activeLine = null;
 
 const currentState = () => grading.sides[grading.side];
@@ -171,7 +173,7 @@ function renderCorners() {
     c.height = 160;
     const x = clamp(fx * source.width - size * (ax ? 0.75 : 0.25), 0, source.width - size);
     const y = clamp(fy * source.height - size * (ay ? 0.75 : 0.25), 0, source.height - size);
-    c.getContext('2d').drawImage(source, x, y, size, size, 0, 0, 160, 160);
+    ctx2d(c).drawImage(source, x, y, size, size, 0, 0, 160, 160);
     const fig = el('figure');
     fig.append(c, el('figcaption', label));
     els.cornerZoom.append(fig);
@@ -180,7 +182,7 @@ function renderCorners() {
 
 /* Lupe: vergrößerter Ausschnitt mit den Linien, über dem Finger */
 
-let loupeTimer = null;
+let loupeTimer = 0;
 function showLoupe(nx, ny) {
   const state = currentState();
   if (!state) return;
@@ -192,7 +194,7 @@ function showLoupe(nx, ny) {
   const region = cornerMode ? Math.max(sw, sh) * 0.04 : 44; // 44 px des geradegezogenen Bilds
   const sx = nx * sw - region / 2;
   const sy = ny * sh - region / 2;
-  const ctx = els.gradingLoupe.getContext('2d');
+  const ctx = ctx2d(els.gradingLoupe);
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, size, size);
   ctx.imageSmoothingEnabled = false;
@@ -298,7 +300,7 @@ async function gradingFromFile(event) {
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * scale);
   c.height = Math.round(img.height * scale);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  ctx2d(c).drawImage(img, 0, 0, c.width, c.height);
   loadGradingImage(c.toDataURL('image/jpeg', 0.93));
 }
 
@@ -317,6 +319,7 @@ function toggleCornerMode() {
 /* Linien und Ecken verschieben (Finger oder Maus) */
 
 function initLineDragging() {
+  /** @type {string | null} */
   let dragging = null;
   const pos = (event) => {
     const rect = els.gradingStage.getBoundingClientRect();
@@ -375,7 +378,7 @@ function saveGrading() {
   if (target) {
     target.grading = result;
     saveCollection(collection);
-    showToast(_t('Grading-Einschätzung bei „{0}“ gespeichert (max. PSA {1}).', target.name, result.ceiling));
+    showToast(_t('Grading-Einschätzung bei „{0}“ gespeichert (max. PSA {1}).', target.name, r.ceiling));
     session.pendingGrading = null;
   } else {
     showToast(session.lastLookup
@@ -402,7 +405,7 @@ export function initGrading() {
   els.gradingSides.addEventListener('click', (event) => {
     const button = targetClosest(event, '[data-side]');
     if (!button) return;
-    grading.side = button.dataset.side;
+    grading.side = button.dataset.side === 'back' ? 'back' : 'front';
     els.gradingSides.querySelectorAll('[data-side]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
     els.gradingUseScan.hidden = grading.side === 'back';
     renderGrading();

@@ -29,7 +29,7 @@ Die App gibt es auch als Android-App – mit Google-Texterkennung (ML Kit), die 
 - `html/` – das Seitengerüst in Bausteinen je App-Bereich. `index.html` wird daraus mit
   `python3 tools/build_html.py` erzeugt – Änderungen immer in `html/` machen.
 - `css/` – Stile je App-Bereich.
-- `types/`, `tsconfig.json` – TypeScript prüft den JavaScript-Code mit (`tsc -p .`), ohne ihn zu übersetzen.
+- `types/`, `tsconfig.json` – TypeScript prüft den JavaScript-Code mit (`tsc -p .`), ohne ihn zu übersetzen – inklusive Null-Prüfung (`strictNullChecks`).
   `types/elements.d.ts` entsteht mit dem Seitengerüst und beschreibt jedes Element mit id.
 - `vite.config.js` – Vite baut für die Android-App alle Module und Stile gebündelt nach `www/` (`npx vite build`).
   Die Web-Version lädt die Module direkt, ohne Build.

@@ -9,6 +9,9 @@ const fixDigits = (text) => text.replace(/[ODQILZSBG]/g, (c) => DIGIT_FIX[c]);
 // (SGX1-DEA01 aus Box A, SGX1-DES01 = Skill-Karte, SS01-DEB12 aus Starter-Deck B)
 const SET_NUM = '([0-9ODQILZSBG]{3}|[A-Z][0-9ODQILZSBG]{2})';
 
+/** @typedef {{ full: string, set: string, lang: string, num: string, alt: string | null }} SetCode */
+
+/** @returns {SetCode | null} */
 export function extractSetCode(text) {
   const t = text.toUpperCase().replace(/[–—_~]/g, '-');
   // Normalfall mit Bindestrich: MAMS-EN122, LOB-DE005, LOB-005, SGX1-DEA01
@@ -19,6 +22,7 @@ export function extractSetCode(text) {
   const [, set, lang, raw] = match;
   const lead = raw[0];
   let num;
+  /** @type {string | null} */
   let alt = null;
   if (/[0-9]/.test(lead)) {
     num = fixDigits(raw);

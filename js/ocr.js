@@ -1,22 +1,12 @@
 // Texterkennung mit Tesseract: Bildbereiche vorbereiten (glänzende Foil-Schrift lesbarer machen)
 // und in mehreren Varianten lesen
 
-import { clamp, CONFIG, loadScript } from './core.js';
+import { clamp, CONFIG, ctx2d, loadOnce, loadScript } from './core.js';
 
-let workerPromise = null;
-
-export function getWorker() {
-  if (!workerPromise) {
-    workerPromise = (async () => {
-      if (!window.Tesseract) await loadScript(CONFIG.tesseractUrl);
-      return window.Tesseract.createWorker(CONFIG.ocrLanguages);
-    })().catch((err) => {
-      workerPromise = null; // beim nächsten Scan erneut versuchen
-      throw err;
-    });
-  }
-  return workerPromise;
-}
+export const getWorker = loadOnce(async () => {
+  if (!window.Tesseract) await loadScript(CONFIG.tesseractUrl);
+  return window.Tesseract.createWorker(CONFIG.ocrLanguages);
+});
 
 function otsuThreshold(values) {
   const hist = new Array(256).fill(0);
@@ -83,7 +73,7 @@ function ocrVariants(source, zone) {
     const base = document.createElement('canvas');
     base.width = w;
     base.height = h;
-    const ctx = base.getContext('2d', { willReadFrequently: true });
+    const ctx = ctx2d(base, { willReadFrequently: true });
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
     const { data } = ctx.getImageData(0, 0, w, h);
@@ -120,7 +110,7 @@ function ocrVariants(source, zone) {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
-    const cctx = c.getContext('2d');
+    const cctx = ctx2d(c);
     const img = cctx.createImageData(w, h);
     for (let p = 0, i = 0; p < values.length; p++, i += 4) {
       img.data[i] = img.data[i + 1] = img.data[i + 2] = values[p];
@@ -147,6 +137,10 @@ function ocrVariants(source, zone) {
 
 // Liest einen Bereich in allen Varianten; stopWhen(ergebnisse) kann früh abbrechen
 /** @param {(results: { text: string, confidence: number }[]) => boolean} [stopWhen] */
+/** @typedef {{ text: string, confidence: number }} OcrResult */
+
+// Liest einen Bereich in mehreren Aufbereitungen, bis stopWhen mit dem neuesten Ergebnis zufrieden ist
+/** @param {(latest: OcrResult) => boolean} [stopWhen] @returns {Promise<OcrResult[]>} */
 export async function recognizeAll(worker, source, zone, stopWhen = () => false) {
   await worker.setParameters({
     tessedit_pageseg_mode: zone.psm,
@@ -156,8 +150,9 @@ export async function recognizeAll(worker, source, zone, stopWhen = () => false)
   try {
     for (const makeVariant of ocrVariants(source, zone)) {
       const { data } = await worker.recognize(makeVariant());
-      results.push({ text: data.text.trim(), confidence: data.confidence });
-      if (stopWhen(results)) break;
+      const result = { text: data.text.trim(), confidence: data.confidence };
+      results.push(result);
+      if (stopWhen(result)) break;
     }
   } finally {
     await worker.setParameters({ tessedit_pageseg_mode: '3', tessedit_char_whitelist: '' });

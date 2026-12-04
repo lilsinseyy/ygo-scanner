@@ -6,6 +6,7 @@ import { currentDeckId, renderDeckEditor, renderDeckList } from './decks.js';
 import { buildBackup, dataHash, takeSnapshot } from './backup.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { load, save } from './store.js';
+import { present } from './core.js';
 import { hashMap, merge3, presence } from './merge.js';
 import { getOpenings, OPENINGS_KEY } from './openings.js';
 import { getProfile, PROFILE_KEY } from './profile.js';
@@ -23,8 +24,8 @@ export function applyRemoteBackup(remote) {
   const add = (c) => Object.keys(total).forEach((k) => { total[k] += c[k]; });
   const changes = [];
 
-  const coll = merge3(getCollection(), (Array.isArray(remote.collection) ? remote.collection : []).map(sanitizeEntry).filter(Boolean), base.collection);
-  const decks = merge3(getDecks(), (Array.isArray(remote.decks) ? remote.decks : []).map(sanitizeDeck).filter(Boolean), base.decks, {
+  const coll = merge3(getCollection(), (Array.isArray(remote.collection) ? remote.collection : []).map(sanitizeEntry).filter(present), base.collection);
+  const decks = merge3(getDecks(), (Array.isArray(remote.decks) ? remote.decks : []).map(sanitizeDeck).filter(present), base.decks, {
     resolve: (l, r) => (Date.parse(r.updated) > Date.parse(l.updated) ? r : l),
   });
   const folders = merge3(getCollections(), validIdList(remote.collections).map((c) => ({ id: c.id.slice(0, 64), name: String(c.name ?? '').trim().slice(0, 40) || _t('Sammlung') })), base.collections);
@@ -86,9 +87,9 @@ export const localSyncHash = () => syncHash(buildBackup());
 
 export function remoteHash(remote) {
   return syncHash({
-    collection: (Array.isArray(remote.collection) ? remote.collection : []).map(sanitizeEntry).filter(Boolean),
+    collection: (Array.isArray(remote.collection) ? remote.collection : []).map(sanitizeEntry).filter(present),
     collections: validIdList(remote.collections).map((c) => ({ id: c.id.slice(0, 64), name: String(c.name ?? '').trim().slice(0, 40) || _t('Sammlung') })),
-    decks: (Array.isArray(remote.decks) ? remote.decks : []).map(sanitizeDeck).filter(Boolean),
+    decks: (Array.isArray(remote.decks) ? remote.decks : []).map(sanitizeDeck).filter(present),
     sales: validIdList(remote.sales),
   });
 }

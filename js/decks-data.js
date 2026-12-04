@@ -1,7 +1,7 @@
 // Decks: prüfen, laden, speichern und mit der Sammlung abgleichen
 
 import { _t } from './i18n.js';
-import { clamp, CONFIG, newId, toPrice } from './core.js';
+import { clamp, CONFIG, newId, present, toPrice } from './core.js';
 import { getCollection, WISHLIST } from './collection.js';
 import { load, save } from './store.js';
 import { normalizeName } from './cardtext.js';
@@ -36,11 +36,15 @@ export function sanitizeDeckCard(raw) {
   };
 }
 
-/** @typedef {NonNullable<ReturnType<typeof sanitizeDeck>>} Deck */
+/** @typedef {ReturnType<typeof deckFrom>} Deck */
 
 export function sanitizeDeck(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const part = (list) => (Array.isArray(list) ? list.map(sanitizeDeckCard).filter(Boolean) : []);
+  return raw && typeof raw === 'object' ? deckFrom(raw) : null;
+}
+
+// Deck aus einem Objekt; fehlende oder kaputte Felder bekommen Standardwerte
+export function deckFrom(raw) {
+  const part = (list) => (Array.isArray(list) ? list.map(sanitizeDeckCard).filter(present) : []);
   return {
     id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 64) : newId(),
     name: String(raw.name ?? _t('Deck')).trim().slice(0, 60) || _t('Deck'),
@@ -57,7 +61,7 @@ export function sanitizeDeck(raw) {
 export function getDecks() {
   const data = load(CONFIG.storage.decks, []);
   if (!Array.isArray(data)) return [];
-  const list = data.map(sanitizeDeck).filter(Boolean);
+  const list = data.map(sanitizeDeck).filter(present);
   if (data.some((d) => d && (typeof d.id !== 'string' || !d.id || typeof d.updated !== 'string'))) save(CONFIG.storage.decks, list);
   return list;
 }

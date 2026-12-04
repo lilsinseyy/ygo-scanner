@@ -98,6 +98,7 @@ export function initTour() {
     document.querySelectorAll('.tour-hint').forEach((tab) => tab.classList.remove('tour-hint'));
   });
   // Wischen nach links/rechts blättert
+  /** @type {number | null} */
   let startX = null;
   els.tourDialog.addEventListener('touchstart', (event) => { startX = event.touches[0].clientX; }, { passive: true });
   els.tourDialog.addEventListener('touchend', (event) => {

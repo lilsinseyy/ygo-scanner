@@ -1,7 +1,7 @@
 /* Bilderkennung über einen Fingerabdruck des Kartenbilds.
    WICHTIG: muss exakt tools/fingerprint.py entsprechen (gleiche FP-Version). */
 
-import { clamp, CONFIG } from './core.js';
+import { clamp, CONFIG, ctx2d, loadOnce } from './core.js';
 
 const FP = { version: 2, inset: 0.06, grid: 32, freq: 10, phashBytes: 16, colorGrid: 4, maxSide: 320 };
 
@@ -60,7 +60,7 @@ function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 })
   const c = document.createElement('canvas');
   c.width = cw;
   c.height = ch;
-  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const ctx = ctx2d(c, { willReadFrequently: true });
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(source, zx + dx, zy + dy, w, h, 0, 0, cw, ch);
   const { data } = ctx.getImageData(0, 0, cw, ch);
@@ -121,8 +121,6 @@ const popcount = (n) => {
   return (((n + (n >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
 };
 
-let cardIndexPromise = null;
-
 function base64Bytes(text) {
   const bin = atob(text);
   const out = new Uint8Array(bin.length);
@@ -131,30 +129,26 @@ function base64Bytes(text) {
 }
 
 // Lädt die Bild-Datenbank einmal (danach vom Service Worker gecacht)
-export function loadCardIndex() {
-  if (!cardIndexPromise) {
-    cardIndexPromise = (async () => {
-      const res = await fetch(CONFIG.cardIndexUrl, { credentials: 'omit' });
-      if (!res.ok) return null;
-      const json = await res.json();
-      if (json.fpVersion !== FP.version) return null;
-      const phashBytes = base64Bytes(json.phash);
-      return {
-        count: json.count,
-        ids: json.ids,
-        names: json.names,
-        generated: json.generated,
-        phash: new Uint32Array(phashBytes.buffer, phashBytes.byteOffset, phashBytes.length / 4),
-        color: base64Bytes(json.color),
-      };
-    })().catch((err) => {
-      console.warn('Bild-Datenbank nicht verfügbar', err);
-      cardIndexPromise = null;
-      return null;
-    });
-  }
-  return cardIndexPromise;
-}
+const fetchCardIndex = loadOnce(async () => {
+  const res = await fetch(CONFIG.cardIndexUrl, { credentials: 'omit' });
+  if (!res.ok) return null;
+  const json = await res.json();
+  if (json.fpVersion !== FP.version) return null;
+  const phashBytes = base64Bytes(json.phash);
+  return {
+    count: json.count,
+    ids: json.ids,
+    names: json.names,
+    generated: json.generated,
+    phash: new Uint32Array(phashBytes.buffer, phashBytes.byteOffset, phashBytes.length / 4),
+    color: base64Bytes(json.color),
+  };
+});
+
+export const loadCardIndex = () => fetchCardIndex().catch((err) => {
+  console.warn('Bild-Datenbank nicht verfügbar', err);
+  return null;
+});
 
 // Sucht die ähnlichsten Kartenbilder für mehrere (versetzte) Fingerabdrücke.
 // Ergebnis: [{ id, name, distance }] – kleiner = ähnlicher

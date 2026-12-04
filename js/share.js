@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { clamp, el, els, nativePlugin, newId, pl, targetClosest } from './core.js';
+import { clamp, ctx2d, el, els, nativePlugin, newId, pl, targetClosest } from './core.js';
 import { loadImage } from './camera.js';
 import { getCollection, mergeInto, sanitizeEntry, saveCollection, WISHLIST } from './collection.js';
 import { currentDeckId } from './decks.js';
@@ -47,7 +47,14 @@ export async function unpackPayload(text) {
   return sanitizePayload(data);
 }
 
+/**
+ * @typedef {{ t: 'd', n: string, m: number[], e: number[], s: number[] }} SharedDeck
+ * @typedef {{ id: number | null, name: string, qty: number, code: string }} SharedCard
+ * @typedef {{ t: 'w' | 't', n: string, from: string, c: SharedCard[] }} SharedList  Wunsch- oder Tauschliste
+ */
+
 // Alles, was von außen kommt, streng prüfen
+/** @returns {SharedDeck | SharedList} */
 function sanitizePayload(data) {
   const str = (v, n) => String(v ?? '').slice(0, n);
   const int = (v, max) => clamp(Number.parseInt(v, 10) || 0, 0, max);
@@ -123,7 +130,7 @@ async function readQrFromFile(file) {
   const c = document.createElement('canvas');
   c.width = Math.round(img.width * scale);
   c.height = Math.round(img.height * scale);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  ctx2d(c).drawImage(img, 0, 0, c.width, c.height);
   const plugin = nativePlugin('CardOcr');
   if (plugin?.scanQr) {
     const res = await plugin.scanQr({ image: c.toDataURL('image/jpeg', 0.92).split(',')[1] });
@@ -152,6 +159,7 @@ async function handleQrFile(event) {
 
 /* ---------- Geteilte Liste ansehen und übernehmen ---------- */
 
+/** @type {SharedDeck | SharedList | null} */
 let importData = null;
 
 function ownedMatch(card, collection) {
@@ -211,6 +219,7 @@ async function handleImportAction(event) {
   if (!action || !importData) return;
   const data = importData;
   if (action === 'deck') {
+    if (data.t !== 'd') return;
     const ydk = ['#main', ...data.m, '#extra', ...data.e, '!side', ...data.s].join('\n');
     els.importDialog.close();
     openSubView('decks');
@@ -222,6 +231,7 @@ async function handleImportAction(event) {
     }
     return;
   }
+  if (data.t === 'd') return;
   const collection = getCollection();
   if (action === 'trade') {
     if (data.t === 'w') {

@@ -78,6 +78,7 @@ export function addToCollection(prefill) {
     grading: prefill.grading ?? null,
     collectionId: prefill.collectionId ?? els.seriesTarget.value ?? defaultTarget(),
   });
+  if (!data) throw new Error('Karte ohne Namen');
   let collection = getCollection();
   if (data.collectionId !== WISHLIST) collection = removeFromWishlist(collection, data, 1).list;
   const existing = collection.find((e) => mergeKey(e) === mergeKey(data));

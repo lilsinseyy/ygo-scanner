@@ -21,7 +21,7 @@ function bgAlarmPayload() {
       cardId: e.cardId ?? 0,
       lang: e.language === 'EN' ? '' : e.language.toLowerCase(),
       target: e.target,
-      hit: e.price != null && e.price <= e.target,
+      hit: e.price != null && e.target != null && e.price <= e.target,
     }));
   return {
     enabled: bgAlarmOn(),
@@ -52,7 +52,7 @@ async function syncBgAlarm() {
   }
 }
 
-let bgAlarmTimer = null;
+let bgAlarmTimer = 0;
 function scheduleBgAlarmSync() {
   clearTimeout(bgAlarmTimer);
   bgAlarmTimer = setTimeout(syncBgAlarm, 1500);

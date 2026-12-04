@@ -6,7 +6,7 @@ export const I18N_DATA = {};
 export const LANG = (() => {
   try {
     const chosen = localStorage.getItem(APP_LANG_KEY);
-    if (APP_LANGS[chosen]) return chosen;
+    if (chosen && APP_LANGS[chosen]) return chosen;
   } catch {
     /* kein Speicher – Handysprache nehmen */
   }
@@ -36,7 +36,7 @@ function translateDom(root = document.body) {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (node.parentElement?.closest('script, style, [data-no-i18n]')) continue;
-    const raw = node.nodeValue;
+    const raw = node.nodeValue ?? '';
     const key = raw.trim().replace(/\s+/g, ' ');
     if (key && dict[key]) node.nodeValue = raw.replace(raw.trim(), dict[key]);
   }

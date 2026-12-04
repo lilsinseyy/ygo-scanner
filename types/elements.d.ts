@@ -383,6 +383,7 @@ export interface Elements {
   errorLogClear: HTMLButtonElement;
   securityStatus: HTMLElement;
   appDownload: HTMLAnchorElement;
+  tabbar: HTMLElement;
   "tab-scan": HTMLButtonElement;
   "tab-sammlung": HTMLButtonElement;
   "tab-decks": HTMLButtonElement;

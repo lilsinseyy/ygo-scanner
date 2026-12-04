@@ -19,11 +19,11 @@ const tabGroup = (name) => TAB_GROUP[name] || name;
 export function showTab(name, { push = true } = {}) {
   if (!TABS.includes(name)) name = 'scan';
   const group = tabGroup(name);
-  TABS.forEach((tab) => { $(`panel-${tab}`).hidden = tab !== name; });
+  TABS.forEach((tab) => { els[`panel-${tab}`].hidden = tab !== name; });
   document.querySelectorAll('.tabbar [data-tab]').forEach((/** @type {HTMLElement} */ tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === group)));
-  SCAN_SUBS.forEach((sub) => $(`sub-${sub}`).setAttribute('aria-pressed', String(sub === name)));
+  SCAN_SUBS.forEach((sub) => els[`sub-${sub}`].setAttribute('aria-pressed', String(sub === name)));
   els.scanSwitch.hidden = group !== 'scan';
-  $('tab-einstellungen').classList.toggle('is-open', name === 'einstellungen');
+  els['tab-einstellungen'].classList.toggle('is-open', name === 'einstellungen');
   if (group === 'scan') lastScanSub = name;
   if (name !== 'einstellungen') lastMainTab = name;
   currentTab = name;
@@ -43,7 +43,7 @@ export function markNews(name) {
 }
 
 export function initTabs() {
-  document.querySelector('.tabbar').addEventListener('click', (event) => {
+  els.tabbar.addEventListener('click', (event) => {
     const tab = targetClosest(event, '[data-tab]');
     if (!tab) return;
     // „Scannen“ öffnet die zuletzt benutzte Unteransicht

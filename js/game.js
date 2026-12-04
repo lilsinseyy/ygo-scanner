@@ -15,7 +15,38 @@ import { unlockAllOn } from './profile.js';
 
 const GAME_CARDS_KEY = 'ygo.gameCards';
 
-export let game = null;
+/**
+ * @typedef {{ uid: string, name: string, entryId: string, photo: string | null, info: any, kind: string, uses?: number }} GameCard
+ * @typedef {{ pile: GameCard[], zone: GameCard[], active: { spell: GameCard, rounds: number }[], card: GameCard | null, used: GameCard[], won: number }} Player
+ * @typedef {object} GameState
+ * @property {Player} me
+ * @property {Player} cpu
+ * @property {number} round
+ * @property {string} chooser
+ * @property {string | null} stat
+ * @property {string} phase
+ * @property {string[]} log
+ * @property {boolean} over
+ * @property {Record<string, number>} avg
+ * @property {string} difficulty
+ * @property {ReturnType<typeof awardGame> | null} reward
+ * @property {ReturnType<typeof newStats>} stats
+ * @property {ReturnType<typeof cosmetics>} look
+ * @property {boolean} [justRevealed]
+ * @property {any} [result]
+ * @property {string} [outcome]
+ * @property {{ mine: number, his: number }} [final]
+ */
+
+/** @type {GameState | null} */
+let current = null;
+export const currentGame = () => current;
+
+// Nur aufrufen, während ein Spiel läuft
+export function activeGame() {
+  if (!current) throw new Error('Kein laufendes Spiel');
+  return current;
+}
 
 // Fehlende Datenbank-IDs über den Namen nachschlagen (ältere, manuell erfasste Karten)
 async function resolveCardIds(entries, onStep) {
@@ -53,6 +84,7 @@ async function loadGameInfo(ids, onStep) {
 }
 
 export function totalValue(side, stat) {
+  const game = activeGame();
   const p = game[side];
   let value = baseValue(p.card, stat);
   const parts = [];
@@ -76,8 +108,19 @@ export function totalValue(side, stat) {
 
 /* ---------- Spielaufbau ---------- */
 
+/** @param {GameCard[]} deck @returns {Player} */
 function newPlayer(deck) {
   return { pile: deck, zone: [], active: [], card: null, used: [], won: 0 };
+}
+
+function newStats() {
+  return {
+    roundsWon: 0, roundsLost: 0, closeWins: 0, counterSaves: 0, cheapWins: 0,
+    /** @type {Record<string, number>} */ cardWins: {},
+    /** @type {Record<string, number>} */ byRace: {},
+    /** @type {Record<string, number>} */ byStat: { atk: 0, def: 0, lv: 0, price: 0 },
+    spellsUsed: 0, fullHitWins: 0, trapsTriggered: 0, roundStreak: 0, bestRoundStreak: 0,
+  };
 }
 
 // Karten der gewählten Sammlung samt Spielwerten laden (offline nur bereits bekannte)
@@ -134,16 +177,12 @@ function dealGame(pool, difficulty) {
   return { me, cpu };
 }
 
+/** @returns {GameState} */
 function newGameState(pool, hands, difficulty) {
+  /** @type {GameState} */
   const state = {
     me: newPlayer(hands.me), cpu: newPlayer(hands.cpu), round: 0, chooser: 'me', stat: null,
-    phase: 'idle', log: [], over: false, avg: {}, difficulty, reward: null,
-    stats: {
-      roundsWon: 0, roundsLost: 0, closeWins: 0, counterSaves: 0, cheapWins: 0, cardWins: {}, byRace: {},
-      byStat: { atk: 0, def: 0, lv: 0, price: 0 }, spellsUsed: 0, fullHitWins: 0, trapsTriggered: 0,
-      roundStreak: 0, bestRoundStreak: 0,
-    },
-    look: cosmetics(),
+    phase: 'idle', log: [], over: false, avg: {}, difficulty, reward: null, stats: newStats(), look: cosmetics(),
   };
   // Durchschnittswerte für den Computer (welcher Wert ist bei seiner Karte stark?)
   const monsters = pool.filter((c) => c.kind === 'monster');
@@ -163,7 +202,8 @@ async function startGame() {
       throw new Error(_t('Für ein Spiel brauchst du mindestens {0} Monster in der Sammlung (gefunden: {1}).', GAME.minMonsters, monsters));
     }
     const difficulty = selectedDifficulty();
-    game = newGameState(pool, dealGame(pool, difficulty), difficulty);
+    const game = newGameState(pool, dealGame(pool, difficulty), difficulty);
+    current = game;
     els.gameSetup.hidden = true;
     els.gameBoard.hidden = false;
     els.gameBoard.className = `field-${game.look.field}`;
@@ -179,6 +219,7 @@ async function startGame() {
 
 // Oberste Karte ziehen; Zauber/Fallen wandern in die Zone, bis ein Monster kommt
 function drawMonster(side) {
+  const game = activeGame();
   const p = game[side];
   while (p.pile.length) {
     const card = p.pile.shift();
@@ -193,11 +234,13 @@ function drawMonster(side) {
 }
 
 export function cardsLeft(side) {
+  const game = activeGame();
   const p = game[side];
   return p.pile.length + (p.card ? 1 : 0);
 }
 
 function nextRound() {
+  const game = activeGame();
   if (game.over) return;
   if (game.round >= GAME.maxRounds) {
     endGame();
@@ -219,15 +262,26 @@ function nextRound() {
   game.result = null;
   game.phase = 'choose';
   if (game.chooser === 'cpu') {
-    game.stat = cpuChooseStat();
+    game.stat = cpuChooseStat(game.cpu.card);
     cpuPreSpells();
     game.phase = 'prepare';
   }
   Events.emit('game:changed');
 }
 
-function cpuChooseStat() {
-  const card = game.cpu.card;
+// Wert und beide Karten der laufenden Runde (stehen ab der Wertwahl fest)
+function roundState() {
+  const game = activeGame();
+  const { stat } = game;
+  const myCard = game.me.card;
+  const hisCard = game.cpu.card;
+  if (!stat || !myCard || !hisCard) throw new Error('Runde noch nicht bereit');
+  return { game, stat, myCard, hisCard };
+}
+
+/** @param {GameCard} card */
+function cpuChooseStat(card) {
+  const game = activeGame();
   if (Math.random() < (DIFFICULTY[game.difficulty]?.randomStat ?? 0)) {
     const keys = Object.keys(STATS);
     return keys[Math.floor(Math.random() * keys.length)];
@@ -236,10 +290,10 @@ function cpuChooseStat() {
 }
 
 function cpuPreSpells() {
-  const p = game.cpu;
-  const strength = p.card.info[game.stat] / game.avg[game.stat];
-  p.zone.filter((c) => c.kind === 'spell' && !spellType(c).quick).forEach((spell) => {
-    const b = spellBonus(spell, p.card, game.stat);
+  const { game, stat, hisCard } = roundState();
+  const strength = hisCard.info[stat] / game.avg[stat];
+  game.cpu.zone.filter((c) => c.kind === 'spell' && !spellType(c).quick).forEach((spell) => {
+    const b = spellBonus(spell, hisCard, stat);
     if (!b.usable) return;
     const type = spellType(spell);
     // Feld/Permanent lohnen sich immer, Einmal-Zauber eher bei schwachen Karten
@@ -248,6 +302,7 @@ function cpuPreSpells() {
 }
 
 function activateSpell(side, spell) {
+  const game = activeGame();
   const p = game[side];
   p.zone = p.zone.filter((c) => c !== spell);
   const type = spellType(spell);
@@ -258,6 +313,7 @@ function activateSpell(side, spell) {
 }
 
 function chooseStat(stat) {
+  const game = activeGame();
   if (game.phase !== 'choose') return;
   game.stat = stat;
   game.phase = 'prepare';
@@ -265,6 +321,7 @@ function chooseStat(stat) {
 }
 
 function reveal() {
+  const game = activeGame();
   if (game.phase !== 'prepare') return;
   if (game.chooser === 'me') cpuPreSpells();
   game.phase = 'revealed';
@@ -276,6 +333,7 @@ function reveal() {
 
 // Nach dem Aufdecken: Computer kontert mit Schnellzauber, wenn er sonst verliert
 function cpuQuickSpells() {
+  const game = activeGame();
   const p = game.cpu;
   p.zone.filter((c) => c.kind === 'spell' && spellType(c).quick).forEach((spell) => {
     const mine = totalValue('me', game.stat).value;
@@ -286,11 +344,13 @@ function cpuQuickSpells() {
 }
 
 function resolveRound() {
+  const { game, stat, myCard, hisCard } = roundState();
   cpuQuickSpells();
-  const mine = totalValue('me', game.stat);
-  const his = totalValue('cpu', game.stat);
+  const mine = totalValue('me', stat);
+  const his = totalValue('cpu', stat);
   let winner = mine.value > his.value ? 'me' : his.value > mine.value ? 'cpu' : 'draw';
   let trapNote = '';
+  /** @type {GameCard | null} */
   let savedBy = null;
 
   // Falle des Verlierers löst aus
@@ -312,42 +372,41 @@ function resolveRound() {
   const st = game.stats;
   if (winner === 'me') {
     st.roundsWon++;
-    const key = game.me.card.entryId;
+    const key = myCard.entryId;
     st.cardWins[key] = (st.cardWins[key] ?? 0) + 1;
-    if (game.me.card.info.price > 0 && game.me.card.info.price < 1) st.cheapWins++;
-    const myRace = game.me.card.info.race;
+    if (myCard.info.price > 0 && myCard.info.price < 1) st.cheapWins++;
+    const myRace = myCard.info.race;
     if (myRace) st.byRace[myRace] = (st.byRace[myRace] ?? 0) + 1;
     if (!savedBy && his.value > 0 && (mine.value - his.value) / Math.max(mine.value, 1) < 0.1) st.closeWins++;
     if (savedBy) st.counterSaves++;
-    st.byStat[game.stat]++;
+    st.byStat[stat]++;
     st.roundStreak++;
     st.bestRoundStreak = Math.max(st.bestRoundStreak, st.roundStreak);
     const mySpells = [...game.me.used, ...game.me.active.map((x) => x.spell)];
-    if (mySpells.some((s) => spellFit(s, game.me.card).mult >= 2)) st.fullHitWins++;
+    if (mySpells.some((s) => spellFit(s, myCard).mult >= 2)) st.fullHitWins++;
   } else if (winner === 'cpu') {
     st.roundsLost++;
     st.roundStreak = 0;
   }
 
-  const a = game.me.card;
-  const b = game.cpu.card;
   if (winner === 'draw') {
-    game.me.pile.push(a);
-    game.cpu.pile.push(b);
+    game.me.pile.push(myCard);
+    game.cpu.pile.push(hisCard);
   } else {
-    game[winner].pile.push(a, b);
+    game[winner].pile.push(myCard, hisCard);
     game[winner].won++;
     game.chooser = winner;
   }
   game.me.card = null;
   game.cpu.card = null;
   ['me', 'cpu'].forEach((side) => game[side].active.forEach((x) => { x.rounds -= 1; }));
-  game.result = { winner, mine, his, trapNote, a, b };
+  game.result = { winner, mine, his, trapNote, a: myCard, b: hisCard };
   game.phase = 'result';
   Events.emit('game:changed');
 }
 
 function endGame() {
+  const game = activeGame();
   game.over = true;
   game.phase = 'over';
   const mine = cardsLeft('me') + game.me.zone.length;
@@ -367,7 +426,7 @@ function handleGameClick(event) {
   }
   const spellButton = targetClosest(event, '[data-spell]');
   if (spellButton) {
-    const spell = game.me.zone.find((c) => c.uid === spellButton.dataset.spell);
+    const spell = activeGame().me.zone.find((c) => c.uid === spellButton.dataset.spell);
     if (spell) {
       activateSpell('me', spell);
       Events.emit('game:changed');
@@ -378,14 +437,14 @@ function handleGameClick(event) {
   if (action === 'reveal') reveal();
   if (action === 'resolve') resolveRound();
   if (action === 'next') {
-    game.log = [];
+    activeGame().log = [];
     nextRound();
   }
   if (action === 'restart') showGameSetup();
 }
 
 export function showGameSetup() {
-  game = null;
+  current = null;
   renderGameProfile();
   els.gameBoard.hidden = true;
   els.gameSetup.hidden = false;
@@ -400,10 +459,10 @@ export function showGameSetup() {
 }
 
 export function initGame() {
-  Events.on('view:shown', ({ view }) => { if (view === 'game' && !game) showGameSetup(); });
+  Events.on('view:shown', ({ view }) => { if (view === 'game' && !current) showGameSetup(); });
   els.gameStart.addEventListener('click', startGame);
   els.gameBoard.addEventListener('click', handleGameClick);
   els.gameQuit.addEventListener('click', () => {
-    if (!game || game.over || window.confirm(_t('Spiel abbrechen?'))) showGameSetup();
+    if (!current || current.over || window.confirm(_t('Spiel abbrechen?'))) showGameSetup();
   });
 }

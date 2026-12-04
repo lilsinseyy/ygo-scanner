@@ -3,7 +3,7 @@ import { el, els } from './core.js';
 import { entryValue, getCollection, WISHLIST } from './collection.js';
 import { medalBadge, medalItem } from './medals.js';
 import { Events } from './events.js';
-import { dataVersion, load, save } from './store.js';
+import { cachedUntilChange, load, save } from './store.js';
 import { foilOf, normalizeName } from './cardtext.js';
 import { showToast } from './toast.js';
 import { euroWhole, getGoals } from './goals-data.js';
@@ -13,16 +13,12 @@ import { cs, longestScanStreak } from './stats.js';
 
 const COLLECTOR_KEY = 'ygo.collectorLevel';
 
-let collectorCache = null;
-let collectorCacheVersion = -1;
-
-export function collectorStats() {
-  if (collectorCache && collectorCacheVersion === dataVersion()) return collectorCache;
+export const collectorStats = cachedUntilChange(() => {
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const singles = owned.filter((e) => e.kind !== 'sealed');
   const qty = (list) => list.reduce((s, e) => s + e.quantity, 0);
   const rarity = (re) => qty(singles.filter((e) => re.test(e.rarity ?? '')));
-  collectorCache = {
+  return {
     cards: qty(singles),
     distinct: new Set(singles.map((e) => (e.cardId != null ? `id:${e.cardId}` : `n:${normalizeName(e.name)}`))).size,
     value: owned.reduce((s, e) => s + entryValue(e), 0),
@@ -39,9 +35,7 @@ export function collectorStats() {
     streak: longestScanStreak(),
     goals: getGoals().filter((g) => g.done).length,
   };
-  collectorCacheVersion = dataVersion();
-  return collectorCache;
-}
+});
 
 // Woher die Punkte kommen: [Kennzahl, Punkte je Einheit, Beschriftung]
 /** @type {[string, number, () => string][]} */
@@ -184,7 +178,7 @@ function checkCollectorLevel() {
   showToast(_t('Neuer Sammler-Rang: {0} {1} (Level {2})', p.rank.icon, p.rank.name, p.level), { icon: 'medal' });
 }
 
-let collectorTimer = null;
+let collectorTimer = 0;
 export function initCollector() {
   if (!els.collectorBox) return;
   Events.on('collection:changed', () => {

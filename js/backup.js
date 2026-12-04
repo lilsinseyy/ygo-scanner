@@ -1,7 +1,5 @@
 import { _t, _tn, LOCALE } from './i18n.js';
-import {
-  APP_VERSION, CONFIG, el, els, IS_NATIVE, localDay, nativePlugin, pl, targetClosest,
-} from './core.js';
+import { APP_VERSION, CONFIG, el, els, IS_NATIVE, localDay, nativePlugin, pl, present, targetClosest } from './core.js';
 import { getHistory, renderHistory } from './history.js';
 import {
   ALL, getCollection, getCollections, sanitizeEntry, saveCollection, saveCollections, WISHLIST,
@@ -161,9 +159,9 @@ export async function restoreSnapshot(index) {
   }
   takeSnapshot('vor Wiederherstellen');
   saveCollections(Array.isArray(data.collections) ? data.collections : []);
-  saveDecks(Array.isArray(data.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : []);
+  saveDecks(Array.isArray(data.decks) ? data.decks.map(sanitizeDeck).filter(present) : []);
   if (Array.isArray(data.history)) save(CONFIG.storage.history, data.history.slice(0, CONFIG.maxHistory));
-  saveCollection((data.collection ?? []).map(sanitizeEntry).filter(Boolean));
+  saveCollection((data.collection ?? []).map(sanitizeEntry).filter(present));
   renderHistory();
   renderBackupStatus();
   showToast(_t('Stand vom {0} wiederhergestellt.', when));
@@ -329,9 +327,9 @@ export function upsertById(current, incoming) {
 
 export function importBackupData(data) {
   const incoming = Array.isArray(data) ? data : data?.collection;
-  const incomingDecks = Array.isArray(data?.decks) ? data.decks.map(sanitizeDeck).filter(Boolean) : [];
+  const incomingDecks = Array.isArray(data?.decks) ? data.decks.map(sanitizeDeck).filter(present) : [];
   if (!Array.isArray(incoming) && !incomingDecks.length) throw new Error(_t('Keine gültige Backup-Datei.'));
-  const entries = (incoming ?? []).map(sanitizeEntry).filter(Boolean);
+  const entries = (incoming ?? []).map(sanitizeEntry).filter(present);
   if (!entries.length && !incomingDecks.length) throw new Error(_t('Backup enthält keine Karten und keine Decks.'));
   takeSnapshot('vor Import'); // falls der Import etwas durcheinanderbringt
 

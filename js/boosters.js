@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { el, els, euro, localDay, newId, pl, targetClosest, toPrice } from './core.js';
+import { el, els, euro, loadOnce, localDay, newId, pl, targetClosest, toPrice } from './core.js';
 import { withIcon } from './icons.js';
 import { WISHLIST } from './collection.js';
 import { Events } from './events.js';
@@ -91,21 +91,15 @@ async function renderCalendar() {
 }
 
 // Alle Sets mit Datum (für Kalender und Auswahl)
-let setListPromise = null;
-function loadSetList() {
-  if (!setListPromise) {
-    setListPromise = (async () => {
-      const cached = load('ygo.setList', null);
-      if (cached?.list && Date.now() - Date.parse(cached.updated) < 86_400_000) return cached.list;
-      const raw = await apiGet('cardsets.php', {});
-      if (!Array.isArray(raw)) return cached?.list ?? [];
-      const list = raw.filter((s) => s?.set_name && s.tcg_date).map((s) => ({ name: s.set_name, code: s.set_code ?? '', date: s.tcg_date, total: s.num_of_cards ?? 0 }));
-      save('ygo.setList', { updated: new Date().toISOString(), list });
-      return list;
-    })().catch((err) => { setListPromise = null; throw err; });
-  }
-  return setListPromise;
-}
+const loadSetList = loadOnce(async () => {
+  const cached = load('ygo.setList', null);
+  if (cached?.list && Date.now() - Date.parse(cached.updated) < 86_400_000) return cached.list;
+  const raw = await apiGet('cardsets.php', {});
+  if (!Array.isArray(raw)) return cached?.list ?? [];
+  const list = raw.filter((s) => s?.set_name && s.tcg_date).map((s) => ({ name: s.set_name, code: s.set_code ?? '', date: s.tcg_date, total: s.num_of_cards ?? 0 }));
+  save('ygo.setList', { updated: new Date().toISOString(), list });
+  return list;
+});
 
 function renderBoosters() {
   if (!els.boosterSection) return;

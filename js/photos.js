@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { clamp, el, els, pl } from './core.js';
+import { clamp, ctx2d, el, els, pl } from './core.js';
 import { getCollection } from './collection.js';
 import { Events } from './events.js';
 import { idbKV, load, save } from './store.js';
@@ -34,7 +34,10 @@ export function photoQuality() {
   return PHOTO_QUALITY[id] ? { id, ...PHOTO_QUALITY[id] } : { id: 'high', ...PHOTO_QUALITY.high };
 }
 
+/** @typedef {{ sx: number, sy: number, sw: number, sh: number }} Crop */
+
 // Bild (Canvas, Image, ImageBitmap) – optional ein Ausschnitt – als JPEG in der eingestellten Qualität
+/** @param {any} source @param {Crop | null} [crop] */
 export function encodePhoto(source, crop = null, quality = photoQuality()) {
   const sw = crop?.sw ?? (source.naturalWidth || source.width);
   const sh = crop?.sh ?? (source.naturalHeight || source.height);
@@ -42,7 +45,7 @@ export function encodePhoto(source, crop = null, quality = photoQuality()) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(sw * scale));
   c.height = Math.max(1, Math.round(sh * scale));
-  const ctx = c.getContext('2d');
+  const ctx = ctx2d(c);
   ctx.imageSmoothingQuality = 'high';
   if (crop) ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, c.width, c.height);
   else ctx.drawImage(source, 0, 0, c.width, c.height);
@@ -56,7 +59,7 @@ export function encodePhoto(source, crop = null, quality = photoQuality()) {
 const CARD_ASPECT = 59 / 86;
 
 function autoLevels(canvas) {
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const ctx = ctx2d(canvas, { willReadFrequently: true });
   const { width: w, height: h } = canvas;
   const img = ctx.getImageData(0, 0, w, h);
   const d = img.data;
@@ -97,6 +100,7 @@ function autoLevels(canvas) {
   return true;
 }
 
+/** @param {any} source @param {Crop | null} [crop] */
 export function enhanceCardPhoto(source, crop = null, quality = photoQuality()) {
   try {
     const sw = crop?.sw ?? (source.naturalWidth || source.width);
@@ -105,7 +109,7 @@ export function enhanceCardPhoto(source, crop = null, quality = photoQuality()) 
     let canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(sw * scale));
     canvas.height = Math.max(1, Math.round(sh * scale));
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const ctx = ctx2d(canvas, { willReadFrequently: true });
     ctx.imageSmoothingQuality = 'high';
     if (crop) ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, canvas.width, canvas.height);
     else ctx.drawImage(source, 0, 0, canvas.width, canvas.height);

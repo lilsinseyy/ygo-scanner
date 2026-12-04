@@ -5,22 +5,40 @@
    Ältere Daten aus localStorage werden beim Start einmalig übernommen.
    Ohne IndexedDB arbeitet die App wie früher mit localStorage weiter. */
 
-import { IS_NATIVE } from './core.js';
+import { IS_NATIVE, loadOnce } from './core.js';
 import { ERROR_LOG_KEY, logError } from './errorlog.js';
 import { INTRO_COVER_KEY, INTRO_KEY } from './intro.js';
 
 // bleiben bewusst in localStorage (klein, müssen auch vor dem Start funktionieren)
 const LOCAL_ONLY_KEYS = new Set([ERROR_LOG_KEY, 'ygo.test', INTRO_KEY, INTRO_COVER_KEY]);
 
-// Zählt jede Änderung der Daten. Zwischenspeicher (z. B. Statistiken) merken sich den
-// Stand und rechnen neu, sobald sich irgendetwas geändert hat.
+// Zählt jede Änderung der Daten, damit Zwischenspeicher wissen, wann sie neu rechnen müssen
 let version = 0;
-export const dataVersion = () => version;
+
+/**
+ * Ergebnis merken, bis sich irgendwelche gespeicherten Daten ändern (z. B. Statistiken)
+ * @template T
+ * @param {() => T} compute
+ * @returns {() => T}
+ */
+export function cachedUntilChange(compute) {
+  let cachedAt = -1;
+  /** @type {T} */
+  let value;
+  return () => {
+    if (cachedAt !== version) {
+      value = compute();
+      cachedAt = version;
+    }
+    return value;
+  };
+}
 
 /* IndexedDB-Baustein:
    Ein Schlüssel-Wert-Speicher je Datenbank. Genutzt für App-Daten (Store),
    eigene Fotos (PhotoDB) und offizielle Kartenbilder (CardImageDB). */
 
+/** @returns {Promise<IDBDatabase>} */
 function idbOpen(name, store) {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) { reject(new Error('kein IndexedDB')); return; }
@@ -45,14 +63,7 @@ function idbRun(db, store, mode, action) {
 
 // Einfacher Speicher: get/set/remove/keys/count/entries – Fehler ergeben null bzw. leere Werte
 export function idbKV(name, store) {
-  let dbPromise = null;
-  const db = () => {
-    dbPromise ??= idbOpen(name, store).catch((err) => {
-      dbPromise = null;
-      throw err;
-    });
-    return dbPromise;
-  };
+  const db = loadOnce(() => idbOpen(name, store));
   const run = async (mode, action) => idbRun(await db(), store, mode, action);
   return {
     db,
@@ -87,8 +98,10 @@ export const Store = (() => {
   const OS = 'kv';
   const cache = new Map();   // Schlüssel → JSON-Text
   const pending = new Map(); // noch nicht geschrieben: Schlüssel → JSON-Text oder null (= löschen)
+  /** @type {IDBDatabase | null} */
   let db = null;
   let mode = 'local';        // 'idb', sobald die Datenbank bereit ist
+  /** @type {Promise<void> | null} */
   let flushing = null;
   let warned = false;
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('ygo-store') : null;
@@ -106,8 +119,9 @@ export const Store = (() => {
 
   async function start() {
     try {
-      db = await idbOpen(DB_NAME, OS);
-      const tx = db.transaction(OS, 'readonly');
+      const opened = await idbOpen(DB_NAME, OS);
+      db = opened;
+      const tx = opened.transaction(OS, 'readonly');
       const [keys, values] = await Promise.all([req(tx.objectStore(OS).getAllKeys()), req(tx.objectStore(OS).getAll())]);
       keys.forEach((key, i) => cache.set(key, values[i]));
       // localStorage → Datenbank (erstes Update oder Daten, die von außen hineingelegt wurden)
@@ -120,7 +134,7 @@ export const Store = (() => {
         await writeAll(moved);
         moved.forEach(([key, json]) => { cache.set(key, json); localStorage.removeItem(key); });
       }
-      db.onversionchange = () => db.close();
+      opened.onversionchange = () => opened.close();
       mode = 'idb';
     } catch (error) {
       cache.clear();
@@ -204,7 +218,7 @@ export const Store = (() => {
     size() {
       let total = 0;
       if (mode === 'idb') cache.forEach((json, key) => { total += key.length + (json?.length ?? 0); });
-      else for (let i = 0; i < localStorage.length; i++) total += (localStorage.getItem(localStorage.key(i)) ?? '').length;
+      else for (let i = 0; i < localStorage.length; i++) total += (localStorage.getItem(localStorage.key(i) ?? '') ?? '').length;
       return total;
     },
     // Alles löschen (nur für Tests/Neuinstallation)

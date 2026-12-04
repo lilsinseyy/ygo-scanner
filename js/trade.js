@@ -122,7 +122,8 @@ export async function searchCardsInto(input, box, onPick) {
     const priceOf = (card) => toPrice(card.card_prices?.[0]?.cardmarket_price) || null;
     cards.slice(0, 8).forEach((card, index) => {
       const button = el('button', null, { type: 'button', 'data-pick': String(index) });
-      button.append(el('strong', card.name), el('small', priceOf(card) ? euro.format(priceOf(card)) : _t('kein Preis')));
+      const price = priceOf(card);
+      button.append(el('strong', card.name), el('small', price ? euro.format(price) : _t('kein Preis')));
       const li = el('li');
       li.append(button);
       box.append(li);

@@ -95,8 +95,10 @@ let collectionShown = COLLECTION_PAGE;
 
 let collectionViewKey = '';
 
+/** @type {{ list: import('./collection.js').CollectionEntry[], ace: string | null, gameProfile: ReturnType<typeof getProfile> } | null} */
 let collectionPage = null;
 
+/** @type {IntersectionObserver | null} */
 let collectionObserver = null;
 
 export function renderCollection() {
@@ -130,6 +132,7 @@ export function renderCollection() {
 }
 
 function appendCollectionItems(from, to) {
+  if (!collectionPage) return;
   const { list, ace, gameProfile } = collectionPage;
   els.collectionList.querySelector('.load-more')?.remove();
   const frag = document.createDocumentFragment();
@@ -276,7 +279,7 @@ let movingId = null;
 function openMoveDialog(entry) {
   movingId = entry.id;
   const fromWishlist = entry.collectionId === WISHLIST;
-  els.moveDialog.querySelector('h2').textContent = fromWishlist ? _t('Karte bekommen – wohin?') : _t('Verschieben');
+  els.moveTitle.textContent = fromWishlist ? _t('Karte bekommen – wohin?') : _t('Verschieben');
   els.moveCard.textContent = `${entry.name} · ${entry.quantity}× in „${collectionName(entry.collectionId)}“`;
   fillCollectionOptions(els.moveTarget, { exclude: entry.collectionId, includeWishlist: !fromWishlist, value: defaultTarget() });
   els.moveQty.max = entry.quantity;

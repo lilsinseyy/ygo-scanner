@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { el, els, localDay, pl, UNLOCK_GROUPS, weekKey } from './core.js';
+import { el, els, localDay, pl, present, UNLOCK_GROUPS, weekKey } from './core.js';
 import { setIconText, withIcon } from './icons.js';
 import { collectorProgress, collectorStats } from './collector.js';
 import { MEDAL_DESIGNS, medalBadge, medalList, rankDesign } from './medals.js';
@@ -157,7 +157,7 @@ export function cosmetics(profile = getProfile()) {
 
 export function titleName(profile = getProfile()) {
   const id = cosmetics(profile).title;
-  return id === 'none' ? '' : TITLES.find((t) => t.id === id).name;
+  return id === 'none' ? '' : TITLES.find((t) => t.id === id)?.name ?? '';
 }
 
 function setCosmetic(kind, id) {
@@ -266,8 +266,8 @@ export function missionState(profile = getProfile()) {
   // Auswahl einmal pro Tag/Woche festhalten (sonst ändert ein Rangaufstieg die Liste)
   if (!Array.isArray(state.dailyIds)) state.dailyIds = pickMissions(DAILY_POOL, day, profile).map((m) => m.id);
   if (!Array.isArray(state.weeklyIds)) state.weeklyIds = pickMissions(WEEKLY_POOL, `w${week}`, profile).map((m) => m.id);
-  const daily = state.dailyIds.map((id) => DAILY_POOL.find((m) => m.id === id)).filter(Boolean);
-  const weekly = state.weeklyIds.map((id) => WEEKLY_POOL.find((m) => m.id === id)).filter(Boolean);
+  const daily = state.dailyIds.map((id) => DAILY_POOL.find((m) => m.id === id)).filter(present);
+  const weekly = state.weeklyIds.map((id) => WEEKLY_POOL.find((m) => m.id === id)).filter(present);
   return { state, daily, weekly };
 }
 

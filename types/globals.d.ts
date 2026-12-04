@@ -15,3 +15,24 @@ interface Window {
 interface WindowEventMap {
   'ygo-store': CustomEvent<{ key: string }>;
 }
+
+/** Kamera-Erweiterungen von Chrome auf Android (Licht, Belichtung) */
+interface MediaTrackCapabilities {
+  torch?: boolean;
+  exposureCompensation?: DoubleRange & { step?: number };
+  exposureTime?: DoubleRange;
+  exposureMode?: string[];
+}
+
+interface MediaTrackSettings {
+  exposureTime?: number;
+  iso?: number;
+}
+
+interface MediaTrackConstraintSet {
+  torch?: boolean;
+  exposureMode?: string;
+  exposureCompensation?: number;
+  exposureTime?: number;
+  iso?: number;
+}

@@ -9,7 +9,11 @@ import { getDecks } from './decks-data.js';
 const DUEL_KEY = 'ygo.duel';
 const START_LP = 8000;
 
+/** @typedef {{ lp: number[], log: string[], names?: string[], match?: { round: number, match: number } }} Duel */
+
+/** @type {Duel} */
 export let duel = { lp: [START_LP, START_LP], log: [] };
+/** @type {{ deckId: string | null, pile: string[], hand: string[] }} */
 let testHand = { deckId: null, pile: [], hand: [] };
 
 function loadDuel() {
@@ -21,6 +25,7 @@ function loadDuel() {
   }
 }
 
+/** @param {string[] | null} [names] @param {{ round: number, match: number } | null} [match] */
 export function startDuel(names = null, match = null) {
   duel = { lp: [START_LP, START_LP], log: [] };
   if (names) duel.names = names;

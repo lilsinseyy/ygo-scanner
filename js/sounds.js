@@ -10,35 +10,45 @@ const SOUND_VOLUME_KEY = 'ygo.soundVolume';
 const SOUND_LEVELS = { leise: 0.35, mittel: 0.7, laut: 1 };
 
 export const Sounds = (() => {
-  let ctx = null;
-  let master = null;
-  let noise = null;
+  /** @type {{ ctx: AudioContext | OfflineAudioContext, master: GainNode, noise: AudioBuffer } | null} */
+  let audio = null;
   let lastScan = 0;
 
   const enabled = () => load(SOUND_KEY, true) !== false;
   const level = () => SOUND_LEVELS[load(SOUND_VOLUME_KEY, 'mittel')] ?? SOUND_LEVELS.mittel;
 
+  // 2 s weißes Rauschen als Grundstoff für Wischen und Rascheln
+  function whiteNoise(ctx) {
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const d = buffer.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
+
   // Audio darf erst nach einer Berührung starten (Regel von Browser/Android)
   function ensure() {
-    if (ctx) {
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      return ctx;
+    if (audio) {
+      if (audio.ctx.state === 'suspended') audio.ctx.resume().catch(() => {});
+      return audio;
     }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
-    master = ctx.createGain();
+    const ctx = new AC();
+    const master = ctx.createGain();
     master.gain.value = level();
     // sanfter Begrenzer: nichts übersteuert, auch wenn Klänge sich überlagern
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -6;
     limiter.ratio.value = 8;
     master.connect(limiter).connect(ctx.destination);
-    // 2 s weißes Rauschen als Grundstoff für Wischen und Rascheln
-    noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const d = noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    return ctx;
+    audio = { ctx, master, noise: whiteNoise(ctx) };
+    return audio;
+  }
+
+  // Klänge laufen nur nach ensure(), dann steht der Audio-Graph
+  function graph() {
+    if (!audio) throw new Error('Audio nicht gestartet');
+    return audio;
   }
 
   function env(gain, t, attack, peak, decay) {
@@ -47,7 +57,13 @@ export const Sounds = (() => {
     gain.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
   }
 
-  function tone(freq, t, { type = 'sine', peak = 0.2, attack = 0.005, decay = 0.4, detune = 0, to = null, out = master } = {}) {
+  /**
+   * @param {number} freq
+   * @param {number} t
+   * @param {{ type?: OscillatorType, peak?: number, attack?: number, decay?: number, detune?: number, to?: number }} [options]
+   */
+  function tone(freq, t, { type = 'sine', peak = 0.2, attack = 0.005, decay = 0.4, detune = 0, to = 0 } = {}) {
+    const { ctx, master } = graph();
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = type;
@@ -55,12 +71,19 @@ export const Sounds = (() => {
     if (to) osc.frequency.exponentialRampToValueAtTime(to, t + attack + decay);
     osc.detune.value = detune;
     env(g, t, attack, peak, decay);
-    osc.connect(g).connect(out);
+    osc.connect(g).connect(master);
     osc.start(t);
     osc.stop(t + attack + decay + 0.05);
   }
 
+  /**
+   * @param {number} t
+   * @param {number} dur
+   * @param {{ peak?: number, attack?: number, filter?: BiquadFilterType, from?: number, to?: number, q?: number,
+   *   offset?: number, shape?: number[][] | null }} [options]
+   */
   function noiseBurst(t, dur, { peak = 0.3, attack = 0.01, filter = 'bandpass', from = 1000, to = 1000, q = 1, offset = 0, shape = null } = {}) {
+    const { ctx, master, noise } = graph();
     const src = ctx.createBufferSource();
     src.buffer = noise;
     const f = ctx.createBiquadFilter();
@@ -103,9 +126,10 @@ export const Sounds = (() => {
     play(name) {
       if (!enabled() || !RECIPES[name]) return false;
       try {
-        if (!ensure()) return false;
-        master.gain.value = level();
-        let t = ctx.currentTime + 0.01;
+        const live = ensure();
+        if (!live) return false;
+        live.master.gain.value = level();
+        let t = live.ctx.currentTime + 0.01;
         // Serien-Scan: erkannt + einsortiert fast gleichzeitig → hintereinander statt übereinander
         if (name === 'sort' && performance.now() - lastScan < 300) t += 0.22;
         if (name === 'scan') lastScan = performance.now();
@@ -120,18 +144,15 @@ export const Sounds = (() => {
     unlock: () => { if (enabled()) ensure(); },
     // für Tests: Klang offline berechnen und Lautheit messen
     async render(name) {
-      const OC = window.OfflineAudioContext;
-      const saved = [ctx, master, noise];
-      ctx = new OC(1, 44100, 44100);
-      master = ctx.createGain();
+      const saved = audio;
+      const ctx = new OfflineAudioContext(1, 44100, 44100);
+      const master = ctx.createGain();
       master.gain.value = 1;
       master.connect(ctx.destination);
-      noise = ctx.createBuffer(1, 88200, 44100);
-      const d = noise.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      audio = { ctx, master, noise: whiteNoise(ctx) };
       RECIPES[name](0.01);
       const buf = await ctx.startRendering();
-      [ctx, master, noise] = saved;
+      audio = saved;
       const data = buf.getChannelData(0);
       let peak = 0;
       let last = 0;
@@ -142,6 +163,7 @@ export const Sounds = (() => {
       }
       return { peak: Math.round(peak * 100) / 100, ms: Math.round((last / 44100) * 1000) };
     },
+    /** @type {string[]} */
     played: [],
   };
 })();
