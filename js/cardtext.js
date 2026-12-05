@@ -7,9 +7,10 @@ const DIGIT_FIX = { O: '0', D: '0', Q: '0', I: '1', L: '1', Z: '2', S: '5', B: '
 /** @param {string} text */
 const fixDigits = (text) => text.replace(/[ODQILZSBG]/g, (c) => DIGIT_FIX[c]);
 
-// Nummernteil: drei Ziffern (LOB-DE005) oder – bei Speed Duel – Buchstabe + zwei Ziffern
-// (SGX1-DEA01 aus Box A, SGX1-DES01 = Skill-Karte, SS01-DEB12 aus Starter-Deck B)
-const SET_NUM = '([0-9ODQILZSBG]{3}|[A-Z][0-9ODQILZSBG]{2})';
+// Nummernteil: drei Ziffern (LOB-DE005), Buchstabe + zwei Ziffern (Speed Duel: SGX1-DEA01 aus Box A,
+// SGX1-DES01 = Skill-Karte, SS01-DEB12 aus Starter-Deck B) oder zwei Buchstaben + Ziffer
+// (Sonderdrucke wie MVP1-DEGV4)
+const SET_NUM = '([0-9ODQILZSBG]{3}|[A-Z][0-9ODQILZSBG]{2}|[A-Z]{2}[0-9])';
 
 /** @typedef {{ full: string, set: string, lang: string, num: string, alt: string | null }} SetCode */
 
@@ -34,6 +35,8 @@ export function extractSetCode(text) {
     const digits = fixDigits(raw);
     const letter = lead + fixDigits(raw.slice(1));
     [num, alt] = 'SBG'.includes(lead) ? [letter, digits] : [digits, letter];
+  } else if (/^[A-Z]{2}/.test(raw)) {
+    num = raw; // zwei Buchstaben + Ziffer (GV4)
   } else {
     num = lead + fixDigits(raw.slice(1)); // Speed-Duel-Nummer mit Buchstabe
   }
@@ -62,12 +65,18 @@ export function cleanName(text) {
     .trim();
 }
 
+// Eigenschaft oben rechts (LICHT, DARK …) und Kartenart stehen nah am Namen, sind aber keiner
+const NOT_NAMES = new Set(('LICHT FINSTERNIS ERDE WASSER FEUER WIND GÖTTLICH ZAUBER FALLE ZAUBERKARTE FALLENKARTE '
+  + 'LIGHT DARK EARTH WATER FIRE DIVINE SPELL TRAP LUMIÈRE TÉNÈBRES TERRE EAU FEU VENT DIVIN MAGIE PIÈGE '
+  + 'LUCE OSCURITÀ ACQUA FUOCO VENTO DIVINO TRAPPOLA LUZ OSCURIDAD TIERRA AGUA FUEGO VIENTO DIVINIDAD TRAMPA '
+  + 'TREVAS ÁGUA FOGO ARMADILHA').split(' '));
+
 /** @param {string} text */
 export function guessName(text) {
   return text
     .split('\n')
     .map(cleanName)
-    .find((line) => line.replace(/[^A-Za-zÀ-ÿß]/g, '').length >= 4) ?? '';
+    .find((line) => line.replace(/[^A-Za-zÀ-ÿß]/g, '').length >= 4 && !NOT_NAMES.has(line.toUpperCase())) ?? '';
 }
 
 // Teil-Code ohne Set-Kürzel, z. B. "EN122" – hilft bei der Auswahl ähnlicher Karten
@@ -81,7 +90,34 @@ export function extractPartialCode(text) {
 export function plausibleName(text) {
   const name = cleanName(text);
   const letters = name.replace(/[^A-Za-zÀ-ÿß]/g, '').length;
-  return name.length >= 3 && letters / name.length >= 0.6;
+  return name.length >= 3 && letters / name.length >= 0.6 && !NOT_NAMES.has(name.toUpperCase());
+}
+
+// Angriff und Verteidigung aus „ATK/3000 DEF/2500“ (auch „ATK/?“)
+/** @param {string} text @returns {{ atk: string, def: string } | null} */
+export function extractStats(text) {
+  const m = text.toUpperCase().match(/ATK\s*[/|]\s*([0-9OQ]{1,4}|\?)\s*DEF\s*[/|]\s*([0-9OQ]{1,4}|\?)(?![0-9A-Z])/);
+  if (!m) return null;
+  /** @param {string} v */
+  const num = (v) => (v === '?' ? v : String(Number(v.replace(/[OQ]/g, '0'))));
+  return { atk: num(m[1]), def: num(m[2]) };
+}
+
+// Wörter ab 4 Buchstaben, klein und ohne Akzente – zum Vergleich von Kartentexten
+/** @param {string} text */
+function words(text) {
+  return new Set(text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-zß]{4,}/g) ?? []);
+}
+
+// Anteil der Wörter des Kartentexts, die auch im gelesenen Text vorkommen (0–1)
+/** @param {string} read  gelesener Text @param {string} desc  Kartentext aus der Datenbank */
+export function textOverlap(read, desc) {
+  const wanted = words(desc);
+  if (!wanted.size) return 0;
+  const seen = words(read);
+  let hits = 0;
+  wanted.forEach((w) => { if (seen.has(w)) hits++; });
+  return hits / wanted.size;
 }
 
 const FIRST_EDITION = /1\.\s*Auflage|1st\s*Edition|1(?:re|ère)\s*[ÉE]dition|1a\s*Edizione|1\.?\s*Edici[oó]n/i;

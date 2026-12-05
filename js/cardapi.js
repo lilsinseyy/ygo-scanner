@@ -2,7 +2,7 @@
 
 import { _t } from './i18n.js';
 import { API_LANG, CONFIG, present, session, toPrice } from './core.js';
-import { extractSetCode, rarityRank, sameSetNum } from './cardtext.js';
+import { extractSetCode, rarityRank, sameSetNum, textOverlap } from './cardtext.js';
 
 // Karten per ID laden (in der gewählten Sprache, sonst Englisch)
 /** @param {number[]} ids @param {string} lang @returns {Promise<ApiCard[]>} */
@@ -63,6 +63,21 @@ export async function nameFromPasscode(passcodes, lang) {
     if (english?.data?.[0]?.name) return english.data[0].name;
   }
   return '';
+}
+
+// Angriff/Verteidigung + Kartentext → Name. Hilft, wenn Name und Set-Code glänzen oder
+// verdeckt sind, der Kartentext aber gut lesbar ist (Gold- und Secret-Rares, doppelte Hüllen).
+// Nur wenn ein Kartentext klar am besten passt.
+/** @param {{ atk: string, def: string }} stats @param {string} read  gesamter gelesener Text @param {string} lang */
+export async function nameFromStats(stats, read, lang) {
+  const localized = API_LANG[lang] ? await apiGet('cardinfo.php', { ...stats, language: API_LANG[lang] }) : null;
+  const cards = /** @type {ApiCard[]} */ (localized?.data ?? (await apiGet('cardinfo.php', stats))?.data ?? []);
+  const scored = cards.map((c) => ({ name: c.name, score: textOverlap(read, c.desc ?? '') }))
+    .sort((a, b) => b.score - a.score);
+  const [best, next] = scored;
+  if (!best || best.score < 0.5) return '';
+  // gleicher Name = gleiche Karte (z. B. andere Bildvarianten)
+  return !next || next.name === best.name || best.score - next.score >= 0.2 ? best.name : '';
 }
 
 /** @param {string} name @param {string} lang @returns {Promise<ApiCard[]>} */

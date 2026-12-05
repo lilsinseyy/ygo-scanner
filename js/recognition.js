@@ -1,9 +1,9 @@
 import { _t } from './i18n.js';
 import { CODE_LANG, els, IS_NATIVE, nativePlugin } from './core.js';
 import { loadCardIndex } from './artwork.js';
-import { nameFromPasscode, nameFromSetCode } from './cardapi.js';
+import { nameFromPasscode, nameFromSetCode, nameFromStats } from './cardapi.js';
 import {
-  cleanName, detectEdition, extractPartialCode, extractPasscodes, extractSetCode, guessName,
+  cleanName, detectEdition, extractPartialCode, extractPasscodes, extractSetCode, extractStats, guessName,
   plausibleName, uniqueSetCodes,
 } from './cardtext.js';
 import { getWorker, OCR_ZONES, recognizeAll } from './ocr.js';
@@ -18,7 +18,7 @@ function setLanguageFromCode(code) {
 }
 
 /* Karte erkennen
-   Reihenfolge nach Tempo und Zuverlässigkeit: Set-Code → Bild → Kartennummer → Name.
+   Reihenfolge nach Tempo und Zuverlässigkeit: Set-Code → Bild → Kartennummer → Kartentext → Name.
    Sobald ein Schritt die Karte sicher kennt, hören wir auf. */
 
 // Erster von höchstens drei Set-Codes, zu dem die Datenbank einen Namen kennt.
@@ -31,6 +31,12 @@ async function firstKnownSetCode(codes) {
     if (name) return { name, code };
   }
   return null;
+}
+
+/** @param {string} text  ganzer gelesener Text */
+async function nameFromCardText(text) {
+  const stats = extractStats(text);
+  return stats ? nameFromStats(stats, text, els.language.value).catch(() => '') : '';
 }
 
 /** @param {string[]} passcodes */
@@ -101,6 +107,8 @@ async function identifyCardNative(canvas, isCropped, art, onStep) {
   if (art.status === 'strong' && art.best) return { ...out, name: await nameFromArt(art.best), nameSource: _t('Bilderkennung') };
   const byPasscode = await nameFromPasscodes(passcodes);
   if (byPasscode) return { ...out, name: byPasscode, nameSource: _t('Kartennummer') };
+  const byText = await nameFromCardText(allText);
+  if (byText) return { ...out, name: byText, nameSource: _t('Kartentext') };
   const name = nativeNameLine(lines, isCropped, res, canvas) || guessName(allText);
   return { ...out, name, nameSource: name ? _t('Texterkennung, unsicher') : '' };
 }
@@ -171,6 +179,8 @@ async function identifyFullPhoto(worker, canvas, onStep) {
   if (byCode) return { ...out, name: byCode.name, nameSource: _t('Set-Code') };
   const byPasscode = await nameFromPasscodes(out.passcodes);
   if (byPasscode) return { ...out, name: byPasscode, nameSource: _t('Kartennummer') };
+  const byText = await nameFromCardText(text);
+  if (byText) return { ...out, name: byText, nameSource: _t('Kartentext') };
   if (out.name) out.nameSource = _t('Texterkennung, unsicher');
   return out;
 }

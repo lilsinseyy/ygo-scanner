@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  cleanName, detectEdition, extractPartialCode, extractPasscodes, extractSetCode, guessName,
-  normalizeName, plausibleName, sameSetNum, uniqueSetCodes,
+  cleanName, detectEdition, extractPartialCode, extractPasscodes, extractSetCode, extractStats, guessName,
+  normalizeName, plausibleName, sameSetNum, textOverlap, uniqueSetCodes,
 } from '../../js/cardtext.js';
 
 test('Set-Code im Normalfall', () => {
@@ -72,4 +72,34 @@ test('mehrere Texte: jeder Set-Code nur einmal', () => {
 test('Namen für den Vergleich vereinheitlichen', () => {
   assert.equal(normalizeName('Blauäugiger w. Drache!'), 'blauaugigerwdrache');
   assert.equal(normalizeName('Größe'), 'große');
+});
+
+test('Sonderdrucke: zwei Buchstaben + Ziffer (MVP1-DEGV4)', () => {
+  assert.equal(extractSetCode('MVP1-DEGV4')?.full, 'MVP1-DEGV4');
+  assert.equal(extractSetCode('MVP1-ENSE4')?.full, 'MVP1-ENSE4');
+  assert.equal(extractSetCode('MVP1-DEG55')?.full, 'MVP1-DEG55'); // Gold Rare: Buchstabe + zwei Ziffern
+});
+
+test('Eigenschaft und Kartenart sind kein Name', () => {
+  for (const word of ['LICHT', 'Finsternis', 'DARK', 'Lumière', 'TRAMPA']) assert.equal(plausibleName(word), false, word);
+  assert.equal(plausibleName('Lichtpyramide'), true);
+  assert.equal(guessName('LICHT\nGaia der Drachenchampion'), 'Gaia der Drachenchampion');
+});
+
+test('Angriff und Verteidigung', () => {
+  assert.deepEqual(extractStats('ATK/3000 DEF/2500'), { atk: '3000', def: '2500' });
+  assert.deepEqual(extractStats('atk / 25OO  def/ 2l00'), null); // zu verlesen, lieber nichts
+  assert.deepEqual(extractStats('ATK/? DEF/0'), { atk: '?', def: '0' });
+  assert.equal(extractStats('Link-2'), null);
+});
+
+test('Kartentext vergleichen', () => {
+  const desc = 'Dieser legendäre Drache ist eine mächtige Zerstörungsmaschine. Er ist buchstäblich unbesiegbar, nur wenige haben diese '
+    + 'Furcht einflößende Kreatur gesehen und lange genug gelebt, um davon zu berichten.';
+  // so hat die Texterkennung eine doppelt gesleevte Gold Secret Rare gelesen
+  const read = 'LICHT 344080DACHE E |DRACHE Dieser legendäre ce isteine mächtige Zerstörungsmaschine. Er ist bucistablich besiegbar, '
+    + 'nur wenige haben diese Furcht einflößende Kreatu gesehen und lange genug gelebt, um davon zu berichten. ATK/3000 DEF/2500';
+  assert.ok(textOverlap(read, desc) > 0.7);
+  assert.ok(textOverlap(read, 'Kann nicht als Normalbeschwörung beschworen werden. Muss erst als Spezialbeschwörung beschworen werden.') < 0.2);
+  assert.equal(textOverlap(read, ''), 0);
 });

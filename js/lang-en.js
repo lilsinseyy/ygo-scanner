@@ -1691,4 +1691,5 @@ I18N_DATA.en = {
   "Seltenheit unbekannt – das ist der Preis der günstigsten Ausgabe": "rarity unknown – this is the price of the cheapest printing",
   "Preis dieser Ausgabe: {0}": "Price of this printing: {0}",
   "Preis: {0}": "Price: {0}",
+  "Kartentext": "card text",
 };

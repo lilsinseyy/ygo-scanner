@@ -1691,4 +1691,5 @@ I18N_DATA.es = {
   "Seltenheit unbekannt – das ist der Preis der günstigsten Ausgabe": "rareza desconocida – es el precio de la edición más barata",
   "Preis dieser Ausgabe: {0}": "Precio de esta edición: {0}",
   "Preis: {0}": "Precio: {0}",
+  "Kartentext": "texto de la carta",
 };

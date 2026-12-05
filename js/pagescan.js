@@ -194,7 +194,7 @@ async function recognizePage() {
         result.source = card.nameSource;
         if (card.name) {
           const found = await lookupCell(result, card.name);
-          result.selected = found && [_t('Set-Code'), _t('Kartennummer'), _t('Bilderkennung')].includes(card.nameSource);
+          result.selected = found && [_t('Set-Code'), _t('Kartennummer'), _t('Bilderkennung'), _t('Kartentext')].includes(card.nameSource);
           if (!found) result.name = card.name;
         }
       } catch (err) {

@@ -1691,4 +1691,5 @@ I18N_DATA.fr = {
   "Seltenheit unbekannt – das ist der Preis der günstigsten Ausgabe": "rareté inconnue – c’est le prix de l’édition la moins chère",
   "Preis dieser Ausgabe: {0}": "Prix de cette édition : {0}",
   "Preis: {0}": "Prix : {0}",
+  "Kartentext": "texte de la carte",
 };

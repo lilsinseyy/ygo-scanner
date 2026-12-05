@@ -1691,4 +1691,5 @@ I18N_DATA.it = {
   "Seltenheit unbekannt – das ist der Preis der günstigsten Ausgabe": "rarità sconosciuta – è il prezzo della stampa più economica",
   "Preis dieser Ausgabe: {0}": "Prezzo di questa stampa: {0}",
   "Preis: {0}": "Prezzo: {0}",
+  "Kartentext": "testo della carta",
 };
