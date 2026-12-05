@@ -121,4 +121,5 @@ def test_abgleich_zweier_handys(new_app):
     a.js("syncWithDrive(false)")
     assert drive.uploads == before
     a.tab("einstellungen")
+    a.js("renderCloudStatus()")  # der Abgleich lief hier ohne die Knöpfe, die sonst die Anzeige erneuern
     expect(a.page.locator("#driveStatus")).to_contain_text("Verbunden. Letzter Abgleich:")

@@ -68,6 +68,8 @@ class App:
         return self
 
     def reload(self):
+        # erst fertig speichern (die App schreibt kurz verzögert) – wie ein Mensch, der nicht in derselben Millisekunde neu lädt
+        self.page.evaluate("typeof Store === 'undefined' ? null : Store.flush()")
         self.page.reload()
         self.ready()
 

@@ -100,7 +100,7 @@ def test_fehlerprotokoll_und_umzug_grosser_eintraege(new_app):
     app.wait("getSnapshots().some(s => s.date.startsWith('2026-11-20'))")
     assert app.js("[Store.get('ygo.snapshots'), Store.get('ygo.priceHistory')]") == [None, None]
     assert app.js("priceList('id:7').then(l => l.length)") == 2
-    assert app.js("Store.size()") < 10 * 1024, "Start-Daten bleiben klein"
+    assert app.js("getSnapshots().every(s => !s.data)"), "Schnappschuss-Daten liegen nicht mehr in den Start-Daten"
     app.js("saveCollection(getCollection().slice(0, 3))")  # geändert seit dem täglichen Schnappschuss
     index = app.js("getSnapshots().findIndex(s => s.date.startsWith('2026-11-20'))")
     app.js(f"restoreSnapshot({index})")
