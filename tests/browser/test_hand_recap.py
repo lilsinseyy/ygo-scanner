@@ -153,6 +153,7 @@ def test_glanz_staerke(new_app):
 
     def holo_at_tilt():
         """Deckkraft der Folie, während die Karte mit dem Finger gekippt gehalten wird."""
+        expect(pg.locator("#cardViewerStage")).to_be_visible()  # die Großansicht öffnet, sobald das Bild geladen ist
         box = pg.locator("#cardViewerStage").bounding_box()
         pg.mouse.move(box["x"] + box["width"] * 0.9, box["y"] + box["height"] * 0.5)
         pg.mouse.down()
@@ -162,6 +163,7 @@ def test_glanz_staerke(new_app):
         return value
 
     pg.click("#binderGrid .pocket[data-id='b']")
+    expect(pg.locator("#cardViewer")).to_be_visible()
     assert app.js(pressed) == ["medium"]  # Standard: der bisherige Glanz
     assert app.js("getComputedStyle(cardViewerHolo).filter") == "none"
     medium = holo_at_tilt()
@@ -180,6 +182,7 @@ def test_glanz_staerke(new_app):
     app.wait("document.querySelector('.pocket[data-id=\"b\"] .pocket-foil')")
     assert app.js(pocket) == ["1", "saturate(2.6) brightness(1.05)"]
     pg.click("#binderGrid .pocket[data-id='b']")
+    expect(pg.locator("#cardViewer")).to_be_visible()
     assert app.js(pressed) == ["ultra"]
     pg.click("#cardViewerStrength button[data-strength='weak']")
     pg.click("#cardViewerClose")
