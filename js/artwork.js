@@ -45,30 +45,12 @@ function areaResize(values, w, h, channels, size) {
 
 /** @typedef {NonNullable<ReturnType<typeof artFingerprint>>} Fingerprint */
 
+// Muss genau wie tools/build_index.py rechnen, sonst passen Scan und Datenbank nicht zusammen
 /** @param {HTMLCanvasElement} source */
 function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 }) {
-  const zx = Math.round(source.width * zone.left);
-  const zy = Math.round(source.height * zone.top);
-  const zw = Math.round(source.width * zone.width);
-  const zh = Math.round(source.height * zone.height);
-  const dx = Math.floor(zw * FP.inset);
-  const dy = Math.floor(zh * FP.inset);
-  const w = zw - 2 * dx;
-  const h = zh - 2 * dy;
-  if (w < FP.grid || h < FP.grid) return null;
-
-  // Große Ausschnitte vorher verkleinern: spart ~90 % Rechenzeit, Ergebnis praktisch gleich
-  const s = Math.min(1, FP.maxSide / Math.max(w, h));
-  const cw = Math.max(FP.grid, Math.round(w * s));
-  const ch = Math.max(FP.grid, Math.round(h * s));
-  const c = document.createElement('canvas');
-  c.width = cw;
-  c.height = ch;
-  const ctx = ctx2d(c, { willReadFrequently: true });
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(source, zx + dx, zy + dy, w, h, 0, 0, cw, ch);
-  const { data } = ctx.getImageData(0, 0, cw, ch);
-
+  const pixels = artPixels(source, zone);
+  if (!pixels) return null;
+  const { data, cw, ch } = pixels;
   const rgb = new Float64Array(cw * ch * 3);
   const gray = new Float64Array(cw * ch);
   for (let i = 0, p = 0; p < cw * ch; i += 4, p++) {
@@ -77,8 +59,34 @@ function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 })
     rgb[p * 3 + 2] = data[i + 2];
     gray[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
   }
+  return { phash: perceptualHash(gray, cw, ch), color: colorGrid(rgb, cw, ch) };
+}
 
-  // pHash: DCT-II der 32×32-Verkleinerung, 10×10 niedrigste Frequenzen gegen Median
+// Ausschnitt ohne Rand; große Ausschnitte vorher verkleinert (spart ~90 % Rechenzeit, Ergebnis praktisch gleich)
+/** @param {HTMLCanvasElement} source @param {{ left: number, top: number, width: number, height: number }} zone */
+function artPixels(source, zone) {
+  const zw = Math.round(source.width * zone.width);
+  const zh = Math.round(source.height * zone.height);
+  const dx = Math.floor(zw * FP.inset);
+  const dy = Math.floor(zh * FP.inset);
+  const w = zw - 2 * dx;
+  const h = zh - 2 * dy;
+  if (w < FP.grid || h < FP.grid) return null;
+  const s = Math.min(1, FP.maxSide / Math.max(w, h));
+  const cw = Math.max(FP.grid, Math.round(w * s));
+  const ch = Math.max(FP.grid, Math.round(h * s));
+  const c = document.createElement('canvas');
+  c.width = cw;
+  c.height = ch;
+  const ctx = ctx2d(c, { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, Math.round(source.width * zone.left) + dx, Math.round(source.height * zone.top) + dy, w, h, 0, 0, cw, ch);
+  return { data: ctx.getImageData(0, 0, cw, ch).data, cw, ch };
+}
+
+// pHash: DCT-II der 32×32-Verkleinerung, 10×10 niedrigste Frequenzen gegen Median
+/** @param {Float64Array} gray @param {number} cw @param {number} ch */
+function perceptualHash(gray, cw, ch) {
   const small = areaResize(gray, cw, ch, 1, FP.grid);
   const n = FP.freq * FP.freq;
   const coeffs = new Float64Array(n);
@@ -99,8 +107,12 @@ function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 })
   for (let k = 1; k < n; k++) {
     if (coeffs[k] > med) phash[k >> 3] |= 1 << (k & 7);
   }
+  return phash;
+}
 
-  // Farbraster 4×4, je Kanal normalisiert (unabhängig von Helligkeit/Kontrast)
+// Farbraster 4×4, je Kanal normalisiert (unabhängig von Helligkeit/Kontrast)
+/** @param {Float64Array} rgb @param {number} cw @param {number} ch */
+function colorGrid(rgb, cw, ch) {
   const cells = FP.colorGrid * FP.colorGrid;
   const grid = areaResize(rgb, cw, ch, 3, FP.colorGrid);
   const color = new Uint8Array(cells * 3);
@@ -116,7 +128,7 @@ function artFingerprint(source, zone = { left: 0, top: 0, width: 1, height: 1 })
       color[i * 3 + k] = clamp(Math.floor(z * 40 + 0.5), -127, 127) + 128;
     }
   }
-  return { phash, color };
+  return color;
 }
 
 /** @param {number} n */

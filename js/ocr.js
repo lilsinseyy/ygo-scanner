@@ -56,95 +56,97 @@ function adaptiveThreshold(values, w, h, radius, offset = 10) {
   return out;
 }
 
+/** @typedef {{ w: number, h: number, lum: Uint8ClampedArray, blue: Uint8ClampedArray, lineHeight: number }} Prepared */
+
 // Schneidet einen Bereich aus, bringt die Schrift auf eine gut lesbare Höhe und erzeugt
 // die in zone.variants gewünschten Varianten: gray, adaptive, binary, inverted, blue
 /** @param {HTMLCanvasElement} source @param {OcrZone} zone */
 function ocrVariants(source, zone) {
-  const sx = Math.round(source.width * zone.left);
-  const sy = Math.round(source.height * zone.top);
-  const sw = Math.max(1, Math.round(source.width * zone.width));
-  const sh = Math.max(1, Math.round(source.height * zone.height));
-  const linePx = source.height * zone.line; // erwartete Schrifthöhe im Original
-  /** @typedef {{ w: number, h: number, lum: Uint8ClampedArray, blue: Uint8ClampedArray, lineHeight: number }} Prepared */
-  /** @type {Map<number, Prepared>} */
+  /** @type {Map<number, Prepared>} je Schrifthöhe nur einmal ausschneiden */
   const cache = new Map();
-
-  /** @param {number} lineHeight @returns {Prepared} */
+  /** @param {number} lineHeight */
   const prepare = (lineHeight) => {
-    const cached = cache.get(lineHeight);
-    if (cached) return cached;
-    let scale = clamp(lineHeight / linePx, 0.5, 4);
-    scale = Math.min(scale, Math.sqrt(2_500_000 / (sw * sh))); // Speicher schonen
-    const w = Math.max(1, Math.round(sw * scale));
-    const h = Math.max(1, Math.round(sh * scale));
-    const base = document.createElement('canvas');
-    base.width = w;
-    base.height = h;
-    const ctx = ctx2d(base, { willReadFrequently: true });
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(source, sx, sy, sw, sh, 0, 0, w, h);
-    const { data } = ctx.getImageData(0, 0, w, h);
-    const lum = new Uint8ClampedArray(w * h);
-    const blue = new Uint8ClampedArray(w * h);
-    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-      lum[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-      blue[p] = data[i + 2];
-    }
-    const prepared = { w, h, lum, blue, lineHeight };
+    const prepared = cache.get(lineHeight) ?? cutOut(source, zone, lineHeight);
     cache.set(lineHeight, prepared);
     return prepared;
   };
-
-  // Kontrast strecken: 2. bis 98. Perzentil auf 0–255
-  /** @param {Uint8ClampedArray} values */
-  const stretch = (values) => {
-    const hist = new Uint32Array(256);
-    values.forEach((v) => hist[v]++);
-    /** @param {number} q */
-    const pick = (q) => {
-      let acc = 0;
-      for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= values.length * q) return i; }
-      return 255;
-    };
-    const lo = pick(0.02);
-    const range = Math.max(1, pick(0.98) - lo);
-    return values.map((v) => ((v - lo) * 255) / range);
-  };
-  /** @param {Uint8ClampedArray} values */
-  const binarize = (values) => {
-    const t = otsuThreshold(values);
-    return values.map((v) => (v > t ? 255 : 0));
-  };
-
-  /** @param {Prepared} size @param {ArrayLike<number>} values */
-  const toCanvas = ({ w, h }, values) => {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const cctx = ctx2d(c);
-    const img = cctx.createImageData(w, h);
-    for (let p = 0, i = 0; p < values.length; p++, i += 4) {
-      img.data[i] = img.data[i + 1] = img.data[i + 2] = values[p];
-      img.data[i + 3] = 255;
-    }
-    cctx.putImageData(img, 0, 0);
-    return c;
-  };
-
-  /** @type {Record<string, (p: Prepared) => ArrayLike<number>>} */
-  const make = {
-    gray: (p) => stretch(p.lum),
-    adaptive: (p) => adaptiveThreshold(stretch(p.lum), p.w, p.h, Math.max(8, Math.round(p.lineHeight * 0.75))),
-    binary: (p) => binarize(stretch(p.lum)),
-    inverted: (p) => binarize(stretch(p.lum)).map((v) => 255 - v),
-    blue: (p) => binarize(stretch(p.blue)),
-  };
-
   // Varianten erst bei Bedarf erzeugen (spart Zeit, wenn früh ein gutes Ergebnis kommt)
   return zone.variants.map(([kind, lineHeight]) => () => {
     const prepared = prepare(lineHeight);
-    return toCanvas(prepared, make[kind](prepared));
+    return toCanvas(prepared, VARIANTS[kind](prepared));
   });
+}
+
+// Bereich ausschneiden und so skalieren, dass die Schrift lineHeight Pixel hoch ist
+/** @param {HTMLCanvasElement} source @param {OcrZone} zone @param {number} lineHeight @returns {Prepared} */
+function cutOut(source, zone, lineHeight) {
+  const sw = Math.max(1, Math.round(source.width * zone.width));
+  const sh = Math.max(1, Math.round(source.height * zone.height));
+  const linePx = source.height * zone.line; // erwartete Schrifthöhe im Original
+  let scale = clamp(lineHeight / linePx, 0.5, 4);
+  scale = Math.min(scale, Math.sqrt(2_500_000 / (sw * sh))); // Speicher schonen
+  const w = Math.max(1, Math.round(sw * scale));
+  const h = Math.max(1, Math.round(sh * scale));
+  const base = document.createElement('canvas');
+  base.width = w;
+  base.height = h;
+  const ctx = ctx2d(base, { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, Math.round(source.width * zone.left), Math.round(source.height * zone.top), sw, sh, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  const lum = new Uint8ClampedArray(w * h);
+  const blue = new Uint8ClampedArray(w * h);
+  for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+    lum[p] = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    blue[p] = data[i + 2];
+  }
+  return { w, h, lum, blue, lineHeight };
+}
+
+// Kontrast strecken: 2. bis 98. Perzentil auf 0–255
+/** @param {Uint8ClampedArray} values */
+function stretch(values) {
+  const hist = new Uint32Array(256);
+  values.forEach((v) => hist[v]++);
+  /** @param {number} q */
+  const pick = (q) => {
+    let acc = 0;
+    for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= values.length * q) return i; }
+    return 255;
+  };
+  const lo = pick(0.02);
+  const range = Math.max(1, pick(0.98) - lo);
+  return values.map((v) => ((v - lo) * 255) / range);
+}
+
+/** @param {Uint8ClampedArray} values */
+function binarize(values) {
+  const t = otsuThreshold(values);
+  return values.map((v) => (v > t ? 255 : 0));
+}
+
+/** @type {Record<string, (p: Prepared) => ArrayLike<number>>} */
+const VARIANTS = {
+  gray: (p) => stretch(p.lum),
+  adaptive: (p) => adaptiveThreshold(stretch(p.lum), p.w, p.h, Math.max(8, Math.round(p.lineHeight * 0.75))),
+  binary: (p) => binarize(stretch(p.lum)),
+  inverted: (p) => binarize(stretch(p.lum)).map((v) => 255 - v),
+  blue: (p) => binarize(stretch(p.blue)),
+};
+
+/** @param {Prepared} size @param {ArrayLike<number>} values  Graustufen */
+function toCanvas({ w, h }, values) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = ctx2d(c);
+  const img = ctx.createImageData(w, h);
+  for (let p = 0, i = 0; p < values.length; p++, i += 4) {
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = values[p];
+    img.data[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
 }
 
 /** @typedef {{ text: string, confidence: number }} OcrResult */

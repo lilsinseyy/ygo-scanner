@@ -368,46 +368,9 @@ function resolveRound() {
   const mine = totalValue('me', stat);
   const his = totalValue('cpu', stat);
   /** @type {Side | 'draw'} */
-  let winner = mine.value > his.value ? 'me' : his.value > mine.value ? 'cpu' : 'draw';
-  let trapNote = '';
-  /** @type {GameCard | null} */
-  let savedBy = null;
-
-  // Falle des Verlierers löst aus
-  if (winner !== 'draw') {
-    const loser = winner === 'me' ? 'cpu' : 'me';
-    const trap = game[loser].zone.find((c) => c.kind === 'trap');
-    if (trap) {
-      const type = trapType(trap);
-      trap.uses = (trap.uses ?? type.uses) - 1;
-      if (trap.uses <= 0) game[loser].zone = game[loser].zone.filter((c) => c !== trap);
-      trapNote = loser === 'me' ? _t('Deine Falle „{0}“ ({1}) löst aus!', trap.name, type.label) : _t('Gegnerische Falle „{0}“ ({1}) löst aus!', trap.name, type.label);
-      winner = type.effect === 'win' ? loser : 'draw';
-      if (loser === 'me' && type.effect === 'win') savedBy = trap;
-      if (loser === 'me') game.stats.trapsTriggered++;
-    }
-  }
-
-  // Statistik für die Belohnungen
-  const st = game.stats;
-  if (winner === 'me') {
-    st.roundsWon++;
-    const key = myCard.entryId;
-    st.cardWins[key] = (st.cardWins[key] ?? 0) + 1;
-    if (myCard.info.price > 0 && myCard.info.price < 1) st.cheapWins++;
-    const myRace = myCard.info.race;
-    if (myRace) st.byRace[myRace] = (st.byRace[myRace] ?? 0) + 1;
-    if (!savedBy && his.value > 0 && (mine.value - his.value) / Math.max(mine.value, 1) < 0.1) st.closeWins++;
-    if (savedBy) st.counterSaves++;
-    st.byStat[stat]++;
-    st.roundStreak++;
-    st.bestRoundStreak = Math.max(st.bestRoundStreak, st.roundStreak);
-    const mySpells = [...game.me.used, ...game.me.active.map((x) => x.spell)];
-    if (mySpells.some((s) => spellFit(s, myCard).mult >= 2)) st.fullHitWins++;
-  } else if (winner === 'cpu') {
-    st.roundsLost++;
-    st.roundStreak = 0;
-  }
+  const higher = mine.value > his.value ? 'me' : his.value > mine.value ? 'cpu' : 'draw';
+  const { winner, trapNote, savedBy } = springTrap(higher);
+  countRound(winner, { mine, his, savedBy });
 
   if (winner === 'draw') {
     game.me.pile.push(myCard);
@@ -423,6 +386,50 @@ function resolveRound() {
   game.result = { winner, mine, his, trapNote, a: myCard, b: hisCard };
   game.phase = 'result';
   Events.emit('game:changed');
+}
+
+// Falle des Verlierers löst aus: Sieg oder Unentschieden statt Niederlage
+/** @param {Side | 'draw'} winner @returns {{ winner: Side | 'draw', trapNote: string, savedBy: GameCard | null }} */
+function springTrap(winner) {
+  const game = activeGame();
+  const none = { winner, trapNote: '', savedBy: null };
+  if (winner === 'draw') return none;
+  const loser = winner === 'me' ? 'cpu' : 'me';
+  const trap = game[loser].zone.find((c) => c.kind === 'trap');
+  if (!trap) return none;
+  const type = trapType(trap);
+  trap.uses = (trap.uses ?? type.uses) - 1;
+  if (trap.uses <= 0) game[loser].zone = game[loser].zone.filter((c) => c !== trap);
+  if (loser === 'me') game.stats.trapsTriggered++;
+  return {
+    winner: type.effect === 'win' ? loser : 'draw',
+    trapNote: loser === 'me' ? _t('Deine Falle „{0}“ ({1}) löst aus!', trap.name, type.label) : _t('Gegnerische Falle „{0}“ ({1}) löst aus!', trap.name, type.label),
+    savedBy: loser === 'me' && type.effect === 'win' ? trap : null,
+  };
+}
+
+// Statistik für die Belohnungen (Missionen, Titel, Ass-Karten)
+/** @param {Side | 'draw'} winner @param {{ mine: { value: number }, his: { value: number }, savedBy: GameCard | null }} round */
+function countRound(winner, { mine, his, savedBy }) {
+  const { game, stat, myCard } = roundState();
+  const st = game.stats;
+  if (winner === 'cpu') {
+    st.roundsLost++;
+    st.roundStreak = 0;
+  }
+  if (winner !== 'me') return;
+  st.roundsWon++;
+  st.cardWins[myCard.entryId] = (st.cardWins[myCard.entryId] ?? 0) + 1;
+  if (myCard.info.price > 0 && myCard.info.price < 1) st.cheapWins++;
+  const myRace = myCard.info.race;
+  if (myRace) st.byRace[myRace] = (st.byRace[myRace] ?? 0) + 1;
+  if (!savedBy && his.value > 0 && (mine.value - his.value) / Math.max(mine.value, 1) < 0.1) st.closeWins++;
+  if (savedBy) st.counterSaves++;
+  st.byStat[stat]++;
+  st.roundStreak++;
+  st.bestRoundStreak = Math.max(st.bestRoundStreak, st.roundStreak);
+  const mySpells = [...game.me.used, ...game.me.active.map((x) => x.spell)];
+  if (mySpells.some((s) => spellFit(s, myCard).mult >= 2)) st.fullHitWins++;
 }
 
 function endGame() {

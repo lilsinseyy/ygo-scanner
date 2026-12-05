@@ -50,34 +50,14 @@ function updateGradeFields() {
 export function openCardDialog(prefill = {}, id = null) {
   editingId = id;
   els.dialogTitle.textContent = id ? _t('Karte bearbeiten') : _t('Karte hinzufügen');
-  els.fName.value = prefill.name ?? '';
-  els.fCode.value = prefill.code ?? '';
-  els.fRarity.value = prefill.rarity ?? '';
-  els.fLanguage.value = LANG_NAMES[prefill.language] ? prefill.language : els.language.value;
-  els.fCondition.value = CONDITIONS[prefill.condition] ? prefill.condition : 'NM';
-  els.fQuantity.value = prefill.quantity ?? 1;
-  els.fPrice.value = prefill.price != null ? prefill.price.toFixed(2) : '';
-  els.fEdition.value = EDITIONS[prefill.edition] ? prefill.edition : (prefill.firstEdition ? 'first' : 'unlimited');
-  els.fNote.value = prefill.note ?? '';
-  els.fTarget.value = prefill.target != null ? prefill.target.toFixed(2) : '';
-  els.fPurchase.value = prefill.purchase != null ? prefill.purchase.toFixed(2) : '';
-  setDialogKind(prefill.kind === 'sealed' ? 'sealed' : 'card');
-  els.fProduct.value = PRODUCTS[prefill.product] ? prefill.product : 'booster';
-  els.fGradeCompany.value = GRADERS.includes(prefill.gradeCompany) ? prefill.gradeCompany : '';
-  els.fGrade.value = prefill.grade ?? '';
-  els.fCert.value = prefill.cert ?? '';
-  updateGradeFields();
-  els.fPurchased.value = prefill.purchased ?? '';
-  els.fLocation.value = prefill.location ?? '';
-  fillLocationSuggestions();
-  els.formError.textContent = '';
-  dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
-  dialogAuth = prefill.auth ?? null;
-  dialogCardId = prefill.cardId ?? null;
-  dialogExtra = { photo: isPhoto(prefill.photo) ? prefill.photo : null, archetype: prefill.archetype ?? '', grading: prefill.grading ?? null, priceKind: prefill.priceKind ?? '' };
+  fillCardFields(prefill);
+  fillKindFields(prefill);
+  fillMoneyFields(prefill);
+  rememberHiddenData(prefill);
   fillCollectionOptions(els.fCollection, { value: prefill.collectionId ?? defaultTarget() });
   els.fMark.value = MARKS[prefill.mark] ? prefill.mark : '';
   els.fTargetRow.hidden = els.fCollection.value !== WISHLIST;
+  els.formError.textContent = '';
 
   if (typeof els.cardDialog.showModal === 'function') {
     els.cardDialog.showModal();
@@ -85,6 +65,51 @@ export function openCardDialog(prefill = {}, id = null) {
     els.cardDialog.setAttribute('open', ''); // sehr alte Browser
   }
   els.fName.focus();
+}
+
+/** @param {Record<string, any>} prefill */
+function fillCardFields(prefill) {
+  els.fName.value = prefill.name ?? '';
+  els.fCode.value = prefill.code ?? '';
+  els.fRarity.value = prefill.rarity ?? '';
+  els.fLanguage.value = LANG_NAMES[prefill.language] ? prefill.language : els.language.value;
+  els.fCondition.value = CONDITIONS[prefill.condition] ? prefill.condition : 'NM';
+  els.fQuantity.value = prefill.quantity ?? 1;
+  els.fEdition.value = EDITIONS[prefill.edition] ? prefill.edition : (prefill.firstEdition ? 'first' : 'unlimited');
+  els.fNote.value = prefill.note ?? '';
+}
+
+// Karte oder Versiegeltes; Grading-Firma, Note und Zertifikat
+/** @param {Record<string, any>} prefill */
+function fillKindFields(prefill) {
+  setDialogKind(prefill.kind === 'sealed' ? 'sealed' : 'card');
+  els.fProduct.value = PRODUCTS[prefill.product] ? prefill.product : 'booster';
+  els.fGradeCompany.value = GRADERS.includes(prefill.gradeCompany) ? prefill.gradeCompany : '';
+  els.fGrade.value = prefill.grade ?? '';
+  els.fCert.value = prefill.cert ?? '';
+  updateGradeFields();
+}
+
+// Preis, Wunschpreis, Einkauf und Lagerort
+/** @param {Record<string, any>} prefill */
+function fillMoneyFields(prefill) {
+  /** @param {number | null | undefined} value */
+  const money = (value) => (value != null ? value.toFixed(2) : '');
+  els.fPrice.value = money(prefill.price);
+  els.fTarget.value = money(prefill.target);
+  els.fPurchase.value = money(prefill.purchase);
+  els.fPurchased.value = prefill.purchased ?? '';
+  els.fLocation.value = prefill.location ?? '';
+  fillLocationSuggestions();
+}
+
+// Was nicht im Formular steht, aber mit dem Eintrag gespeichert wird
+/** @param {Record<string, any>} prefill */
+function rememberHiddenData(prefill) {
+  dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
+  dialogAuth = prefill.auth ?? null;
+  dialogCardId = prefill.cardId ?? null;
+  dialogExtra = { photo: isPhoto(prefill.photo) ? prefill.photo : null, archetype: prefill.archetype ?? '', grading: prefill.grading ?? null, priceKind: prefill.priceKind ?? '' };
 }
 
 function closeCardDialog() {

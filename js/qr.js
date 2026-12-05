@@ -105,6 +105,7 @@ export const QR = (() => {
   }
 
   /** @param {number[] | Uint8Array} bytes @param {string} [ecl] @param {number | null} [forceMask]  nur für Tests */
+  // eslint-disable-next-line complexity, max-lines-per-function -- folgt Schritt für Schritt der QR-Norm (ISO 18004), am Stück leichter mit ihr zu vergleichen
   function encode(bytes, ecl = 'M', forceMask = null) {
     // kleinste passende Version suchen
     let ver = 1;

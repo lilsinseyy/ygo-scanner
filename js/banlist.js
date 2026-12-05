@@ -26,17 +26,10 @@ export async function loadBanlist(force = false) {
   const fresh = cached?.updated && Date.now() - Date.parse(cached.updated) < 24 * 3600e3;
   if (fresh && !force) return banlist;
   try {
-    const lang = els.language.value;
-    let json = API_LANG[lang] ? await apiGet('cardinfo.php', { banlist: 'tcg', language: API_LANG[lang] }) : null;
-    if (!json?.data?.length) json = await apiGet('cardinfo.php', { banlist: 'tcg' });
-    if (!json?.data?.length) return banlist;
+    const data = await fetchBanlist();
+    if (!data.length) return banlist;
     const version = await apiGet('checkDBVer.php', {}).catch(() => null);
-    /** @type {Record<string, { name: string, status: string }>} */
-    const cards = {};
-    json.data.forEach((/** @type {ApiCard} */ c) => {
-      const status = c.banlist_info?.ban_tcg;
-      if (status && BAN_LIMIT[status] !== undefined) cards[c.id] = { name: c.name, status };
-    });
+    const cards = bannedCards(data);
     const dbDate = Array.isArray(version) ? version[0]?.last_update ?? null : null;
     banlist = { updated: new Date().toISOString(), dbDate, cards };
     save(CONFIG.storage.banlist, banlist);
@@ -46,6 +39,26 @@ export async function loadBanlist(force = false) {
     console.warn('Bannliste nicht geladen', err);
   }
   return banlist;
+}
+
+// Karten der TCG-Liste, mit Namen in der Kartensprache – sonst auf Englisch
+/** @returns {Promise<ApiCard[]>} */
+async function fetchBanlist() {
+  const lang = API_LANG[els.language.value];
+  const localized = lang ? await apiGet('cardinfo.php', { banlist: 'tcg', language: lang }) : null;
+  if (localized?.data?.length) return localized.data;
+  return (await apiGet('cardinfo.php', { banlist: 'tcg' }))?.data ?? [];
+}
+
+/** @param {ApiCard[]} data */
+function bannedCards(data) {
+  /** @type {Record<string, { name: string, status: string }>} */
+  const cards = {};
+  data.forEach((c) => {
+    const status = c.banlist_info?.ban_tcg;
+    if (status && BAN_LIMIT[status] !== undefined) cards[c.id] = { name: c.name, status };
+  });
+  return cards;
 }
 
 export function renderBanlist() {

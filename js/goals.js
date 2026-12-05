@@ -224,20 +224,31 @@ function renderGoalRow(goal, p) {
   const amount = p ? (p.money ? `${euro.format(p.have)} / ${euroWhole.format(p.total)}` : `${p.have}/${p.total}`) : '…';
   head.append(withIcon(el('strong', goalTitle(goal)), goal.done ? 'trophy' : 'target'), el('small', amount),
     el('button', '✕', { type: 'button', class: 'goal-remove', 'data-goal-remove': goal.id, 'aria-label': _t('Ziel „{0}“ löschen', goalTitle(goal)) }));
-  li.append(head, progressBar(p?.have ?? (goal.done ? 1 : 0), p?.total ?? (goal.done ? 1 : 0)));
-  if (goal.done) li.append(el('small', _t('Erreicht am {0}', new Date(goal.done).toLocaleDateString(LOCALE)), { class: 'goal-hint' }));
-  if (p === null) li.append(el('small', _t('Daten konnten nicht geladen werden – bist du online?'), { class: 'goal-hint' }));
-  if (p) goalHints(goal, p).forEach((h) => li.append(typeof h === 'string' ? el('small', h, { class: 'goal-hint' }) : withIcon(el('small', h.text, { class: 'goal-hint cheap' }), 'bulb')));
+  const done = goal.done ? 1 : 0;
+  li.append(head, progressBar(p?.have ?? done, p?.total ?? done), ...goalRowHints(goal, p));
   if (p?.missing?.length) {
+    const open = openGoalId === goal.id;
     const actions = el('div', null, { class: 'goal-actions' });
     actions.append(
-      el('button', openGoalId === goal.id ? _t('Fehlende ausblenden') : _t('Fehlende anzeigen'), { type: 'button', 'data-goal-open': goal.id, 'aria-expanded': String(openGoalId === goal.id) }),
+      el('button', open ? _t('Fehlende ausblenden') : _t('Fehlende anzeigen'), { type: 'button', 'data-goal-open': goal.id, 'aria-expanded': String(open) }),
       el('button', _t('★ Alle auf Wunschliste'), { type: 'button', 'data-goal-wish-all': goal.id }),
     );
     li.append(actions);
+    if (open) li.append(renderGoalMissing(goal, p));
   }
-  if (openGoalId === goal.id && p?.missing?.length) li.append(renderGoalMissing(goal, p));
   return li;
+}
+
+// Hinweise unter dem Balken: erreicht am …, Ladefehler oder Tipps zum Fortschritt
+/** @param {Goal} goal @param {GoalProgress | null | undefined} p */
+function goalRowHints(goal, p) {
+  /** @param {string} text */
+  const hint = (text) => el('small', text, { class: 'goal-hint' });
+  const hints = [];
+  if (goal.done) hints.push(hint(_t('Erreicht am {0}', new Date(goal.done).toLocaleDateString(LOCALE))));
+  if (p === null) hints.push(hint(_t('Daten konnten nicht geladen werden – bist du online?')));
+  if (p) goalHints(goal, p).forEach((h) => hints.push(typeof h === 'string' ? hint(h) : withIcon(el('small', h.text, { class: 'goal-hint cheap' }), 'bulb')));
+  return hints;
 }
 
 /** @type {Map<string, GoalProgress | null>} */

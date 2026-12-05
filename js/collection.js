@@ -14,41 +14,71 @@ import { normalizeName } from './cardtext.js';
 /** @param {any} raw */
 export function sanitizeEntry(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const name = String(raw.name ?? '').trim().slice(0, 120);
+  const name = trimmed(raw.name, 120);
   if (!name) return null;
-  const quantity = Math.min(999, Math.max(1, Number.parseInt(raw.quantity, 10) || 1));
   return {
-    id: typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 64) : newId(),
+    id: shortId(raw.id) ?? newId(),
     name,
-    code: String(raw.code ?? '').trim().toUpperCase().slice(0, 20),
-    rarity: String(raw.rarity ?? '').trim().slice(0, 60),
+    code: trimmed(raw.code, 20).toUpperCase(),
+    rarity: trimmed(raw.rarity, 60),
     language: LANG_NAMES[raw.language] ? raw.language : 'EN',
     condition: CONDITIONS[raw.condition] ? raw.condition : 'NM',
     // ältere Einträge kannten nur "1. Auflage ja/nein"
     edition: EDITIONS[raw.edition] ? raw.edition : (raw.firstEdition ? 'first' : 'unlimited'),
-    quantity,
-    price: toPrice(raw.price),
-    priceManual: Boolean(raw.priceManual),
-    /** @type {PriceKind} */
-    priceKind: !raw.priceManual && (raw.priceKind === 'estimate' || raw.priceKind === 'min') ? raw.priceKind : '',
-    priceUpdated: typeof raw.priceUpdated === 'string' ? raw.priceUpdated : null,
+    quantity: Math.min(999, Math.max(1, Number.parseInt(raw.quantity, 10) || 1)),
+    ...sanitizePriceFields(raw),
     note: String(raw.note ?? '').slice(0, 300),
     auth: sanitizeAuth(raw.auth),
     cardId: Number.isInteger(raw.cardId) ? raw.cardId : null, // Datenbank-ID (für Decks)
-    collectionId: typeof raw.collectionId === 'string' && raw.collectionId ? raw.collectionId.slice(0, 64) : MAIN_COLLECTION,
+    collectionId: shortId(raw.collectionId) ?? MAIN_COLLECTION,
     mark: MARKS[raw.mark] ? raw.mark : '',
     archetype: typeof raw.archetype === 'string' ? raw.archetype.slice(0, 60) : '',
     grading: sanitizeGrading(raw.grading),
     target: toPrice(raw.target), // Preisalarm (nur Wunschliste)
     purchase: toPrice(raw.purchase),
     purchased: typeof raw.purchased === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw.purchased) ? raw.purchased.slice(0, 10) : null,
-    location: String(raw.location ?? '').trim().slice(0, 60), // Lagerort, z. B. „Ordner 2, S. 4“
-    kind: raw.kind === 'sealed' ? 'sealed' : 'card',
-    product: PRODUCTS[raw.product] ? raw.product : (raw.kind === 'sealed' ? 'other' : ''),
-    gradeCompany: GRADERS.includes(raw.gradeCompany) ? raw.gradeCompany : '',
-    grade: GRADERS.includes(raw.gradeCompany) && /^\d{1,2}(\.5)?$/.test(String(raw.grade ?? '').replace(',', '.')) ? String(raw.grade).replace(',', '.') : '',
-    cert: GRADERS.includes(raw.gradeCompany) ? String(raw.cert ?? '').replace(/[^\dA-Za-z-]/g, '').slice(0, 20) : '',
+    location: trimmed(raw.location, 60), // Lagerort, z. B. „Ordner 2, S. 4“
+    ...sanitizeKindFields(raw),
     added: typeof raw.added === 'string' ? raw.added : new Date().toISOString(),
+  };
+}
+
+/** @param {unknown} value @param {number} max */
+function trimmed(value, max) {
+  return String(value ?? '').trim().slice(0, max);
+}
+
+/** @param {unknown} value @returns {string | null} */
+function shortId(value) {
+  return typeof value === 'string' && value ? value.slice(0, 64) : null;
+}
+
+// Preis, ob von Hand eingetragen, wie sicher (siehe printPrice) und wann zuletzt aktualisiert
+/** @param {any} raw */
+function sanitizePriceFields(raw) {
+  const priceManual = Boolean(raw.priceManual);
+  /** @type {PriceKind} */
+  const priceKind = !priceManual && (raw.priceKind === 'estimate' || raw.priceKind === 'min') ? raw.priceKind : '';
+  return {
+    price: toPrice(raw.price),
+    priceManual,
+    priceKind,
+    priceUpdated: typeof raw.priceUpdated === 'string' ? raw.priceUpdated : null,
+  };
+}
+
+// Karte oder versiegeltes Produkt; bei Karten von einer Grading-Firma: Note und Zertifikat
+/** @param {any} raw */
+function sanitizeKindFields(raw) {
+  const sealed = raw.kind === 'sealed';
+  const graded = GRADERS.includes(raw.gradeCompany);
+  const grade = String(raw.grade ?? '').replace(',', '.');
+  return {
+    kind: sealed ? 'sealed' : 'card',
+    product: PRODUCTS[raw.product] ? raw.product : (sealed ? 'other' : ''),
+    gradeCompany: graded ? raw.gradeCompany : '',
+    grade: graded && /^\d{1,2}(\.5)?$/.test(grade) ? grade : '',
+    cert: graded ? String(raw.cert ?? '').replace(/[^\dA-Za-z-]/g, '').slice(0, 20) : '',
   };
 }
 

@@ -167,52 +167,73 @@ function showMoreCollection() {
 
 /** @param {CollectionEntry} e @param {string | null} ace  Eintrag mit den meisten Siegen im Kartenspiel @param {Profile} gameProfile */
 function collectionItem(e, ace, gameProfile) {
-  const li = el('li', null, { class: 'card-entry' });
-
   const info = el('div', null, { class: 'card-info' });
   info.append(el('strong', e.name));
-  const meta = [
-    e.code,
-    e.rarity,
-    LANG_NAMES[e.language],
-    CONDITIONS[e.condition],
-    EDITIONS[e.edition],
-  ].filter(Boolean).join(' · ');
+  const meta = [e.code, e.rarity, LANG_NAMES[e.language], CONDITIONS[e.condition], EDITIONS[e.edition]].filter(Boolean).join(' · ');
   if (meta) info.append(el('small', meta));
+  const tags = entryTags(e, ace, gameProfile);
+  if (tags.childElementCount) info.append(tags);
+  info.append(...entryNotes(e));
+
+  const li = el('li', null, { class: 'card-entry' });
+  li.append(info, entryValueBox(e), entryActions(e));
+  return li;
+}
+
+// Markierungen: Sammlung, Tausch/Verkauf, Ass, Versiegelt, Grading, Siege im Kartenspiel
+/** @param {CollectionEntry} e @param {string | null} ace @param {Profile} gameProfile */
+function entryTags(e, ace, gameProfile) {
   const tags = el('div', null, { class: 'entry-tags' });
   if (session.activeCollection === ALL) tags.append(el('span', collectionName(e.collectionId), { class: 'tag' }));
   if (e.mark) tags.append(el('span', MARKS[e.mark], { class: `tag tag-${e.mark}` }));
   if (e.id === ace) tags.append(withIcon(el('span', _t('Ass'), { class: 'tag tag-ace' }), 'crown'));
   if (e.kind === 'sealed') tags.append(withIcon(el('span', PRODUCTS[e.product] ?? _t('Versiegelt'), { class: 'tag tag-sealed' }), 'box'));
-  if (e.gradeCompany) {
-    const label = `${e.gradeCompany}${e.grade ? ` ${e.grade}` : ''}`;
-    if (e.gradeCompany === 'PSA' && e.cert) {
-      const link = el('a', `${label} · #${e.cert}`, { class: 'tag tag-graded', href: `https://www.psacard.com/cert/${encodeURIComponent(e.cert)}`, target: '_blank', rel: 'noopener' });
-      tags.append(link);
-    } else {
-      tags.append(el('span', `${label}${e.cert ? ` · #${e.cert}` : ''}`, { class: 'tag tag-graded' }));
-    }
-  }
+  if (e.gradeCompany) tags.append(gradedTag(e));
   const cardWins = gameProfile?.cardWins[e.id];
   if (cardWins) tags.append(withIcon(el('span', _tn(cardWins, '{0} Sieg', '{0} Siege'), { class: 'tag tag-wins' }), 'swords'));
-  if (tags.childElementCount) info.append(tags);
+  return tags;
+}
+
+// PSA-Zertifikate lassen sich online nachprüfen → als Link
+/** @param {CollectionEntry} e */
+function gradedTag(e) {
+  const label = `${e.gradeCompany}${e.grade ? ` ${e.grade}` : ''}`;
+  if (e.gradeCompany === 'PSA' && e.cert) {
+    return el('a', `${label} · #${e.cert}`, { class: 'tag tag-graded', href: `https://www.psacard.com/cert/${encodeURIComponent(e.cert)}`, target: '_blank', rel: 'noopener' });
+  }
+  return el('span', `${label}${e.cert ? ` · #${e.cert}` : ''}`, { class: 'tag tag-graded' });
+}
+
+// Zusatzzeilen: Echtheits-Check, Grading-Einschätzung, Lagerort, Einkauf, Notiz
+/** @param {CollectionEntry} e */
+function entryNotes(e) {
+  const lines = [];
   if (e.auth) {
     const score = e.auth.score != null ? ` (${e.auth.score} %)` : '';
-    info.append(el('small', _t('Check: {0}{1}', e.auth.verdict, score), { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
+    lines.push(el('small', _t('Check: {0}{1}', e.auth.verdict, score), { class: `auth-badge auth-${e.auth.level ?? 'none'}` }));
   }
   if (e.grading) {
     const g = e.grading;
     const lvl = g.ceiling >= 9 ? 'good' : g.ceiling >= 7 ? 'warn' : 'bad';
-    info.append(el('small', _t('Grading: max. PSA {0}{1}', g.ceiling, g.lr ? ` · ${g.lr}/${100 - g.lr}` : ''), { class: `auth-badge auth-${lvl}` }));
+    lines.push(el('small', _t('Grading: max. PSA {0}{1}', g.ceiling, g.lr ? ` · ${g.lr}/${100 - g.lr}` : ''), { class: `auth-badge auth-${lvl}` }));
   }
-  if (e.location) info.append(withIcon(el('small', e.location, { class: 'location' }), 'pin'));
-  if (e.purchase != null && e.collectionId !== WISHLIST) {
-    const diff = e.price != null ? (e.price - e.purchase) * e.quantity : null;
-    info.append(el('small', _t('Gekauft für {0}{1}', euro.format(e.purchase), diff != null ? ` · ${diff >= 0 ? '+' : '−'}${euro.format(Math.abs(diff))}` : ''),
-      { class: diff == null ? 'purchase' : diff >= 0 ? 'purchase up' : 'purchase down' }));
-  }
-  if (e.note) info.append(el('small', e.note, { class: 'note' }));
+  if (e.location) lines.push(withIcon(el('small', e.location, { class: 'location' }), 'pin'));
+  if (e.purchase != null && e.collectionId !== WISHLIST) lines.push(purchaseLine(e, e.purchase));
+  if (e.note) lines.push(el('small', e.note, { class: 'note' }));
+  return lines;
+}
 
+// „Gekauft für 3,00 € · +4,00 €“ – Gewinn oder Verlust auf dem Papier
+/** @param {CollectionEntry} e @param {number} purchase */
+function purchaseLine(e, purchase) {
+  const diff = e.price != null ? (e.price - purchase) * e.quantity : null;
+  const change = diff != null ? ` · ${diff >= 0 ? '+' : '−'}${euro.format(Math.abs(diff))}` : '';
+  const trend = diff == null ? '' : diff >= 0 ? ' up' : ' down';
+  return el('small', _t('Gekauft für {0}{1}', euro.format(purchase), change), { class: `purchase${trend}` });
+}
+
+/** @param {CollectionEntry} e */
+function entryValueBox(e) {
   const value = el('div', null, { class: 'card-value' });
   if (e.price != null) {
     value.append(
@@ -222,7 +243,11 @@ function collectionItem(e, ace, gameProfile) {
   } else {
     value.append(el('strong', '–'), el('small', _t('{0} × kein Preis', e.quantity)));
   }
+  return value;
+}
 
+/** @param {CollectionEntry} e */
+function entryActions(e) {
   const actions = el('div', null, { class: 'card-actions' });
   actions.append(
     el('button', '−', { type: 'button', 'data-action': 'dec', 'data-id': e.id, 'aria-label': _t('Anzahl von {0} verringern', e.name) }),
@@ -232,9 +257,7 @@ function collectionItem(e, ace, gameProfile) {
     el('button', e.collectionId === WISHLIST ? _t('Habe ich ✓') : _t('Verschieben'), { type: 'button', 'data-action': 'move', 'data-id': e.id }),
     el('button', _t('Löschen'), { type: 'button', 'data-action': 'delete', 'data-id': e.id, class: 'danger' }),
   );
-
-  li.append(info, value, actions);
-  return li;
+  return actions;
 }
 
 /** @param {Event} event */

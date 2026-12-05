@@ -361,45 +361,9 @@ export async function recapImage(st, star) {
   c.width = 1080;
   c.height = 1920;
   const g = ctx2d(c);
-  const bg = g.createRadialGradient(540, 700, 100, 540, 900, 1200);
-  bg.addColorStop(0, '#3a2a12');
-  bg.addColorStop(0.6, '#140d06');
-  bg.addColorStop(1, '#050302');
-  g.fillStyle = bg;
-  g.fillRect(0, 0, 1080, 1920);
-  const gold = g.createLinearGradient(200, 0, 880, 0);
-  gold.addColorStop(0, '#8a6420');
-  gold.addColorStop(0.4, '#f3d27a');
-  gold.addColorStop(0.7, '#c9952f');
-  gold.addColorStop(1, '#fff1b8');
-  g.textAlign = 'center';
-  g.fillStyle = '#cdbf9f';
-  g.font = '600 44px Georgia, serif';
-  g.fillText(_t('MEIN SAMMELJAHR'), 540, 190);
-  g.fillStyle = gold;
-  g.font = '700 220px Georgia, serif';
-  g.fillText(String(st.year), 540, 400);
-
+  drawRecapHeader(g, st.year);
   let y = 520;
-  if (star?.price) {
-    const src = await entryPictureSrc(star);
-    if (src) {
-      const img = await loadPicture(src);
-      if (img) {
-        const w = 420;
-        const h = Math.round(w * 86 / 59);
-        g.save();
-        g.shadowColor = 'rgba(0,0,0,0.6)';
-        g.shadowBlur = 50;
-        g.shadowOffsetY = 20;
-        roundRect(g, 540 - w / 2, y, w, h, 18);
-        g.clip();
-        g.drawImage(img, 540 - w / 2, y, w, h);
-        g.restore();
-        y += h + 130;
-      }
-    }
-  }
+  if (star?.price) y = await drawStarCard(g, star, y);
   const rows = [
     st.cards ? [st.cards.toLocaleString(LOCALE), _t('neue Karten')] : null,
     st.valueNow ? [euro.format(st.valueNow), _t('Sammlungswert')] : null,
@@ -420,6 +384,48 @@ export async function recapImage(st, star) {
   g.font = '500 34px system-ui, sans-serif';
   g.fillText('YGO Scanner', 540, 1860);
   return c;
+}
+
+// dunkler Hintergrund, „MEIN SAMMELJAHR“ und die Jahreszahl in Gold
+/** @param {CanvasRenderingContext2D} g @param {number} year */
+function drawRecapHeader(g, year) {
+  const bg = g.createRadialGradient(540, 700, 100, 540, 900, 1200);
+  bg.addColorStop(0, '#3a2a12');
+  bg.addColorStop(0.6, '#140d06');
+  bg.addColorStop(1, '#050302');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 1080, 1920);
+  const gold = g.createLinearGradient(200, 0, 880, 0);
+  gold.addColorStop(0, '#8a6420');
+  gold.addColorStop(0.4, '#f3d27a');
+  gold.addColorStop(0.7, '#c9952f');
+  gold.addColorStop(1, '#fff1b8');
+  g.textAlign = 'center';
+  g.fillStyle = '#cdbf9f';
+  g.font = '600 44px Georgia, serif';
+  g.fillText(_t('MEIN SAMMELJAHR'), 540, 190);
+  g.fillStyle = gold;
+  g.font = '700 220px Georgia, serif';
+  g.fillText(String(year), 540, 400);
+}
+
+// Bild der wertvollsten neuen Karte mit Schatten; liefert, wo es darunter weitergeht
+/** @param {CanvasRenderingContext2D} g @param {NonNullable<ReturnType<typeof recapStar>>} star @param {number} y */
+async function drawStarCard(g, star, y) {
+  const src = await entryPictureSrc(star);
+  const img = src ? await loadPicture(src) : null;
+  if (!img) return y;
+  const w = 420;
+  const h = Math.round(w * 86 / 59);
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.6)';
+  g.shadowBlur = 50;
+  g.shadowOffsetY = 20;
+  roundRect(g, 540 - w / 2, y, w, h, 18);
+  g.clip();
+  g.drawImage(img, 540 - w / 2, y, w, h);
+  g.restore();
+  return y + h + 130;
 }
 
 /** @param {RecapStats} st @param {ReturnType<typeof recapStar>} star */

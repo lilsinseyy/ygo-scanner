@@ -98,7 +98,8 @@ def test_fehlerprotokoll_und_umzug_grosser_eintraege(new_app):
       localStorage.setItem('ygo.priceHistory', JSON.stringify({ 'id:7': [['2026-11-01', 2.5], ['2026-11-10', 3.0]] })) })()""")
     app.reload()
     app.wait("getSnapshots().some(s => s.date.startsWith('2026-11-20'))")
-    assert app.js("[Store.get('ygo.snapshots'), Store.get('ygo.priceHistory')]") == [None, None]
+    # beide Umzüge laufen nach dem Start im Hintergrund
+    app.wait("Store.get('ygo.snapshots') === null && Store.get('ygo.priceHistory') === null")
     assert app.js("priceList('id:7').then(l => l.length)") == 2
     assert app.js("getSnapshots().every(s => !s.data)"), "Schnappschuss-Daten liegen nicht mehr in den Start-Daten"
     app.js("saveCollection(getCollection().slice(0, 3))")  # geändert seit dem täglichen Schnappschuss

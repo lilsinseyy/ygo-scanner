@@ -237,6 +237,7 @@ function renderAlarmList() {
   });
 }
 
+// Einmal am Tag (oder auf Wunsch): Preise der Wunschliste mit Wunschpreis abrufen und melden
 async function checkPriceAlarms(force = false) {
   const last = load(ALARM_CHECK_KEY, null);
   if (!force && last && Date.now() - Date.parse(last) < 20 * 3_600_000) return;
@@ -247,42 +248,52 @@ async function checkPriceAlarms(force = false) {
   save(ALARM_CHECK_KEY, new Date().toISOString());
   /** @type {{ name: string, price: number, target: number }[]} */
   const hits = [];
-  /** @type {Map<string, ApiCard | null>} */
-  const seen = new Map();
   /** @type {{ card: CollectionEntry, price: number }[]} */
   const history = [];
+  const cardOf = cardLookup();
   for (const e of alarms) {
-    if (e.target == null) continue;
-    const key = `${e.name.toLowerCase()}|${e.language}`;
+    const target = e.target;
+    if (target == null) continue;
     try {
-      if (!seen.has(key)) {
-        let cards = await fetchCards(e.name, e.language);
-        if (!cards.length && API_LANG[e.language]) cards = await fetchCards(e.name, 'EN');
-        const card = cards.length ? pickCard(cards, e.name) : null;
-        seen.set(key, card);
-        await sleep(120);
-      }
-      const card = seen.get(key);
-      const { price, priceKind, base } = printPrice(card ?? null, extractSetCode(e.code), e.rarity);
+      const { price, priceKind, base } = printPrice(await cardOf(e), extractSetCode(e.code), e.rarity);
       if (base) history.push({ card: e, price: base });
-      if (price) {
-        const wasHit = e.price != null && e.price <= e.target;
-        Object.assign(e, { price, priceKind, priceUpdated: new Date().toISOString() });
-        // „ab“-Preise sind nur eine Untergrenze – damit wäre der Wunschpreis nicht wirklich erreicht
-        if (priceKind !== 'min' && price <= e.target && !wasHit) hits.push({ name: e.name, price, target: e.target });
-      }
+      if (!price) continue;
+      const wasHit = e.price != null && e.price <= target;
+      Object.assign(e, { price, priceKind, priceUpdated: new Date().toISOString() });
+      // „ab“-Preise sind nur eine Untergrenze – damit wäre der Wunschpreis nicht wirklich erreicht
+      if (priceKind !== 'min' && price <= target && !wasHit) hits.push({ name: e.name, price, target });
     } catch {
       /* nächstes Mal wieder */
     }
   }
   recordPrices(history);
   saveCollection(collection);
-  if (hits.length) {
-    showToast(hits.length === 1
-      ? _t('{0} jetzt {1} (Ziel {2})', hits[0].name, euro.format(hits[0].price), euro.format(hits[0].target))
-      : _t('{0} Karten auf der Wunschliste haben deinen Wunschpreis erreicht', hits.length), { icon: 'bell' });
-    markNews('sammlung');
-  }
+  if (hits.length) announceAlarms(hits);
+}
+
+// Karte aus der Datenbank, je Name und Sprache nur einmal abgefragt (sonst auf Englisch)
+function cardLookup() {
+  /** @type {Map<string, ApiCard | null>} */
+  const seen = new Map();
+  /** @param {CollectionEntry} e */
+  return async (e) => {
+    const key = `${e.name.toLowerCase()}|${e.language}`;
+    if (!seen.has(key)) {
+      let cards = await fetchCards(e.name, e.language);
+      if (!cards.length && API_LANG[e.language]) cards = await fetchCards(e.name, 'EN');
+      seen.set(key, cards.length ? pickCard(cards, e.name) : null);
+      await sleep(120);
+    }
+    return seen.get(key) ?? null;
+  };
+}
+
+/** @param {{ name: string, price: number, target: number }[]} hits */
+function announceAlarms(hits) {
+  showToast(hits.length === 1
+    ? _t('{0} jetzt {1} (Ziel {2})', hits[0].name, euro.format(hits[0].price), euro.format(hits[0].target))
+    : _t('{0} Karten auf der Wunschliste haben deinen Wunschpreis erreicht', hits.length), { icon: 'bell' });
+  markNews('sammlung');
 }
 
 export function initValues() {

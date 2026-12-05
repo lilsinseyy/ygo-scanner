@@ -390,46 +390,11 @@ export function awardGame(stats, outcome, difficulty) {
   let xp = stats.roundsWon * 10 + stats.closeWins * 5 + stats.counterSaves * 20;
   const parts = [_t('{0} gewonnen', pl(stats.roundsWon, 'Runde', 'Runden'))];
   profile.games++;
-  if (outcome === 'win') {
-    profile.wins++;
-    profile.streak++;
-    profile.bestStreak = Math.max(profile.bestStreak, profile.streak);
-    xp += 100;
-    parts.push(_t('Sieg +100'));
-    if (stats.roundsLost === 0) {
-      xp += 100;
-      profile.perfect++;
-      parts.push(_t('perfekt +100'));
-    }
-    if (profile.streak > 1) {
-      const bonus = 25 * Math.min(profile.streak - 1, 4);
-      xp += bonus;
-      parts.push(_t('Serie {0} +{1}', profile.streak, bonus));
-    }
-  } else if (outcome === 'draw') {
-    profile.draws++;
-    xp += 40;
-  } else {
-    profile.losses++;
-    profile.streak = 0;
-    xp += 20;
-  }
+  xp += outcomeXp(profile, stats, outcome, parts);
   const mult = DIFFICULTY[difficulty]?.xpMult ?? 1;
   xp = Math.round(xp * mult);
   if (mult !== 1) parts.push(_t('Gegner {0} ×{1}', DIFFICULTY[difficulty].label, String(mult).replace('.', ',')));
-
-  // Zähler für Titel
-  profile.roundsWon += stats.roundsWon;
-  profile.counterSaves += stats.counterSaves;
-  profile.spellsUsed += stats.spellsUsed;
-  profile.trapsTriggered += stats.trapsTriggered;
-  profile.cheapWins += stats.cheapWins;
-  if (stats.cheapWins) profile.cheapWin = true;
-  /** @param {Record<string, number>} target @param {Record<string, number>} source */
-  const add = (target, source) => Object.entries(source).forEach(([k, n]) => { if (n) target[k] = (target[k] ?? 0) + n; });
-  add(profile.cardWins, stats.cardWins);
-  add(profile.raceWins, stats.byRace);
-  add(profile.statWins, stats.byStat);
+  countForTitles(profile, stats);
 
   // Missionen
   const missions = progressMissions({ stats, outcome, difficulty, dailyDone: 0 }, profile);
@@ -452,6 +417,52 @@ export function awardGame(stats, outcome, difficulty) {
     unlocked: unlockedLevels.at(-1) ?? null,
     newBadges, newUnlocks, mvp,
   };
+}
+
+// Punkte für Sieg (mit Bonus für perfekte Partie und Serie), Unentschieden oder Niederlage
+/** @param {Profile} profile @param {GameStats} stats @param {string} outcome @param {string[]} parts  Aufschlüsselung, wird ergänzt */
+function outcomeXp(profile, stats, outcome, parts) {
+  if (outcome === 'draw') {
+    profile.draws++;
+    return 40;
+  }
+  if (outcome !== 'win') {
+    profile.losses++;
+    profile.streak = 0;
+    return 20;
+  }
+  profile.wins++;
+  profile.streak++;
+  profile.bestStreak = Math.max(profile.bestStreak, profile.streak);
+  let xp = 100;
+  parts.push(_t('Sieg +100'));
+  if (stats.roundsLost === 0) {
+    xp += 100;
+    profile.perfect++;
+    parts.push(_t('perfekt +100'));
+  }
+  if (profile.streak > 1) {
+    const bonus = 25 * Math.min(profile.streak - 1, 4);
+    xp += bonus;
+    parts.push(_t('Serie {0} +{1}', profile.streak, bonus));
+  }
+  return xp;
+}
+
+// Zähler, an denen Titel und Ass-Karten hängen
+/** @param {Profile} profile @param {GameStats} stats */
+function countForTitles(profile, stats) {
+  profile.roundsWon += stats.roundsWon;
+  profile.counterSaves += stats.counterSaves;
+  profile.spellsUsed += stats.spellsUsed;
+  profile.trapsTriggered += stats.trapsTriggered;
+  profile.cheapWins += stats.cheapWins;
+  if (stats.cheapWins) profile.cheapWin = true;
+  /** @param {Record<string, number>} target @param {Record<string, number>} source */
+  const add = (target, source) => Object.entries(source).forEach(([k, n]) => { if (n) target[k] = (target[k] ?? 0) + n; });
+  add(profile.cardWins, stats.cardWins);
+  add(profile.raceWins, stats.byRace);
+  add(profile.statWins, stats.byStat);
 }
 
 /* ---------- Anzeige ---------- */

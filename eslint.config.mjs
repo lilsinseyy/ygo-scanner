@@ -59,7 +59,12 @@ export default [{
     globals: Object.fromEntries(browser.map((n) => [n, 'readonly'])),
   },
   linterOptions: { reportUnusedDisableDirectives: 'error' },
-  rules,
+  rules: {
+    ...rules,
+    // Übersicht: eine Funktion passt auf eine Bildschirmseite und hat überschaubar viele Verzweigungen
+    complexity: ['error', 20],
+    'max-lines-per-function': ['error', { max: 60, skipBlankLines: true, skipComments: true }],
+  },
 }, {
   // Einzeltests laufen in Node
   files: ['tests/unit/**/*.js'],

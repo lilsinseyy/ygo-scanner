@@ -62,60 +62,80 @@ function handleSell(event) {
 
 const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
 
+/** @typedef {ReturnType<typeof getSales>[number]} Sale */
+
+/** @param {number} v  Gewinn oder Verlust mit Vorzeichen */
+const signed = (v) => `${v >= 0 ? '+' : '−'}${euro.format(Math.abs(v))}`;
+
+/** @param {string} label @param {string} value */
+function balanceRow(label, value, cls = '') {
+  const li = el('li');
+  li.append(el('span', label), el('strong', value, { class: cls }));
+  return li;
+}
+
 export function renderBalance() {
   if (!els.balanceBox) return;
   const owned = getCollection().filter((e) => e.collectionId !== WISHLIST);
   const bought = owned.filter((e) => e.purchase != null);
-  const paid = bought.reduce((s, e) => s + (e.purchase ?? 0) * e.quantity, 0);
-  const worth = bought.reduce((s, e) => s + (e.price ?? e.purchase ?? 0) * e.quantity, 0);
   const sales = getSales();
-  const revenue = sales.reduce((s, x) => s + x.price * x.qty, 0);
-  const realised = sales.filter((x) => x.purchase != null).reduce((s, x) => s + (x.price - (x.purchase ?? 0)) * x.qty, 0);
   const month = monthKey();
-  const spentMonth = owned.filter((e) => e.purchase != null && (e.purchased ?? '').startsWith(month))
-    .reduce((s, e) => s + (e.purchase ?? 0) * e.quantity, 0);
+  const spentMonth = bought.filter((e) => (e.purchased ?? '').startsWith(month)).reduce((s, e) => s + (e.purchase ?? 0) * e.quantity, 0);
   const budget = toPrice(load(BUDGET_KEY, null));
 
-  /** @param {number} v */
-  const signed = (v) => `${v >= 0 ? '+' : '−'}${euro.format(Math.abs(v))}`;
-  /** @param {string} label @param {string} value */
-  const row = (label, value, cls = '') => {
-    const li = el('li');
-    li.append(el('span', label), el('strong', value, { class: cls }));
-    return li;
-  };
   const ul = el('ul', null, { class: 'balance-list' });
-  if (bought.length) {
-    ul.append(
-      row(_t('Bezahlt ({0} mit Einkaufspreis)', pl(bought.reduce((s, e) => s + e.quantity, 0), 'Karte', 'Karten')), euro.format(paid)),
-      row(_t('Heute wert'), euro.format(worth)),
-      row(_t('Gewinn auf dem Papier'), signed(worth - paid), worth - paid >= 0 ? 'up' : 'down'),
-    );
-  }
-  if (sales.length) {
-    ul.append(
-      row(_t('Verkauft ({0})', pl(sales.reduce((s, x) => s + x.qty, 0), 'Karte', 'Karten')), euro.format(revenue)),
-      row(_t('Echter Gewinn aus Verkäufen'), signed(realised), realised >= 0 ? 'up' : 'down'),
-    );
-  }
-  ul.append(row(_t('Ausgaben im {0}', new Date().toLocaleDateString(LOCALE, { month: 'long' })), euro.format(spentMonth)));
+  ul.append(...purchaseRows(bought), ...salesRows(sales),
+    balanceRow(_t('Ausgaben im {0}', new Date().toLocaleDateString(LOCALE, { month: 'long' })), euro.format(spentMonth)));
   els.balanceBox.replaceChildren(ul);
-
-  if (budget) {
-    const pct = Math.round((spentMonth / budget) * 100);
-    const bar = el('div', null, { class: `progress${pct > 100 ? ' over' : ''}` });
-    const fill = el('span');
-    fill.style.width = `${Math.min(100, pct)}%`;
-    bar.append(fill);
-    els.balanceBox.append(bar, el('small', pct > 100
-      ? _t('Budget von {0} um {1} überschritten.', euro.format(budget), euro.format(spentMonth - budget))
-      : _t('{0} % vom Monatsbudget ({1}) – noch {2} übrig.', pct, euro.format(budget), euro.format(budget - spentMonth)), { class: pct > 100 ? 'down' : 'hint' }));
-  }
+  if (budget) els.balanceBox.append(...budgetBar(spentMonth, budget));
   els.budgetInput.value = budget != null ? budget.toFixed(2) : '';
   if (!bought.length && !sales.length) {
     els.balanceBox.append(el('p', _t('Trage beim Hinzufügen oder Bearbeiten einer Karte den Einkaufspreis ein – dann siehst du hier, ob du im Plus bist. Verkäufe erfasst du über „Verschieben“ → „Verkauft“.'), { class: 'hint' }));
   }
+  renderSalesList(sales);
+}
 
+// Bezahlt, heute wert, Gewinn auf dem Papier
+/** @param {CollectionEntry[]} bought  Karten mit Einkaufspreis */
+function purchaseRows(bought) {
+  if (!bought.length) return [];
+  const paid = bought.reduce((s, e) => s + (e.purchase ?? 0) * e.quantity, 0);
+  const worth = bought.reduce((s, e) => s + (e.price ?? e.purchase ?? 0) * e.quantity, 0);
+  return [
+    balanceRow(_t('Bezahlt ({0} mit Einkaufspreis)', pl(bought.reduce((s, e) => s + e.quantity, 0), 'Karte', 'Karten')), euro.format(paid)),
+    balanceRow(_t('Heute wert'), euro.format(worth)),
+    balanceRow(_t('Gewinn auf dem Papier'), signed(worth - paid), worth - paid >= 0 ? 'up' : 'down'),
+  ];
+}
+
+// Umsatz und echter Gewinn aus Verkäufen
+/** @param {Sale[]} sales */
+function salesRows(sales) {
+  if (!sales.length) return [];
+  const revenue = sales.reduce((s, x) => s + x.price * x.qty, 0);
+  const realised = sales.filter((x) => x.purchase != null).reduce((s, x) => s + (x.price - (x.purchase ?? 0)) * x.qty, 0);
+  return [
+    balanceRow(_t('Verkauft ({0})', pl(sales.reduce((s, x) => s + x.qty, 0), 'Karte', 'Karten')), euro.format(revenue)),
+    balanceRow(_t('Echter Gewinn aus Verkäufen'), signed(realised), realised >= 0 ? 'up' : 'down'),
+  ];
+}
+
+/** @param {number} spent @param {number} budget */
+function budgetBar(spent, budget) {
+  const pct = Math.round((spent / budget) * 100);
+  const bar = el('div', null, { class: `progress${pct > 100 ? ' over' : ''}` });
+  const fill = el('span');
+  fill.style.width = `${Math.min(100, pct)}%`;
+  bar.append(fill);
+  const text = pct > 100
+    ? _t('Budget von {0} um {1} überschritten.', euro.format(budget), euro.format(spent - budget))
+    : _t('{0} % vom Monatsbudget ({1}) – noch {2} übrig.', pct, euro.format(budget), euro.format(budget - spent));
+  return [bar, el('small', text, { class: pct > 100 ? 'down' : 'hint' })];
+}
+
+// die letzten 8 Verkäufe, neueste zuerst
+/** @param {Sale[]} sales */
+function renderSalesList(sales) {
   els.salesList.replaceChildren();
   [...sales].reverse().slice(0, 8).forEach((x) => {
     const li = el('li');
