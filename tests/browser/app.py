@@ -9,6 +9,7 @@ aktuellen Wert liefert). Die App selbst bleibt unberührt.
 """
 import json
 import os
+import uuid
 from urllib.parse import parse_qs, urlparse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -51,6 +52,22 @@ class App:
         self.dialogs = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.page.on("dialog", lambda d: (self.dialogs.append(d.message), d.accept()))
+        self.coverage = None
+        if os.environ.get("YGO_COVERAGE"):  # tools/coverage.py: welche Codezeilen die Tests ausführen
+            self.coverage = context.new_cdp_session(self.page)
+            self.coverage.send("Profiler.enable")
+            self.coverage.send("Profiler.startPreciseCoverage", {"callCount": True, "detailed": True})
+
+    def save_coverage(self):
+        """Zählerstände der aktuellen Seite sichern (vor jedem Neuladen, sonst gehen sie verloren)."""
+        if not self.coverage:
+            return
+        result = self.coverage.send("Profiler.takePreciseCoverage")["result"]
+        scripts = [r for r in result if "/js/" in r["url"] and r["url"].startswith(self.base_url)]
+        if scripts:
+            path = os.path.join(os.environ["YGO_COVERAGE"], f"browser-{uuid.uuid4().hex}.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"result": scripts}, f)
 
     def another_tab(self):
         """Zweiter Tab im selben Browser (gemeinsamer Speicher, gemeinsame Fehlerliste)."""
@@ -60,9 +77,11 @@ class App:
 
     def open(self, storage=None, path="/index.html"):
         """App laden; storage = {Schlüssel: Wert} wird vorher in localStorage gelegt."""
+        self.save_coverage()
         self.page.goto(self.base_url + path)
         if storage:
             self.page.evaluate("(items) => { for (const [k, v] of Object.entries(items)) localStorage.setItem(k, JSON.stringify(v)) }", storage)
+            self.save_coverage()
             self.page.reload()
         self.ready()
         return self
@@ -70,6 +89,7 @@ class App:
     def reload(self):
         # erst fertig speichern (die App schreibt kurz verzögert) – wie ein Mensch, der nicht in derselben Millisekunde neu lädt
         self.page.evaluate("typeof Store === 'undefined' ? null : Store.flush()")
+        self.save_coverage()
         self.page.reload()
         self.ready()
 

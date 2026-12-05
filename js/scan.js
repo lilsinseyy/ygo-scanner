@@ -39,7 +39,7 @@ export async function recognizeScan(canvas, result) {
 // Ergebniszeilen unter dem Scan: was erkannt wurde, woher, und ein Tipp falls unsicher
 /** @param {ReturnType<typeof evaluate>} result @param {Awaited<ReturnType<typeof recognizeScan>>} found */
 function scanResultLines(result, { art, card, ocrNote }) {
-  const sure = [_t('Kartennummer'), _t('Set-Code'), _t('Bilderkennung')].includes(card.nameSource);
+  const sure = [_t('Kartennummer'), _t('Set-Code'), _t('Bilderkennung'), _t('Kartentext')].includes(card.nameSource);
   /** @type {Record<string, string>} */
   const artLines = {
     strong: _t('Bilderkennung: {0}', art.best?.name),

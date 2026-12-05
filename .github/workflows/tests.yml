@@ -48,4 +48,13 @@ jobs:
         run: npx --yes -p typescript@6.0.2 tsc -p .
 
       - name: Tests ausführen (Prüfungen, Einzeltests, Browser-Tests)
-        run: python -m pytest -q
+        # dabei mitzählen, welche Codezeilen die Tests ausführen
+        env:
+          YGO_COVERAGE: ${{ github.workspace }}/.coverage-data
+          NODE_V8_COVERAGE: ${{ github.workspace }}/.coverage-data/unit
+        run: |
+          mkdir -p .coverage-data
+          python -m pytest -q
+
+      - name: Testabdeckung (darf nicht unter 94 % fallen)
+        run: python tools/coverage.py --reuse --min 94

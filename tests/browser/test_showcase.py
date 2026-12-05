@@ -75,3 +75,28 @@ def test_gestalten_waehlen_teilen(app):
     pg.click("#showcaseShare")
     assert app.wait("window.__shared") == ["ygo-vitrine.png", "image/png", True, "Sinseyys Schätze"]
     assert app.js("showcaseDialog.scrollWidth <= showcaseDialog.clientWidth + 1"), "nichts ragt seitlich heraus (360 px)"
+
+
+# jede Gestaltung einmal zeichnen: Hintergründe, Rahmen, Anordnungen, Gehäuse
+DESIGNS = ([("bg", b) for b in ["velvet", "parchment", "glacier", "night", "holo", "dragon", "shadow", "millennium"]]
+           + [("frame", f) for f in ["plain", "gold", "holo", "crystal", "millennium"]]
+           + [("layout", lay) for lay in ["grid9", "grid4", "hero", "podium", "grid12"]]
+           + [("cabinet", c) for c in ["oak", "black", "silver", "gold"]])
+
+
+def test_jede_gestaltung_wird_gezeichnet(app):
+    # 12 Karten: mit weniger Karten rücken sie zusammen, dann sähen die Raster gleich aus
+    app.js("saveCollection([...getCollection(), ...Array.from({ length: 10 }, (_, i) => sanitizeEntry({ name: 'Karte ' + i, quantity: 1, price: i + 1 }))])")
+    app.js("PhotoDB.set('b', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')")
+    pictures = {}
+    for key, value in DESIGNS:
+        pictures[(key, value)] = app.js("""async ([key, value]) => {
+          const settings = { ...showcaseSettings(), [key]: value, title: 'Test' };
+          const c = await renderShowcaseCanvas(settings, showcaseCards(settings));
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          let sum = 0; for (let i = 0; i < d.length; i += 4001) sum = (sum * 31 + d[i] + d[i + 1] + d[i + 2]) % 1e9;
+          return [c.width, c.height, sum] }""", [key, value])
+    assert {tuple(p[:2]) for p in pictures.values()} == {(1080, 1350)}
+    for key in ["bg", "frame", "layout", "cabinet"]:
+        sums = [p[2] for (k, _), p in pictures.items() if k == key]
+        assert len(set(sums)) == len(sums), f"jede {key}-Variante sieht anders aus"

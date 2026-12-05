@@ -45,6 +45,7 @@ def new_app(browser, base_url):
     yield make
     errors = [e for app in apps for e in app.errors]
     for app in apps:
+        app.save_coverage()
         app.context.close()
     assert errors == [], f"JavaScript-Fehler in der App: {errors}"
 
