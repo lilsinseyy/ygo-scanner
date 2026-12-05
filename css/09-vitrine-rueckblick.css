@@ -336,8 +336,8 @@
   width: 44px;
   padding: 0;
 }
-@media (prefers-reduced-motion: reduce) {
 
+@media (prefers-reduced-motion: reduce) {
   .rc-slide > *,
   .rc-bar span,
   .rc-slide > .rc-card {

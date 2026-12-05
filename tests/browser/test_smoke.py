@@ -3,9 +3,15 @@ App- und Web-Version, Offline-Start."""
 import os
 import re
 
+import glob
+import sys
+
 import pytest
 
 from app import ROOT
+
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from css_check import declarations, parse, strip_comments  # noqa: E402
 
 HTML = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
 SW = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
@@ -102,3 +108,24 @@ def test_offline_start(new_app):
     app.context.set_offline(True)
     app.reload()
     assert app.js("typeof initGame === 'function' && typeof initCloud === 'function' && !!document.querySelector('#tab-scan')")
+
+
+def test_css_ist_gueltig(app):
+    """Jede Eigenschaft mit ihrem Wert und jeder Selektor, wie der Browser sie versteht – findet Tippfehler,
+    die sonst still ignoriert werden (z. B. „colour: red“ oder „display: flx“)."""
+    declared, selectors = set(), set()
+    for path in sorted(glob.glob(os.path.join(ROOT, "css", "*.css"))):
+        for context, selector, body in parse(strip_comments(open(path, encoding="utf-8").read())):
+            if context == "@keyframes":
+                continue
+            # selector() prüft je einen Selektor – Listen an den Kommas außerhalb von Klammern teilen
+            selectors.update(part.strip() for part in re.split(r",(?![^(]*\))", selector))
+            for prop, value in declarations(body):
+                # eigene Variablen und var(…) kann der Browser erst beim Anwenden prüfen
+                if not prop.startswith("--") and "var(" not in value:
+                    declared.add((prop, value.replace("!important", "").strip()))
+    invalid = app.js("""([decls, sels]) => [
+      ...decls.filter(([p, v]) => !CSS.supports(p, v)).map(([p, v]) => `${p}: ${v}`),
+      ...sels.filter((s) => !CSS.supports(`selector(${s})`)).map((s) => `Selektor ${s}`)]""",
+                     [sorted(declared), sorted(selectors)])
+    assert invalid == []

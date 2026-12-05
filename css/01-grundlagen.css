@@ -229,17 +229,6 @@ input:disabled + .upload,
   border-radius: 4px;
 }
 
-.controls {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.controls .upload {
-  grid-column: 1 / -1;
-}
-
 details summary {
   cursor: pointer;
   color: var(--accent);
@@ -365,18 +354,7 @@ dialog {
   margin-top: 4px;
 }
 
-@media (min-width: 720px) {
-
-  .controls {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .controls .upload {
-    grid-column: auto;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-
   * {
     transition: none !important;
     animation: none !important;
@@ -437,8 +415,8 @@ dialog {
   background: var(--accent);
   box-shadow: 0 0 0 2px var(--surface);
 }
-@media (min-width: 720px) {
 
+@media (min-width: 720px) {
   .tabbar {
     left: 50%;
     right: auto;
@@ -676,7 +654,6 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-
   /* Ein dezenter Glanz über dem Schriftzug – nicht bei reduzierter Bewegung */
 
   .app-header h1 {
@@ -784,35 +761,6 @@ dialog::backdrop {
   font-size: 0.85rem;
 }
 
-@keyframes twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 1; } }
-
-@keyframes sweep { 0% { background-position: 120% 0; } 60%, 100% { background-position: -120% 0; } }
-
-@keyframes sweep-diag { from { background-position: 120% 120%, 0 0; } to { background-position: -120% -120%, 0 0; } }
-
-@keyframes shadow-pulse {
-  0%, 100% { box-shadow: 0 0 0 1px #8f6bd1, 0 0 8px rgb(60 20 90 / 0.7); }
-  50% { box-shadow: 0 0 0 1px #b79cf0, 0 0 22px rgb(90 40 140 / 1), inset 0 0 18px rgb(20 0 40 / 0.6); }
-}
-
-@keyframes eye-glow {
-  0%, 100% { text-shadow: 0 0 4px #000; opacity: 0.75; }
-  50% { text-shadow: 0 0 6px #f3d27a, 0 0 14px #e0b24f, 0 0 4px #000; opacity: 1; }
-}
-
-@keyframes millennium-glow {
-  0%, 100% { box-shadow: inset 0 0 0 3px rgb(224 178 79 / 0.3), 0 0 8px rgb(224 178 79 / 0.35); }
-  50% { box-shadow: inset 0 0 0 3px rgb(224 178 79 / 0.55), 0 0 20px rgb(243 210 122 / 0.75); }
-}
-
-@keyframes orbit {
-  0% { box-shadow: -6px -6px 14px rgb(197 140 255 / 0.8), 0 0 4px rgb(197 140 255 / 0.5); }
-  25% { box-shadow: 6px -6px 14px rgb(140 180 255 / 0.8), 0 0 4px rgb(197 140 255 / 0.5); }
-  50% { box-shadow: 6px 6px 14px rgb(197 140 255 / 0.8), 0 0 4px rgb(197 140 255 / 0.5); }
-  75% { box-shadow: -6px 6px 14px rgb(140 180 255 / 0.8), 0 0 4px rgb(197 140 255 / 0.5); }
-  100% { box-shadow: -6px -6px 14px rgb(197 140 255 / 0.8), 0 0 4px rgb(197 140 255 / 0.5); }
-}
-
 @keyframes rainbow {
   0% { box-shadow: 0 0 0 3px #ff5f6d, 0 0 0 6px #ffc371, 0 0 0 9px #47e891, 0 0 16px rgb(255 95 109 / 0.6); }
   33% { box-shadow: 0 0 0 3px #47e891, 0 0 0 6px #ff5f6d, 0 0 0 9px #ffc371, 0 0 16px rgb(71 232 145 / 0.6); }
@@ -828,44 +776,15 @@ dialog::backdrop {
 
 @keyframes void-pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 
-/* Kartenstapel: Linien gleiten wie beim Mischen */
-
-@keyframes stack-shift { 0%, 100% { background-position: 0 0; } 50% { background-position: 0 7px; } }
-
 @keyframes frost-shimmer { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
-
-@keyframes horus-glow {
-  0%, 100% { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgb(243 210 122 / 0.4)); }
-  50% { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 6px #f3d27a) drop-shadow(0 0 12px rgb(224 178 79 / 0.8)); }
-}
 
 /* Königlich: vierzackige Glitzersterne */
 
 @keyframes sparkle { 0%, 100% { opacity: 0; transform: scale(0.96); } 45%, 55% { opacity: 1; transform: scale(1); } }
 
-/* Sternenhimmel-Rückseite: funkelnde Sterne */
-
-/* Effekte vor allem am Rand – das Kartenbild in der Mitte bleibt frei */
-
-@keyframes snowfall { from { background-position: 0 0, 0 0; } to { background-position: 14px 120px, -12px 184px; } }
-
-@keyframes gold-gleam {
-  0%, 100% { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgb(255 220 130 / 0.4)); }
-  50% { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 6px rgb(255 235 170 / 0.95)); }
-}
-
-/* Schatten: Rauchschwaden ziehen am Rand nach oben, zwei Augen blitzen auf */
+/* Schatten-Rahmen: zwei Augen blitzen auf */
 
 @keyframes shadow-eyes { 0%, 70%, 100% { opacity: 0; } 78%, 92% { opacity: 1; } 85% { opacity: 0.2; } }
-
-@keyframes sweep-diag2 { 0% { background-position: 110% 110%; } 60%, 100% { background-position: -110% -110%; } }
-
-@keyframes runes-flow {
-  from { background-position: 0 0, 0 100%, 0 0, 100% 0; }
-  to { background-position: 54px 0, -54px 100%, 0 -54px, 100% 54px; }
-}
-
-@keyframes smoke-rise { from { background-position: 0 0; } to { background-position: 0 -160px; } }
 
 @keyframes band { from { transform: translate3d(-42%, -10%, 0); } to { transform: translate3d(42%, 10%, 0); } }
 
@@ -890,8 +809,8 @@ dialog::backdrop {
 @keyframes hue { to { filter: hue-rotate(360deg); } }
 
 @keyframes shuffle { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 7px, 0); } }
-@media (color-gamut: p3) {
 
+@media (color-gamut: p3) {
   :root,
   [data-theme="dark"] {
     --gold: linear-gradient(135deg, color(display-p3 0.56 0.38 0.06) 0%, color(display-p3 1 0.86 0.42) 38%, color(display-p3 0.86 0.58 0.1) 62%, color(display-p3 1 0.93 0.6) 100%);
@@ -962,8 +881,8 @@ dialog::backdrop {
 .tour-icon .ico {
   stroke-width: 1.4;
 }
-@media (prefers-reduced-motion: no-preference) {
 
+@media (prefers-reduced-motion: no-preference) {
   .tour-card {
     animation: tour-in 0.28s ease-out both;
   }
@@ -1022,7 +941,6 @@ dialog::backdrop {
   color: var(--accent);
   box-shadow: inset 0 3px 0 var(--accent);
 }
-
 
 .starter-toggle {
   color: var(--text-muted);

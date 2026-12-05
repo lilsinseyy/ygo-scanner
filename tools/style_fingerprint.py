@@ -40,6 +40,9 @@ from playwright.sync_api import sync_playwright
 PORT, OUT = sys.argv[1], sys.argv[2]
 DETAIL = json.load(open(sys.argv[3])) if len(sys.argv) > 3 else {}  # {zustand: [pfade]} → volle Werte
 LAUNCH = {"executable_path": os.environ["CHROME_PATH"]} if os.environ.get("CHROME_PATH") else {}
+# macht die Modul-Funktionen der App für page.evaluate erreichbar (wie in den Browser-Tests)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tests", "browser"))
+from app import EXPOSE  # noqa: E402
 
 GRAB = r"""() => {
   document.getAnimations().forEach(a => { try { a.pause(); a.currentTime = 0; } catch {} });
@@ -70,6 +73,7 @@ def run():
         b = p.chromium.launch(**LAUNCH)
         for theme in ["dark", "light"]:
             ctx = b.new_context(locale="de-DE", viewport={"width": 390, "height": 844}, service_workers="block", color_scheme=theme)
+            ctx.add_init_script(EXPOSE)
             pg = ctx.new_page()
             pg.route("https://**", lambda r: r.fulfill(status=404, body=""))
             pg.goto(f"http://localhost:{PORT}/index.html"); pg.wait_for_timeout(300)
@@ -92,28 +96,31 @@ def run():
                 data[key] = pg.evaluate(GRAB)
 
             snap("scan")
-            for tab in ["preis", "echtheit"]:
-                pg.click(f"#tab-{tab}"); snap(tab)
+            for sub in ["preis", "echtheit"]:
+                pg.click("#tab-scan"); pg.click(f"#sub-{sub}"); snap(sub)
             pg.click("#tab-sammlung"); snap("sammlung-liste")
             pg.click("#viewBinder"); pg.wait_for_timeout(300)
             pg.evaluate("document.querySelector('#binderStyleBox').open = true")
             for sl, cv in [("standard", "standard"), ("matte", "black"), ("gold", "ice"), ("pearl", "fire"), ("holo", "purple"),
                            ("crystal", "wood"), ("dragon", "chest"), ("stars", "millennium"), ("millennium", "standard")]:
-                pg.evaluate(f"setBinderStyle('sleeve','{sl}'); setBinderStyle('cover','{cv}'); renderBinder()"); pg.wait_for_timeout(250)
+                pg.evaluate(f"save('ygo.binderStyles', {{'*': {{sleeve: '{sl}', cover: '{cv}'}}}}); renderBinder()"); pg.wait_for_timeout(250)
                 snap(f"ordner-{sl}-{cv}")
             pg.click("#viewProgress"); snap("fortschritt")
             pg.click("#viewValue"); snap("wert")
             pg.click("#viewList")
             pg.click("#tab-decks"); snap("decks")
             pg.evaluate("openDeck('d1')"); snap("deck-offen")
-            pg.click("#tab-mehr")
-            for v in ["Trade", "Duel", "Booster", "Data"]:
-                pg.click(f"#view{v}"); pg.wait_for_timeout(900 if v == "Booster" else 0); snap(f"mehr-{v}")
+            pg.click("#tab-handel")
+            for v in ["Trade", "Shop", "Booster"]:
+                pg.click(f"#view{v}"); pg.wait_for_timeout(900 if v == "Booster" else 0); snap(f"handel-{v}")
+            pg.click("#tab-spielen")
+            pg.click("#viewDuel"); snap("spielen-Duel")
             pg.click("#viewGame"); pg.wait_for_timeout(300)
             pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
-            snap("mehr-Game-galerie")
-            pg.evaluate("showTour()"); snap("tour")
-            pg.evaluate("closeTour(); els.saveWarning.hidden = false"); snap("warnung")
+            snap("spielen-Game-galerie")
+            pg.click("#tab-einstellungen"); snap("einstellungen")
+            pg.click("#tourButton"); snap("tour")
+            pg.click("#tourSkip"); pg.evaluate("els.saveWarning.hidden = false"); snap("warnung")
             ctx.close()
 
             # Startanimation (Ruhezustand und laufend)

@@ -2,6 +2,12 @@
 
 .game {
   padding: 16px;
+  position: relative;
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background-clip: padding-box;
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 
 @keyframes frame-flash {
@@ -14,15 +20,6 @@
   min-height: 40px;
   margin-top: 10px;
   font-size: 0.9rem;
-}
-
-.game {
-  position: relative;
-  background: var(--panel);
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background-clip: padding-box;
-  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 
 .game::before {
@@ -582,8 +579,8 @@
   color: #f3ead7;
   text-shadow: 0 1px 2px #000;
 }
-@media (prefers-reduced-motion: reduce) {
 
+@media (prefers-reduced-motion: reduce) {
   .rank-up {
     animation: none;
   }
@@ -617,10 +614,27 @@
 
 .gcard.back-flame::after {
   animation: flicker 0.9s ease-in-out infinite alternate;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 100%, rgb(255 220 120 / 0.7), transparent 55%);
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
 }
 
 .gcard.back-ocean::after {
   animation: waves 5s ease-in-out infinite alternate;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse 40% 12% at 30% 30%, rgb(160 235 255 / 0.35), transparent),
+    radial-gradient(ellipse 35% 10% at 70% 60%, rgb(160 235 255 / 0.3), transparent),
+    radial-gradient(ellipse 30% 8% at 40% 85%, rgb(160 235 255 / 0.25), transparent);
+  will-change: transform, opacity;
 }
 
 .gcard.back-sun {
@@ -629,13 +643,31 @@
 
 .gcard.back-sun::before {
   animation: spin 18s linear infinite;
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: -50%;
+  z-index: 0;
+  background: repeating-conic-gradient(rgb(255 210 122 / 0.35) 0 10deg, transparent 10deg 20deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 16%, #000 17%);
+  mask: radial-gradient(circle, transparent 0 16%, #000 17%);
+  will-change: transform, opacity;
 }
 
 .gcard.back-void::after {
   animation: spin 6s linear infinite, void-pulse 3s ease-in-out infinite;
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: conic-gradient(from 0deg, transparent, rgb(143 107 209 / 0.45), transparent 40%, rgb(143 107 209 / 0.3), transparent 80%);
+  -webkit-mask: radial-gradient(circle, #000 0 55%, transparent 70%);
+  mask: radial-gradient(circle, #000 0 55%, transparent 70%);
+  will-change: transform, opacity;
 }
-@media (prefers-reduced-motion: reduce) {
 
+@media (prefers-reduced-motion: reduce) {
   .gcard,
   .gcard::before,
   .gcard::after {
@@ -941,6 +973,8 @@
 
 .gcard.frame-rainbow {
   border: 0;
+  animation: none;
+  box-shadow: 0 0 18px rgb(255 120 200 / 0.45), 0 0 30px rgb(90 180 255 / 0.35);
 }
 
 .gcard.frame-rainbow::after {
@@ -1039,53 +1073,6 @@
   will-change: transform, opacity;
 }
 
-.gcard.back-flame::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  background: radial-gradient(ellipse at 50% 100%, rgb(255 220 120 / 0.7), transparent 55%);
-  transform-origin: 50% 100%;
-  will-change: transform, opacity;
-}
-
-.gcard.back-ocean::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  background: radial-gradient(ellipse 40% 12% at 30% 30%, rgb(160 235 255 / 0.35), transparent),
-    radial-gradient(ellipse 35% 10% at 70% 60%, rgb(160 235 255 / 0.3), transparent),
-    radial-gradient(ellipse 30% 8% at 40% 85%, rgb(160 235 255 / 0.25), transparent);
-  will-change: transform, opacity;
-}
-
-.gcard.back-sun::before {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  inset: -50%;
-  z-index: 0;
-  background: repeating-conic-gradient(rgb(255 210 122 / 0.35) 0 10deg, transparent 10deg 20deg);
-  -webkit-mask: radial-gradient(circle, transparent 0 16%, #000 17%);
-  mask: radial-gradient(circle, transparent 0 16%, #000 17%);
-  will-change: transform, opacity;
-}
-
-.gcard.back-void::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  background: conic-gradient(from 0deg, transparent, rgb(143 107 209 / 0.45), transparent 40%, rgb(143 107 209 / 0.3), transparent 80%);
-  -webkit-mask: radial-gradient(circle, #000 0 55%, transparent 70%);
-  mask: radial-gradient(circle, #000 0 55%, transparent 70%);
-  will-change: transform, opacity;
-}
-
 .gcard.frame-shadow::after {
   content: "";
   position: absolute;
@@ -1134,8 +1121,8 @@
 .gcard.trap {
   background: linear-gradient(160deg, #b3247f, #43092f);
 }
-@media (color-gamut: p3) {
 
+@media (color-gamut: p3) {
   .gcard.attr-dark {
     background: linear-gradient(160deg, color(display-p3 0.4 0.15 0.66), color(display-p3 0.1 0.03 0.2));
   }
@@ -1326,11 +1313,6 @@
 
 /* Regenbogen: breiterer Farbring + Prismenlicht, das über die Karte zieht */
 
-.gcard.frame-rainbow {
-  animation: none;
-  box-shadow: 0 0 18px rgb(255 120 200 / 0.45), 0 0 30px rgb(90 180 255 / 0.35);
-}
-
 .gcard.frame-rainbow::before {
   content: "";
   position: absolute;
@@ -1364,8 +1346,8 @@
   animation: crown-glow 2.4s ease-in-out infinite;
   will-change: opacity;
 }
-@media (prefers-reduced-motion: reduce) {
 
+@media (prefers-reduced-motion: reduce) {
   .gcard.frame-holo::before,
   .gcard.frame-rainbow::before,
   .gcard.frame-royal .gcard-body::before {
@@ -1552,8 +1534,8 @@
   font-weight: 800;
   color: var(--accent);
 }
-@media (prefers-reduced-motion: reduce) {
 
+@media (prefers-reduced-motion: reduce) {
   .quiz-img {
     transition: none;
   }

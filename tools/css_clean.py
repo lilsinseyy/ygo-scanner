@@ -1,4 +1,4 @@
-"""Räumt style.css auf, ohne das Ergebnis im Browser zu verändern.
+"""Räumt eine CSS-Datei auf, ohne das Ergebnis im Browser zu verändern.
 
 Nur Umbauten, die nach den Kaskaden-Regeln garantiert nichts ändern:
   1. Tote Deklarationen löschen: Dieselbe Eigenschaft wird für exakt denselben
@@ -9,7 +9,10 @@ Nur Umbauten, die nach den Kaskaden-Regeln garantiert nichts ändern:
   4. Doppelte @keyframes: nur die letzte (gültige) behalten.
   5. Selektoren entfernen, die nie mehr passen können (übergeben per --drop-regex).
 
-  python3 tools/css_clean.py style.css > neu.css [--drop-regex REGEX]
+Kommentare an Deklarationen wandern mit. Danach mit tools/style_fingerprint.py
+vorher/nachher vergleichen.
+
+  python3 tools/css_clean.py css/05-ordner.css > neu.css [--drop-regex REGEX]
 """
 import re, sys
 
@@ -89,12 +92,21 @@ def tokenize(css):
 
 
 def split_decls(body):
+    """Deklarationen als [eigenschaft, wert, important, kommentar_davor, kommentar_dahinter].
+    Kommentare bleiben an ihrer Deklaration hängen und wandern mit ihr."""
     decls, buf, depth, in_str = [], "", 0, None
-    i = 0
+    before, i = "", 0
     while i < len(body):
         c = body[i]
-        if body.startswith("/*", i):
-            j = body.index("*/", i + 2); i = j + 2; continue
+        if not in_str and body.startswith("/*", i):
+            j = body.index("*/", i + 2)
+            comment = body[i:j + 2]
+            same_line = decls and not buf.strip() and "\n" not in buf
+            if same_line:
+                decls[-1][2] = comment  # steht hinter dem ';' in derselben Zeile
+            else:
+                before += ("\n" if before else "") + comment
+            i = j + 2; continue
         if in_str:
             buf += c
             if c == in_str: in_str = None
@@ -105,18 +117,18 @@ def split_decls(body):
         elif c == ")":
             depth -= 1; buf += c
         elif c == ";" and depth == 0:
-            if buf.strip(): decls.append(buf.strip())
+            if buf.strip(): decls.append([buf.strip(), before, ""]); before = ""
             buf = ""
         else:
             buf += c
         i += 1
-    if buf.strip(): decls.append(buf.strip())
+    if buf.strip(): decls.append([buf.strip(), before, ""])
     out = []
-    for d in decls:
+    for d, pre, post in decls:
         prop, _, val = d.partition(":")
         val = val.strip()
         important = bool(re.search(r"!\s*important\s*$", val))
-        out.append([prop.strip().lower() if not prop.strip().startswith("--") else prop.strip(), val, important])
+        out.append([prop.strip().lower() if not prop.strip().startswith("--") else prop.strip(), val, important, pre, post])
     return out
 
 
@@ -215,7 +227,8 @@ def clean(css, drop_regex=None):
         if not r["alive"]:
             continue
         keep = []
-        for prop, val, imp in reversed(r["decls"]):
+        for decl in reversed(r["decls"]):
+            prop, imp = decl[0], decl[2]
             dead = True
             for s in r["sels"]:
                 ok = False
@@ -229,12 +242,12 @@ def clean(css, drop_regex=None):
             if dead:
                 stats["dead"] += 1
             else:
-                keep.append([prop, val, imp])
+                keep.append(decl)
         keep.reverse()
         # innerhalb einer Regel gleiche Eigenschaft mehrfach → nur letzte behalten, außer Werte-Fallbacks
         r["decls"] = keep
         for s in r["sels"]:
-            for prop, val, imp in r["decls"]:
+            for prop, _, imp, *_ in r["decls"]:
                 d = later.setdefault((s, r["ctx"]), {})
                 d[prop] = d.get(prop, False) or imp
     for r in rules:
@@ -252,7 +265,7 @@ def clean(css, drop_regex=None):
             if not b["alive"] or (tuple(b["sels"]), b["ctx"]) != key:
                 continue
             between = [r for r in alive[a_pos + 1:b_pos] if r["alive"] and may_overlap(r["sels"], a["sels"])]
-            touched = {family(p) for r in between for p, _, _ in r["decls"]}
+            touched = {family(d[0]) for r in between for d in r["decls"]}
             stay = []
             for d in b["decls"]:
                 if family(d[0]) in touched or any(x[0] == d[0] for x in a["decls"]):
@@ -295,8 +308,11 @@ def clean(css, drop_regex=None):
             set_ctx(r["ctx"])
             ind = "  " * len(r["ctx"])
             out.append(ind + (",\n" + ind).join(r["sels"]) + " {\n")
-            for prop, val, imp in r["decls"]:
-                out.append(f"{ind}  {prop}: {val};\n")
+            for prop, val, _, pre, post in r["decls"]:
+                for k, line in enumerate(pre.split("\n") if pre else []):
+                    # Folgezeilen eines mehrzeiligen Kommentars unter den Text der ersten Zeile einrücken
+                    out.append(f"{ind}  {'   ' if k and not line.strip().startswith('/*') else ''}{line.strip()}\n")
+                out.append(f"{ind}  {prop}: {val};" + (f" {post}" if post else "") + "\n")
             out.append(ind + "}\n")
         elif nd[0] == "comment":
             set_ctx(nd[2])

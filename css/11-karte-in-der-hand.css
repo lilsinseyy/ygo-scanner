@@ -29,10 +29,17 @@
   border-radius: 4.5% / 3.1%;
   overflow: hidden;
   background: linear-gradient(160deg, #3a2a12, #1a1209);
-  box-shadow: 0 30px 60px rgb(0 0 0 / 0.65), 0 0 0 1px rgb(255 255 255 / 0.08);
   transform-style: preserve-3d;
   will-change: transform;
   animation: cv-in 0.35s cubic-bezier(.2,.8,.3,1.15) both;
+  /* Kartendicke: zwei Kanten-Schichten, die mit der Neigung zur Seite wandern, dazu ein Schatten,
+     der sich gegen die Neigung verschiebt – die Karte wirkt wie ein echtes Stück Pappe in der Hand */
+  --edge-x: 0;
+  --edge-y: 0;
+  box-shadow: calc(var(--edge-x) * 1px) calc(var(--edge-y) * 1px) 0 0 #e9e3d4,
+    calc(var(--edge-x) * 2px) calc(var(--edge-y) * 2px) 0 0 #b8b09d,
+    calc(var(--edge-x) * -8px) calc(30px + var(--edge-y) * -6px) 60px rgb(0 0 0 / 0.65),
+    0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
 @keyframes cv-in {
@@ -142,19 +149,7 @@
   color: #a8977a;
 }
 
-/* Kartendicke: zwei Kanten-Schichten, die mit der Neigung zur Seite wandern, dazu ein Schatten,
-   der sich gegen die Neigung verschiebt – die Karte wirkt wie ein echtes Stück Pappe in der Hand */
-
-.cv-card {
-  --edge-x: 0;
-  --edge-y: 0;
-  box-shadow: calc(var(--edge-x) * 1px) calc(var(--edge-y) * 1px) 0 0 #e9e3d4,
-    calc(var(--edge-x) * 2px) calc(var(--edge-y) * 2px) 0 0 #b8b09d,
-    calc(var(--edge-x) * -8px) calc(30px + var(--edge-y) * -6px) 60px rgb(0 0 0 / 0.65),
-    0 0 0 1px rgb(255 255 255 / 0.08);
-}
 @media (prefers-reduced-motion: reduce) {
-
   .cv-card {
     animation: none;
   }

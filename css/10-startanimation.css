@@ -369,8 +369,8 @@
   80% { opacity: 1; }
   100% { opacity: 0; transform: translate3d(var(--tx), var(--ty), 320px) rotateY(540deg) rotateZ(var(--rz)) scale(1.1); }
 }
-@media (prefers-reduced-motion: reduce) {
 
+@media (prefers-reduced-motion: reduce) {
   .intro {
     display: none;
   }

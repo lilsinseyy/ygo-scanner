@@ -6,6 +6,7 @@
 .result,
 .pagescan {
   padding: 16px;
+  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 
 /* ---------- Scanner ---------- */
@@ -42,38 +43,8 @@
   transition: opacity 0.2s;
 }
 
-.scan-hint,
-.camera-off {
-  position: absolute;
-  left: 0;
-  right: 0;
-  margin: 0;
-  text-align: center;
-  font-size: 0.85rem;
-  color: #fff;
-  pointer-events: none;
-}
-
-.scan-hint {
-  bottom: 2%;
-  text-shadow: 0 1px 3px #000;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.camera-off {
-  top: 50%;
-  transform: translateY(-50%);
-  color: #8a8fa0;
-}
-
-.camera-wrap.active .scan-frame,
-.camera-wrap.active .scan-hint {
+.camera-wrap.active .scan-frame {
   opacity: 1;
-}
-
-.camera-wrap.active .camera-off {
-  display: none;
 }
 
 .torch {
@@ -242,8 +213,8 @@
   width: 100%;
   color: var(--bad);
 }
-@media (min-width: 720px) {
 
+@media (min-width: 720px) {
   /* ---------- Größere Bildschirme ---------- */
 
   .camera-wrap {
@@ -280,21 +251,6 @@
 .series-info {
   font-size: 0.85rem;
   color: var(--text-muted);
-}
-
-.series-info select {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 1rem;
-}
-
-.series-info {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -303,6 +259,13 @@
 }
 
 .series-info select {
+  width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
   min-height: 40px;
   font-size: 0.9rem;
 }
@@ -317,7 +280,6 @@
   border: 1px solid transparent;
   border-radius: 16px;
   background-clip: padding-box;
-  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
 }
 
 .scanner::before,
@@ -489,8 +451,8 @@
   font-size: 0.8rem;
   color: #b6a789;
 }
-@media (prefers-reduced-motion: no-preference) {
 
+@media (prefers-reduced-motion: no-preference) {
   .placeholder-card {
     animation: placeholder-glow 3s ease-in-out infinite;
   }

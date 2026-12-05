@@ -81,6 +81,12 @@ def test_translations_complete():
     assert r.returncode == 0, r.stdout
 
 
+def test_css_without_leftovers():
+    """Tote Regeln, ungenutzte Variablen und Animationen, Doppeltes im CSS (tools/css_check.py)."""
+    r = run(sys.executable, "tools/css_check.py")
+    assert r.returncode == 0, r.stdout
+
+
 @pytest.mark.skipif(not shutil.which("node"), reason="Node nicht installiert")
 def test_unit_tests():
     """Einzeltests der Rechenlogik (tests/unit/, Test-Runner von Node)."""
