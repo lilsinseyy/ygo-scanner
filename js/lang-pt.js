@@ -1,8 +1,7 @@
 // Portugiesisch. Schlüssel ist der deutsche Text; fehlt einer, bleibt es deutsch.
+// i18n.js lädt die Datei nur, wenn die App auf Portugiesisch läuft.
 
-import { I18N_DATA } from './i18n.js';
-
-I18N_DATA.pt = {
+export default {
   "Lichttest": "Teste de luz",
   "Scheint nur wenig, gedämpftes Licht durch?": "Passa apenas um pouco de luz suave?",
   "Halte die Taschenlampe deines Handys im dunklen Raum direkt hinter die Karte. Echte Karten lassen meist nur wenig gedämpftes Licht durch, viele Fälschungen leuchten deutlich heller. Am aussagekräftigsten im direkten Vergleich mit einer sicher echten Karte.": "Numa divisão escura, segura a lanterna do telemóvel mesmo atrás da carta. As cartas verdadeiras deixam passar normalmente só um pouco de luz suave; muitas falsificações brilham bastante mais. O mais revelador é comparar diretamente com uma carta que sabes ser verdadeira.",

@@ -1,8 +1,7 @@
 // Französisch. Schlüssel ist der deutsche Text; fehlt einer, bleibt es deutsch.
+// i18n.js lädt die Datei nur, wenn die App auf Französisch läuft.
 
-import { I18N_DATA } from './i18n.js';
-
-I18N_DATA.fr = {
+export default {
   "Lichttest": "Test de lumière",
   "Scheint nur wenig, gedämpftes Licht durch?": "Ne laisse-t-elle passer qu'un peu de lumière tamisée ?",
   "Halte die Taschenlampe deines Handys im dunklen Raum direkt hinter die Karte. Echte Karten lassen meist nur wenig gedämpftes Licht durch, viele Fälschungen leuchten deutlich heller. Am aussagekräftigsten im direkten Vergleich mit einer sicher echten Karte.": "Dans une pièce sombre, tiens la lampe de ton téléphone juste derrière la carte. Les vraies cartes ne laissent généralement passer qu'un peu de lumière tamisée, beaucoup de contrefaçons brillent nettement plus. Le plus parlant : comparer directement avec une carte dont tu es sûr qu'elle est authentique.",

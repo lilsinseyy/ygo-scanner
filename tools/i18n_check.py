@@ -66,9 +66,12 @@ def html_keys():
     return parser.keys
 
 
+LANG_START = 'export default {'  # so beginnt das Wörterbuch in js/lang-xx.js
+
+
 def load_lang(lang):
     src = open(os.path.join(ROOT, 'js', f'lang-{lang}.js'), encoding='utf-8').read()
-    body = src[src.index('= {') + 2: src.rindex('}') + 1]
+    body = src[src.index(LANG_START) + len(LANG_START) - 1: src.rindex('}') + 1]  # ab der öffnenden Klammer
     body = re.sub(r',\s*}$', '}', body.strip())
     return json.loads(body)
 
@@ -76,7 +79,7 @@ def load_lang(lang):
 def write_lang(lang, data):
     path = os.path.join(ROOT, 'js', f'lang-{lang}.js')
     src = open(path, encoding='utf-8').read()
-    head = src[:src.index('= {') + 3]
+    head = src[:src.index(LANG_START) + len(LANG_START)]
     body = ''.join(f'  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)},\n' for k, v in data.items())
     open(path, 'w', encoding='utf-8').write(head + '\n' + body + '};\n')
 

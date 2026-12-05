@@ -44,13 +44,17 @@ TINY_BUTTONS = """[...document.querySelectorAll('button')].filter((e) => e.offse
 
 
 def module_order(name="main.js", visited=None, order=None):
-    """Module in Ladereihenfolge: Tiefensuche über die import-Zeilen ab main.js."""
+    """Module in Ladereihenfolge: Tiefensuche über die import-Zeilen ab main.js.
+    Nachgeladene Module (import(`./lang-${…}.js`)) zählen mit allen Dateien, die zum Muster passen."""
     visited = visited if visited is not None else set()
     order = order if order is not None else []
     if name not in visited:
         visited.add(name)
         code = open(os.path.join(ROOT, "js", name), encoding="utf-8").read()
-        for dep in re.findall(r"^import (?:\{[^}]*\} from )?'\./([^']+)';$", code, re.M):
+        deps = re.findall(r"^import (?:\{[^}]*\} from )?'\./([^']+)';$", code, re.M)
+        for prefix, suffix in re.findall(r"import\(`\./([\w-]*)\$\{[^}]+\}([\w.-]*)`\)", code):
+            deps += sorted(f for f in os.listdir(os.path.join(ROOT, "js")) if f.startswith(prefix) and f.endswith(suffix))
+        for dep in deps:
             module_order(dep, visited, order)
         order.append(name)
     return order

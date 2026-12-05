@@ -1,8 +1,7 @@
 // Italienisch. Schlüssel ist der deutsche Text; fehlt einer, bleibt es deutsch.
+// i18n.js lädt die Datei nur, wenn die App auf Italienisch läuft.
 
-import { I18N_DATA } from './i18n.js';
-
-I18N_DATA.it = {
+export default {
   "Lichttest": "Test della luce",
   "Scheint nur wenig, gedämpftes Licht durch?": "Passa solo poca luce attenuata?",
   "Halte die Taschenlampe deines Handys im dunklen Raum direkt hinter die Karte. Echte Karten lassen meist nur wenig gedämpftes Licht durch, viele Fälschungen leuchten deutlich heller. Am aussagekräftigsten im direkten Vergleich mit einer sicher echten Karte.": "In una stanza buia tieni la torcia del telefono direttamente dietro la carta. Le carte vere di solito lasciano passare solo poca luce attenuata, molti falsi si illuminano molto di più. Il confronto diretto con una carta sicuramente autentica è il più significativo.",

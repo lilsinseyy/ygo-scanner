@@ -1,9 +1,4 @@
 import { _t, initLanguage } from './i18n.js';
-import './lang-en.js';
-import './lang-fr.js';
-import './lang-it.js';
-import './lang-es.js';
-import './lang-pt.js';
 import { CONFIG, els, IS_NATIVE, session } from './core.js';
 import { initIcons } from './icons.js';
 import { initCamera } from './camera.js';

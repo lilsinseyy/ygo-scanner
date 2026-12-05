@@ -1,8 +1,7 @@
 // Englisch. Schlüssel ist der deutsche Text; fehlt einer, bleibt es deutsch.
+// i18n.js lädt die Datei nur, wenn die App auf Englisch läuft.
 
-import { I18N_DATA } from './i18n.js';
-
-I18N_DATA.en = {
+export default {
   "Lichttest": "Light test",
   "Scheint nur wenig, gedämpftes Licht durch?": "Does only a little, dim light shine through?",
   "Halte die Taschenlampe deines Handys im dunklen Raum direkt hinter die Karte. Echte Karten lassen meist nur wenig gedämpftes Licht durch, viele Fälschungen leuchten deutlich heller. Am aussagekräftigsten im direkten Vergleich mit einer sicher echten Karte.": "In a dark room, hold your phone's flashlight directly behind the card. Real cards usually let only a little dim light through; many fakes glow much brighter. Most telling in a direct comparison with a card you know is real.",

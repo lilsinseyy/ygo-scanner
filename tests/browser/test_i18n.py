@@ -27,8 +27,17 @@ def visit_all_tabs(app):
         app.tab(tab)
 
 
+def loaded_languages(app):
+    """Merkt sich, welche Sprachdateien die Seite anfordert (vor dem Öffnen aufrufen)."""
+    seen = set()
+    app.page.on("request", lambda r: seen.update(re.findall(r"/js/(lang-\w+)\.js", r.url)))
+    return seen
+
+
 def test_englisches_handy(new_app):
-    app = new_app(locale="en-US").open(STORAGE)
+    app = new_app(locale="en-US")
+    seen = loaded_languages(app)
+    app.open(STORAGE)
     assert app.js("[LANG, document.documentElement.lang, LOCALE]") == ["en", "en", "en-GB"]
     assert app.js("[document.querySelector('#viewBinder').textContent, _t('Karte hinzufügen'), pl(3, 'Karte', 'Karten'), pl(2, 'Booster', 'Booster')]") == [
         "Binder", "Add card", "3 cards", "2 boosters"]
@@ -43,6 +52,7 @@ def test_englisches_handy(new_app):
     with app.page.expect_navigation():
         app.js("setAppLanguage('fr')")
     app.ready()
+    assert seen == {"lang-en", "lang-fr"}  # erst Englisch, nach dem Umstellen Französisch
     assert app.js("[LANG, document.getElementById('appLanguage').value, document.getElementById('language').value, euro.format(1234.5)]") == [
         "fr", "fr", "FR", "1.234,50\xa0€"]
     assert app.js("[document.querySelector('#viewBinder').textContent, pl(1, 'Karte', 'Karten'), pl(2, 'Karte', 'Karten')]") == ["Classeur", "1 carte", "2 cartes"]
@@ -69,3 +79,27 @@ def test_deutsch_bleibt_deutsch(new_app):
     app = new_app().open(STORAGE)
     assert app.js("[LANG, document.querySelector('#viewBinder').textContent, pl(2, 'Booster', 'Booster'), euro.format(1234.5)]") == [
         "de", "Ordner", "2 Booster", "1.234,50\xa0€"]
+
+
+@pytest.mark.parametrize("locale, files", [("de-DE", set()), ("en-US", {"lang-en"}), ("fr-FR", {"lang-fr"})])
+def test_nur_die_eigene_sprache_wird_geladen(new_app, locale, files):
+    app = new_app(locale=locale)
+    seen = loaded_languages(app)
+    app.open(STORAGE)
+    assert seen == files
+
+
+def test_texte_beim_laden_der_module_sind_uebersetzt(new_app):
+    # Rangnamen und Gegnerstufen werden schon beim Laden von ranks.js übersetzt –
+    # das Wörterbuch muss also vor allen anderen Modulen da sein
+    app = new_app(locale="en-US").open(STORAGE)
+    assert app.js("[RANKS[0].name, RANKS[10].name, DIFFICULTY[0].label]") == ["Rookie", "Pharaoh", "Easy"]
+
+
+def test_fehlende_sprachdatei_startet_auf_deutsch(new_app):
+    # z. B. offline, bevor die Datei zwischengespeichert war: lieber deutsch als gar nicht
+    app = new_app(locale="fr-FR")
+    app.context.route("**/js/lang-fr.js", lambda r: r.fulfill(status=404, body=""))
+    app.open(STORAGE)
+    assert app.js("[LANG, document.documentElement.lang, _t('Karte hinzufügen'), RANKS[0].name]") == ["fr", "de", "Karte hinzufügen", "Neuling"]
+    assert app.js("document.querySelector('#viewBinder').textContent") == "Ordner"

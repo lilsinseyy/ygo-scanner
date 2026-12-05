@@ -13,7 +13,8 @@ import uuid
 from urllib.parse import parse_qs, urlparse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-MODULES = sorted(f for f in os.listdir(os.path.join(ROOT, "js")) if f.endswith(".js"))
+# ohne die Sprachdateien: die lädt die App selbst, und nur die gewählte
+MODULES = sorted(f for f in os.listdir(os.path.join(ROOT, "js")) if f.endswith(".js") and not f.startswith("lang-"))
 PHONE = {"width": 390, "height": 844}
 SMALL_PHONE = {"width": 360, "height": 780}
 
