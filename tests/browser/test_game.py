@@ -100,6 +100,8 @@ def test_partie_rang_und_belohnungen(app):
     app.tab("spielen")
     pg.click("#viewGame")
     expect(pg.locator("#gameSetupInfo")).to_have_text("18 Karten in deinen Sammlungen – die Werte werden beim Start geladen.")
+    # als Neuling nur der leichteste Gegner (nach der ersten Partie kann je nach Ausgang schon mehr frei sein)
+    assert enabled(app, "gameDifficulty") == ["0"]
     pg.click("#gameStart")
     expect(pg.locator("#gameBoard")).to_be_visible()
     expect(pg.locator("#gameScore")).to_have_text(re.compile(r"Runde 1/15 · Du \d+ Karten · Computer \d+ Karten"))
@@ -114,7 +116,6 @@ def test_partie_rang_und_belohnungen(app):
     pg.click("[data-game='restart']")
     expect(pg.locator("#gameSetup")).to_be_visible()
     rank = pg.locator("#gameProfile .rank-head")
-    assert len(enabled(app, "gameDifficulty")) == 1  # als Neuling nur der leichteste Gegner
 
     # Rang und Ass nachstellen
     app.js("(() => { const p = getProfile(); p.xp = 1200; p.wins = Math.max(p.wins, 1); p.cardWins = { e1: 5, e2: 1 }; saveProfile(p); renderCollection() })()")
