@@ -271,7 +271,8 @@ export function initCardDialog() {
   els.fGradeCompany.addEventListener('change', updateGradeFields);
   els.fArtworks.addEventListener('click', handleArtworkClick);
   els.addSealed.addEventListener('click', () => openCardDialog({ kind: 'sealed' }));
-  els.cardDialog.addEventListener('close', () => { editingId = null; });
+  // close kommt verzögert – wurde der Dialog inzwischen wieder geöffnet, gilt das neue editingId
+  els.cardDialog.addEventListener('close', () => { if (!els.cardDialog.open) editingId = null; });
   // Tippen auf den abgedunkelten Hintergrund schließt den Dialog
   els.cardDialog.addEventListener('click', (event) => {
     if (event.target === els.cardDialog) closeCardDialog();

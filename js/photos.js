@@ -11,6 +11,8 @@ export const PhotoDB = (() => {
   return {
     get: kv.get,
     set: kv.set,
+    /** @param {string} id @param {string} photo */
+    setIfMissing: (id, photo) => kv.setIfMissing(id, photo, isPhoto),
     remove: kv.remove,
     keys: kv.keys,
     all: kv.entries, // alle Fotos als { id: dataUrl } – für das Backup
@@ -20,22 +22,12 @@ export const PhotoDB = (() => {
 /** @param {unknown} v @returns {v is string} */
 export const isPhoto = (v) => typeof v === 'string' && v.startsWith('data:image/') && v.length < 12_000_000;
 
-/** @type {Map<string, Promise<void>>} laufende Foto-Speicherungen je Eintrag */
-const photoWrites = new Map();
-
 // Scan-Foto zu einem Eintrag – ein vorhandenes Foto bleibt (sonst ersetzt der zweite Scan
-// derselben Karte das Foto des ersten). Je Eintrag nacheinander: Kommen zwei Scans schnell
-// hintereinander, sähen sonst beide „noch kein Foto“ und der zweite gewönne.
-/** @param {string} id @param {string} photo @returns {Promise<void>} */
+// derselben Karte das Foto des ersten). Die Speicherung wird sofort angelegt, spätere Lesevorgänge
+// (z. B. der Ordner) sehen das Foto also schon.
+/** @param {string} id @param {string} photo */
 export function addPhotoIfMissing(id, photo) {
-  const write = (photoWrites.get(id) ?? Promise.resolve()).then(async () => {
-    if (!isPhoto(await PhotoDB.get(id).catch(() => null))) await PhotoDB.set(id, photo);
-  });
-  const queued = write.catch(() => {}).finally(() => {
-    if (photoWrites.get(id) === queued) photoWrites.delete(id);
-  });
-  photoWrites.set(id, queued);
-  return write;
+  return PhotoDB.setIfMissing(id, photo);
 }
 
 /* Fotoqualität (längste Seite in Pixeln) – einstellbar in den Einstellungen */

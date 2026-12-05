@@ -80,6 +80,13 @@ export function idbKV(name, store) {
     get: (key) => run('readonly', (s) => s.get(key)).catch(() => null),
     /** @param {IDBValidKey} key @param {unknown} value */
     set: (key, value) => run('readwrite', (s) => s.put(value, key)).catch(() => null),
+    // Nur schreiben, wenn unter key noch nichts liegt, das bleiben soll. Prüfen und Schreiben in einer
+    // Transaktion: Schreib-Transaktionen laufen nacheinander, dazwischen kann also nichts passieren.
+    /** @param {IDBValidKey} key @param {unknown} value @param {(old: unknown) => boolean} keep */
+    setIfMissing: (key, value, keep) => run('readwrite', (s) => {
+      const old = s.get(key);
+      old.onsuccess = () => { if (!keep(old.result)) s.put(value, key); };
+    }).catch(() => null),
     /** @param {IDBValidKey} key */
     remove: (key) => run('readwrite', (s) => s.delete(key)).catch(() => null),
     /** @returns {Promise<IDBValidKey[]>} */

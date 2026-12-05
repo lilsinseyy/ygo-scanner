@@ -24,10 +24,9 @@ ENTRIES = "getCollection().map(e => [e.rarity, e.imageId, e.quantity])"
 
 
 def photo_of(app, entry_id):
-    """Foto eines Eintrags, nachdem alle laufenden Speicherungen fertig sind (die Warteschlange je Eintrag
-    arbeitet der Reihe nach – ein weiterer Auftrag wartet also auf alle vorherigen und ändert selbst nichts,
-    weil dann schon ein Foto da ist)."""
-    return app.js(f"addPhotoIfMissing('{entry_id}', 'data:image/jpeg;base64,/9j/SPAETER').then(() => PhotoDB.get('{entry_id}'))")
+    """Foto eines Eintrags. Kein Warten nötig: IndexedDB beantwortet ein Lesen erst nach allen Schreib-
+    vorgängen, die vorher angelegt wurden – genau darauf verlässt sich auch der Ordner."""
+    return app.js(f"PhotoDB.get('{entry_id}')")
 
 
 def jpeg(color):
@@ -69,6 +68,12 @@ def test_foto_des_ersten_scans_bleibt(app):
     # eine andere Seltenheit ist ein eigener Eintrag mit eigenem Foto
     other = app.js(f"addToCollection({{ ...{CARD}, rarity: 'Secret Rare', photo: '{PHOTO_B}' }})")
     assert photo_of(app, other["entryId"]) == PHOTO_B
+
+
+def test_foto_ist_sofort_lesbar(app):
+    # Der Ordner liest Fotos direkt nach dem Hinzufügen – das Speichern muss also vorher angelegt sein
+    assert app.js(f"(() => {{ addPhotoIfMissing('neu', '{PHOTO_A}'); return PhotoDB.get('neu'); }})()") == PHOTO_A
+    assert app.js(f"(() => {{ addPhotoIfMissing('neu', '{PHOTO_B}'); return PhotoDB.get('neu'); }})()") == PHOTO_A
 
 
 def test_foto_bleibt_beim_hinzufuegen_ueber_den_dialog(app):
@@ -144,6 +149,15 @@ def test_artwork_auswahl_im_dialog(new_app):
     pg.click(f"#fArtworks button[data-image='{DM}']")
     pg.click("#cardForm [type=submit]")
     assert app.js("getCollection().find(e => e.id === 'dm').imageId") is None
+
+    # Speichern und sofort wieder öffnen: das verzögerte close-Ereignis darf den neuen Dialog nicht zurücksetzen
+    app.js("(() => { openCardDialog(getCollection().find(e => e.id === 'dm'), 'dm'); "
+           "document.querySelector('#cardForm [type=submit]').click(); "
+           "openCardDialog(getCollection().find(e => e.id === 'dm'), 'dm'); })()")
+    expect(buttons).to_have_count(3)
+    pg.click(f"#fArtworks button[data-image='{DM_ALT}']")
+    pg.click("#cardForm [type=submit]")
+    assert app.js("getCollection().map(e => [e.id, e.imageId])") == [["dm", DM_ALT], ["pot", None]]  # bearbeitet, kein neuer Eintrag
 
     # Karte mit nur einem Artwork: keine Auswahl
     with pg.expect_response(lambda r: f"id={POT}" in r.url):
