@@ -58,10 +58,6 @@
   font-size: 1.3rem;
 }
 
-.cv-empty[hidden] {
-  display: none;
-}
-
 /* Holo-Folie: großes Regenbogenmuster, das beim Kippen über die Karte wandert */
 
 .cv-foil-clip {
@@ -138,10 +134,6 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
-}
-
-.cv-actions button[hidden] {
-  display: none;
 }
 
 .cv-hint {

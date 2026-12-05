@@ -69,10 +69,6 @@
   border-radius: 12px;
 }
 
-.auth-reference[hidden] {
-  display: none;
-}
-
 .auth-reference small {
   color: var(--text-muted);
   font-size: 0.8rem;
@@ -319,10 +315,6 @@
   background: #000;
 }
 
-.grading-stage[hidden] {
-  display: none;
-}
-
 .grading-stage img {
   display: block;
   width: 100%;
@@ -502,21 +494,12 @@
   image-rendering: pixelated;
 }
 
-.loupe[hidden] {
-  display: none;
-}
-
 .grading-tools {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   margin-top: 8px;
-}
-
-.grading-tools[hidden],
-.grading-nudge[hidden] {
-  display: none;
 }
 
 .grading-nudge {

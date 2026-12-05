@@ -315,10 +315,6 @@
   margin: 0 0 12px;
 }
 
-.recap-banner[hidden] {
-  display: none;
-}
-
 .recap-banner-open {
   display: grid;
   gap: 2px;

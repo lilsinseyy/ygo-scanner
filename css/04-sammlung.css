@@ -11,10 +11,6 @@
   border-color: var(--accent);
 }
 
-.add-button[hidden] {
-  display: none;
-}
-
 /* ---------- Sammlung ---------- */
 
 .stats {
@@ -206,10 +202,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin-bottom: 10px;
-}
-
-.coll-menu[hidden] {
-  display: none;
 }
 
 .entry-tags {
@@ -405,10 +397,6 @@
   margin-top: 10px;
 }
 
-.sell-button[hidden] {
-  display: none;
-}
-
 .balance-list {
   list-style: none;
   padding: 0;
@@ -459,10 +447,6 @@
 
 .kind-switch {
   margin-bottom: 10px;
-}
-
-.sealed-only[hidden] {
-  display: none !important;
 }
 
 #cardForm .grade-row {

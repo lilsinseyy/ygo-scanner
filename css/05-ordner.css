@@ -928,10 +928,6 @@
   border-radius: 12px;
 }
 
-.goal-form[hidden] {
-  display: none;
-}
-
 .goal-form select,
 .goal-form input {
   min-width: 0;

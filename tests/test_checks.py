@@ -8,7 +8,7 @@ import sys
 
 import pytest
 
-from conftest import ROOT
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 JS_FILES = sorted(glob.glob(os.path.join(ROOT, "js", "*.js")))
 

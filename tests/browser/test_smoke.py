@@ -1,0 +1,104 @@
+"""Rundgang durch die ganze App: Struktur, alle Bereiche, kleine Bildschirme, hell/dunkel,
+App- und Web-Version, Offline-Start."""
+import os
+import re
+
+import pytest
+
+from app import ROOT
+
+HTML = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
+SW = open(os.path.join(ROOT, "sw.js"), encoding="utf-8").read()
+NATIVE = ("window.Capacitor={isNativePlatform:()=>true,Plugins:{Filesystem:{writeFile:async()=>({uri:'x'}),readFile:async()=>{throw new Error('x')}},"
+          "Share:{share:async()=>{}},CardOcr:{recognize:async()=>({text:'',lines:[]})},DriveAuth:{authorize:async()=>({accessToken:'t'})}}};")
+STORAGE = {
+    "ygo.lastBackup": "2026-12-01T00:00:00.000Z",
+    "ygo.collection": [{"id": "a", "name": "Dunkler Magier mit einem extrem langen Kartennamen der nicht umbrechen will", "code": "LOB-DE005",
+                        "quantity": 2, "price": 5, "cardId": 46986414, "archetype": "Dark Magician", "grading": {"ceiling": 8, "lr": 58, "tb": 52}},
+                       {"id": "w", "name": "Topf der Gier", "quantity": 1, "collectionId": "wishlist", "target": 1}],
+    "ygo.decks": [{"id": "d", "name": "Testdeck", "main": [{"id": 1, "name": "X", "qty": 3}], "extra": [], "side": []}],
+}
+VIEWS = [
+    ("scan", ["#sub-scan", "#sub-preis", "#sub-echtheit", "#viewGrading", "#viewAuth"]),
+    ("sammlung", ["#viewList", "#viewBinder", "#viewProgress", "#viewValue"]),
+    ("decks", ["#viewDecks", "#viewBanlist"]),
+    ("handel", ["#viewTrade", "#viewShop", "#viewBooster"]),
+    ("spielen", ["#viewGame", "#viewDuel"]),
+    ("einstellungen", [None]),
+]
+# Prüfungen je Ansicht: liefern jeweils eine Liste von Funden
+TOO_WIDE = """(() => { const w = innerWidth; if (document.documentElement.scrollWidth - w <= 1) return [];
+  return [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > w + 1 && getComputedStyle(e).position !== 'fixed' })
+    .slice(0, 3).map((e) => e.tagName + (e.id ? '#' + e.id : '') + '.' + [...e.classList].join('.')) })()"""
+UNNAMED = """[...document.querySelectorAll('button,select,input:not([type=hidden])')].filter((e) => e.offsetParent
+  && !(e.textContent.trim() || e.getAttribute('aria-label') || e.labels?.length || e.title || e.placeholder)).map((e) => e.id || e.className).slice(0, 5)"""
+MISSING_ICONS = "[...new Set([...document.querySelectorAll('use')].map((u) => u.getAttribute('href')))].filter((h) => !document.querySelector(h))"
+TINY_BUTTONS = """[...document.querySelectorAll('button')].filter((e) => e.offsetParent && e.getBoundingClientRect().height > 0
+  && e.getBoundingClientRect().height < 24 && !e.closest('.toast')).map((e) => (e.id || e.textContent.trim()).slice(0, 20)).slice(0, 5)"""
+
+
+def module_order(name="main.js", visited=None, order=None):
+    """Module in Ladereihenfolge: Tiefensuche über die import-Zeilen ab main.js."""
+    visited = visited if visited is not None else set()
+    order = order if order is not None else []
+    if name not in visited:
+        visited.add(name)
+        code = open(os.path.join(ROOT, "js", name), encoding="utf-8").read()
+        for dep in re.findall(r"^import (?:\{[^}]*\} from )?'\./([^']+)';$", code, re.M):
+            module_order(dep, visited, order)
+        order.append(name)
+    return order
+
+
+def test_struktur():
+    ids = re.findall(r'\sid="([^"]+)"', HTML)
+    assert sorted({i for i in ids if ids.count(i) > 1}) == [], "doppelte IDs"
+    assert [t for t in re.findall(r'<label[^>]*\sfor="([^"]+)"', HTML) if t not in ids] == [], "label for= ohne Element"
+    assert '<script type="module" src="js/main.js"></script>' in HTML
+    modules = [f"js/{m}" for m in module_order()]
+    assert [m for m in modules if f"'./{m}'" not in SW] == [], "fehlt in sw.js (offline nicht verfügbar)"
+    files = [f"js/{f}" for f in os.listdir(os.path.join(ROOT, "js")) if f.endswith(".js")]
+    assert [f for f in files if f not in modules] == [], "wird nirgends importiert"
+    core = open(os.path.join(ROOT, "js", "core.js"), encoding="utf-8").read()
+    versions = {re.search(r"Version (\d+\.\d+)<", HTML).group(1), re.search(r"APP_VERSION = '(\d+\.\d+)", core).group(1),
+                re.search(r"VERSION = 'v(\d+\.\d+)", SW).group(1)}
+    assert len(versions) == 1, f"Versionen uneinheitlich: {versions}"
+
+
+@pytest.mark.parametrize("scheme, native, width", [("dark", True, 360), ("light", True, 412), ("light", False, 390)],
+                         ids=["App dunkel 360", "App hell 412", "Web hell 390"])
+def test_rundgang(new_app, scheme, native, width):
+    app = new_app(init=NATIVE if native else None, viewport={"width": width, "height": 800}, color_scheme=scheme)
+    console = []
+    app.page.on("console", lambda m: m.type == "error" and not re.search(r"Failed to load resource|ERR_|net::|fetch|CORS", m.text)
+                and console.append(m.text[:150]))
+    app.open(STORAGE)
+    pg = app.page
+    problems = []
+    for tab, subs in VIEWS:
+        app.tab(tab)
+        for sub in subs:
+            if sub:
+                pg.click(sub)
+            # aufklappbare Bereiche (z. B. „Alle Belohnungen“) mitprüfen
+            app.js("document.querySelectorAll('main details:not([open])').forEach((d) => { if (d.offsetParent) d.open = true })")
+            pg.wait_for_timeout(250)  # Inhalte, die beim Aufklappen nachgeladen werden
+            where = f"{tab} {sub or ''}".strip()
+            for label, check in [("zu breit", TOO_WIDE), ("Bedienelemente ohne Namen", UNNAMED),
+                                 ("Symbole fehlen", MISSING_ICONS), ("sehr kleine Knöpfe", TINY_BUTTONS)]:
+                found = app.js(check)
+                if found:
+                    problems.append(f"{where}: {label} {found}")
+    assert problems == []
+    assert console == [], "Fehler in der Konsole"
+
+
+def test_offline_start(new_app):
+    # erster Besuch lädt alles in den Zwischenspeicher, danach ohne Netz starten
+    app = new_app(service_workers="allow").open()
+    app.wait("navigator.serviceWorker.ready.then(() => true)")
+    app.reload()  # jetzt vom Service Worker gesteuert
+    app.wait("navigator.serviceWorker.controller !== null")
+    app.context.set_offline(True)
+    app.reload()
+    assert app.js("typeof initGame === 'function' && typeof initCloud === 'function' && !!document.querySelector('#tab-scan')")

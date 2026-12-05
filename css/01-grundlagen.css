@@ -5,6 +5,11 @@
    Mobile-first · Dark (Standard) & Light Theme
    ========================================================= */
 
+/* hidden heißt immer unsichtbar – auch bei Elementen, denen eine Regel display: flex o. Ä. gibt */
+[hidden] {
+  display: none !important;
+}
+
 :root,
 [data-theme="dark"] {
   --bg: #0c0a08;
@@ -387,10 +392,6 @@ dialog {
   font-weight: 600;
 }
 
-.app-download[hidden] {
-  display: none;
-}
-
 /* ---------- Menü (Tabs) ---------- */
 
 .tab-panel {
@@ -398,10 +399,6 @@ dialog {
   flex-direction: column;
   gap: 16px;
   isolation: isolate;
-}
-
-.tab-panel[hidden] {
-  display: none;
 }
 
 .tabbar {
@@ -464,10 +461,6 @@ dialog {
   font-size: 0.9rem;
 }
 
-.update-banner[hidden] {
-  display: none;
-}
-
 .update-banner span {
   flex: 1;
   min-width: 0;
@@ -505,17 +498,9 @@ dialog {
   font-size: 0.9rem;
 }
 
-.toast[hidden] {
-  display: none;
-}
-
 .toast span {
   flex: 1;
   min-width: 0;
-}
-
-.toast button[hidden] {
-  display: none;
 }
 
 /* ---------- Decks ---------- */
@@ -713,10 +698,6 @@ dialog::backdrop {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.last-scan[hidden] {
-  display: none;
 }
 
 /* ---------- Grading-Check ---------- */
@@ -917,11 +898,6 @@ dialog::backdrop {
   }
 }
 
-.card-only[hidden],
-.grade-row input[hidden] {
-  display: none !important;
-}
-
 /* ---------- Große Sammlungen: Liste seitenweise ---------- */
 
 .load-more {
@@ -942,10 +918,6 @@ dialog::backdrop {
   border: 1px solid var(--bad);
   background: color-mix(in srgb, var(--bad) 16%, var(--surface));
   box-shadow: var(--shadow);
-}
-
-.save-warning[hidden] {
-  display: none;
 }
 
 /* ---------- Fehlerprotokoll ---------- */

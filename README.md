@@ -37,7 +37,8 @@ Die App gibt es auch als Android-App – mit Google-Texterkennung (ML Kit), die 
   Die Web-Version lädt die Module direkt, ohne Build.
 - `tests/` – alle Tests, Aufruf: `pytest`
   - `tests/unit/` – Einzeltests der Rechenlogik (Test-Runner von Node, laufen in unter einer Sekunde)
-  - `tests/browser/` – Abläufe, die die App im Browser bedienen; die Erwartungen stehen in `tests/expectations.py`
+  - `tests/browser/` – Browser-Tests (Playwright): bedienen die App wie ein Mensch und prüfen jeden Schritt direkt;
+    Hilfen zum Öffnen der App und zum Nachstellen der Kartendatenbank in `tests/browser/app.py`
   - `tests/test_checks.py` – Seitengerüst, Code-Prüfung, Typen, Übersetzungen
 
 ## Hinweise
