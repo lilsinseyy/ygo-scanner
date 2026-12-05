@@ -1,0 +1,66 @@
+name: Web-Version veröffentlichen
+
+# Veröffentlicht die Web-Version (GitHub Pages) – erst, wenn alle Tests bestanden sind.
+# Voraussetzung (einmalig): Settings → Pages → Source: „GitHub Actions“.
+# Läuft bei jeder Änderung an der App, nach einer neuen Bild-Datenbank und auf Knopfdruck
+# unter „Actions“ → „Web-Version veröffentlichen“ → „Run workflow“.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "privacy.html"
+      - "html/**"
+      - "css/**"
+      - "js/**"
+      - "data/**"
+      - "manifest.json"
+      - "sw.js"
+      - "icon-*.png"
+      - ".github/workflows/deploy-pages.yml"
+      - ".github/workflows/tests.yml"
+  # die Bild-Datenbank wird von einem Workflow eingecheckt – solche Commits lösen kein push aus
+  workflow_run:
+    workflows: ["Bild-Datenbank aktualisieren"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    uses: ./.github/workflows/tests.yml
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Seite zusammenstellen (nur was die Web-App braucht)
+        run: |
+          mkdir _site
+          cp -r index.html privacy.html manifest.json sw.js icon-*.png .nojekyll css js data _site/
+          # alles, was der Service Worker offline bereithält, muss dabei sein
+          for f in $(grep -o "'\./[^']*'" sw.js | tr -d "'"); do
+            [ "$f" = "./" ] || [ -e "_site/$f" ] || { echo "fehlt auf der Seite: $f"; exit 1; }
+          done
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

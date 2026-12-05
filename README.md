@@ -23,6 +23,9 @@ Die App gibt es auch als Android-App – mit Google-Texterkennung (ML Kit), die 
   `ANDROID_KEYSTORE_PASSWORD` im Repository – ohne es lassen sich keine Updates bauen
 - Daten der Web-App und der Android-App sind getrennt → per Backup übertragen
 
+Beide Fassungen werden erst veröffentlicht, wenn alle Tests bestanden sind: die APK über
+`build-android.yml`, die Web-Version (GitHub Pages) über `.github/workflows/deploy-pages.yml`.
+
 ## Aufbau
 
 - `js/` – ES-Module, ein Modul je Aufgabe. Einstieg ist `js/main.js`, das alle Module
