@@ -6,17 +6,32 @@
 
   <dialog id="cardViewer" class="card-viewer" aria-label="Karte ansehen">
     <button type="button" id="cardViewerClose" class="cv-close" aria-label="Schließen">✕</button>
-    <div id="cardViewerStage" class="cv-stage">
-      <div id="cardViewerCard" class="cv-card" data-foil="plain">
-        <img id="cardViewerImg" alt="" draggable="false">
-        <div id="cardViewerEmpty" class="cv-empty" hidden></div>
-        <div class="cv-foil-clip"><div id="cardViewerHolo" class="cv-holo"></div></div>
-        <div id="cardViewerGlare" class="cv-glare"></div>
+    <div class="cv-main">
+      <div id="cardViewerStage" class="cv-stage">
+        <div id="cardViewerCard" class="cv-card" data-foil="plain">
+          <img id="cardViewerImg" alt="" draggable="false">
+          <div id="cardViewerEmpty" class="cv-empty" hidden></div>
+          <div class="cv-foil-clip"><div id="cardViewerHolo" class="cv-holo"></div></div>
+          <div id="cardViewerGlare" class="cv-glare"></div>
+        </div>
       </div>
+      <!-- außerhalb der Kippfläche: die fängt den Finger ein und würde den Pfeilen den Klick nehmen -->
+      <button type="button" id="cardViewerPrev" class="cv-nav cv-prev" aria-label="Vorherige Karte" hidden>‹</button>
+      <button type="button" id="cardViewerNext" class="cv-nav cv-next" aria-label="Nächste Karte" hidden>›</button>
     </div>
     <div class="cv-info">
       <h2 id="cardViewerName"></h2>
       <p id="cardViewerMeta"></p>
+      <p id="cardViewerCount" class="cv-count" hidden></p>
+    </div>
+    <div id="cardViewerStrength" class="cv-strength" role="group" aria-labelledby="cardViewerStrengthLabel">
+      <span id="cardViewerStrengthLabel" class="cv-strength-label"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"/></svg><span class="cv-strength-word">Glanz</span></span>
+      <span class="cv-strength-options">
+        <button type="button" data-strength="weak">Schwach</button>
+        <button type="button" data-strength="medium">Mittel</button>
+        <button type="button" data-strength="strong">Stark</button>
+        <button type="button" data-strength="ultra">Ultra</button>
+      </span>
     </div>
     <div class="cv-actions">
       <button type="button" id="cardViewerSwitch" hidden><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Mein Foto zeigen</button>

@@ -61,6 +61,130 @@ def test_karte_in_der_hand(new_app):
     expect(pg.locator("#cardViewer")).to_be_hidden()
 
 
+MANY = {"ygo.collection": [{"id": f"k{i:02d}", "name": f"Karte {i:02d}", "rarity": "Secret Rare", "quantity": 1} for i in range(1, 13)],
+        "ygo.lastBackup": "2026-12-01T00:00:00.000Z"}
+
+
+def test_grossansicht_mit_pfeilen_blaettern(new_app):
+    app = new_app().open(MANY)
+    pg = app.page
+    app.tab("sammlung")
+    pg.click("#viewBinder")
+    order = app.js("filteredCollection().map(e => e.name)")  # Reihenfolge wie im Ordner
+    name, count = pg.locator("#cardViewerName"), pg.locator("#cardViewerCount")
+    pg.click(f"#binderGrid .pocket[data-id='{app.js('filteredCollection()[0].id')}']")
+    expect(count).to_have_text("1 / 12")
+    expect(pg.locator("#cardViewerPrev")).to_be_disabled()
+    pg.click("#cardViewerNext")
+    expect(name).to_have_text(order[1])
+    expect(count).to_have_text("2 / 12")
+    pg.keyboard.press("ArrowRight")  # Tastatur am PC
+    pg.keyboard.press("ArrowRight")
+    expect(count).to_have_text("4 / 12")
+    # schnell hintereinander tippen: es zählt die zuletzt gewählte Karte, kein Bild einer früheren
+    for _ in range(7):
+        pg.click("#cardViewerNext")
+    expect(count).to_have_text("11 / 12")
+    expect(name).to_have_text(order[10])
+    pg.click("#cardViewerNext")
+    expect(count).to_have_text("12 / 12")
+    expect(pg.locator("#cardViewerNext")).to_be_disabled()
+    pg.click("#cardViewerPrev")
+    expect(name).to_have_text(order[10])
+    # schließen: der Ordner schlägt die Seite der zuletzt angesehenen Karte auf
+    pg.click("#cardViewerClose")
+    expect(pg.locator("#binderPageLabel")).to_have_text("Seite 2 / 2")
+
+    # ohne Kartenliste geöffnet (z. B. aus der Set-Übersicht): keine Pfeile, kein Zähler
+    app.js("CardViewer.open(getCollection()[0])")
+    expect(pg.locator("#cardViewer")).to_be_visible()
+    for part in ("#cardViewerPrev", "#cardViewerNext", "#cardViewerCount"):
+        expect(pg.locator(part)).to_be_hidden()
+
+
+def test_langsames_bild_ueberschreibt_nicht_die_aktuelle_karte(new_app):
+    app = new_app().open(MANY)
+    pg = app.page
+    app.tab("sammlung")
+    pg.click("#viewBinder")
+    order = app.js("filteredCollection().map(e => e.id)")
+    names = app.js("filteredCollection().map(e => e.name)")
+    # das Bild der zweiten Karte kommt erst nach 800 ms (z. B. großes Foto)
+    app.js(f"(() => {{ const get = PhotoDB.get; PhotoDB.get = (id) => id === '{order[1]}' ? "
+           "new Promise((ok) => setTimeout(() => ok(get(id)), 800)) : get(id); })()")
+    pg.click(f"#binderGrid .pocket[data-id='{order[0]}']")
+    expect(pg.locator("#cardViewerName")).to_have_text(names[0])
+    pg.click("#cardViewerNext")
+    pg.click("#cardViewerNext")  # weiter, bevor Karte 2 geladen ist
+    expect(pg.locator("#cardViewerName")).to_have_text(names[2])
+    pg.wait_for_timeout(1000)  # Karte 2 ist inzwischen fertig geladen …
+    expect(pg.locator("#cardViewerName")).to_have_text(names[2])  # … und wird trotzdem nicht angezeigt
+    expect(pg.locator("#cardViewerCount")).to_have_text("3 / 12")
+
+def test_seite_dahinter_scrollt_nicht(new_app):
+    collection = [{"id": f"k{i}", "name": f"Karte {i}", "quantity": 1} for i in range(40)]
+    app = new_app().open({"ygo.collection": collection, "ygo.lastBackup": "2026-12-01T00:00:00.000Z"})
+    pg = app.page
+    app.tab("sammlung")
+    pg.click("#viewBinder")
+    app.js("scrollTo(0, 200)")
+    pg.click("#binderGrid .pocket[data-id]")
+    expect(pg.locator("#cardViewer")).to_be_visible()
+    start = app.js("scrollY")
+    box = pg.locator(".cv-info").bounding_box()
+    pg.mouse.move(box["x"] + 10, box["y"] + 5)
+    pg.mouse.wheel(0, 600)
+    pg.wait_for_timeout(300)
+    assert app.js("scrollY") == start
+    pg.click("#cardViewerClose")
+    assert app.js("scrollY") == start  # Seite steht wieder an derselben Stelle …
+    pg.mouse.wheel(0, 300)
+    app.wait(f"scrollY > {start}")  # … und lässt sich wieder scrollen
+
+
+def test_glanz_staerke(new_app):
+    app = new_app().open({**STORAGE, "ygo.binderImages": "own"})
+    pg = app.page
+    app.js("PhotoDB.set('b', 'data:image/jpeg;base64,/9j/EIGENES')")
+    app.tab("sammlung")
+    pg.click("#viewBinder")
+    pressed = "[...document.querySelectorAll('#cardViewerStrength button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.strength)"
+    pocket = "(() => { const s = getComputedStyle(document.querySelector('.pocket[data-id=\"b\"] .pocket-foil'), '::before'); return [s.opacity, s.filter] })()"
+
+    def holo_at_tilt():
+        """Deckkraft der Folie, während die Karte mit dem Finger gekippt gehalten wird."""
+        box = pg.locator("#cardViewerStage").bounding_box()
+        pg.mouse.move(box["x"] + box["width"] * 0.9, box["y"] + box["height"] * 0.5)
+        pg.mouse.down()
+        pg.wait_for_timeout(1200)  # Neigung hat sich eingependelt
+        value = app.js("Number(cardViewerHolo.style.opacity)")
+        pg.mouse.up()
+        return value
+
+    pg.click("#binderGrid .pocket[data-id='b']")
+    assert app.js(pressed) == ["medium"]  # Standard: der bisherige Glanz
+    assert app.js("getComputedStyle(cardViewerHolo).filter") == "none"
+    medium = holo_at_tilt()
+    pg.click("#cardViewerStrength button[data-strength='weak']")
+    assert app.js(pressed) == ["weak"]
+    assert abs(holo_at_tilt() - medium * 0.5) < 0.02
+    pg.click("#cardViewerStrength button[data-strength='ultra']")
+    assert app.js("getComputedStyle(cardViewerHolo).filter") == "saturate(2.6) brightness(1.05)"
+    assert min(1, medium * 1.7) - 0.02 < holo_at_tilt() <= 1
+    pg.click("#cardViewerClose")
+    # gilt auch für den Ordner und bleibt nach dem Neustart
+    assert app.js(pocket) == ["1", "saturate(2.6) brightness(1.05)"]
+    app.reload()
+    app.tab("sammlung")
+    pg.click("#viewBinder")
+    app.wait("document.querySelector('.pocket[data-id=\"b\"] .pocket-foil')")
+    assert app.js(pocket) == ["1", "saturate(2.6) brightness(1.05)"]
+    pg.click("#binderGrid .pocket[data-id='b']")
+    assert app.js(pressed) == ["ultra"]
+    pg.click("#cardViewerStrength button[data-strength='weak']")
+    pg.click("#cardViewerClose")
+    assert app.js(pocket) == ["0.5", "none"]
+
 def test_jahresrueckblick(new_app):
     app = new_app().open(STORAGE)
     pg = app.page

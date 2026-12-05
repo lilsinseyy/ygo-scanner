@@ -1,5 +1,5 @@
 import { _t } from './i18n.js';
-import { clamp, els, priceText, takeFile } from './core.js';
+import { $$, clamp, els, priceText, takeFile, targetClosest } from './core.js';
 import { setIconText } from './icons.js';
 import { loadImage } from './camera.js';
 import { enhanceCardPhoto, isPhoto, PhotoDB } from './photos.js';
@@ -7,6 +7,7 @@ import { CARD_IMAGE_MODE_KEY, cardImage, cardImageMode, officialImageId, renderC
 import { Events } from './events.js';
 import { save } from './store.js';
 import { foilOf } from './cardtext.js';
+import { FOIL_STRENGTHS, foilStrength, setFoilStrength } from './foil.js';
 import { showToast } from './toast.js';
 
 export const CardViewer = (() => {
@@ -22,6 +23,13 @@ export const CardViewer = (() => {
   let sensor = false;
   let dragging = false;
   let frame = 0;
+  let shine = 1; // Glanz-Stärke (js/foil.js)
+  /** @type {CollectionEntry[]} Karten, durch die die Pfeile blättern (leer = nur diese eine) */
+  let list = [];
+  /** @type {((e: CollectionEntry) => void) | null} wird beim Schließen mit der zuletzt gezeigten Karte aufgerufen */
+  let onLeave = null;
+  let position = -1; // Stelle in der Liste – zählt beim Tippen sofort weiter, das Bild zieht nach
+  let showing = 0; // nur das Bild der zuletzt gewählten Karte anzeigen (Bilder laden unterschiedlich schnell)
 
   function apply() {
     cur.x += (target.x - cur.x) * 0.14;
@@ -33,9 +41,9 @@ export const CardViewer = (() => {
     els.cardViewerCard.style.setProperty('--edge-y', (x / MAX * 3).toFixed(2));
     const tilt = Math.min(1, Math.hypot(x, y) / MAX);
     els.cardViewerHolo.style.transform = `translate3d(${(y * 1.6).toFixed(1)}%, ${(-x * 1.6).toFixed(1)}%, 0)`;
-    els.cardViewerHolo.style.opacity = (0.2 + tilt * 0.6).toFixed(3);
+    els.cardViewerHolo.style.opacity = Math.min(1, (0.2 + tilt * 0.6) * shine).toFixed(3);
     els.cardViewerGlare.style.transform = `translate3d(${(-y * 2.4).toFixed(1)}%, ${(x * 2.4).toFixed(1)}%, 0)`;
-    els.cardViewerGlare.style.opacity = (0.25 + tilt * 0.45).toFixed(3);
+    els.cardViewerGlare.style.opacity = Math.min(1, (0.25 + tilt * 0.45) * shine).toFixed(3);
     frame = requestAnimationFrame(apply);
   }
 
@@ -74,12 +82,26 @@ export const CardViewer = (() => {
     if (both) setIconText(els.cardViewerSwitch, src === pictures.own ? 'image' : 'camera', src === pictures.own ? _t('Offizielles Bild') : _t('Mein Foto zeigen'));
   }
 
+  // Pfeile und Zähler passend zur Stelle in der Liste
+  function updateBrowsing() {
+    const browsing = list.length > 1 && position >= 0;
+    els.cardViewerPrev.hidden = !browsing;
+    els.cardViewerNext.hidden = !browsing;
+    els.cardViewerCount.hidden = !browsing;
+    els.cardViewerPrev.disabled = position <= 0;
+    els.cardViewerNext.disabled = position >= list.length - 1;
+    els.cardViewerCount.textContent = browsing ? `${position + 1} / ${list.length}` : '';
+  }
+
+  // Bild, Name und Angaben einer Karte
   /** @param {CollectionEntry} e */
-  async function open(e) {
-    entry = e;
+  async function show(e) {
+    const request = ++showing;
     const own = await PhotoDB.get(e.id).catch(() => null);
     const id = officialImageId(e);
     const official = id != null ? await cardImage(id) : null;
+    if (request !== showing) return; // inzwischen wurde schon weitergeblättert
+    entry = e;
     pictures = { official, own: isPhoto(own) ? own : null, showing: null };
     const preferred = cardImageMode() === 'own' ? (pictures.own ?? official) : (official ?? pictures.own);
     els.cardViewerEmpty.textContent = e.name;
@@ -88,6 +110,36 @@ export const CardViewer = (() => {
     els.cardViewerName.textContent = e.name;
     els.cardViewerMeta.textContent = [e.code, e.rarity, e.quantity > 1 ? `${e.quantity}×` : '', e.price ? priceText(e.price, e.priceKind) : '']
       .filter(Boolean).join(' · ');
+  }
+
+  /** @param {number} step  -1 = vorherige, 1 = nächste Karte */
+  function browse(step) {
+    const next = list[position + step];
+    if (!next || !els.cardViewer.open) return;
+    position += step;
+    updateBrowsing();
+    show(next);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      els.cardViewerCard.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    }
+  }
+
+  function markStrength() {
+    shine = FOIL_STRENGTHS[foilStrength()].shine;
+    $$('button[data-strength]', els.cardViewerStrength).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.strength === foilStrength())));
+  }
+
+  /**
+   * @param {CollectionEntry} e
+   * @param {{ list?: CollectionEntry[], onLeave?: (e: CollectionEntry) => void }} [options]
+   *   list: Karten zum Blättern (z. B. der Ordner), onLeave: beim Schließen mit der zuletzt gezeigten Karte
+   */
+  async function open(e, options = {}) {
+    list = options.list ?? [];
+    onLeave = options.onLeave ?? null;
+    position = list.findIndex((x) => x.id === e.id);
+    updateBrowsing();
+    await show(e);
     target = { x: -4, y: 7 };
     cur = { x: 0, y: 0 };
     base = null;
@@ -117,6 +169,21 @@ export const CardViewer = (() => {
     els.cardViewer.addEventListener('close', () => {
       window.removeEventListener('deviceorientation', onOrientation);
       cancelAnimationFrame(frame);
+      if (entry && onLeave) onLeave(entry);
+      onLeave = null;
+    });
+    markStrength();
+    els.cardViewerPrev.addEventListener('click', () => browse(-1));
+    els.cardViewerNext.addEventListener('click', () => browse(1));
+    els.cardViewer.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') browse(-1);
+      else if (event.key === 'ArrowRight') browse(1);
+    });
+    els.cardViewerStrength.addEventListener('click', (event) => {
+      const button = targetClosest(event, 'button[data-strength]');
+      if (!button) return;
+      setFoilStrength(button.dataset.strength ?? 'medium');
+      markStrength();
     });
     // Tippen neben die Karte schließt
     els.cardViewer.addEventListener('click', (event) => { if (event.target === els.cardViewer) close(); });

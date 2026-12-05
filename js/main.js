@@ -17,6 +17,7 @@ import { initBackup } from './backup.js';
 import { initPhotoQuality } from './photos.js';
 import { initCardImages } from './cardimages.js';
 import { CardViewer } from './cardview.js';
+import { applyFoilStrength } from './foil.js';
 import { initGrading } from './grading.js';
 import { initBinder } from './binder.js';
 import { initGoals } from './goals.js';
@@ -127,6 +128,7 @@ async function init() {
   initBackup();
   initGrading();
   initScanReport();
+  applyFoilStrength();
   initBinder();
   initGoals();
   initCollector();

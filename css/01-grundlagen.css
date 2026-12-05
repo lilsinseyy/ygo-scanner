@@ -1045,10 +1045,15 @@ dialog::backdrop {
 
 .card-viewer[open] {
   display: grid;
-  grid-template-rows: 1fr auto auto auto;
+  grid-template-rows: 1fr auto auto auto auto;
   justify-items: center;
   align-items: center;
   gap: 10px;
+}
+
+/* Solange die Großansicht offen ist, scrollt die Seite dahinter nicht mit */
+html:has(.card-viewer[open]) {
+  overflow: hidden;
 }
 
 .card-viewer::backdrop {

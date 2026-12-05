@@ -1693,4 +1693,8 @@ export default {
   "Kartentext": "texte de la carte",
   "Artwork": "Illustration",
   "Artwork {0}": "Illustration {0}",
+  "Vorherige Karte": "Carte précédente",
+  "Nächste Karte": "Carte suivante",
+  "Schwach": "Faible",
+  "Ultra": "Ultra",
 };

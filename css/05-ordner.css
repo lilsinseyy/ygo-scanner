@@ -334,6 +334,8 @@
   content: "";
   position: absolute;
   inset: -60%;
+  opacity: min(1, var(--foil-shine, 1)); /* Glanz-Stärke (js/foil.js), Mittel = 1 */
+  filter: var(--foil-filter, none);
   mix-blend-mode: color-dodge;
   background: var(--foil-holo);
   animation: pocket-foil 6s ease-in-out infinite alternate;

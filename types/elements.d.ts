@@ -404,8 +404,13 @@ export interface Elements {
   cardViewerEmpty: HTMLElement;
   cardViewerHolo: HTMLElement;
   cardViewerGlare: HTMLElement;
+  cardViewerPrev: HTMLButtonElement;
+  cardViewerNext: HTMLButtonElement;
   cardViewerName: HTMLElement;
   cardViewerMeta: HTMLElement;
+  cardViewerCount: HTMLElement;
+  cardViewerStrength: HTMLElement;
+  cardViewerStrengthLabel: HTMLElement;
   cardViewerSwitch: HTMLButtonElement;
   cardViewerPhoto: HTMLButtonElement;
   cardViewerHint: HTMLElement;

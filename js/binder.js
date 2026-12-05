@@ -188,12 +188,24 @@ export async function turnBinderPage(dir) {
   binderFlipping = false;
 }
 
+// Großansicht: mit den Pfeilen durch die Karten des Ordners blättern (in Ordner-Reihenfolge)
 /** @param {Event} event */
 function handleBinderClick(event) {
   const pocket = targetClosest(event, '.pocket[data-id]');
   if (!pocket) return;
-  const entry = getCollection().find((e) => e.id === pocket.dataset.id);
-  if (entry) CardViewer.open(entry);
+  const list = filteredCollection();
+  const entry = list.find((e) => e.id === pocket.dataset.id);
+  if (entry) CardViewer.open(entry, { list, onLeave: showPageOf });
+}
+
+// Nach dem Blättern in der Großansicht die Ordnerseite der zuletzt angesehenen Karte aufschlagen
+/** @param {CollectionEntry} entry */
+function showPageOf(entry) {
+  const index = filteredCollection().findIndex((e) => e.id === entry.id);
+  const page = Math.floor(index / BINDER_PAGE);
+  if (index < 0 || page === binderPage) return;
+  binderPage = page;
+  renderBinder();
 }
 
 /* Fortschritt je Set und Archetyp */
