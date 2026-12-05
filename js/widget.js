@@ -2,7 +2,7 @@ import { _t } from './i18n.js';
 import { daysAgo, euro, IS_NATIVE, localDay, nativePlugin, pl } from './core.js';
 import { entryValue, getCollection, WISHLIST } from './collection.js';
 import { VALUE_HISTORY_KEY } from './values.js';
-import { missionState } from './rewards.js';
+import { missionState } from './missions.js';
 import { logError } from './errorlog.js';
 import { Events } from './events.js';
 import { load } from './store.js';

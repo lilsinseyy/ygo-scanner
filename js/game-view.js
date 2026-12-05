@@ -94,7 +94,7 @@ function zoneList(side, interactive) {
   return ul;
 }
 
-export function renderGame() {
+function renderGame() {
   const game = currentGame();
   if (!game) return;
   els.gameScore.textContent = gameScoreLine();

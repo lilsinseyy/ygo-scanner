@@ -1,9 +1,10 @@
-import { _t, LOCALE } from './i18n.js';
+import { _t } from './i18n.js';
 import { clamp, CONFIG, ctx2d, el, els, errorText, session, setStatus, sleep, takeFile } from './core.js';
 import { warmUp } from './recognition.js';
 import { enhanceCardPhoto } from './photos.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { exposureChanged, initExposure, setupExposure, stopExposure } from './exposure.js';
 
 /** @type {MediaStream | null} */
 let stream = null;
@@ -161,13 +162,13 @@ async function switchCamera() {
   }
 }
 
-export function stopCamera() {
+function stopCamera() {
   stream?.getTracks().forEach((track) => track.stop()); // schaltet auch das Licht aus
   stream = null;
   els.camera.srcObject = null;
   els.cameraWrap.classList.remove('active');
   els.cameraSelect.hidden = true;
-  els.exposureBox.hidden = true;
+  stopExposure();
   torchOn = false;
   els.torchButton.hidden = true;
   updateTorchButton();
@@ -186,135 +187,8 @@ function hasTorch() {
 }
 
 // Manche Handys melden den Blitz erst kurz nach dem Kamerastart → mehrmals nachsehen
-/* Belichtung: dunkler stellen gegen Spiegelungen (Chrome auf Android, wenn die Kamera es anbietet) */
-
-let exposureTimer = 0;
-
-// Reicht die Belichtungskorrektur der Kamera nicht, geht es mit manueller Belichtungszeit
-// noch bis zu EXTRA_STOPS Stufen dunkler (jede Stufe = halbe Belichtungszeit).
-const EXTRA_STOPS = 4;
-/**
- * @typedef {object} ExposureCaps
- * @property {{ min: number, max: number, step?: number } | null} ec  Belichtungskorrektur
- * @property {{ min: number, max: number, base: number, iso: number | null } | null} manual  Belichtungszeit
- */
-
-/** @type {ExposureCaps | null} */
-let exposureState = null;
-
-/** @param {unknown} value */
-const finite = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
-
-/** @param {DoubleRange & { step?: number } | undefined} r @returns {r is { min: number, max: number, step?: number }} */
-const isRange = (r) => finite(r?.min) != null && finite(r?.max) != null;
-
-/** @returns {ExposureCaps | null} */
-function readExposureCaps() {
-  const track = videoTrack();
-  const caps = track?.getCapabilities?.() ?? {};
-  const settings = track?.getSettings?.() ?? {};
-  const range = caps.exposureCompensation;
-  const ec = isRange(range) && range.max > range.min ? range : null;
-
-  /** @type {ExposureCaps['manual']} */
-  let manual = null;
-  const time = caps.exposureTime;
-  if (caps.exposureMode?.includes?.('manual') && isRange(time)) {
-    // Aktuelle automatische Belichtungszeit als Ausgangspunkt (Einheit: 100 µs), sonst 1/60 s
-    const base = clamp(finite(settings.exposureTime) ?? 166.7, time.min, time.max);
-    manual = { min: time.min, max: time.max, base, iso: finite(settings.iso) };
-  }
-  return ec || manual ? { ec, manual } : null;
-}
-
-// Untergrenze des normalen Bereichs (darunter beginnt "extra dunkel")
-const ecMin = () => exposureState?.ec?.min ?? 0;
-
-/** @param {number} value */
-function formatExposure(value) {
-  const v = Math.round(value * 10) / 10;
-  if (v === 0) return _t('0 (Auto)');
-  const text = `${v > 0 ? '+' : '−'}${Math.abs(v).toLocaleString(LOCALE)}`;
-  return value < ecMin() - 0.01 ? `${text} extra` : text;
-}
-
-/** @param {number} value */
-async function applyExposure(value) {
-  const track = videoTrack();
-  if (!track || !exposureState) return;
-  try {
-    if (value >= ecMin() - 0.01 || !exposureState.manual) {
-      /** @type {MediaTrackConstraintSet} */
-      const constraint = { exposureMode: 'continuous' };
-      if (exposureState.ec) constraint.exposureCompensation = clamp(value, exposureState.ec.min, exposureState.ec.max);
-      await track.applyConstraints({ advanced: [constraint] });
-    } else {
-      // Manuell: Ausgangszeit um (Korrektur-Untergrenze + Zusatzstufen) halbieren
-      const stops = -value; // gesamt dunkler als Auto, in Stufen
-      const { min, max, base, iso } = exposureState.manual;
-      /** @type {MediaTrackConstraintSet} */
-      const constraint = { exposureMode: 'manual', exposureTime: clamp(base / 2 ** stops, min, max) };
-      if (iso != null) constraint.iso = iso; // ISO festhalten, sonst hellt die Kamera wieder auf
-      await track.applyConstraints({ advanced: [constraint] });
-    }
-  } catch {
-    setStatus(_t('Belichtung'), _t('Die Kamera hat die Einstellung gerade abgelehnt.'));
-  }
-}
-
-async function setupExposure() {
-  exposureState = readExposureCaps();
-  els.exposureBox.hidden = !exposureState;
-  if (!exposureState) return;
-  const min = ecMin() - (exposureState.manual ? EXTRA_STOPS : 0);
-  const max = exposureState.ec?.max ?? 0;
-  els.exposureSlider.min = String(min);
-  els.exposureSlider.max = String(max);
-  els.exposureSlider.step = String(exposureState.ec?.step || 0.1);
-  // Gespeicherten Wert wiederherstellen (pro Kamera)
-  const saved = load(CONFIG.storage.exposure, {})[streamDeviceId(stream) ?? ''] ?? 0;
-  const value = clamp(saved, min, max);
-  els.exposureSlider.value = String(value);
-  els.exposureValue.textContent = formatExposure(value);
-  if (value !== 0) await applyExposure(value);
-}
-
-function onExposureInput() {
-  let value = Number(els.exposureSlider.value);
-  if (Math.abs(value) < Number(els.exposureSlider.step) / 2) value = 0; // Raster-Rundung: exakt Auto
-  els.exposureValue.textContent = formatExposure(value);
-  clearTimeout(exposureTimer);
-  exposureTimer = setTimeout(() => {
-    applyExposure(value);
-    const all = load(CONFIG.storage.exposure, {});
-    all[streamDeviceId(stream) ?? ''] = value;
-    save(CONFIG.storage.exposure, all);
-  }, 120); // nicht bei jeder Bewegung neu setzen
-}
-
-function resetExposure() {
-  els.exposureSlider.value = '0';
-  onExposureInput();
-}
-
-const exposureChanged = () => !els.exposureBox.hidden && Math.abs(Number(els.exposureSlider.value)) >= 0.05;
-
-// Mittlere Helligkeit eines Bildausschnitts (für den Vergleich Foto ↔ Video)
-/** @param {Picture} source @param {Crop} crop */
-function meanLuma(source, crop) {
-  const c = document.createElement('canvas');
-  c.width = 48;
-  c.height = 48;
-  const ctx = ctx2d(c, { willReadFrequently: true });
-  ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 48, 48);
-  const { data } = ctx.getImageData(0, 0, 48, 48);
-  let sum = 0;
-  for (let i = 0; i < data.length; i += 4) sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-  return sum / (48 * 48);
-}
-
 function setupTorch() {
-  setupExposure();
+  setupExposure(videoTrack(), streamDeviceId(stream));
   torchOn = false;
   updateTorchButton();
   els.torchButton.hidden = !hasTorch();
@@ -342,6 +216,20 @@ async function toggleTorch() {
 }
 
 /* Aufnahme: nur den Bereich im Scan-Rahmen ausschneiden */
+
+// Mittlere Helligkeit eines Bildausschnitts (für den Vergleich Foto ↔ Video)
+/** @param {Picture} source @param {Crop} crop */
+function meanLuma(source, crop) {
+  const c = document.createElement('canvas');
+  c.width = 48;
+  c.height = 48;
+  const ctx = ctx2d(c, { willReadFrequently: true });
+  ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 48, 48);
+  const { data } = ctx.getImageData(0, 0, 48, 48);
+  let sum = 0;
+  for (let i = 0; i < data.length; i += 4) sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  return sum / (48 * 48);
+}
 
 /** @param {HTMLVideoElement} video @returns {Crop} */
 function frameCropRect(video) {
@@ -578,8 +466,7 @@ export function initCamera() {
   renderCameraPlaceholder();
   els.torchButton.addEventListener('click', toggleTorch);
   els.cameraSelect.addEventListener('change', switchCamera);
-  els.exposureSlider.addEventListener('input', onExposureInput);
-  els.exposureAuto.addEventListener('click', resetExposure);
+  initExposure();
   els.camera.addEventListener('loadedmetadata', setupTorch); // Fähigkeiten erst nach Start bekannt
   els.scanButton.addEventListener('click', handleScan);
   els.imageInput.addEventListener('change', handleUpload);

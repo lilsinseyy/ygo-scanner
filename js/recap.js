@@ -5,7 +5,7 @@ import { entryValue, getCollection, WISHLIST } from './collection.js';
 import { loadPicture, roundRect, shareCanvas } from './ui.js';
 import { entryPictureSrc } from './cardimages.js';
 import { VALUE_HISTORY_KEY } from './values.js';
-import { rankIndex, RANKS } from './rewards.js';
+import { rankIndex, RANKS } from './ranks.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { foilOf } from './cardtext.js';

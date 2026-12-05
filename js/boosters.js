@@ -180,7 +180,7 @@ function handleBoosterClick(event) {
   renderBoosters();
 }
 
-export function showBoosters() {
+function showBoosters() {
   renderBoosters();
   renderCalendar();
   fillSetSuggestions();

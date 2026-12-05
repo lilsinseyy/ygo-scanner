@@ -3,7 +3,8 @@ import { API_LANG, CONFIG, els, errorText, pl, shuffle, sleep, targetClosest } f
 import { ALL, fillCollectionOptions, getCollection, WISHLIST } from './collection.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { entryPicture } from './cardimages.js';
-import { awardGame, cosmetics, DIFFICULTY, renderGameProfile, selectedDifficulty } from './rewards.js';
+import { awardGame, cosmetics, renderGameProfile, selectedDifficulty } from './rewards.js';
+import { DIFFICULTY } from './ranks.js';
 import { renderCollection } from './collection-list.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
@@ -471,7 +472,7 @@ function handleGameClick(event) {
   if (action === 'restart') showGameSetup();
 }
 
-export function showGameSetup() {
+function showGameSetup() {
   current = null;
   renderGameProfile();
   els.gameBoard.hidden = true;

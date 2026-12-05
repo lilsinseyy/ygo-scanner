@@ -44,7 +44,7 @@ function showCollectionView(view) {
   refreshBinder();
 }
 
-export function refreshBinder() {
+function refreshBinder() {
   if (!els.binderView) return;
   if (collectionView === 'binder') renderBinder();
   if (collectionView === 'progress') renderProgress();
@@ -196,7 +196,7 @@ function handleBinderClick(event) {
 
 /* Fortschritt je Set und Archetyp */
 
-export async function renderProgress() {
+async function renderProgress() {
   const owned = ownedEntries();
   renderCollector();
   renderGoals();

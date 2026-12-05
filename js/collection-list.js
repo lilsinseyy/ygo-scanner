@@ -36,7 +36,7 @@ function renderCollectionPicker() {
 }
 
 /** @param {string} text */
-export function setCollectionStatus(text) {
+function setCollectionStatus(text) {
   els.collectionStatus.textContent = text;
 }
 

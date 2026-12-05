@@ -1,7 +1,8 @@
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resetStorage } from './setup.js';
-import { awardGame, rankIndex, RANKS } from '../../js/rewards.js';
+import { awardGame } from '../../js/rewards.js';
+import { rankIndex, RANKS } from '../../js/ranks.js';
 import { getProfile, saveProfile } from '../../js/profile.js';
 
 const stats = (over = {}) => ({

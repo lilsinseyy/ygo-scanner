@@ -67,7 +67,7 @@ function scanResultLines(result, { art, card, ocrNote }) {
 }
 
 /** @param {HTMLCanvasElement} canvas @param {string} source  Kamera oder Foto */
-export async function processCanvas(canvas, source) {
+async function processCanvas(canvas, source) {
   setBusy(true);
   els.scoreCircle.textContent = '…';
   delete els.scoreCircle.dataset.level;

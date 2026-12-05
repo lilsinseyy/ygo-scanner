@@ -3,9 +3,11 @@ import { ctx2d, el, els, present, priceText, targetClosest } from './core.js';
 import { getCollection, WISHLIST } from './collection.js';
 import { shareCanvas } from './ui.js';
 import { quizStats } from './quiz.js';
-import { atRank, available, fillCosmeticSelect } from './rewards.js';
+import { available, fillCosmeticSelect } from './rewards.js';
+import { atRank } from './ranks.js';
 import { addCollectionUnlocks } from './sleeves.js';
-import { renderShowcaseCanvas, SC_H, SC_W } from './showcase-draw.js';
+import { renderShowcaseCanvas } from './showcase-draw.js';
+import { SC_H, SC_W } from './showcase-case.js';
 import { load, save } from './store.js';
 import { foilOf, normalizeName } from './cardtext.js';
 import { showToast } from './toast.js';
@@ -18,7 +20,7 @@ export const SHOWCASE_KEY = 'ygo.showcase';
 const quizBest = () => quizStats().best;
 
 /** @type {(Unlock & { count: number })[]} */
-export const SHOWCASE_LAYOUTS = [
+const SHOWCASE_LAYOUTS = [
   { id: 'grid9', label: _t('3 × 3'), need: _t('immer verfügbar'), ok: () => true, free: true, count: 9 },
   { id: 'grid4', label: _t('2 × 2'), need: _t('immer verfügbar'), ok: () => true, free: true, count: 4 },
   { id: 'hero', label: _t('Star + 4'), need: _t('50 Karten gesammelt'), ok: cardsAtLeast(50), count: 5 },

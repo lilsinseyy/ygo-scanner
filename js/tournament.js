@@ -306,7 +306,7 @@ function duelFromMatch(r, i) {
 
 // Vom Duell gemeldet: player (0/1) hat keine Lebenspunkte mehr
 /** @param {{ round: number, match: number } | undefined} ref @param {number} loser */
-export function tourneyDuelLost(ref, loser) {
+function tourneyDuelLost(ref, loser) {
   if (!ref) return false;
   const m = tourney.rounds[ref.round]?.[ref.match];
   if (!m || m.winner) return false;

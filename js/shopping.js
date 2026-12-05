@@ -228,7 +228,7 @@ function shopListKey(shop) {
   return shop.items.map((i) => `${i.uid}:${i.qty}`).join('|');
 }
 
-export function renderShopping() {
+function renderShopping() {
   if (!els.shopList) return;
   const shop = getShopping();
   const paid = shopPaid(shop);

@@ -97,7 +97,7 @@ function renderTradeSide(side, listEl, totalEl) {
   totalEl.textContent = euro.format(sideTotal(trade[side]));
 }
 
-export function renderTrade() {
+function renderTrade() {
   if (!els.tradeGiveList) return;
   renderTradeSide('give', els.tradeGiveList, els.tradeGiveTotal);
   renderTradeSide('get', els.tradeGetList, els.tradeGetTotal);

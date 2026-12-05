@@ -1,7 +1,8 @@
 import { _t } from './i18n.js';
 import { el, els, localDay, session, UNLOCK_GROUPS } from './core.js';
 import { ALL, getCollections, MAIN_COLLECTION } from './collection.js';
-import { addRewardPreview, atRank, available, fillCosmeticSelect } from './rewards.js';
+import { addRewardPreview, available, fillCosmeticSelect } from './rewards.js';
+import { atRank } from './ranks.js';
 import { Events } from './events.js';
 import { INTRO_COVER_KEY, INTRO_KEY } from './intro.js';
 import { load, save } from './store.js';

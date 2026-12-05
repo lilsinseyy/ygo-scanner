@@ -90,4 +90,4 @@ const WEEK = 7 * 86_400_000;
 export const setCardsCache = new Map();
 
 /** @param {ApiCard} card */
-export const apiPrice = (card) => toPrice(card.card_prices?.[0]?.cardmarket_price) || null;
+const apiPrice = (card) => toPrice(card.card_prices?.[0]?.cardmarket_price) || null;
