@@ -1691,4 +1691,6 @@ export default {
   "Preis dieser Ausgabe: {0}": "Preço desta edição: {0}",
   "Preis: {0}": "Preço: {0}",
   "Kartentext": "texto da carta",
+  "Artwork": "Ilustração",
+  "Artwork {0}": "Ilustração {0}",
 };

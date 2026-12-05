@@ -1691,4 +1691,6 @@ export default {
   "Preis dieser Ausgabe: {0}": "Price of this printing: {0}",
   "Preis: {0}": "Price: {0}",
   "Kartentext": "card text",
+  "Artwork": "Artwork",
+  "Artwork {0}": "Artwork {0}",
 };

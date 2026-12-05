@@ -32,6 +32,15 @@
     radial-gradient(800px 500px at 100% 110%, rgb(120 40 160 / 0.14), transparent 60%),
     #0c0a08;
   --font-display: "Cinzel", "Trajan Pro", "Times New Roman", Georgia, serif;
+  /* Folie seltener Karten (Großansicht und Ordner): Super/Ultra Regenbogen, Secret & Co. mit Funkeln */
+  --foil-holo: repeating-linear-gradient(115deg,
+      rgb(255 70 110 / 0.0) 0%, rgb(255 70 110 / 0.35) 3%, rgb(255 210 80 / 0.35) 6%,
+      rgb(80 255 150 / 0.35) 9%, rgb(70 190 255 / 0.35) 12%, rgb(170 100 255 / 0.35) 15%, rgb(255 70 110 / 0.0) 18%);
+  --foil-secret: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent) 0 0 / 23px 29px,
+    radial-gradient(1px 1px at 70% 60%, #fff, transparent) 0 0 / 17px 13px,
+    repeating-linear-gradient(115deg,
+      rgb(255 70 110 / 0.0) 0%, rgb(255 70 110 / 0.28) 2%, rgb(255 210 80 / 0.28) 4%,
+      rgb(80 255 150 / 0.28) 6%, rgb(70 190 255 / 0.28) 8%, rgb(170 100 255 / 0.28) 10%, rgb(255 70 110 / 0.0) 12%);
   color-scheme: dark;
 }
 

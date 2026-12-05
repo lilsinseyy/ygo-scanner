@@ -70,6 +70,21 @@ test('andere Sprache oder anderer Zustand → eigener Eintrag', () => {
   assert.equal(list[0], b); // neue Einträge stehen oben
 });
 
+test('andere Seltenheit oder anderes Artwork → eigener Eintrag', () => {
+  const entry = (fields) => sanitizeEntry({ name: 'Dark Magician', code: 'RA01-DE001', cardId: 46986414, ...fields });
+  assert.notEqual(mergeKey(entry({ rarity: 'Super Rare' })), mergeKey(entry({ rarity: 'Secret Rare' })));
+  assert.equal(mergeKey(entry({ rarity: 'Super Rare' })), mergeKey(entry({ rarity: 'super rare' })));
+  assert.notEqual(mergeKey(entry({})), mergeKey(entry({ imageId: 46986415 })));
+});
+
+test('Artwork: Standard (= Karten-ID) und ungültige Werte werden zu null', () => {
+  const imageId = (fields) => sanitizeEntry({ name: 'Dark Magician', cardId: 46986414, ...fields }).imageId;
+  assert.equal(imageId({ imageId: 46986415 }), 46986415);
+  assert.equal(imageId({ imageId: 46986414 }), null); // Standard-Artwork
+  assert.equal(imageId({ imageId: '46986415' }), null);
+  assert.equal(imageId({}), null);
+});
+
 test('gleiche Karte erkennen: per Datenbank-ID, sonst am Namen', () => {
   assert.ok(sameCard({ cardId: 1, name: 'A' }, { cardId: 1, name: 'B' }));
   assert.ok(!sameCard({ cardId: 1, name: 'A' }, { cardId: 2, name: 'A' }));

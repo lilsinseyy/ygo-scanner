@@ -15,6 +15,7 @@ interface ApiCard {
   attribute?: string;
   archetype?: string;
   card_sets?: ApiCardSet[];
+  card_images?: { id: number }[]; // alle Artworks, das erste ist das Standard-Artwork
   card_prices?: { cardmarket_price?: string; tcgplayer_price?: string }[];
   banlist_info?: { ban_tcg?: string };
   misc_info?: { views?: number }[];

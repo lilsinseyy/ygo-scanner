@@ -5,7 +5,7 @@ import {
   saveCollection, WISHLIST,
 } from './collection.js';
 import { authSummary } from './auth.js';
-import { isPhoto, PhotoDB } from './photos.js';
+import { addPhotoIfMissing, isPhoto } from './photos.js';
 import { SHOP_TARGET, shopSeriesAdd } from './shopping.js';
 import { markNews } from './nav.js';
 import { logError } from './errorlog.js';
@@ -77,6 +77,7 @@ export function addToCollection(prefill) {
     priceUpdated: prefill.price != null ? new Date().toISOString() : null,
     auth: prefill.auth ?? null,
     cardId: prefill.cardId ?? null,
+    imageId: prefill.imageId ?? null,
     archetype: prefill.archetype ?? '',
     grading: prefill.grading ?? null,
     collectionId: prefill.collectionId ?? els.seriesTarget.value ?? defaultTarget(),
@@ -105,7 +106,7 @@ export function addToCollection(prefill) {
   saveCollection(collection);
   Events.emit('card:added', { entry: data, qty: 1 });
   const entryId = existing ? existing.id : data.id;
-  if (isPhoto(prefill.photo)) PhotoDB.set(entryId, prefill.photo);
+  if (isPhoto(prefill.photo)) addPhotoIfMissing(entryId, prefill.photo);
   return { undo, total, entryId };
 }
 

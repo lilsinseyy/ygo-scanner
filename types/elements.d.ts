@@ -511,6 +511,8 @@ export interface Elements {
   fProduct: HTMLSelectElement;
   fCode: HTMLInputElement;
   fRarity: HTMLInputElement;
+  fArtworkLabel: HTMLElement;
+  fArtworks: HTMLElement;
   rarityList: HTMLElement;
   fLanguage: HTMLSelectElement;
   fCondition: HTMLSelectElement;

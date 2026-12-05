@@ -2,7 +2,7 @@
 
 import { _t } from './i18n.js';
 import {
-  $$, CONDITIONS, CONFIG, EDITIONS, els, LANG_NAMES, localDay, newId, session, targetClosest,
+  $$, CONDITIONS, CONFIG, EDITIONS, el, els, LANG_NAMES, localDay, newId, session, targetClosest,
   toPrice,
 } from './core.js';
 import {
@@ -10,7 +10,9 @@ import {
   mergeKey, newEntry, PRODUCTS, removeFromWishlist, saveCollection, WISHLIST,
 } from './collection.js';
 import { authSummary } from './auth.js';
-import { isPhoto, PhotoDB } from './photos.js';
+import { addPhotoIfMissing, isPhoto } from './photos.js';
+import { artworksOf } from './cardapi.js';
+import { cardImage } from './cardimages.js';
 import { fillLocationSuggestions } from './market.js';
 import { markNews } from './nav.js';
 import { Events } from './events.js';
@@ -21,6 +23,9 @@ import { showToast } from './toast.js';
 let dialogAuth = null;
 /** @type {number | null} Datenbank-ID der Karte im Dialog */
 let dialogCardId = null;
+/** @type {number | null} gewähltes alternatives Artwork (Bild-ID); null = Standard-Artwork */
+let dialogImageId = null;
+let artworkRequest = 0; // nur die Antwort zur zuletzt geöffneten Karte zeigen
 /** @type {{ photo?: string | null, archetype?: string, grading?: CollectionEntry['grading'], priceKind?: PriceKind }} wird mit dem Dialog gespeichert */
 let dialogExtra = {};
 /** @type {string | null} ID des Eintrags, der im Dialog bearbeitet wird */
@@ -109,7 +114,40 @@ function rememberHiddenData(prefill) {
   dialogApiPrice = prefill.priceManual ? null : (prefill.price ?? null);
   dialogAuth = prefill.auth ?? null;
   dialogCardId = prefill.cardId ?? null;
+  dialogImageId = Number.isInteger(prefill.imageId) ? prefill.imageId : null;
+  renderArtworkPicker();
   dialogExtra = { photo: isPhoto(prefill.photo) ? prefill.photo : null, archetype: prefill.archetype ?? '', grading: prefill.grading ?? null, priceKind: prefill.priceKind ?? '' };
+}
+
+// Karten mit mehreren Artworks: Vorschaubilder zum Antippen (bei nur einem bleibt die Liste leer und das Feld verborgen)
+async function renderArtworkPicker() {
+  const request = ++artworkRequest;
+  els.fArtworks.replaceChildren();
+  if (dialogCardId == null) return;
+  const images = await artworksOf(dialogCardId);
+  if (request !== artworkRequest || images.length < 2) return;
+  els.fArtworks.replaceChildren(...images.map((imageId, i) => {
+    const button = el('button', null, { type: 'button', 'data-image': String(imageId), 'aria-label': _t('Artwork {0}', i + 1) });
+    const img = el('img', null, { alt: '' });
+    button.append(img);
+    cardImage(imageId).then((src) => { if (src) img.setAttribute('src', src); });
+    return button;
+  }));
+  markChosenArtwork();
+}
+
+function markChosenArtwork() {
+  const chosen = dialogImageId ?? dialogCardId;
+  $$('button[data-image]', els.fArtworks).forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.image) === chosen)));
+}
+
+/** @param {Event} event */
+function handleArtworkClick(event) {
+  const button = targetClosest(event, 'button[data-image]');
+  if (!button) return;
+  const imageId = Number(button.dataset.image);
+  dialogImageId = imageId === dialogCardId ? null : imageId;
+  markChosenArtwork();
 }
 
 function closeCardDialog() {
@@ -156,6 +194,7 @@ function buildEntryFromForm({ name, quantity, price }) {
     note: els.fNote.value,
     auth: dialogAuth,
     cardId: dialogCardId,
+    imageId: dialogImageId,
     archetype: dialogExtra.archetype,
     grading: dialogExtra.grading,
     collectionId: els.fCollection.value,
@@ -188,12 +227,12 @@ function replaceEntry(collection, data) {
   return collection;
 }
 
-// Neu: gleiche Karte (Sammlung, Name, Set, Sprache, Zustand, Auflage) → Anzahl erhöhen; Wunschliste abhaken
+// Neu: gleiche Karte (Sammlung, Name, Set, Seltenheit, Artwork, Sprache, Zustand, Auflage) → Anzahl erhöhen; Wunschliste abhaken
 /** @param {CollectionEntry[]} collection @param {CollectionEntry} data */
 function addEntry(collection, data) {
   const before = collection.find((e) => mergeKey(e) === mergeKey(data));
   const merged = mergeInto(collection, data);
-  if (dialogExtra.photo) PhotoDB.set(merged.id, dialogExtra.photo);
+  if (dialogExtra.photo) addPhotoIfMissing(merged.id, dialogExtra.photo);
   Events.emit('card:added', { entry: data, qty: data.quantity });
   const where = collectionName(data.collectionId);
   els.collectionStatus.textContent = before
@@ -230,6 +269,7 @@ export function initCardDialog() {
     if (button) setDialogKind(button.dataset.kind ?? 'card');
   });
   els.fGradeCompany.addEventListener('change', updateGradeFields);
+  els.fArtworks.addEventListener('click', handleArtworkClick);
   els.addSealed.addEventListener('click', () => openCardDialog({ kind: 'sealed' }));
   els.cardDialog.addEventListener('close', () => { editingId = null; });
   // Tippen auf den abgedunkelten Hintergrund schließt den Dialog

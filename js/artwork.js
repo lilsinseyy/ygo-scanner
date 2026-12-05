@@ -155,7 +155,8 @@ const fetchCardIndex = loadOnce(async () => {
   const phashBytes = base64Bytes(json.phash);
   return {
     count: json.count,
-    ids: json.ids,
+    imgs: json.imgs, // Bild-ID je Artwork (alternative Artworks haben eigene)
+    ids: json.ids, // Karten-ID je Artwork
     names: json.names,
     generated: json.generated,
     phash: new Uint32Array(phashBytes.buffer, phashBytes.byteOffset, phashBytes.length / 4),
@@ -169,7 +170,7 @@ export const loadCardIndex = () => fetchCardIndex().catch((err) => {
 });
 
 // Sucht die ähnlichsten Kartenbilder für mehrere (versetzte) Fingerabdrücke.
-// Ergebnis: [{ id, name, distance }] – kleiner = ähnlicher
+// Ergebnis: [{ id, imageId, name, distance }] – id = Karte, imageId = getroffenes Artwork, kleiner = ähnlicher
 /** @param {Fingerprint[]} fps @param {NonNullable<Awaited<ReturnType<typeof fetchCardIndex>>>} index */
 function matchArtwork(fps, index) {
   const words = FP.phashBytes / 4;
@@ -193,7 +194,7 @@ function matchArtwork(fps, index) {
     let colorDiff = 0;
     const color = fps[q].color;
     for (let k = 0; k < 48; k++) colorDiff += Math.abs(color[k] - index.color[i * 48 + k]);
-    return { id: index.ids[i], distance: d / FP_BITS + (colorDiff / 192) * MATCH.colorWeight };
+    return { id: index.ids[i], imageId: index.imgs[i], distance: d / FP_BITS + (colorDiff / 192) * MATCH.colorWeight };
   }).sort((x, y) => x.distance - y.distance);
 
   // Pro Karte nur das beste Artwork

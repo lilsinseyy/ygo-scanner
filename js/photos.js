@@ -20,6 +20,24 @@ export const PhotoDB = (() => {
 /** @param {unknown} v @returns {v is string} */
 export const isPhoto = (v) => typeof v === 'string' && v.startsWith('data:image/') && v.length < 12_000_000;
 
+/** @type {Map<string, Promise<void>>} laufende Foto-Speicherungen je Eintrag */
+const photoWrites = new Map();
+
+// Scan-Foto zu einem Eintrag – ein vorhandenes Foto bleibt (sonst ersetzt der zweite Scan
+// derselben Karte das Foto des ersten). Je Eintrag nacheinander: Kommen zwei Scans schnell
+// hintereinander, sähen sonst beide „noch kein Foto“ und der zweite gewönne.
+/** @param {string} id @param {string} photo @returns {Promise<void>} */
+export function addPhotoIfMissing(id, photo) {
+  const write = (photoWrites.get(id) ?? Promise.resolve()).then(async () => {
+    if (!isPhoto(await PhotoDB.get(id).catch(() => null))) await PhotoDB.set(id, photo);
+  });
+  const queued = write.catch(() => {}).finally(() => {
+    if (photoWrites.get(id) === queued) photoWrites.delete(id);
+  });
+  photoWrites.set(id, queued);
+  return write;
+}
+
 /* Fotoqualität (längste Seite in Pixeln) – einstellbar in den Einstellungen */
 /** @type {Record<string, { side: number, q: number, label: string }>} */
 const PHOTO_QUALITY = {

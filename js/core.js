@@ -9,7 +9,7 @@ export const $$ = (selector, root = document) => /** @type {NodeListOf<HTMLEleme
 export const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 export const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 export const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-export const APP_VERSION = '2.12.0'; // immer zusammen mit VERSION in sw.js ändern
+export const APP_VERSION = '2.13.0'; // immer zusammen mit VERSION in sw.js ändern
 
 // els.scanButton → <… id="scanButton">, beim ersten Zugriff gesucht und gemerkt.
 // Wirft, wenn es die id nicht gibt (tests/test_checks.py prüft alle ids vorab).
@@ -112,6 +112,7 @@ export const UNLOCK_GROUPS = [];
  * @property {PriceKind} priceKind
  * @property {string} edition
  * @property {number | null} cardId
+ * @property {number | null} [imageId]  alternatives Artwork laut Bilderkennung
  * @property {string} archetype
  * @property {string | null} photo
  * @property {ReturnType<typeof import('./collection.js').sanitizeGrading>} grading
@@ -119,7 +120,7 @@ export const UNLOCK_GROUPS = [];
  * @typedef {object} ScanHints  Zusatzinfos vom letzten Scan für die unscharfe Suche
  * @property {import('./recognition.js').CardGuess['partial']} partial
  * @property {string} extraText
- * @property {{ id: number, name: string }[]} imageCandidates
+ * @property {{ id: number, imageId?: number, name: string }[]} imageCandidates
  * @property {string | null} edition
  * @property {string | null} [photo]
  */

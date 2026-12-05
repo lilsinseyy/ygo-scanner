@@ -79,9 +79,7 @@
   inset: -60%;
   opacity: 0;
   mix-blend-mode: color-dodge;
-  background: repeating-linear-gradient(115deg,
-      rgb(255 70 110 / 0.0) 0%, rgb(255 70 110 / 0.35) 3%, rgb(255 210 80 / 0.35) 6%,
-      rgb(80 255 150 / 0.35) 9%, rgb(70 190 255 / 0.35) 12%, rgb(170 100 255 / 0.35) 15%, rgb(255 70 110 / 0.0) 18%);
+  background: var(--foil-holo);
   will-change: transform, opacity;
 }
 
@@ -94,11 +92,7 @@
 /* Secret & Co.: ganze Karte + Funkeln */
 
 .cv-card[data-foil="secret"] .cv-holo {
-  background: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent) 0 0 / 23px 29px,
-    radial-gradient(1px 1px at 70% 60%, #fff, transparent) 0 0 / 17px 13px,
-    repeating-linear-gradient(115deg,
-      rgb(255 70 110 / 0.0) 0%, rgb(255 70 110 / 0.28) 2%, rgb(255 210 80 / 0.28) 4%,
-      rgb(80 255 150 / 0.28) 6%, rgb(70 190 255 / 0.28) 8%, rgb(170 100 255 / 0.28) 10%, rgb(255 70 110 / 0.0) 12%);
+  background: var(--foil-secret);
 }
 
 /* Normale Karten: keine Folie, nur Lichtreflex */

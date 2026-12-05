@@ -39,14 +39,15 @@ def png(im):
 
 
 def card_index(cards):
-    """Bild-Datenbank im Format von tools/build_index.py."""
+    """Bild-Datenbank im Format von tools/build_index.py. cards = [(Karten-ID, Bild)] – die Bild-ID ist dann die
+    Karten-ID wie beim Standard-Artwork – oder [(Karten-ID, Bild, Bild-ID)] für alternative Artworks."""
     phash, color = bytearray(), bytearray()
-    for _, im in cards:
-        p, c = fingerprint(im)
+    for card in cards:
+        p, c = fingerprint(card[1])
         phash += p
         color += c
-    return {"fpVersion": FP_VERSION, "count": len(cards), "ids": [cid for cid, _ in cards],
-            "names": {str(cid): f"Karte {cid}" for cid, _ in cards},
+    return {"fpVersion": FP_VERSION, "count": len(cards), "imgs": [card[2] if len(card) > 2 else card[0] for card in cards],
+            "ids": [card[0] for card in cards], "names": {str(card[0]): f"Karte {card[0]}" for card in cards},
             "phash": base64.b64encode(bytes(phash)).decode(), "color": base64.b64encode(bytes(color)).decode()}
 
 
@@ -169,6 +170,19 @@ def test_bilderkennung(new_app):
     # Karte zu klein für einen Fingerabdruck
     app.js("(() => { const c = document.createElement('canvas'); c.width = 20; c.height = 29; window.__card = c })()")
     assert app.js("recognizeArtwork(window.__card).then(r => r.status)") == "too-small"
+
+
+def test_bilderkennung_alternatives_artwork(new_app):
+    # Karte 2000 gibt es mit zwei Artworks (Bild-IDs 2000 und 2001), dazu eine andere Karte
+    index = card_index([(2000, artwork(10)), (2000, artwork(11), 2001), (3000, artwork(12))])
+    app = new_app()
+    app.context.route("**/data/card-index.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(index)))
+    app.open()
+    found = "recognizeArtwork(window.__card).then(r => [r.status, r.best?.id, r.best?.imageId])"
+    app.js(CARD, png(artwork(11)))
+    assert app.js(found) == ["strong", 2000, 2001]  # richtige Karte und das getroffene Artwork
+    app.js(CARD, png(artwork(10)))
+    assert app.js(found) == ["strong", 2000, 2000]
 
 
 def test_bilddatenbank_fehlt_oder_ist_veraltet(new_app):

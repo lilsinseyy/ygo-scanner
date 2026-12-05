@@ -30,6 +30,8 @@ export function sanitizeEntry(raw) {
     note: String(raw.note ?? '').slice(0, 300),
     auth: sanitizeAuth(raw.auth),
     cardId: Number.isInteger(raw.cardId) ? raw.cardId : null, // Datenbank-ID (für Decks)
+    // Bild-ID eines alternativen Artworks; null = Standard-Artwork (dessen Bild-ID ist die Karten-ID)
+    imageId: Number.isInteger(raw.imageId) && raw.imageId !== raw.cardId ? raw.imageId : null,
     collectionId: shortId(raw.collectionId) ?? MAIN_COLLECTION,
     mark: MARKS[raw.mark] ? raw.mark : '',
     archetype: typeof raw.archetype === 'string' ? raw.archetype.slice(0, 60) : '',
@@ -204,7 +206,8 @@ export function saveCollection(collection) {
 
 /** @param {CollectionEntry} e */
 export function mergeKey(e) {
-  return [e.collectionId, e.name.toLowerCase(), e.code, e.language, e.condition, e.edition, e.kind, e.product, e.gradeCompany, e.grade, e.cert || (e.gradeCompany ? e.id : '')].join('|');
+  return [e.collectionId, e.name.toLowerCase(), e.code, e.rarity.toLowerCase(), e.imageId ?? '', e.language, e.condition, e.edition,
+    e.kind, e.product, e.gradeCompany, e.grade, e.cert || (e.gradeCompany ? e.id : '')].join('|');
 }
 
 /** @param {CollectionEntry} e */

@@ -3,7 +3,7 @@ import { clamp, els, priceText, takeFile } from './core.js';
 import { setIconText } from './icons.js';
 import { loadImage } from './camera.js';
 import { enhanceCardPhoto, isPhoto, PhotoDB } from './photos.js';
-import { CARD_IMAGE_MODE_KEY, cardImage, cardImageMode, renderCardImageSwitch } from './cardimages.js';
+import { CARD_IMAGE_MODE_KEY, cardImage, cardImageMode, officialImageId, renderCardImageSwitch } from './cardimages.js';
 import { Events } from './events.js';
 import { save } from './store.js';
 import { foilOf } from './cardtext.js';
@@ -78,7 +78,8 @@ export const CardViewer = (() => {
   async function open(e) {
     entry = e;
     const own = await PhotoDB.get(e.id).catch(() => null);
-    const official = Number.isInteger(e.cardId) ? await cardImage(e.cardId) : null;
+    const id = officialImageId(e);
+    const official = id != null ? await cardImage(id) : null;
     pictures = { official, own: isPhoto(own) ? own : null, showing: null };
     const preferred = cardImageMode() === 'own' ? (pictures.own ?? official) : (official ?? pictures.own);
     els.cardViewerEmpty.textContent = e.name;

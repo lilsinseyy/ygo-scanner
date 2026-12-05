@@ -318,10 +318,45 @@
   color: var(--accent-text);
 }
 
+/* Seltenheit: dieselbe Folie wie in der Großansicht – Super/Ultra nur im Bildfeld, Secret & Co. auf der
+   ganzen Karte. Kippen geht im Ordner nicht, deshalb zieht der Glanz langsam von selbst über die Karte.
+   Liegt über dem Kartenbild und unter der Hülle (z-index 3). */
+
+.pocket-foil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pocket-foil::before {
+  content: "";
+  position: absolute;
+  inset: -60%;
+  mix-blend-mode: color-dodge;
+  background: var(--foil-holo);
+  animation: pocket-foil 6s ease-in-out infinite alternate;
+}
+
+.pocket-foil[data-foil="holo"] {
+  clip-path: inset(18% 12% 27.5% 12%);
+}
+
+.pocket-foil[data-foil="secret"]::before {
+  background: var(--foil-secret);
+}
+
+@keyframes pocket-foil {
+  from { transform: translate3d(-14%, -8%, 0); }
+  to { transform: translate3d(14%, 8%, 0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pocket,
   .pocket::before,
-  .pocket::after {
+  .pocket::after,
+  .pocket-foil::before {
     animation: none !important;
   }
 }

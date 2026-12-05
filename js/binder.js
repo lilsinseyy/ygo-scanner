@@ -15,7 +15,7 @@ import { filteredCollection, wishCards } from './collection-list.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { apiGet } from './cardapi.js';
-import { normalizeName } from './cardtext.js';
+import { foilOf, normalizeName } from './cardtext.js';
 import { showToast } from './toast.js';
 import {
   loadArchetypeCards, loadSetCards, loadSetsInfo, ownedEntries, ownedSetNums, setCardsCache,
@@ -86,6 +86,8 @@ export async function renderBinder() {
       const photo = photos[i];
       if (isPhoto(photo)) {
         pocket.append(el('img', null, { src: photo, alt: e.name, loading: 'lazy' }));
+        const foil = foilOf(e.rarity);
+        if (foil !== 'plain') pocket.append(el('span', null, { class: 'pocket-foil', 'data-foil': foil, 'aria-hidden': 'true' }));
       } else {
         pocket.classList.add('no-photo');
         pocket.append(el('strong', e.name), el('small', e.code || ''), withIcon(el('small', _t('Foto hinzufügen'), { class: 'add-photo' }), 'camera'));

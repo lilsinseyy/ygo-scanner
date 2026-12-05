@@ -15,6 +15,16 @@ export async function cardsByIds(ids, lang) {
   return cards.filter(present); // Reihenfolge bleibt erhalten (wahrscheinlichste zuerst)
 }
 
+// Bild-IDs aller Artworks einer Karte, Standard-Artwork zuerst – leer, wenn die Datenbank nicht antwortet
+/** @param {number} cardId @returns {Promise<number[]>} */
+export async function artworksOf(cardId) {
+  const json = await apiGet('cardinfo.php', { id: cardId }).catch(() => null);
+  /** @type {ApiCard | undefined} */
+  const card = json?.data?.[0];
+  const ids = (card?.card_images ?? []).map((img) => img.id).filter(Number.isInteger);
+  return ids.sort((a, b) => Number(b === cardId) - Number(a === cardId));
+}
+
 /** @param {string} endpoint @param {Record<string, string | number>} params @returns {Promise<any>} */
 export async function apiGet(endpoint, params) {
   let res;

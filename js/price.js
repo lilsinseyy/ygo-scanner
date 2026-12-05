@@ -69,6 +69,26 @@ function showMatches() {
   markNews('preis');
 }
 
+// Was „Zur Sammlung“ von der angezeigten Karte übernimmt (Seltenheit und Preis setzt choosePrint)
+/** @param {ApiCard} card @param {SetCode | null} code @param {string} lang @returns {import('./core.js').Lookup} */
+function lookupFor(card, code, lang) {
+  const hints = session.scanHints;
+  return {
+    name: card.name,
+    code: code?.full ?? '',
+    rarity: '',
+    language: lang,
+    price: null,
+    priceKind: '',
+    edition: hints?.edition ?? 'unlimited',
+    cardId: card.id ?? null,
+    imageId: hints?.imageCandidates.find((c) => c.id === card.id)?.imageId ?? null, // erkanntes Artwork
+    archetype: card.archetype ?? '',
+    photo: hints?.photo ?? null,
+    grading: session.pendingGrading,
+  };
+}
+
 /** @param {ApiCard} card */
 function showCard(card) {
   if (!lastResults) return;
@@ -106,19 +126,7 @@ function showCard(card) {
   }
 
   const { base } = printPrice(card, code, '');
-  session.lastLookup = {
-    name: card.name,
-    code: code?.full ?? '',
-    rarity: '',
-    language: lang,
-    price: null,
-    priceKind: '',
-    edition: session.scanHints?.edition ?? 'unlimited',
-    cardId: card.id ?? null,
-    archetype: card.archetype ?? '',
-    photo: session.scanHints?.photo ?? null,
-    grading: session.pendingGrading,
-  };
+  session.lastLookup = lookupFor(card, code, lang);
   choosePrint(card, print);
   const historyCard = { cardId: card.id ?? null, name: card.name };
   (base ? recordPrices([{ card: historyCard, price: base }]) : Promise.resolve())

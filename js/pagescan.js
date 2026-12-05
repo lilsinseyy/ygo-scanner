@@ -6,7 +6,7 @@ import {
   collectionName, defaultTarget, fillCollectionOptions, getCollection, mergeInto, newEntry,
   removeFromWishlist, saveCollection, WISHLIST,
 } from './collection.js';
-import { encodePhoto, PhotoDB, photoQuality } from './photos.js';
+import { addPhotoIfMissing, encodePhoto, photoQuality } from './photos.js';
 import { recordPrices } from './values.js';
 import { markNews } from './nav.js';
 import { Events } from './events.js';
@@ -27,6 +27,8 @@ const PAGE = { cols: 3, rows: 3, cellW: 590, cellH: 860 };
  * @property {boolean} selected
  * @property {boolean} empty
  * @property {number | null} [cardId]
+ * @property {number | null} [imageId]  alternatives Artwork laut Bilderkennung
+ * @property {{ id: number, imageId?: number }[]} [imageCandidates]  Treffer der Bilderkennung
  * @property {number | null} [price]
  * @property {PriceKind} [priceKind]
  * @property {number | null} [cardPrice]  Kartenpreis über alle Ausgaben (für den Preisverlauf)
@@ -151,6 +153,7 @@ async function lookupCell(result, name) {
   const { price, priceKind, base } = printPrice(card, result.code, rarity);
   Object.assign(result, {
     name: card.name, cardId: card.id ?? null, price, priceKind, cardPrice: base,
+    imageId: result.imageCandidates?.find((c) => c.id === card.id)?.imageId ?? null,
     rarity, archetype: card.archetype ?? '', language: lang,
   });
   return true;
@@ -188,6 +191,7 @@ async function recognizePage() {
         /** @type {Awaited<ReturnType<typeof recognizeArtwork>>} */
         let art = { status: 'skipped', candidates: [] };
         try { art = await recognizeArtwork(canvas); } catch { /* ohne Bild-Datenbank weiter */ }
+        result.imageCandidates = art.candidates;
         const card = await identifyCard(canvas, true, art, (step) => { els.psStatus.textContent = _t('Karte {0} von 9: {1}', n, step); });
         result.code = card.code ?? null;
         result.edition = card.edition ?? 'unlimited';
@@ -268,10 +272,10 @@ function addPageCards() {
   let collection = getCollection();
   picked.forEach((r) => {
     const entry = mergeInto(collection, newEntry({
-      id: newId(), name: r.name, cardId: r.cardId, code: r.code?.full ?? '', rarity: r.rarity, language: r.language,
+      id: newId(), name: r.name, cardId: r.cardId, imageId: r.imageId, code: r.code?.full ?? '', rarity: r.rarity, language: r.language,
       edition: r.edition, quantity: 1, price: r.price, priceKind: r.priceKind, condition: 'NM', collectionId: target, archetype: r.archetype,
     }));
-    PhotoDB.set(entry.id, r.photo);
+    addPhotoIfMissing(entry.id, r.photo);
     Events.emit('card:added', { entry: { ...entry, quantity: 1, price: r.price ?? null, rarity: r.rarity ?? '' }, qty: 1 });
     if (target !== WISHLIST) collection = removeFromWishlist(collection, r, 1).list;
   });

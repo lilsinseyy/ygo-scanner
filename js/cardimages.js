@@ -96,10 +96,17 @@ export async function cardImage(id, { download = true } = {}) {
 /* Bestes Bild für einen Sammlungseintrag – je nach Einstellung.
    Gibt sofort zurück, was da ist; fehlende offizielle Bilder werden im
    Hintergrund geladen und melden sich über onLoaded. */
-/** @param {{ cardId?: number | null, kind?: string }} entry @param {unknown} ownPhoto @param {(src: string) => void} [onLoaded] */
+// Bild-ID des offiziellen Bildes: das gewählte Artwork, sonst das Standard-Artwork (= Karten-ID)
+/** @param {{ cardId?: number | null, imageId?: number | null }} entry */
+export function officialImageId(entry) {
+  if (Number.isInteger(entry.imageId)) return /** @type {number} */ (entry.imageId);
+  return Number.isInteger(entry.cardId) ? /** @type {number} */ (entry.cardId) : null;
+}
+
+/** @param {{ cardId?: number | null, imageId?: number | null, kind?: string }} entry @param {unknown} ownPhoto @param {(src: string) => void} [onLoaded] */
 export async function entryPicture(entry, ownPhoto, onLoaded) {
   const own = isPhoto(ownPhoto) ? ownPhoto : null;
-  const id = Number.isInteger(entry.cardId) ? entry.cardId : null;
+  const id = officialImageId(entry);
   const official = id != null ? await cardImage(id, { download: false }) : null;
   if (id != null && !official && entry.kind !== 'sealed') {
     cardImage(id).then((img) => { if (img && onLoaded) onLoaded(img); });
