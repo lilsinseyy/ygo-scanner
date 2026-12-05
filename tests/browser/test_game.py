@@ -165,7 +165,9 @@ def test_partie_rang_und_belohnungen(app):
     # Ass-Karten in Sammlung, Ordner und Abzeichen
     app.tab("sammlung")
     expect(pg.locator("#collectionList .tag-ace")).to_have_count(1)
-    expect(pg.locator("#collectionList .tag-wins")).to_have_text(["5 Siege", "1 Sieg"])
+    wins = pg.locator("#collectionList .tag-wins")
+    expect(wins).to_have_count(2)
+    assert sorted(wins.all_inner_texts()) == ["1 Sieg", "5 Siege"]  # Reihenfolge hängt von der Sortierung ab
     pg.click("#viewBinder")
     pg.fill("#collectionSearch", "Blue-Eyes White")
     expect(pg.locator(".pocket.ace")).to_have_count(1)
