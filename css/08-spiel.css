@@ -188,11 +188,6 @@
   font-size: 0.95rem;
 }
 
-.gcard.back {
-  display: grid;
-  place-items: center;
-}
-
 .gcard-back {
   font-family: var(--font-display);
   font-size: 3rem;
@@ -361,6 +356,7 @@
   border-radius: 12px;
   border: 1px dashed #c9952f;
   font-size: 0.85rem;
+  gap: 6px;
 }
 
 .game-daily strong {
@@ -403,10 +399,6 @@
   background-size: 60px 60px, 70px 70px, 50px 50px, 80px 80px, 100% 100%;
 }
 
-.gcard.back-eye {
-  background: radial-gradient(circle, #e0b24f 0 12%, #2a1d0b 13% 20%, #e0b24f 21% 23%, transparent 24%), repeating-conic-gradient(from 0deg, #3a2a12 0 15deg, #2a1d0b 15deg 30deg);
-}
-
 .gcard.back-stars .gcard-back {
   opacity: 0.25;
 }
@@ -420,10 +412,6 @@
 }
 
 /* ---------- Missionen, Titel, Belohnungsübersicht ---------- */
-
-.game-daily {
-  gap: 6px;
-}
 
 .mission-list {
   list-style: none;
@@ -515,10 +503,7 @@
 
 .gcard.frame-scales {
   box-shadow: 0 0 0 2px #0f3d22, 0 0 12px rgb(47 143 91 / 0.6);
-}
-
-.gcard.frame-rainbow {
-  background-clip: padding-box;
+  border: 3px solid #1f6b41;
 }
 
 /* weitere Rückseiten */
@@ -529,6 +514,7 @@
 
 .gcard.back-stack {
   background: repeating-linear-gradient(0deg, #3a2a12 0 6px, #e0b24f 6px 7px), #3a2a12;
+  animation: none;
 }
 
 .gcard.back-void {
@@ -793,10 +779,6 @@
 
 /* Drachenschuppe: Schuppenband am Rand, Glanz läuft darüber */
 
-.gcard.frame-scales {
-  border: 3px solid #1f6b41;
-}
-
 .gcard.frame-scales::before {
   content: "";
   position: absolute;
@@ -972,6 +954,7 @@
 /* Regenbogen: Farbring, dessen Farben ringsum laufen (Farbton-Drehung) */
 
 .gcard.frame-rainbow {
+  background-clip: padding-box;
   border: 0;
   animation: none;
   box-shadow: 0 0 18px rgb(255 120 200 / 0.45), 0 0 30px rgb(90 180 255 / 0.35);
@@ -997,12 +980,9 @@
 /* Rückseiten: Millenniums-Auge und Kartenstapel ohne Neuzeichnen */
 
 .gcard.back-eye {
+  background: radial-gradient(circle, #e0b24f 0 12%, #2a1d0b 13% 20%, #e0b24f 21% 23%, transparent 24%), repeating-conic-gradient(from 0deg, #3a2a12 0 15deg, #2a1d0b 15deg 30deg);
   animation: none;
   box-shadow: 0 0 14px rgb(243 210 122 / 0.5);
-}
-
-.gcard.back-stack {
-  animation: none;
 }
 
 .gcard.back-stack::after {
@@ -1244,6 +1224,8 @@
    ========================================================= */
 
 .gcard.back {
+  display: grid;
+  place-items: center;
   background: radial-gradient(ellipse 34% 26% at 50% 50%, #120a03 0 55%, #e0b24f 58% 62%, #6b4a1f 66%, transparent 72%),
     radial-gradient(ellipse 70% 60% at 50% 50%, #4a3212, #1c1206 80%);
 }

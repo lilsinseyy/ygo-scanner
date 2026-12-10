@@ -140,7 +140,7 @@ def test_offline_start(new_app):
 
 
 def test_tests_erreichen_kein_internet(new_app, base_url):
-    """Die Tests hängen von keinem fremden Server ab (conftest: OFFLINE_HOSTS – nur „localhost“ lässt sich auflösen).
+    """Die Tests hängen von keinem fremden Server ab (app.py: OFFLINE_HOSTS – nur „localhost“ lässt sich auflösen).
     Probe ohne Internet: Chromium löst *.localhost sonst selbst zur eigenen Maschine auf, mit der Regel nicht.
     Gestartet von einer App-Datei ohne Content-Security-Policy (die App selbst würde den Abruf verbieten;
     eine leere Seite darf das eigene Gerät gar nicht erreichen) und über http, das context.route nicht abfängt –

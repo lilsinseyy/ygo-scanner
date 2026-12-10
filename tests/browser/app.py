@@ -17,6 +17,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 MODULES = sorted(f for f in os.listdir(os.path.join(ROOT, "js")) if f.endswith(".js") and not f.startswith("lang-"))
 PHONE = {"width": 390, "height": 844}
 SMALL_PHONE = {"width": 360, "height": 780}
+# Kein Test erreicht das Internet: außer localhost lässt sich kein Rechnername auflösen. Das greift auch dort,
+# wo das Abfangen der Anfragen (context.route) nicht hinkommt – Service Worker, Vorab-Verbindungen,
+# Chromiums eigene Dienste. Abgefangene Anfragen bekommen ihre nachgestellte Antwort weiterhin.
+OFFLINE_HOSTS = "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"
 
 EXPOSE = """(() => {
   const modules = %s;

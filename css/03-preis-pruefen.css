@@ -6,6 +6,10 @@
   padding: 16px;
   position: relative;
   box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  background: var(--panel);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background-clip: padding-box;
 }
 
 /* ---------- Preisrecherche ---------- */
@@ -37,6 +41,10 @@
 #priceButton {
   margin-top: 10px;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 12px rgb(224 178 79 / 0.25);
+  background: var(--gold);
+  border-color: #b5862c;
+  color: var(--accent-text);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
 }
 
 #priceResult {
@@ -64,14 +72,6 @@
   color: var(--text-muted);
 }
 
-.auth-reference {
-  display: grid;
-  gap: 4px;
-  padding: 12px;
-  margin-bottom: 12px;
-  border-radius: 12px;
-}
-
 .auth-reference small {
   color: var(--text-muted);
   font-size: 0.8rem;
@@ -97,6 +97,7 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   min-width: 0;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
 }
 
 .auth-item legend {
@@ -211,15 +212,6 @@
   color: var(--text-muted);
 }
 
-.price,
-.auth,
-.grading {
-  background: var(--panel);
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background-clip: padding-box;
-}
-
 .price::before,
 .auth::before,
 .grading::before {
@@ -250,18 +242,6 @@
   background: var(--gold-line) bottom / 100% 1px no-repeat;
 }
 
-#priceButton {
-  background: var(--gold);
-  border-color: #b5862c;
-  color: var(--accent-text);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
-}
-
-.auth-item {
-  background: linear-gradient(180deg, var(--surface-2), var(--surface));
-  border-color: var(--border);
-}
-
 #priceResult,
 .auth-reference,
 .auth-result {
@@ -270,6 +250,11 @@
 }
 
 .auth-reference {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
   border-color: #b5862c;
 }
 

@@ -173,7 +173,9 @@ def family(prop):
 # Sicher nein, wenn das Pseudo-Element verschieden ist (::before ≠ ::after ≠ Element)
 # oder wenn sie sich gegenseitig ausschließende Varianten verlangen (eine Karte hat
 # genau einen Rahmen frame-…, eine Rückseite back-…, eine Hülle sleeve-… usw.).
-EXCLUSIVE = r"\.(frame|back|sleeve|field|attr)-([a-z0-9]+)|\[data-cover=\"?([a-z]+)\"?\]"
+EXCLUSIVE = r"\.(frame|back|sleeve|field|attr)-([a-z0-9]+)(?![\w-])|\[data-cover=\"?([a-z]+)\"?\]"
+# gleiche Vorsilbe, aber keine Variante – stehen zusätzlich an der Karte/Hülle (rewards.js, sleeves.js)
+NOT_VARIANT = {"field-swatch", "sleeve-preview"}
 
 
 def pseudo_of(sel):
@@ -186,6 +188,8 @@ def variants(sel):
     for m in re.finditer(EXCLUSIVE, sel):
         if m.group(3):
             out["cover"] = m.group(3)
+        elif f"{m.group(1)}-{m.group(2)}" in NOT_VARIANT:
+            continue
         elif m.group(1) in ("frame", "back"):
             # eine Spielkarte hat entweder einen Rahmen (offen) oder eine Rückseite (verdeckt)
             out["look"] = f"{m.group(1)}-{m.group(2)}"

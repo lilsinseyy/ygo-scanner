@@ -5,6 +5,7 @@
   - @keyframes, die keine Animation benutzt, und Animationen ohne @keyframes
   - dieselbe Eigenschaft zweimal in einer Regel, leere Regeln und leere @media-Blöcke
   - derselbe Selektor mehrfach im selben Zusammenhang (@media …) – gehört zusammengelegt
+    (Ausnahmen mit Begründung in KEEP_APART)
 
   python3 tools/css_check.py        → Liste der Funde, Fehlercode 1 wenn es welche gibt
 
@@ -16,6 +17,13 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Doppelte Blöcke, die getrennt bleiben MÜSSEN: dazwischen setzt eine Regel gleicher Spezifität
+# dieselbe Eigenschaft für dieselben Elemente – zusammengelegt gewänne die jeweils andere Angabe.
+KEEP_APART = {
+    ("01-grundlagen.css", ".tabbar"): "@media (min-width: 720px) .tabbar setzt border, left und right",
+    ("08-spiel.css", ".gcard.frame-holo"): ".preview-grid .gcard { box-shadow: none } – sonst kein Holo-Glanz in der Vorschau",
+}
 
 
 def strip_comments(css):
@@ -77,7 +85,7 @@ def check(files):
     words, prefixes = used_names()
     js_and_html = " ".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(ROOT, "js", "*.js")))
     defined_vars, used_vars, keyframes, animations = {}, set(), {}, set()
-    seen = {}
+    seen, kept_apart = {}, set()
     for path in files:
         name = os.path.basename(path)
         css = strip_comments(open(path, encoding="utf-8").read())
@@ -111,6 +119,10 @@ def check(files):
             key = (context, selector)
             if key in seen and seen[key] != name:
                 problems.append(f"{where}: derselbe Selektor steht schon in {seen[key]}")
+            elif key in seen and (context or (name, selector) not in KEEP_APART):
+                problems.append(f"{where}: derselbe Selektor steht weiter oben schon – zusammenlegen")
+            elif key in seen:
+                kept_apart.add((name, selector))
             seen.setdefault(key, name)
     used_vars.update(re.findall(r"(--[a-z][\w-]*)", js_and_html))  # aus JavaScript gesetzt oder gelesen
     for var in sorted(used_vars - set(defined_vars)):
@@ -122,6 +134,9 @@ def check(files):
     for frames, name in sorted(keyframes.items()):
         if frames not in animations and frames not in js_and_html:
             problems.append(f"{name}: @keyframes {frames} wird nirgends benutzt")
+    for name, selector in sorted(set(KEEP_APART) - kept_apart):
+        if any(os.path.basename(p) == name for p in files):
+            problems.append(f"{name}: {selector} steht nicht mehr doppelt – Ausnahme in KEEP_APART streichen")
     return problems
 
 

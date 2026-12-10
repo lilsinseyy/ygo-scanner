@@ -367,6 +367,8 @@
 
 #binderView {
   position: relative;
+  /* Umgeklappte Seiten und Deckel bleiben im Ordner (ragen nicht über den Bildschirmrand) */
+  overflow: hidden;
 }
 
 .binder-leaf {
@@ -797,12 +799,6 @@
   .binder-grid[class*="sleeve-"] .pocket:not(.empty)::after {
     animation: none;
   }
-}
-
-/* Umgeklappte Seiten und Deckel bleiben im Ordner (ragen nicht über den Bildschirmrand) */
-
-#binderView {
-  overflow: hidden;
 }
 
 /* ---------- Ordner in 3D: Ringe, Seitenstapel, Taschen mit Tiefe ---------- */

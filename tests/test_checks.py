@@ -105,3 +105,16 @@ def test_datenschutz_nennt_jeden_fremden_server():
     german, english = privacy.split("<hr>")
     missing = [f"{h} ({part})" for h in hosts for part, text in (("deutsch", german), ("englisch", english)) if h not in text]
     assert missing == [], "fehlt in privacy.html"
+
+
+def test_css_werkzeug_kennt_nur_echte_varianten():
+    """css_clean darf nur echte Varianten (eine je Karte) als unvereinbar ansehen – sonst hält es
+    Regeln für getrennt, die dasselbe Element treffen (field-swatch field-forest, sleeve-gold sleeve-preview)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    from css_clean import may_overlap
+    assert may_overlap([".field-swatch"], [".field-swatch.field-forest"])
+    assert may_overlap([".field-swatch"], [".field-forest"])
+    assert may_overlap([".sleeve-preview .slot"], [".sleeve-gold .slot"])
+    assert may_overlap([".back-to-matches"], [".back-eye"])
+    assert not may_overlap([".gcard.frame-holo"], [".gcard.frame-gold"])
+    assert not may_overlap([".gcard.frame-holo"], [".gcard.back-eye"])

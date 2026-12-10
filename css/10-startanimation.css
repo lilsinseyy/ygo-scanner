@@ -41,6 +41,8 @@
 .intro-stage {
   perspective: 900px;
   animation: intro-in 0.35s cubic-bezier(.2,.8,.3,1.2) both;
+  position: relative;
+  transform-style: preserve-3d;
 }
 
 @keyframes intro-in {
@@ -228,11 +230,6 @@
 /* ---------- Startanimation in 3D ----------
    Der Ordner schwebt schräg heran (man sieht Rücken, Seitenschnitt und Deckel),
    dreht sich zum Betrachter, springt auf – und Karten fliegen auf einen zu. */
-
-.intro-stage {
-  position: relative;
-  transform-style: preserve-3d;
-}
 
 .intro-orbit {
   transform-style: preserve-3d;
