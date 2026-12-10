@@ -34,6 +34,14 @@ export const SLEEVES = [
   { id: 'dragon', label: _t('Drachenschuppen'), need: _t('Quartett: Rang Veteran'), ok: (p) => atRank('Veteran')(p) },
   { id: 'stars', label: _t('Sternenhimmel'), need: _t('7 Tage am Stück gescannt'), ok: () => cs().streak >= 7 },
   { id: 'millennium', label: _t('Millennium'), need: _t('Quartett: Rang Duell-Meister'), ok: (p) => atRank('Duell-Meister')(p) },
+  { id: 'silver', label: _t('Silber-Rand'), need: _t('50 Karten gesammelt'), ok: cardsAtLeast(50) },
+  { id: 'sapphire', label: _t('Saphir'), need: _t('3 Tage am Stück gescannt'), ok: () => cs().streak >= 3 },
+  { id: 'ruby', label: _t('Rubin'), need: _t('eine Karte über 20 €'), ok: () => cs().maxPrice >= 20 },
+  { id: 'carbon', label: _t('Carbon'), need: _t('25 Booster geöffnet'), ok: () => cs().openings >= 25 },
+  { id: 'emerald', label: _t('Smaragd'), need: _t('3 komplette Sets'), ok: () => cs().sets >= 3 },
+  { id: 'sakura', label: _t('Kirschblüte'), need: _t('Sammlungswert über 250 €'), ok: () => cs().value >= 250 },
+  { id: 'aurora', label: _t('Nordlicht'), need: _t('60 Tage am Stück gescannt'), ok: () => cs().streak >= 60 },
+  { id: 'lava', label: _t('Lava'), need: _t('Quartett: Rang Großmeister'), ok: (p) => atRank('Großmeister')(p) },
 ];
 
 /** @type {Unlock[]} */
@@ -46,6 +54,15 @@ export const COVERS = [
   { id: 'wood', label: _t('Holz'), need: _t('erstes komplettes Set'), ok: () => cs().sets >= 1 },
   { id: 'chest', label: _t('Schatztruhe'), need: _t('500 Karten gesammelt'), ok: cardsAtLeast(500) },
   { id: 'millennium', label: _t('Millennium-Gold'), need: _t('30 Tage am Stück gescannt'), ok: () => cs().streak >= 30 },
+  { id: 'emerald', label: _t('Smaragd-Leder'), need: _t('1.000 Karten gesammelt'), ok: cardsAtLeast(1000) },
+  { id: 'silver', label: _t('Silberplatte'), need: _t('50 Booster geöffnet'), ok: () => cs().openings >= 50 },
+  { id: 'sakura', label: _t('Kirschblüte'), need: _t('14 Tage am Stück gescannt'), ok: () => cs().streak >= 14 },
+  { id: 'parchment', label: _t('Pergament'), need: _t('5 komplette Sets'), ok: () => cs().sets >= 5 },
+  { id: 'abyss', label: _t('Tiefsee'), need: _t('Sammlungswert über 1.000 €'), ok: () => cs().value >= 1000 },
+  { id: 'obsidian', label: _t('Obsidian'), need: _t('eine Karte über 200 €'), ok: () => cs().maxPrice >= 200 },
+  { id: 'dragon', label: _t('Drachenhaut'), need: _t('Quartett: Rang Champion'), ok: (p) => atRank('Champion')(p) },
+  { id: 'cosmos', label: _t('Kosmos'), need: _t('Sammlungswert über 5.000 €'), ok: () => cs().value >= 5000 },
+  { id: 'pharaoh', label: _t('Pharaonengrab'), need: _t('Quartett: Rang Pharao'), ok: (p) => atRank('Pharao')(p) },
 ];
 
 /* Sammel-Freischaltungen: jede Gruppe erscheint unter „Alle Belohnungen“ und wird

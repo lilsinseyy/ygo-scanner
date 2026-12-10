@@ -25,6 +25,8 @@ export function aceEntryId(profile = getProfile()) {
 
 /** @param {string} name @param {number} n @returns {(p: Profile) => boolean} */
 const race = (name, n) => (p) => (p.raceWins[name] ?? 0) >= n;
+/** @param {string[]} names @param {number} n @returns {(p: Profile) => boolean} */
+const races = (names, n) => (p) => names.reduce((s, r) => s + (p.raceWins[r] ?? 0), 0) >= n;
 /** @param {string} name @param {number} n @returns {(p: Profile) => boolean} */
 const stat = (name, n) => (p) => (p.statWins[name] ?? 0) >= n;
 
@@ -41,7 +43,16 @@ export const TITLES = [
   { id: 'warrior', name: _t('Kriegsherr'), need: _t('20 Runden mit Kriegern gewonnen'), ok: race('Warrior', 20) },
   { id: 'fiend', name: _t('Herr der Unterwelt'), need: _t('20 Runden mit Unterweltlern gewonnen'), ok: race('Fiend', 20) },
   { id: 'machine', name: _t('Maschinist'), need: _t('20 Runden mit Maschinen gewonnen'), ok: race('Machine', 20) },
-  { id: 'beast', name: _t('Bestienzähmer'), need: _t('20 Runden mit Ungeheuern gewonnen'), ok: (p) => ['Beast', 'Beast-Warrior', 'Winged Beast'].reduce((s, r) => s + (p.raceWins[r] ?? 0), 0) >= 20 },
+  { id: 'beast', name: _t('Bestienzähmer'), need: _t('20 Runden mit Ungeheuern gewonnen'), ok: races(['Beast', 'Beast-Warrior', 'Winged Beast'], 20) },
+  { id: 'zombie', name: _t('Totenbeschwörer'), need: _t('20 Runden mit Zombies gewonnen'), ok: race('Zombie', 20) },
+  { id: 'fairy', name: _t('Himmelsbote'), need: _t('20 Runden mit Feen gewonnen'), ok: race('Fairy', 20) },
+  { id: 'deep', name: _t('Herrscher der Tiefe'), need: _t('20 Runden mit Aqua, Fischen oder Seeschlangen gewonnen'), ok: races(['Aqua', 'Fish', 'Sea Serpent'], 20) },
+  { id: 'pyro', name: _t('Feuerteufel'), need: _t('20 Runden mit Pyro gewonnen'), ok: race('Pyro', 20) },
+  { id: 'thunder', name: _t('Sturmbringer'), need: _t('20 Runden mit Donner gewonnen'), ok: race('Thunder', 20) },
+  { id: 'rock', name: _t('Felsenfest'), need: _t('20 Runden mit Fels gewonnen'), ok: race('Rock', 20) },
+  { id: 'nature', name: _t('Naturgeist'), need: _t('20 Runden mit Pflanzen oder Insekten gewonnen'), ok: races(['Plant', 'Insect'], 20) },
+  { id: 'primeval', name: _t('Urzeitjäger'), need: _t('20 Runden mit Dinosauriern oder Reptilien gewonnen'), ok: races(['Dinosaur', 'Reptile'], 20) },
+  { id: 'mind', name: _t('Gedankenleser'), need: _t('20 Runden mit Psi oder Cyberse gewonnen'), ok: races(['Psychic', 'Cyberse'], 20) },
   { id: 'spells', name: _t('Zauberkundiger'), need: _t('50 Zauber eingesetzt'), ok: (p) => p.spellsUsed >= 50 },
   { id: 'traps', name: _t('Fallensteller'), need: _t('10 Fallen ausgelöst'), ok: (p) => p.trapsTriggered >= 10 },
   { id: 'bargain', name: _t('Schnäppchenjäger'), need: _t('10 Runden mit Karten unter 1 € gewonnen'), ok: (p) => p.cheapWins >= 10 },
@@ -50,10 +61,20 @@ export const TITLES = [
   { id: 'wall', name: _t('Eiserne Mauer'), need: _t('30 Runden über die DEF gewonnen'), ok: stat('def', 30) },
   { id: 'attack', name: _t('Sturmangreifer'), need: _t('50 Runden über die ATK gewonnen'), ok: stat('atk', 50) },
   { id: 'flawless', name: _t('Unbesiegbar'), need: _t('3 perfekte Spiele'), ok: (p) => p.perfect >= 3 },
+  { id: 'immaculate', name: _t('Makellos'), need: _t('25 perfekte Spiele'), ok: (p) => p.perfect >= 25 },
+  { id: 'rescuer', name: _t('Retter in letzter Sekunde'), need: _t('10 Rettungen durch Konterfallen'), ok: (p) => p.counterSaves >= 10 },
+  { id: 'stalemate', name: _t('Ewiges Patt'), need: _t('10 Unentschieden'), ok: (p) => p.draws >= 10 },
   { id: 'streak', name: _t('Seriensieger'), need: _t('10 Siege in Folge'), ok: (p) => p.bestStreak >= 10 },
+  { id: 'unbeaten', name: _t('Ungeschlagen'), need: _t('25 Siege in Folge'), ok: (p) => p.bestStreak >= 25 },
   { id: 'missions', name: _t('Missionsprofi'), need: _t('25 Missionen erfüllt'), ok: (p) => p.missionsDone >= 25 },
+  { id: 'missionlegend', name: _t('Missionslegende'), need: _t('100 Missionen erfüllt'), ok: (p) => p.missionsDone >= 100 },
+  { id: 'weekhero', name: _t('Wochenheld'), need: _t('10 Wochenmissionen erfüllt'), ok: (p) => p.weekliesDone >= 10 },
   { id: 'veteran', name: _t('Altgedienter'), need: _t('100 Spiele'), ok: (p) => p.games >= 100 },
+  { id: 'marathon', name: _t('Dauerduellant'), need: _t('500 Spiele'), ok: (p) => p.games >= 500 },
+  { id: 'duelist500', name: _t('Duell-Legende'), need: _t('500 Siege'), ok: (p) => p.wins >= 500 },
+  { id: 'legend', name: _t('Die Legende'), need: _t('Rang Legende'), ok: atRank('Legende') },
   { id: 'pharaoh', name: _t('Der Pharao'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
+  { id: 'duelgod', name: _t('Duellgott'), need: _t('Rang Duellgott'), ok: atRank('Duellgott') },
   { id: 'eternal', name: _t('Der Ewige'), need: _t('Rang Ewiger Pharao'), ok: atRank('Ewiger Pharao') },
   // Sammler-Titel (aus der Sammlung, siehe collector.js)
   { id: 'archivist', name: _t('Archivar'), need: _t('1.000 verschiedene Karten'), ok: () => collectorStats().distinct >= 1000 },
@@ -67,6 +88,14 @@ export const TITLES = [
   { id: 'relentless', name: _t('Der Unaufhaltsame'), need: _t('100 Tage am Stück gescannt'), ok: () => collectorStats().streak >= 100 },
   { id: 'curator', name: _t('Kurator'), need: _t('Sammler-Level 30'), ok: () => collectorProgress().level >= 30 },
   { id: 'cardgod', name: _t('Kartengott'), need: _t('Sammler-Level 100'), ok: () => collectorProgress().level >= 100 },
+  { id: 'lexicon', name: _t('Wandelndes Lexikon'), need: _t('5.000 verschiedene Karten'), ok: () => collectorStats().distinct >= 5000 },
+  { id: 'croesus', name: _t('Krösus'), need: _t('Sammlungswert über 50.000 €'), ok: () => collectorStats().value >= 50000 },
+  { id: 'secret', name: _t('Secret-Jäger'), need: _t('50 Secret Rares'), ok: () => collectorStats().secret >= 50 },
+  { id: 'sealed', name: _t('Siegelbewahrer'), need: _t('25 versiegelte Produkte'), ok: () => collectorStats().sealed >= 25 },
+  { id: 'perfectionist', name: _t('Perfektionist'), need: _t('5 Karten mit Note 10'), ok: () => collectorStats().psa10 >= 5 },
+  { id: 'appraiser', name: _t('Gutachter'), need: _t('50 Karten geprüft'), ok: () => collectorStats().checked >= 50 },
+  { id: 'explorer', name: _t('Set-Entdecker'), need: _t('Karten aus 50 Sets'), ok: () => collectorStats().setsStarted >= 50 },
+  { id: 'determined', name: _t('Zielstrebig'), need: _t('10 Sammelziele erreicht'), ok: () => collectorStats().goals >= 10 },
 ];
 
 /* ---------- Freischaltbares ---------- */
@@ -83,6 +112,13 @@ export const FRAMES = [
   { id: 'arcane', label: _t('Arkan'), need: _t('Titel Hexenmeister'), ok: race('Spellcaster', 20) },
   { id: 'royal', label: _t('Königlich'), need: _t('Rang König der Spiele'), ok: atRank('König der Spiele') },
   { id: 'rainbow', label: _t('Regenbogen'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
+  { id: 'ember', label: _t('Glut'), need: _t('Titel Feuerteufel'), ok: race('Pyro', 20) },
+  { id: 'vines', label: _t('Ranken'), need: _t('Titel Naturgeist'), ok: races(['Plant', 'Insect'], 20) },
+  { id: 'storm', label: _t('Gewitter'), need: _t('Titel Sturmbringer'), ok: race('Thunder', 20) },
+  { id: 'abyss', label: _t('Tiefsee'), need: _t('Titel Herrscher der Tiefe'), ok: races(['Aqua', 'Fish', 'Sea Serpent'], 20) },
+  { id: 'platinum', label: _t('Platin'), need: _t('Rang Großmeister'), ok: atRank('Großmeister') },
+  { id: 'cosmic', label: _t('Sternenstaub'), need: _t('Rang Himmelsdrache'), ok: atRank('Himmelsdrache') },
+  { id: 'divine', label: _t('Göttlich'), need: _t('Rang Duellgott'), ok: atRank('Duellgott') },
 ];
 /** @type {Unlock[]} */
 export const BACKS = [
@@ -95,6 +131,12 @@ export const BACKS = [
   { id: 'stack', label: _t('Kartenstapel'), need: _t('100 Spiele'), ok: (p) => p.games >= 100 },
   { id: 'void', label: _t('Leere'), need: _t('Rang Großmeister'), ok: atRank('Großmeister') },
   { id: 'sun', label: _t('Sonnenscheibe'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
+  { id: 'thunder', label: _t('Gewitterwolken'), need: _t('25 Siege'), ok: (p) => p.wins >= 25 },
+  { id: 'gears', label: _t('Zahnwerk'), need: _t('Titel Maschinist'), ok: race('Machine', 20) },
+  { id: 'runes', label: _t('Runenkreis'), need: _t('Titel Zauberkundiger'), ok: (p) => p.spellsUsed >= 50 },
+  { id: 'circuit', label: _t('Schaltkreis'), need: _t('Titel Gedankenleser'), ok: races(['Psychic', 'Cyberse'], 20) },
+  { id: 'crystal', label: _t('Kristallgitter'), need: _t('10 perfekte Spiele'), ok: (p) => p.perfect >= 10 },
+  { id: 'lotus', label: _t('Lotusblüte'), need: _t('50 Missionen erfüllt'), ok: (p) => p.missionsDone >= 50 },
 ];
 /** @type {Unlock[]} */
 const FIELDS = [
@@ -104,6 +146,12 @@ const FIELDS = [
   { id: 'volcano', label: _t('Vulkan'), need: _t('30 Missionen erfüllt'), ok: (p) => p.missionsDone >= 30 },
   { id: 'shadows', label: _t('Reich der Schatten'), need: _t('Titel Fallensteller'), ok: (p) => p.trapsTriggered >= 10 },
   { id: 'temple', label: _t('Tempel'), need: _t('60 Missionen erfüllt'), ok: (p) => p.missionsDone >= 60 },
+  { id: 'desert', label: _t('Wüste'), need: _t('45 Missionen erfüllt'), ok: (p) => p.missionsDone >= 45 },
+  { id: 'glacier', label: _t('Gletscher'), need: _t('90 Missionen erfüllt'), ok: (p) => p.missionsDone >= 90 },
+  { id: 'seabed', label: _t('Meeresgrund'), need: _t('Titel Wochenheld'), ok: (p) => p.weekliesDone >= 10 },
+  { id: 'sky', label: _t('Wolkenreich'), need: _t('Titel Himmelsbote'), ok: race('Fairy', 20) },
+  { id: 'cyber', label: _t('Cyberraum'), need: _t('200 Spiele'), ok: (p) => p.games >= 200 },
+  { id: 'throne', label: _t('Thronsaal'), need: _t('Rang Millenniums-Hüter'), ok: atRank('Millenniums-Hüter') },
 ];
 
 // Spiel-Belohnungen stehen in der Liste vorn – egal, wer sich vorher eingetragen hat
@@ -171,15 +219,24 @@ export function gameBadges(profile = getProfile()) {
     ['win1', '⚔️', _t('Erster Sieg'), profile.wins >= 1],
     ['win10', '🏅', _t('10 Siege'), profile.wins >= 10],
     ['win50', '🎖️', _t('50 Siege'), profile.wins >= 50],
+    ['win100', '🏆', _t('100 Siege'), profile.wins >= 100],
+    ['win250', '🗡️', _t('250 Siege'), profile.wins >= 250],
     ['perfect', '💯', _t('Perfektes Spiel'), profile.perfect >= 1],
+    ['perfect10', '💎', _t('10 perfekte Spiele'), profile.perfect >= 10],
     ['counter', '🪤', _t('Rettung durch Konterfalle'), profile.counterSaves >= 1],
+    ['counter10', '🛟', _t('10 Rettungen durch Konterfallen'), profile.counterSaves >= 10],
+    ['draw', '⚖️', _t('Erstes Unentschieden'), profile.draws >= 1],
     ['cheap', '🪙', _t('Runde mit Karte unter 1 € gewonnen'), profile.cheapWin || profile.cheapWins > 0],
     ['streak5', '🔥', _t('5 Siege in Folge'), profile.bestStreak >= 5],
+    ['streak10', '☄️', _t('10 Siege in Folge'), profile.bestStreak >= 10],
+    ['streak25', '🌋', _t('25 Siege in Folge'), profile.bestStreak >= 25],
     ['ace', '🃏', _t('Ass gekürt'), Boolean(aceEntryId(profile))],
     ['missions10', '🎯', _t('10 Missionen erfüllt'), profile.missionsDone >= 10],
+    ['missions50', '🗺️', _t('50 Missionen erfüllt'), profile.missionsDone >= 50],
     ['weekly', '📅', _t('Wochenmission erfüllt'), profile.weekliesDone >= 1],
     ['titles5', '🏷️', _t('5 Titel gesammelt'), TITLES.filter((t) => t.id !== 'none' && t.ok(profile)).length >= 5],
     ['king', '👑', _t('König der Spiele'), atRank('König der Spiele')(profile)],
+    ['legend', '🌟', _t('Legende'), atRank('Legende')(profile)],
     ['pharaoh', '☥', _t('Pharao'), atRank('Pharao')(profile)],
   ];
   return badges.map(([key, icon, label, done]) => ({ key, icon, label, done }));

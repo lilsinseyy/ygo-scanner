@@ -150,6 +150,13 @@ function frameStyle(g, id, x, y, w, h) {
     return { stroke: grad, width: id === 'millennium' ? 14 : 9 };
   }
   if (id === 'crystal') return { stroke: 'rgba(220,245,255,0.9)', width: 8, glow: 'rgba(160,220,255,0.9)' };
+  /** @type {Record<string, string[]>} Edelstein: dunkel → Glanz → dunkel */
+  const gems = { ruby: ['#5a0414', '#ff4d6d', '#ffb3c1', '#8c0a24'], sapphire: ['#0b1f6a', '#4f86ff', '#9fc0ff', '#0e2b8f'], obsidian: ['#050507', '#3a2f55', '#b68cff', '#14121c'] };
+  if (gems[id]) {
+    const grad = g.createLinearGradient(x, y, x + w, y + h);
+    gems[id].forEach((c, i) => grad.addColorStop(i / 3, c));
+    return id === 'obsidian' ? { stroke: grad, width: 10, glow: 'rgba(170,110,255,0.8)' } : { stroke: grad, width: 10 };
+  }
   return null;
 }
 

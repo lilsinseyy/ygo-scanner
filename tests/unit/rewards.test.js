@@ -60,3 +60,63 @@ test('Punkte und Zähler werden gespeichert, Rangaufstieg wird gemeldet', () => 
   assert.equal(getProfile().raceWins.Dragon, 2);
   assert.deepEqual(r.mvp, ['46986414', 2]);
 });
+
+test('jeder Titel und jeder Spiel-Orden hat einen eigenen Ordensentwurf', async () => {
+  const { MEDAL_DESIGNS } = await import('../../js/medals.js');
+  const { TITLES, gameBadges } = await import('../../js/rewards.js');
+  const missing = [
+    ...TITLES.filter((t) => t.id !== 'none' && !MEDAL_DESIGNS[`t:${t.id}`]).map((t) => `t:${t.id}`),
+    ...gameBadges(getProfile()).filter((b) => !MEDAL_DESIGNS[b.key]).map((b) => b.key),
+  ];
+  assert.deepEqual(missing, []);
+});
+
+test('Belohnungen haben eindeutige IDs', async () => {
+  const { TITLES, FRAMES, BACKS, gameBadges } = await import('../../js/rewards.js');
+  for (const list of [TITLES, FRAMES, BACKS, gameBadges(getProfile()).map((b) => ({ id: b.key }))]) {
+    const ids = list.map((x) => x.id);
+    assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+  }
+});
+
+test('Spiel-Titel schalten genau an ihrer Schwelle frei', async () => {
+  const { TITLES } = await import('../../js/rewards.js');
+  const xpOf = (name) => RANKS.find((r) => r.key === name).xp;
+  /** @type {[string, (n: number) => object, number][]} Titel, Profil zu n, Schwelle */
+  const cases = [
+    ['zombie', (n) => ({ raceWins: { Zombie: n } }), 20],
+    ['fairy', (n) => ({ raceWins: { Fairy: n } }), 20],
+    ['deep', (n) => ({ raceWins: { Aqua: n - 10, Fish: 5, 'Sea Serpent': 5 } }), 20],
+    ['pyro', (n) => ({ raceWins: { Pyro: n } }), 20],
+    ['thunder', (n) => ({ raceWins: { Thunder: n } }), 20],
+    ['rock', (n) => ({ raceWins: { Rock: n } }), 20],
+    ['nature', (n) => ({ raceWins: { Plant: n - 1, Insect: 1 } }), 20],
+    ['primeval', (n) => ({ raceWins: { Dinosaur: n - 7, Reptile: 7 } }), 20],
+    ['mind', (n) => ({ raceWins: { Psychic: n - 2, Cyberse: 2 } }), 20],
+    ['immaculate', (n) => ({ perfect: n }), 25],
+    ['rescuer', (n) => ({ counterSaves: n }), 10],
+    ['stalemate', (n) => ({ draws: n }), 10],
+    ['unbeaten', (n) => ({ bestStreak: n }), 25],
+    ['missionlegend', (n) => ({ missionsDone: n }), 100],
+    ['weekhero', (n) => ({ weekliesDone: n }), 10],
+    ['marathon', (n) => ({ games: n }), 500],
+    ['duelist500', (n) => ({ wins: n }), 500],
+    ['legend', (n) => ({ xp: n }), xpOf('Legende')],
+    ['duelgod', (n) => ({ xp: n }), xpOf('Duellgott')],
+  ];
+  for (const [id, profileAt, threshold] of cases) {
+    const title = TITLES.find((t) => t.id === id);
+    assert.ok(title, id);
+    resetStorage();
+    saveProfile(profileAt(threshold - 1));
+    assert.equal(title.ok(getProfile()), false, `${id} schon bei ${threshold - 1}`);
+    saveProfile(profileAt(threshold));
+    assert.equal(title.ok(getProfile()), true, `${id} nicht bei ${threshold}`);
+  }
+});
+
+test('erstes Unentschieden bringt einen Orden', () => {
+  const r = awardGame(stats({ roundsWon: 2, roundsLost: 2 }), 'draw', 0);
+  assert.ok(r.newBadges.some((b) => b.key === 'draw'));
+  assert.equal(awardGame(stats({ roundsWon: 2, roundsLost: 2 }), 'draw', 0).newBadges.some((b) => b.key === 'draw'), false);
+});

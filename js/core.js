@@ -9,7 +9,7 @@ export const $$ = (selector, root = document) => /** @type {NodeListOf<HTMLEleme
 export const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 export const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 export const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-export const APP_VERSION = '2.16.0'; // immer zusammen mit VERSION in sw.js ändern
+export const APP_VERSION = '2.17.0'; // immer zusammen mit VERSION in sw.js ändern
 
 // els.scanButton → <… id="scanButton">, beim ersten Zugriff gesucht und gemerkt.
 // Wirft, wenn es die id nicht gibt (tests/test_checks.py prüft alle ids vorab).

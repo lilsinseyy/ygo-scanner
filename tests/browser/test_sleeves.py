@@ -23,9 +23,9 @@ def test_huellen_und_einbaende(new_app):
     expect(pg.locator("#toast")).to_be_hidden()
     assert app.js("load('ygo.unlocksSeen')") == ["sleeve:matte", "scFrame:gold"]
 
-    # 50 Karten → neuer Einband wird gemeldet
+    # 50 Karten → neue Hülle und neuer Einband werden in einem Satz gemeldet
     app.js("saveCollection([...getCollection(), { id: 'x', name: 'Neu', quantity: 20, price: 1, added: new Date().toISOString() }].map(sanitizeEntry))")
-    expect(toast).to_contain_text("Neu freigeschaltet – Einband: Schwarzes Leder & Gold. Unter Sammlung → Ordner → „Ordner gestalten“.")
+    expect(toast).to_contain_text("Neu freigeschaltet – Hülle: Silber-Rand, Einband: Schwarzes Leder & Gold. Unter Sammlung → Ordner → „Ordner gestalten“.")
 
     # 7 Tage am Stück gescannt → Sternenhimmel
     days = [(datetime.date(2026, 11, 20) + datetime.timedelta(days=i)).isoformat() for i in range(7)]
@@ -37,14 +37,14 @@ def test_huellen_und_einbaende(new_app):
     app.tab("sammlung")
     pg.click("#viewBinder")
     pg.click("#binderStyleBox summary")
-    assert app.wait("[...els.binderSleeve.options].filter(o => o.disabled).map(o => o.value).join() || false") == "gold,pearl,holo,crystal,dragon,millennium"
+    assert app.wait("[...els.binderSleeve.options].filter(o => o.disabled).map(o => o.value).join() || false") == "gold,pearl,holo,crystal,dragon,millennium,ruby,carbon,emerald,sakura,aurora,lava"
     pg.select_option("#binderSleeve", "matte")
     pg.select_option("#binderCover", "black")
     expect(pg.locator("#binderGrid")).to_have_class("binder-grid sleeve-matte")
     assert app.js("els.binderView.dataset.cover") == "black"
     expect(pg.locator(".binder-lid")).to_have_count(1)  # neuer Einband klappt auf …
     expect(pg.locator(".binder-lid")).to_have_count(0)  # … und verschwindet wieder
-    expect(pg.locator("#binderStyleHint")).to_contain_text("Gilt für „Meine Sammlung“. 5 von 17 frei")
+    expect(pg.locator("#binderStyleHint")).to_contain_text("Gilt für „Meine Sammlung“. 7 von 34 frei")
     app.js("session.activeCollection = 'wishlist'; renderBinder()")
     expect(pg.locator("#binderGrid")).to_have_class("binder-grid sleeve-standard")
     assert app.js("els.binderView.dataset.cover") == "standard"
@@ -76,3 +76,29 @@ def test_startanimation(new_app):
     app.js("localStorage.setItem('ygo.intro', 'false')")
     app.reload()
     expect(intro).to_have_count(0)  # abgeschaltet
+
+
+def test_jede_huelle_und_jeder_einband_sieht_anders_aus_und_bewegt_sich_sparsam(new_app):
+    app = new_app().open(STORAGE)
+    looks = app.js("""(() => {
+      const box = document.createElement('div'); document.body.append(box);
+      const sleeve = (id) => { const g = document.createElement('div'); g.className = 'binder-grid sleeve-' + id;
+        const p = document.createElement('div'); p.className = 'pocket'; p.append(document.createElement('div')); g.append(p); box.append(g);
+        const b = getComputedStyle(p, '::before'), a = getComputedStyle(p, '::after');
+        return [b.backgroundImage, b.backgroundColor, b.padding, getComputedStyle(p).boxShadow, a.backgroundImage].join('|') };
+      const cover = (id) => { const d = document.createElement('div'); d.dataset.cover = id; box.append(d);
+        const s = getComputedStyle(d); return ['--cv-bg', '--cv-edge', '--cv-page', '--cv-title'].map((v) => s.getPropertyValue(v)).join('|') };
+      const out = { sleeves: SLEEVES.map((s) => [s.id, sleeve(s.id)]), covers: COVERS.map((c) => [c.id, cover(c.id)]) };
+      box.remove(); return out })()""")
+    for kind in ("sleeves", "covers"):
+        seen = {}
+        for item, look in looks[kind]:
+            assert look not in seen, f"{kind}: {item} sieht aus wie {seen.get(look)}"
+            seen[look] = item
+    # Animationen nur mit Eigenschaften, die ohne Neuzeichnen auskommen (wie bei Rahmen und Rückseiten)
+    repaint = app.js("""(() => { const ok = new Set(['transform', 'opacity', 'filter', 'offset', 'easing', 'composite', 'computedOffset']); const bad = [];
+      SLEEVES.forEach((s) => { const g = document.createElement('div'); g.className = 'binder-grid sleeve-' + s.id;
+        const p = document.createElement('div'); p.className = 'pocket'; g.append(p); document.body.append(g);
+        g.getAnimations({ subtree: true }).forEach((a) => a.effect.getKeyframes().forEach((k) => Object.keys(k).forEach((prop) => { if (!ok.has(prop)) bad.push(s.id + ':' + prop) })));
+        g.remove() }); return [...new Set(bad)] })()""")
+    assert repaint == []

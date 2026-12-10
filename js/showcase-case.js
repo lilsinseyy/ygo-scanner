@@ -17,64 +17,101 @@ export const SC_CASE = { x: 40, y: 200, w: 1000, h: 1010, border: 34 };
 
 /* ---------- Wand ---------- */
 
+/** Pinsel für die Wand: Verlauf über die ganze Fläche, fest verteilte Punkte, weiches Leuchten
+ * @param {Ctx} g */
+function wallBrush(g) {
+  return {
+    /** @param {[number, string][]} stops */
+    fill(stops, x0 = 0, y0 = 0, x1 = 0, y1 = SC_H) {
+      const grad = g.createLinearGradient(x0, y0, x1, y1);
+      stops.forEach(([at, color]) => grad.addColorStop(at, color));
+      g.fillStyle = grad;
+      g.fillRect(0, 0, SC_W, SC_H);
+    },
+    /** @param {number} count @param {string} color @param {number} maxR */
+    dots(count, color, maxR) {
+      g.fillStyle = color;
+      for (let i = 0; i < count; i++) {
+        // fest verteilte Punkte, damit das Bild bei jedem Zeichnen gleich aussieht
+        g.beginPath();
+        g.arc((i * 7919) % SC_W, (i * 104729) % SC_H, 0.6 + ((i * 31) % 10) / 10 * maxR, 0, Math.PI * 2);
+        g.fill();
+      }
+    },
+    /** @param {number} x @param {number} y @param {number} r @param {string} color */
+    glow(x, y, r, color) {
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, color);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, SC_W, SC_H);
+    },
+  };
+}
+
+/** @typedef {ReturnType<typeof wallBrush>} WallBrush */
+
+/** @type {Record<string, (b: WallBrush, g: Ctx) => void>} */
+const WALLS = {
+  velvet: (b) => b.fill([[0, '#2a0f14'], [1, '#0d0507']]),
+  parchment: (b) => b.fill([[0, '#f3e6c4'], [1, '#d9c28f']]),
+  glacier: (b) => b.fill([[0, '#eef9ff'], [0.6, '#a9d6ee'], [1, '#78b2d4']]),
+  night: (b) => {
+    b.fill([[0, '#0b1030'], [1, '#1d0f3a']]);
+    b.dots(220, 'rgba(255,255,255,0.8)', 2.2);
+  },
+  holo: (b) => b.fill([[0, '#ff7eb3'], [0.25, '#ffd36e'], [0.5, '#7effc1'], [0.75, '#7ec8ff'], [1, '#c39bff']], 0, 0, SC_W, SC_H),
+  dragon: (b) => {
+    b.fill([[0, '#2a0503'], [0.5, '#a0300a'], [1, '#2a0503']]);
+    b.dots(90, 'rgba(255,190,80,0.55)', 3);
+  },
+  shadow: (b) => {
+    b.fill([[0, '#050507'], [1, '#2b0f3d']]);
+    b.dots(60, 'rgba(180,120,255,0.35)', 4);
+  },
+  millennium: (b, g) => {
+    b.fill([[0, '#3a2a12'], [0.5, '#8a6420'], [1, '#2a1d0b']]);
+    g.strokeStyle = 'rgba(243,210,122,0.25)';
+    g.lineWidth = 3;
+    for (let r = 120; r < 900; r += 110) {
+      g.beginPath();
+      g.arc(SC_W / 2, SC_H / 2, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+  },
+  sakura: (b) => {
+    b.fill([[0, '#ffe4ee'], [0.6, '#f7b6cc'], [1, '#e48aac']]);
+    b.dots(140, 'rgba(255,255,255,0.85)', 5);
+    b.dots(70, 'rgba(214,95,142,0.45)', 4);
+  },
+  abyss: (b, g) => {
+    b.fill([[0, '#0f5f82'], [0.45, '#06263f'], [1, '#020c16']]);
+    for (let i = 0; i < 5; i++) {
+      // Lichtstrahlen von der Oberfläche
+      const x = 120 + i * 210;
+      fillPolygon(g, [[x, 0], [x + 70, 0], [x + 260, SC_H], [x + 120, SC_H]], 'rgba(150,230,255,0.08)');
+    }
+    b.dots(70, 'rgba(200,245,255,0.35)', 3);
+  },
+  emerald: (b) => {
+    b.fill([[0, '#0f3a24'], [0.5, '#1f6b45'], [1, '#08200f']]);
+    b.dots(120, 'rgba(120,255,180,0.08)', 6);
+  },
+  cosmos: (b) => {
+    b.fill([[0, '#1a0f3a'], [1, '#070418']]);
+    b.glow(780, 380, 520, 'rgba(255,90,200,0.35)');
+    b.glow(260, 1000, 560, 'rgba(80,140,255,0.4)');
+    b.dots(260, 'rgba(255,255,255,0.85)', 2.4);
+  },
+};
+
 /** @param {Ctx} g @param {string} id */
 export function paintBackground(g, id) {
-  /** @param {[number, string][]} stops */
-  const fill = (stops, x0 = 0, y0 = 0, x1 = 0, y1 = SC_H) => {
-    const grad = g.createLinearGradient(x0, y0, x1, y1);
-    stops.forEach(([at, color]) => grad.addColorStop(at, color));
-    g.fillStyle = grad;
-    g.fillRect(0, 0, SC_W, SC_H);
-  };
-  /** @param {number} count @param {string} color @param {number} maxR */
-  const dots = (count, color, maxR) => {
-    g.fillStyle = color;
-    for (let i = 0; i < count; i++) {
-      // fest verteilte Punkte, damit das Bild bei jedem Zeichnen gleich aussieht
-      g.beginPath();
-      g.arc((i * 7919) % SC_W, (i * 104729) % SC_H, 0.6 + ((i * 31) % 10) / 10 * maxR, 0, Math.PI * 2);
-      g.fill();
-    }
-  };
-  switch (id) {
-    case 'parchment':
-      fill([[0, '#f3e6c4'], [1, '#d9c28f']]);
-      break;
-    case 'glacier':
-      fill([[0, '#eef9ff'], [0.6, '#a9d6ee'], [1, '#78b2d4']]);
-      break;
-    case 'night':
-      fill([[0, '#0b1030'], [1, '#1d0f3a']]);
-      dots(220, 'rgba(255,255,255,0.8)', 2.2);
-      break;
-    case 'holo':
-      fill([[0, '#ff7eb3'], [0.25, '#ffd36e'], [0.5, '#7effc1'], [0.75, '#7ec8ff'], [1, '#c39bff']], 0, 0, SC_W, SC_H);
-      break;
-    case 'dragon':
-      fill([[0, '#2a0503'], [0.5, '#a0300a'], [1, '#2a0503']]);
-      dots(90, 'rgba(255,190,80,0.55)', 3);
-      break;
-    case 'shadow':
-      fill([[0, '#050507'], [1, '#2b0f3d']]);
-      dots(60, 'rgba(180,120,255,0.35)', 4);
-      break;
-    case 'millennium':
-      fill([[0, '#3a2a12'], [0.5, '#8a6420'], [1, '#2a1d0b']]);
-      g.strokeStyle = 'rgba(243,210,122,0.25)';
-      g.lineWidth = 3;
-      for (let r = 120; r < 900; r += 110) {
-        g.beginPath();
-        g.arc(SC_W / 2, SC_H / 2, r, 0, Math.PI * 2);
-        g.stroke();
-      }
-      break;
-    default:
-      fill([[0, '#2a0f14'], [1, '#0d0507']]);
-  }
+  (WALLS[id] ?? WALLS.velvet)(wallBrush(g), g);
 }
 
 /** @param {string} id */
-export const darkBackground = (id) => !['parchment', 'glacier', 'holo'].includes(id);
+export const darkBackground = (id) => !['parchment', 'glacier', 'holo', 'sakura'].includes(id);
 
 /* ---------- Gehäuse ---------- */
 
@@ -85,6 +122,10 @@ export const CASE_MATERIALS = {
   black: { stops: ['#050506', '#26262c', '#3a3a42', '#141418', '#050506'], edge: '#000', shine: 'rgba(255,255,255,0.45)' },
   silver: { stops: ['#6f757d', '#d9dde2', '#f4f6f8', '#9aa0a8', '#6f757d'], edge: '#3c4046', shine: 'rgba(255,255,255,0.8)' },
   gold: { stops: ['#7a5418', '#d9a93f', '#f6dc8a', '#b8862b', '#7a5418'], edge: '#4a320a', shine: 'rgba(255,248,220,0.8)' },
+  walnut: { stops: ['#2a170a', '#5a3518', '#7a4a24', '#3e230f', '#2a170a'], edge: '#140a03', shine: 'rgba(255,210,160,0.3)', grain: 'rgba(20,10,2,0.45)' },
+  ivory: { stops: ['#c9bfa6', '#efe8d6', '#fffbf0', '#ddd3bb', '#c9bfa6'], edge: '#8a7f66', shine: 'rgba(255,255,255,0.85)' },
+  rosegold: { stops: ['#7a3e32', '#d79a85', '#ffe0d2', '#b9705e', '#7a3e32'], edge: '#4a2018', shine: 'rgba(255,236,226,0.85)' },
+  platinum: { stops: ['#7c8594', '#dfe5ee', '#ffffff', '#aeb7c4', '#7c8594'], edge: '#4a515c', shine: 'rgba(255,255,255,0.9)' },
 };
 
 export const caseInner = (c = SC_CASE) => ({ left: c.x + c.border, top: c.y + c.border, right: c.x + c.w - c.border, bottom: c.y + c.h - c.border });

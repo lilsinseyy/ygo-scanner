@@ -43,10 +43,10 @@ def test_gestalten_waehlen_teilen(app):
     pg.click("#showcaseOpen")
     expect(pg.locator("#showcaseDialog")).to_be_visible()
     assert app.js("[showcasePreview.width, showcasePreview.height]") == [1080, 1350]
-    assert app.js("[...showcaseFrame.options].filter(o => o.disabled).map(o => o.textContent)") == ["Millennium – Quartett: Rang Duell-Meister"]
-    assert app.js("[...showcaseCase.options].map(o => [o.value, o.disabled])") == [["oak", False], ["black", False], ["silver", True], ["gold", False]]
+    assert app.js("[...showcaseFrame.options].filter(o => o.disabled).map(o => o.textContent)") == ["Millennium – Quartett: Rang Duell-Meister", "Rubin – 25 Booster geöffnet", "Saphir – 30 Tage am Stück gescannt", "Obsidian – Quartett: Rang Legende"]
+    assert app.js("[...showcaseCase.options].map(o => [o.value, o.disabled])") == [["oak", False], ["black", False], ["silver", True], ["gold", False], ["walnut", True], ["ivory", True], ["rosegold", True], ["platinum", True]]
     expect(pg.locator("#showcaseUnlocks")).to_have_text(
-        "11 von 22 Gestaltungen freigeschaltet – mehr gibt es durchs Sammeln, Scannen, das Quiz und den Rang im Kartenspiel.")
+        "11 von 33 Gestaltungen freigeschaltet – mehr gibt es durchs Sammeln, Scannen, das Quiz und den Rang im Kartenspiel.")
     app.wait("showcasePreview.getContext('2d').getImageData(540, 60, 1, 1).data[3] > 0")  # Vorschau gemalt
 
     pg.select_option("#showcaseFrame", "gold")
@@ -78,10 +78,10 @@ def test_gestalten_waehlen_teilen(app):
 
 
 # jede Gestaltung einmal zeichnen: Hintergründe, Rahmen, Anordnungen, Gehäuse
-DESIGNS = ([("bg", b) for b in ["velvet", "parchment", "glacier", "night", "holo", "dragon", "shadow", "millennium"]]
-           + [("frame", f) for f in ["plain", "gold", "holo", "crystal", "millennium"]]
+DESIGNS = ([("bg", b) for b in ["velvet", "parchment", "glacier", "night", "holo", "dragon", "shadow", "millennium", "sakura", "abyss", "emerald", "cosmos"]]
+           + [("frame", f) for f in ["plain", "gold", "holo", "crystal", "millennium", "ruby", "sapphire", "obsidian"]]
            + [("layout", lay) for lay in ["grid9", "grid4", "hero", "podium", "grid12"]]
-           + [("cabinet", c) for c in ["oak", "black", "silver", "gold"]])
+           + [("cabinet", c) for c in ["oak", "black", "silver", "gold", "walnut", "ivory", "rosegold", "platinum"]])
 
 
 def test_jede_gestaltung_wird_gezeichnet(app):

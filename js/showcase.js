@@ -41,6 +41,10 @@ const SHOWCASE_BACKGROUNDS = [
   { id: 'dragon', label: _t('Drachenfeuer'), need: _t('Quartett: Rang Veteran'), ok: (p) => atRank('Veteran')(p) },
   { id: 'shadow', label: _t('Schattenreich'), need: _t('300 Punkte im Karten-Quiz'), ok: () => quizBest() >= 300 },
   { id: 'millennium', label: _t('Millennium-Gold'), need: _t('erstes komplettes Set'), ok: () => cs().sets >= 1 },
+  { id: 'sakura', label: _t('Kirschblüten'), need: _t('10 Karten-Quiz gespielt'), ok: () => quizStats().games >= 10 },
+  { id: 'abyss', label: _t('Tiefsee'), need: _t('eine Karte über 100 €'), ok: () => cs().maxPrice >= 100 },
+  { id: 'emerald', label: _t('Smaragd-Samt'), need: _t('3 komplette Sets'), ok: () => cs().sets >= 3 },
+  { id: 'cosmos', label: _t('Kosmos'), need: _t('600 Punkte im Karten-Quiz'), ok: () => quizBest() >= 600 },
 ];
 
 /** @type {Unlock[]} */
@@ -50,6 +54,9 @@ export const SHOWCASE_FRAMES = [
   { id: 'holo', label: _t('Holo'), need: _t('eine Karte über 50 €'), ok: () => cs().maxPrice >= 50 },
   { id: 'crystal', label: _t('Kristall'), need: _t('Sammlungswert über 250 €'), ok: () => cs().value >= 250 },
   { id: 'millennium', label: _t('Millennium'), need: _t('Quartett: Rang Duell-Meister'), ok: (p) => atRank('Duell-Meister')(p) },
+  { id: 'ruby', label: _t('Rubin'), need: _t('25 Booster geöffnet'), ok: () => cs().openings >= 25 },
+  { id: 'sapphire', label: _t('Saphir'), need: _t('30 Tage am Stück gescannt'), ok: () => cs().streak >= 30 },
+  { id: 'obsidian', label: _t('Obsidian'), need: _t('Quartett: Rang Legende'), ok: (p) => atRank('Legende')(p) },
 ];
 
 // Gehäuse der Vitrine
@@ -59,6 +66,10 @@ const SHOWCASE_CASES = [
   { id: 'black', label: _t('Klavierlack'), need: _t('immer verfügbar'), ok: () => true, free: true },
   { id: 'silver', label: _t('Silber'), need: _t('erstes Sammelziel erreicht'), ok: () => getGoals().some((g) => g.done) },
   { id: 'gold', label: _t('Gold'), need: _t('Sammlungswert über 500 €'), ok: () => cs().value >= 500 },
+  { id: 'walnut', label: _t('Nussbaum'), need: _t('500 Karten gesammelt'), ok: cardsAtLeast(500) },
+  { id: 'ivory', label: _t('Elfenbein'), need: _t('5 Sammelziele erreicht'), ok: () => getGoals().filter((g) => g.done).length >= 5 },
+  { id: 'rosegold', label: _t('Roségold'), need: _t('Sammlungswert über 2.500 €'), ok: () => cs().value >= 2500 },
+  { id: 'platinum', label: _t('Platin'), need: _t('Quartett: Rang König der Spiele'), ok: (p) => atRank('König der Spiele')(p) },
 ];
 
 addCollectionUnlocks(

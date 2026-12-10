@@ -70,9 +70,10 @@ def test_ordner_fortschritt_wunschliste_backup(new_app):
     app.js("PhotoDB.set('a', 'data:image/jpeg;base64,/9j/4AAQ')")
     app.tab("sammlung")
     pg.click("#viewBinder")
-    expect(pg.locator(".pocket")).to_have_count(18)  # Doppelseite: 2 × 9 Taschen
-    expect(pg.locator(".pocket img")).to_have_count(1)
-    expect(pg.locator(".pocket.empty")).to_have_count(6)
+    # nur der Ordner selbst – „Alle Belohnungen“ zeigt Hüllen ebenfalls als Taschen
+    expect(pg.locator("#binderGrid .pocket")).to_have_count(9)  # eine Seite: 3 Karten + 6 leere Taschen
+    expect(pg.locator("#binderGrid .pocket img")).to_have_count(1)
+    expect(pg.locator("#binderGrid .pocket.empty")).to_have_count(6)
     expect(pg.locator("#binderPageLabel")).to_have_text("Seite 1 / 1")
 
     pg.click("#viewProgress")

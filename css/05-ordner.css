@@ -504,6 +504,95 @@
   --cv-glow: rgb(255 215 107 / 0.55);
 }
 
+[data-cover="emerald"] {
+  --cv-bg: var(--cv-grain), radial-gradient(ellipse at 35% 30%, #2f8a5a, #145236 62%, #062616);
+  --cv-edge: #e0b24f;
+  --cv-page: linear-gradient(180deg, #0f2a1c, #07150e);
+  --cv-title: #f3d27a;
+  --cv-glow: rgb(80 220 150 / 0.35);
+}
+
+[data-cover="silver"] {
+  --cv-bg: linear-gradient(115deg, transparent 32%, rgb(255 255 255 / 0.45) 46%, transparent 58%),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.07) 0 1px, rgb(0 0 0 / 0.05) 1px 3px),
+    linear-gradient(160deg, #e9edf2, #a3abb6 45%, #6b737e 80%, #4a515a);
+  --cv-edge: #f4f7fb;
+  --cv-page: linear-gradient(180deg, #23272d, #121418);
+  --cv-title: #1e2329;
+  --cv-glow: rgb(220 230 245 / 0.45);
+}
+
+[data-cover="sakura"] {
+  --cv-bg: radial-gradient(circle at 20% 25%, #fff 0 2px, #ffc4d8 3px 5px, transparent 6px) 0 0 / 46px 52px,
+    radial-gradient(circle at 70% 70%, #fff 0 1.5px, #ffb0cb 2.5px 4px, transparent 5px) 0 0 / 38px 44px,
+    radial-gradient(ellipse at 30% 20%, #f7a8c4, #d65f8e 55%, #7a1f45);
+  --cv-edge: #ffe1ec;
+  --cv-page: linear-gradient(180deg, #3a1526, #1f0a14);
+  --cv-title: #fff3f7;
+  --cv-glow: rgb(255 160 200 / 0.45);
+}
+
+[data-cover="parchment"] {
+  --cv-bg: radial-gradient(ellipse at 50% 50%, transparent 55%, rgb(110 70 20 / 0.35) 100%),
+    repeating-radial-gradient(circle at 70% 30%, rgb(120 80 30 / 0.05) 0 2px, transparent 2px 6px),
+    linear-gradient(170deg, #f6e8c4, #e3cb93 55%, #c9a865);
+  --cv-edge: #7a1f1f;
+  --cv-page: linear-gradient(180deg, #2e2414, #17110a);
+  --cv-title: #5a1414;
+  --cv-glow: rgb(180 60 50 / 0.3);
+}
+
+[data-cover="abyss"] {
+  --cv-bg: linear-gradient(170deg, transparent 20%, rgb(150 230 255 / 0.18) 28%, transparent 36%),
+    linear-gradient(190deg, transparent 38%, rgb(150 230 255 / 0.12) 44%, transparent 50%),
+    radial-gradient(ellipse 120% 80% at 50% -10%, #3fb8d6, #0f5f82 40%, #06263f 75%, #020c16);
+  --cv-edge: #7fe0f0;
+  --cv-page: linear-gradient(180deg, #08202f, #030d15);
+  --cv-title: #dff8ff;
+  --cv-glow: rgb(80 200 240 / 0.45);
+}
+
+[data-cover="obsidian"] {
+  --cv-bg: linear-gradient(125deg, transparent 38%, rgb(190 140 255 / 0.22) 47%, transparent 56%),
+    conic-gradient(from 200deg at 30% 40%, #050507, #1d1a26, #050507, #14121c, #050507);
+  --cv-edge: #b68cff;
+  --cv-page: linear-gradient(180deg, #14111b, #07060a);
+  --cv-title: #e6d9ff;
+  --cv-glow: rgb(170 110 255 / 0.45);
+}
+
+[data-cover="dragon"] {
+  --cv-bg: radial-gradient(circle at 50% 0, #c9402a 0 34%, #5e110a 38% 48%, transparent 52%) 0 0 / 18px 13px,
+    radial-gradient(circle at 50% 0, #c9402a 0 34%, #5e110a 38% 48%, transparent 52%) 9px 6.5px / 18px 13px,
+    #2a0604;
+  --cv-edge: #f3d27a;
+  --cv-page: linear-gradient(180deg, #2a0a06, #140403);
+  --cv-title: #ffd27a;
+  --cv-glow: rgb(255 90 50 / 0.45);
+}
+
+[data-cover="cosmos"] {
+  --cv-bg: radial-gradient(1.5px 1.5px at 15% 20%, #fff, transparent) 0 0 / 40px 46px,
+    radial-gradient(1px 1px at 60% 70%, #cfe0ff, transparent) 0 0 / 27px 31px,
+    radial-gradient(ellipse 70% 50% at 70% 30%, rgb(255 90 200 / 0.45), transparent 70%),
+    radial-gradient(ellipse 60% 60% at 25% 75%, rgb(80 140 255 / 0.5), transparent 70%),
+    linear-gradient(160deg, #1a0f3a, #070418);
+  --cv-edge: #cfd8ff;
+  --cv-page: linear-gradient(180deg, #120b2a, #05030f);
+  --cv-title: #ffffff;
+  --cv-glow: rgb(150 130 255 / 0.5);
+}
+
+[data-cover="pharaoh"] {
+  --cv-bg: linear-gradient(180deg, #f3d27a 0 4%, #8a6420 4% 5%, transparent 5% 95%, #8a6420 95% 96%, #f3d27a 96%),
+    linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 18% 82%, rgb(0 0 0 / 0.35)),
+    repeating-linear-gradient(180deg, #1b3a9c 0 9px, #12286e 9px 10px, #f3d27a 10px 12px, #d3a034 12px 16px, #8a6420 16px 17px);
+  --cv-edge: #f3d27a;
+  --cv-page: linear-gradient(180deg, #0f1a3d, #070c1f);
+  --cv-title: #fff1b5;
+  --cv-glow: rgb(243 210 122 / 0.5);
+}
+
 /* Seite im Ordner: Rand = Einband, Hintergrund = Innenseite */
 
 #binderView[data-cover] > .binder-grid {
@@ -579,7 +668,10 @@
   overflow-wrap: anywhere;
 }
 
-[data-cover="millennium"] .lid-title {
+/* helle Einbände: dunkle Schrift mit hellem statt dunklem Schatten */
+[data-cover="millennium"] .lid-title,
+[data-cover="silver"] .lid-title,
+[data-cover="parchment"] .lid-title {
   text-shadow: 0 1px 0 rgb(255 255 255 / 0.6);
 }
 
@@ -776,6 +868,92 @@
   animation-duration: 4.5s;
 }
 
+.binder-grid.sleeve-silver .pocket:not(.empty)::before {
+  padding: 3px;
+  background: linear-gradient(135deg, #6b737e, #f4f7fb 30%, #a3abb6 55%, #ffffff 75%, #6b737e);
+}
+
+.binder-grid.sleeve-sapphire .pocket:not(.empty) {
+  box-shadow: 0 0 9px rgb(70 120 255 / 0.5);
+}
+
+.binder-grid.sleeve-sapphire .pocket:not(.empty)::before {
+  padding: 4px;
+  background: conic-gradient(from 45deg, #0b1f6a, #4f86ff, #0e2b8f, #9fc0ff, #0b1f6a, #3a6cf0, #0b1f6a);
+}
+
+.binder-grid.sleeve-ruby .pocket:not(.empty) {
+  box-shadow: 0 0 9px rgb(230 40 70 / 0.5);
+}
+
+.binder-grid.sleeve-ruby .pocket:not(.empty)::before {
+  padding: 4px;
+  background: conic-gradient(from 45deg, #5a0414, #ff4d6d, #8c0a24, #ffb3c1, #5a0414, #e0244a, #5a0414);
+}
+
+.binder-grid.sleeve-emerald .pocket:not(.empty) {
+  box-shadow: 0 0 9px rgb(40 200 120 / 0.45);
+}
+
+.binder-grid.sleeve-emerald .pocket:not(.empty)::before {
+  padding: 4px;
+  background: conic-gradient(from 45deg, #04381f, #3fe09a, #0a5a33, #b5f5d6, #04381f, #22b56f, #04381f);
+}
+
+.binder-grid.sleeve-carbon .pocket:not(.empty)::before {
+  padding: 4px;
+  background: linear-gradient(135deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%),
+    repeating-linear-gradient(45deg, #5a6068 0 2px, #1c1f23 2px 4px),
+    repeating-linear-gradient(-45deg, #5a6068 0 2px, #1c1f23 2px 4px);
+  background-blend-mode: normal, lighten, normal;
+}
+
+.binder-grid.sleeve-carbon .pocket:not(.empty)::after {
+  opacity: 0.5;
+}
+
+.binder-grid.sleeve-sakura .pocket:not(.empty)::before {
+  padding: 4px;
+  background: radial-gradient(circle, #fff 0 1px, #ffb3cc 1.5px 2.5px, transparent 3px) 0 0 / 9px 9px,
+    linear-gradient(160deg, #f7a8c4, #d65f8e);
+}
+
+.binder-grid.sleeve-aurora .pocket:not(.empty) {
+  box-shadow: 0 0 10px rgb(90 255 200 / 0.4);
+}
+
+.binder-grid.sleeve-aurora .pocket:not(.empty)::before {
+  padding: 4px;
+  background: linear-gradient(180deg, #3cf2b0, #2fb8ff 35%, #8a5bff 70%, #ff5fd2);
+  animation: sleeve-aurora 6s ease-in-out infinite alternate;
+}
+
+/* Farbspiel per Filter statt verschobenem Hintergrund: kein Neuzeichnen je Bild */
+@keyframes sleeve-aurora {
+  from { filter: hue-rotate(0deg); }
+  to { filter: hue-rotate(70deg); }
+}
+
+.binder-grid.sleeve-lava .pocket:not(.empty)::before {
+  padding: 4px;
+  background: radial-gradient(circle at 20% 15%, #fff0a8 0 4%, #ff9a1f 10%, transparent 22%),
+    radial-gradient(circle at 85% 40%, #ffe07a 0 3%, #ff6a1a 9%, transparent 20%),
+    radial-gradient(circle at 30% 70%, #ffd36b 0 3%, #ff7a1f 9%, transparent 20%),
+    radial-gradient(circle at 75% 92%, #fff0a8 0 4%, #ff8a1f 10%, transparent 22%),
+    linear-gradient(160deg, #6e1406, #2a0503 45%, #8a1e08);
+  animation: sleeve-lava 3s ease-in-out infinite alternate;
+}
+
+.binder-grid.sleeve-lava .pocket:not(.empty) {
+  box-shadow: 0 0 10px rgb(255 110 35 / 0.55);
+}
+
+/* glühende Stellen pulsieren per Helligkeit (Filter), nicht per Schatten */
+@keyframes sleeve-lava {
+  from { filter: brightness(0.85); }
+  to { filter: brightness(1.3); }
+}
+
 /* Vorschau in „Alle Belohnungen“ */
 
 .sleeve-preview {
@@ -796,7 +974,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .binder-grid[class*="sleeve-"] .pocket:not(.empty)::after {
+  /* die Regel für * in 01-grundlagen.css erfasst keine Pseudo-Elemente */
+  .binder-grid[class*="sleeve-"] .pocket:not(.empty)::after,
+  .binder-grid.sleeve-aurora .pocket:not(.empty)::before,
+  .binder-grid.sleeve-lava .pocket:not(.empty)::before {
     animation: none;
   }
 }
