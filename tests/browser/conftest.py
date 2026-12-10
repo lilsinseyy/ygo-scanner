@@ -8,13 +8,17 @@ from app import PHONE, EXPOSE, App
 playwright = pytest.importorskip("playwright.sync_api")
 
 LAUNCH = {"executable_path": os.environ["CHROME_PATH"]} if os.environ.get("CHROME_PATH") else {}
+# Kein Test erreicht das Internet: außer localhost lässt sich kein Rechnername auflösen. Das greift auch dort,
+# wo das Abfangen der Anfragen (context.route) nicht hinkommt – Service Worker, Vorab-Verbindungen,
+# Chromiums eigene Dienste. Abgefangene Anfragen bekommen ihre nachgestellte Antwort weiterhin.
+OFFLINE_HOSTS = "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"
 
 
 @pytest.fixture(scope="session")
 def browser():
     with playwright.sync_playwright() as p:
         # Töne ohne vorheriges Tippen erlauben (Soundeffekt-Test)
-        b = p.chromium.launch(**LAUNCH, args=["--autoplay-policy=no-user-gesture-required"])
+        b = p.chromium.launch(**LAUNCH, args=["--autoplay-policy=no-user-gesture-required", OFFLINE_HOSTS])
         yield b
         b.close()
 

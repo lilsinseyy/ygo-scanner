@@ -103,16 +103,53 @@ def test_rundgang(new_app, scheme, native, width):
     assert console == [], "Fehler in der Konsole"
 
 
+# Cinzel ist geladen (nicht nur angefragt) – document.fonts.check() hilft nicht: es meldet auch für unbekannte Schriften „ja“
+CINZEL_LOADED = "document.fonts.ready.then(() => [...document.fonts].some((f) => f.family.replaceAll('\"', '') === 'Cinzel' && f.status === 'loaded'))"
+
+
+def test_start_ohne_fremde_server_mit_eigener_schrift(new_app, base_url):
+    # Beim Start verbindet sich die App nur mit Diensten aus der Datenschutzerklärung (privacy.html) –
+    # früher zusätzlich mit Google Fonts, das dabei die IP-Adresse an Google weitergab
+    app = new_app()
+    requests = []
+    app.page.on("request", lambda r: requests.append(r.url))
+    app.open()
+    documented = (base_url, "https://db.ygoprodeck.com/")  # Kartendatenbank: Bannliste beim Start
+    assert [u for u in requests if not u.startswith(documented)] == []
+    # die Schrift für Namen und Überschriften kommt aus der App und wird benutzt
+    assert app.js(CINZEL_LOADED)
+    assert f"{base_url}/fonts/cinzel-latin.woff2" in requests
+    assert "Cinzel" in app.js("getComputedStyle(document.querySelector('.app-header h1')).fontFamily")
+
+
 def test_offline_start(new_app):
     # erster Besuch lädt alles in den Zwischenspeicher, danach ohne Netz starten
     app = new_app(service_workers="allow").open()
     app.wait("navigator.serviceWorker.ready.then(() => true)")
+    # schon bei der Installation gespeichert, nicht erst beim nächsten Laden – sonst fehlt die Schrift,
+    # wenn man nach dem allerersten Besuch offline geht
+    precached = "caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('ygo-app-'))" \
+                ".map((k) => caches.open(k).then((c) => c.match('fonts/cinzel-latin.woff2'))))).then((r) => r.some(Boolean))"
+    assert app.js(precached)
     app.reload()  # jetzt vom Service Worker gesteuert
     app.wait("navigator.serviceWorker.controller !== null")
     app.context.set_offline(True)
     app.reload()
     assert app.js("typeof initGame === 'function' && typeof initCloud === 'function' && !!document.querySelector('#tab-scan')")
+    assert app.js(CINZEL_LOADED)  # auch die Schrift kommt offline aus dem Zwischenspeicher
 
+
+def test_tests_erreichen_kein_internet(new_app, base_url):
+    """Die Tests hängen von keinem fremden Server ab (conftest: OFFLINE_HOSTS – nur „localhost“ lässt sich auflösen).
+    Probe ohne Internet: Chromium löst *.localhost sonst selbst zur eigenen Maschine auf, mit der Regel nicht.
+    Gestartet von einer App-Datei ohne Content-Security-Policy (die App selbst würde den Abruf verbieten;
+    eine leere Seite darf das eigene Gerät gar nicht erreichen) und über http, das context.route nicht abfängt –
+    so stoppt den Abruf allein die gesperrte Namensauflösung."""
+    page = new_app().context.new_page()
+    page.goto(f"{base_url}/manifest.json")
+    probe = base_url.replace("//localhost", "//probe.localhost") + "/manifest.json"
+    assert page.evaluate(f"fetch('{probe}', {{ mode: 'no-cors' }}).then(() => 'erreicht', () => 'blockiert')") == "blockiert"
+    assert page.evaluate(f"fetch('{base_url}/manifest.json').then((r) => r.ok)")  # localhost selbst geht
 
 def test_css_ist_gueltig(app):
     """Jede Eigenschaft mit ihrem Wert und jeder Selektor, wie der Browser sie versteht – findet Tippfehler,
@@ -120,7 +157,7 @@ def test_css_ist_gueltig(app):
     declared, selectors = set(), set()
     for path in sorted(glob.glob(os.path.join(ROOT, "css", "*.css"))):
         for context, selector, body in parse(strip_comments(open(path, encoding="utf-8").read())):
-            if context == "@keyframes":
+            if context in ("@keyframes", "@font-face"):  # Bildfolgen bzw. Deskriptoren, keine Regeln
                 continue
             # selector() prüft je einen Selektor – Listen an den Kommas außerhalb von Klammern teilen
             selectors.update(part.strip() for part in re.split(r",(?![^(]*\))", selector))

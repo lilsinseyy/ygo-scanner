@@ -13,6 +13,7 @@ on:
       - "privacy.html"
       - "html/**"
       - "css/**"
+      - "fonts/**"
       - "js/**"
       - "data/**"
       - "manifest.json"
@@ -52,7 +53,7 @@ jobs:
       - name: Seite zusammenstellen (nur was die Web-App braucht)
         run: |
           mkdir _site
-          cp -r index.html privacy.html manifest.json sw.js icon-*.png .nojekyll css js data _site/
+          cp -r index.html privacy.html manifest.json sw.js icon-*.png .nojekyll css js data fonts _site/
           # alles, was der Service Worker offline bereithält, muss dabei sein
           for f in $(grep -o "'\./[^']*'" sw.js | tr -d "'"); do
             [ "$f" = "./" ] || [ -e "_site/$f" ] || { echo "fehlt auf der Seite: $f"; exit 1; }

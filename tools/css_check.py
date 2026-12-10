@@ -23,7 +23,8 @@ def strip_comments(css):
 
 
 def parse(css, context=""):
-    """Regeln als (Zusammenhang, Selektor, Deklarationen); @keyframes als ('@keyframes', Name, '')."""
+    """Regeln als (Zusammenhang, Selektor, Deklarationen); @keyframes als ('@keyframes', Name, Inhalt),
+    @font-face als ('@font-face', '', Deskriptoren) – Deskriptoren wie src sind keine CSS-Eigenschaften."""
     rules, i = [], 0
     while i < len(css):
         open_at = css.find("{", i)
@@ -37,6 +38,8 @@ def parse(css, context=""):
         body = css[open_at + 1:j - 1]
         if head.startswith("@keyframes"):
             rules.append(("@keyframes", head.split()[1], body))
+        elif head.startswith("@font-face"):
+            rules.append(("@font-face", "", body))
         elif head.startswith("@"):
             rules.extend(parse(body, f"{context} {head}".strip()))
         else:
@@ -85,6 +88,8 @@ def check(files):
                 keyframes[selector] = name
                 used_vars.update(re.findall(r"var\(\s*(--[\w-]+)", body))
                 continue
+            if context == "@font-face":
+                continue  # Deskriptoren (src, unicode-range …); ob die Schrift lädt, prüft test_schrift_kommt_aus_der_app
             decls = declarations(body)
             where = f"{name}: {selector}" + (f" ({context})" if context else "")
             if not decls and not body.strip():
