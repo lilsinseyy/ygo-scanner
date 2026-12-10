@@ -84,7 +84,7 @@ class App:
             # erst fertig starten lassen: sonst übernimmt die erste Seite die Testdaten noch selbst (zieht sie aus
             # localStorage um, meldet z. B. den Rang-Aufstieg) – und nach dem Neuladen gibt es nichts mehr zu melden
             self.ready()
-            self.page.evaluate("Store.flush()")
+            self.page.evaluate("typeof Store === 'undefined' ? null : Store.flush()")  # gebaute Fassung: kein Store sichtbar
             self.page.evaluate("(items) => { for (const [k, v] of Object.entries(items)) localStorage.setItem(k, JSON.stringify(v)) }", storage)
             self.save_coverage()
             self.page.reload()
