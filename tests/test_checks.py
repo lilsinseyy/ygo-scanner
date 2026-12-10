@@ -92,3 +92,16 @@ def test_unit_tests():
     """Einzeltests der Rechenlogik (tests/unit/, Test-Runner von Node)."""
     r = run("node", "--import", "./tests/unit/setup.js", "--test", *sorted(glob.glob(os.path.join(ROOT, "tests", "unit", "*.test.js"))))
     assert r.returncode == 0, r.stdout[-4000:]
+
+
+def test_datenschutz_nennt_jeden_fremden_server():
+    """Jeder fremde Server, den die App laut Content-Security-Policy erreichen darf, steht in der
+    Datenschutzerklärung – im deutschen und im englischen Teil. Kommt ein Dienst dazu, schlägt dieser Test an."""
+    page = open(os.path.join(ROOT, "html", "seite.html"), encoding="utf-8").read()
+    csp = re.search(r'http-equiv="Content-Security-Policy"\s+content="([^"]+)"', page).group(1)
+    hosts = sorted(set(re.findall(r"https://([a-z0-9.-]+)", csp)))
+    assert hosts, "keine fremden Server in der CSP gefunden – Muster prüfen"
+    privacy = open(os.path.join(ROOT, "privacy.html"), encoding="utf-8").read()
+    german, english = privacy.split("<hr>")
+    missing = [f"{h} ({part})" for h in hosts for part, text in (("deutsch", german), ("englisch", english)) if h not in text]
+    assert missing == [], "fehlt in privacy.html"

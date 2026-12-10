@@ -15,7 +15,7 @@
 </head>
 <body>
   <h1>Datenschutzerklärung – YGO Scanner</h1>
-  <small>Stand: 1. Dezember 2026</small>
+  <small>Stand: 10. Dezember 2026</small>
 
   <h2>Kurz gesagt</h2>
   <p>YGO Scanner speichert deine Daten <strong>nur auf deinem Gerät</strong>. Es gibt kein Benutzerkonto, keine Werbung, kein Tracking und keine Analyse-Dienste. Der Entwickler erhält keine Daten von dir.</p>
@@ -23,17 +23,18 @@
   <h2>Welche Daten die App verarbeitet</h2>
   <ul>
     <li><strong>Sammlung, Decks, Spielstand, Verlauf:</strong> werden ausschließlich lokal in der App gespeichert.</li>
-    <li><strong>Kamera und Fotos:</strong> Die Kamera wird nur zum Scannen von Karten genutzt. Die Texterkennung (Google ML Kit) läuft vollständig auf dem Gerät. Fotos, die du speicherst, bleiben auf dem Gerät.</li>
+    <li><strong>Kamera und Fotos:</strong> Die Kamera wird nur zum Scannen von Karten genutzt. Die Texterkennung läuft vollständig auf dem Gerät (in der Android-App Google ML Kit, in der Web-Version Tesseract). Fotos, die du speicherst, bleiben auf dem Gerät.</li>
   </ul>
 
   <h2>Verbindungen ins Internet</h2>
   <ul>
-    <li><strong>YGOPRODeck (db.ygoprodeck.com):</strong> Für Kartennamen, Kartentexte, Preise und die Bannliste sendet die App den gesuchten Kartennamen bzw. Set-Code an diese öffentliche Kartendatenbank. Es werden keine persönlichen Daten übertragen.</li>
+    <li><strong>YGOPRODeck (db.ygoprodeck.com, images.ygoprodeck.com):</strong> Für Kartennamen, Kartentexte, Preise und die Bannliste sendet die App den gesuchten Kartennamen bzw. Set-Code an diese öffentliche Kartendatenbank. Die offiziellen Kartenbilder lädt sie ebenfalls von dort – übertragen wird dabei nur, welches Bild geladen wird.</li>
     <li><strong>GitHub (api.github.com):</strong> Prüft, ob es eine neue App-Version gibt.</li>
-    <li><strong>Google Drive (optional):</strong> Nur wenn du „Mit Google Drive verbinden“ antippst, wird eine Sicherungsdatei in <em>deinem eigenen</em> Google Drive abgelegt und abgeglichen. Die App sieht dabei nur die Dateien, die sie selbst angelegt hat. Die Verbindung kannst du jederzeit trennen.</li>
+    <li><strong>Texterkennung der Web-Version (cdn.jsdelivr.net, tessdata.projectnaptha.com):</strong> Nur die Web-Version im Browser: Beim ersten Gebrauch der Texterkennung lädt sie das Erkennungsprogramm Tesseract und dessen Sprachdaten einmal von diesen Servern; danach liegen sie auf dem Gerät. Die Erkennung selbst läuft auf dem Gerät – Fotos werden nicht hochgeladen.</li>
+    <li><strong>Google Drive (optional, www.googleapis.com):</strong> Nur wenn du „Mit Google Drive verbinden“ antippst, wird eine Sicherungsdatei in <em>deinem eigenen</em> Google Drive abgelegt und abgeglichen. Die App sieht dabei nur die Dateien, die sie selbst angelegt hat. Die Verbindung kannst du jederzeit trennen.</li>
     <li><strong>Android-Sicherung:</strong> Ist die Google-Sicherung deines Handys eingeschaltet, sichert Android die App-Daten in deinem Google-Konto (Einstellung von Android, nicht der App).</li>
   </ul>
-  <p>Für diese Dienste gelten deren eigene Datenschutzbestimmungen (YGOPRODeck, GitHub, Google).</p>
+  <p>Wie bei jeder Verbindung ins Internet erhält der jeweilige Server dabei die IP-Adresse deines Geräts. Darüber hinaus werden keine persönlichen Daten übertragen. Für diese Dienste gelten deren eigene Datenschutzbestimmungen (YGOPRODeck, GitHub, jsDelivr, Project Naptha, Google).</p>
 
   <h2>Weitergabe</h2>
   <p>Daten werden nur weitergegeben, wenn du es selbst auslöst – z. B. beim Teilen einer Liste, eines Decks oder eines QR-Codes.</p>
@@ -51,7 +52,8 @@
   <h1 lang="en">Privacy Policy – YGO Scanner (English)</h1>
   <div lang="en">
     <p>YGO Scanner stores your data <strong>only on your device</strong>. There are no accounts, no ads, no tracking and no analytics. The developer receives no data from you.</p>
-    <p>The camera is used only to scan cards; text recognition (Google ML Kit) runs entirely on the device. To look up card names, texts, prices and the banlist, the app sends the searched card name or set code to the public card database YGOPRODeck. The app checks GitHub for updates. Only if you choose to connect Google Drive is a backup file stored in and synced with <em>your own</em> Google Drive; the app can only access files it created. Android's own backup may back up app data to your Google account if you enabled it.</p>
+    <p>The camera is used only to scan cards; text recognition runs entirely on the device (Google ML Kit in the Android app, Tesseract in the web version). To look up card names, texts, prices and the banlist, the app sends the searched card name or set code to the public card database YGOPRODeck (db.ygoprodeck.com) and loads the official card images from there (images.ygoprodeck.com; only which image is loaded is transmitted). The app checks GitHub for updates (api.github.com). The web version only: the first time text recognition is used, it downloads the Tesseract program and its language data once from cdn.jsdelivr.net and tessdata.projectnaptha.com; afterwards they are kept on the device and photos are never uploaded. Only if you choose to connect Google Drive (www.googleapis.com) is a backup file stored in and synced with <em>your own</em> Google Drive; the app can only access files it created. Android's own backup may back up app data to your Google account if you enabled it.</p>
+    <p>As with any internet connection, these servers receive your device's IP address; no other personal data is transmitted. Their own privacy policies apply (YGOPRODeck, GitHub, jsDelivr, Project Naptha, Google).</p>
     <p>Data is shared only when you do it yourself (e.g. sharing a list, deck or QR code). Uninstalling the app removes all local data. Contact: <a href="https://github.com/lilsinseyy/ygo-scanner/issues">GitHub project page</a>.</p>
     <p><small>YGO Scanner is a private fan project and is not affiliated with Konami. Yu-Gi-Oh! is a trademark of Konami.</small></p>
   </div>
