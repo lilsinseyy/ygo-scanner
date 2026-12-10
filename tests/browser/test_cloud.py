@@ -74,8 +74,10 @@ def test_sicherungen(new_app):
     pg = app.page
     cards = lambda: sorted(app.js("getCollection().map(e => [e.name, e.quantity])"))
 
-    # A) interne Android-Sicherung beim Start
-    internal = json.loads(app.wait(f"window.__fs['{INTERNAL}']"))
+    # A) interne Android-Sicherung beim Start – auf die mit dem Foto warten: die Ablage überlebt das Neuladen,
+    # und die Sicherung vom Start davor (noch ohne Foto) liegt dort, bis die neue fertig geschrieben ist
+    with_photo = f"() => {{ const b = JSON.parse(window.__fs['{INTERNAL}'] ?? 'null'); return b && Object.keys(b.photos).length ? JSON.stringify(b) : null; }}"
+    internal = json.loads(app.wait(with_photo))
     assert len(internal["collection"]) == 2
     assert len(internal["photos"]) == 1
     app.tab("einstellungen")
