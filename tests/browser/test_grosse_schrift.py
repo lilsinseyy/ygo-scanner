@@ -10,10 +10,19 @@ STORAGE = {"ygo.collection": [{"id": f"c{i}", "name": f"Rotäugiger schwarzer Dr
 VIEWS = [("scan", None), ("scan", "sub-preis"), ("scan", "sub-echtheit"), ("sammlung", "viewList"), ("sammlung", "viewBinder"),
          ("sammlung", "viewProgress"), ("sammlung", "viewValue"), ("decks", None), ("handel", "viewTrade"), ("handel", "viewShop"),
          ("handel", "viewBooster"), ("spielen", "viewGame"), ("spielen", "viewDuel"), ("einstellungen", None)]
-# sichtbare Elemente, die rechts über den Bildschirm hinausragen (Menüleiste und Ordnerdeckel sind eigens begrenzt)
-OVER = """(() => { const W = document.documentElement.clientWidth;
-  return [...document.querySelectorAll('body *')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > W + 0.5 && !e.closest('.tabbar, #binderView'))
-    .map((e) => e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]) })()"""
+# sichtbare Elemente – und Texte, die über ihren eigenen Kasten hinauslaufen (ein einzelnes langes Wort) –,
+# die rechts über den Bildschirm hinausragen (Menüleiste und Ordnerdeckel sind eigens begrenzt; Screenreader-
+# Beschriftungen sind absichtlich abgeschnitten)
+OVER = """(() => { const W = document.documentElement.clientWidth, name = (e) => e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0];
+  const boxes = [...document.querySelectorAll('body *')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > W + 0.5 && !e.closest('.tabbar, #binderView')).map(name);
+  const texts = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node; (node = walk.nextNode());) {
+    const e = node.parentElement;
+    if (!e?.offsetParent || !node.textContent.trim() || e.closest('.tabbar, #binderView, .visually-hidden')) continue;
+    const range = document.createRange(); range.selectNodeContents(node);
+    if (range.getBoundingClientRect().right > W + 0.5) texts.push(name(e) + ' „' + node.textContent.trim().slice(0, 20) + '“');
+  }
+  return [...boxes, ...texts]; })()"""
 # Schriftgröße wie am Handy: steht schon, bevor die App startet (danach lädt Android die Seite neu)
 ZOOM = """new MutationObserver((_, watch) => {
   if (!document.documentElement) return;
@@ -77,9 +86,10 @@ def problems(app, selector):
             for t in root.evaluate(TEXTS) if t["cut"] or (t["button"] and t["lines"] > 1)]
 
 
-@pytest.mark.parametrize("zoom", [1.25, 1.5])
-def test_nichts_ragt_ueber_den_rand(new_app, zoom):
-    app = open_phone(new_app, zoom)
+# 200 % ist die größte Schrift, die Android erlaubt
+@pytest.mark.parametrize("zoom, font", [(1.25, None), (1.5, None), (2, None), (2, "'DejaVu Sans'")])
+def test_nichts_ragt_ueber_den_rand(new_app, zoom, font):
+    app = open_phone(new_app, zoom, font=font)
     pg = app.page
     found = {}
     for tab, sub in VIEWS:
@@ -211,3 +221,15 @@ def test_menues_bleiben_auf_dem_bildschirm(new_app, width):
             "(m) => { const r = m.getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - r.right)]; }")
         pg.keyboard.press("Escape")
     assert all(left >= 8 and right >= 8 for left, right in edges.values()), edges
+
+
+def test_leere_listen_hinweis_bricht_lange_woerter(new_app):
+    """„Lade Erscheinungstermine…“ steht im Test nur einen Augenblick (die Anfrage scheitert sofort) –
+    deshalb gezielt gesetzt: bei 200 % und breiter Schrift bleibt er auf dem Bildschirm."""
+    app = open_phone(new_app, 2, font="'DejaVu Sans'")
+    app.tab("handel")
+    app.page.click("#viewBooster")
+    app.wait("!els.releaseList.textContent.includes('Lade')")  # erst das echte Laden abwarten, sonst überschreibt es den Hinweis
+    app.js("els.releaseList.replaceChildren(Object.assign(document.createElement('li'), { className: 'empty', textContent: 'Lade Erscheinungstermine…' }))")
+    settle(app)
+    assert [o for o in app.js(OVER) if "Erscheinungs" in o] == []

@@ -131,6 +131,10 @@ h2,
 h3 {
   margin: 0;
   line-height: 1.2;
+  /* sehr große Schrift: ein einzelnes langes Wort („Erscheinungstermine“) wird getrennt statt
+     über den Rand zu ragen */
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 h2 {
@@ -545,6 +549,8 @@ li.empty {
   list-style: none;
   font-size: 0.9rem;
   color: var(--text-muted);
+  overflow-wrap: break-word; /* „Erscheinungstermine“ bei sehr großer Schrift */
+  hyphens: auto;
 }
 
 /* ---------- Dialog ---------- */
@@ -751,8 +757,10 @@ dialog {
 .app-header h1 {
   font-family: var(--font-display);
   font-weight: 700;
-  /* Cinzel ist breit: so passt der Name auch auf schmalen Handys in eine Zeile */
-  font-size: clamp(1.4rem, 7.4vw, 2.4rem);
+  /* Cinzel ist breit: an der Bildschirmbreite bemessen, damit der Name in eine Zeile passt – auch bei
+     sehr großer Schrift (eine Mindestgröße in rem ragte bei 200 % über den Rand); fit-text.js
+     verkleinert noch, falls eine andere Schrift breiter ist */
+  font-size: calc(min(7.4vw, 2.4rem) * var(--fit, 1));
   letter-spacing: 0.1em;
   white-space: nowrap;
   background: var(--gold);
@@ -1203,17 +1211,24 @@ dialog::backdrop {
 
 /* ---------- Soundeffekte (Mehr → Daten) ---------- */
 
+/* Beschriftung und Auswahl nebeneinander; ist die Zeile zu schmal, die Auswahl darunter */
 .sound-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   margin: 8px 0;
 }
 
+.sound-row > select {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+/* zu zweit nebeneinander; passt eine Beschriftung nicht in die halbe Breite, steht sie allein */
 .sound-preview {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 14px;
 }

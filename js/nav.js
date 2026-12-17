@@ -2,7 +2,7 @@ import { $, $$, byId, CONFIG, els, targetClosest } from './core.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { initMenus } from './menu.js';
-import { keepBalanced } from './fit-text.js';
+import { keepBalanced, keepFitted } from './fit-text.js';
 
 /* ---------- Menü (Tabs) ----------
    Unten fünf Bereiche; „Scannen“ hat drei Unteransichten
@@ -73,6 +73,9 @@ export function initTabs() {
     if (link) showTab(link.dataset.goto ?? 'scan');
   });
   els.settingsBack.addEventListener('click', () => showTab(lastMainTab));
+  keepFitted(els.settingsTitle, 0.6); // „Einstellungen“ bei sehr großer Schrift
+  const brand = els.appHeader.querySelector('h1');
+  if (brand) keepFitted(brand, 0.6); // App-Name, falls die Schrift breiter ist als Cinzel
   window.addEventListener('popstate', () => showTab(location.hash.slice(1), { push: false }));
   showTab(location.hash.slice(1), { push: false });
 }

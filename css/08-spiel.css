@@ -449,9 +449,10 @@
   gap: 3px;
 }
 
+/* minmax(0, …): sonst schiebt ein langes Wort die Zeile bei sehr großer Schrift über den Rand */
 .unlock-list li {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   font-size: 0.8rem;
   color: var(--text-muted);
@@ -459,6 +460,10 @@
 
 .unlock-list li.ok {
   color: var(--text);
+}
+
+.unlock-list li span {
+  overflow-wrap: break-word;
 }
 
 .unlock-list li small {
@@ -1314,7 +1319,8 @@
 }
 
 .sound-preview button {
-  min-width: 0;
+  flex: 1 1 40%;
+  min-width: fit-content;
   padding-inline: 6px;
   white-space: nowrap;
   overflow: hidden;
@@ -1498,14 +1504,12 @@
   font-size: 0.85rem;
 }
 
+/* passt ein Vorschlag nicht in eine Zeile (sehr große Schrift), wird er zweizeilig statt mit „…“ gekürzt */
 .goal-suggest button {
   min-height: 34px;
-  padding: 0 10px;
+  padding: 4px 10px;
   font-size: 0.8rem;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .goal-actions button {

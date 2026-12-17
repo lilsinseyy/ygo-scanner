@@ -331,6 +331,8 @@
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--text-muted);
+  overflow-wrap: break-word; /* „ECHTHEITSPRÜFUNG“ bei sehr großer Schrift */
+  hyphens: auto;
 }
 
 .price h2,

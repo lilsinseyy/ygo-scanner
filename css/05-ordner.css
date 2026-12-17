@@ -1887,8 +1887,11 @@
   padding: 4px 0;
 }
 
+/* minmax(0, 1fr): die Spalte wächst nicht mit dem längsten Wort über den Rand (sehr große Schrift);
+   der Text daneben darf dafür schmaler werden und Wörter umbrechen */
 .collector-parts {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 6px 0 0;
   padding: 0;
@@ -1900,6 +1903,11 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
+}
+
+.collector-parts span {
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .collector-parts strong {

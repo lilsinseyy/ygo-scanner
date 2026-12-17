@@ -333,8 +333,11 @@ button.match:hover {
   margin-bottom: 14px;
 }
 
+/* ein zu langes Wort („Einstellungen“ bei sehr großer Schrift) verkleinert die Schrift (fit-text.js) */
 .settings-head h2 {
+  min-width: 0;
   margin: 0;
+  font-size: calc(1.1rem * var(--fit, 1));
 }
 
 .settings-back {
@@ -538,10 +541,20 @@ button.match:hover {
   color: var(--bad);
 }
 
+/* Hauptknopf breiter als „Leeren“; reicht die Zeile nicht, untereinander (Beschriftungen bleiben ganz) */
 .trade-actions {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.trade-actions > button {
+  flex: 1 1 0;
+  min-width: fit-content;
+}
+
+.trade-actions > .primary {
+  flex-grow: 2;
 }
 
 .lp-grid {
