@@ -774,14 +774,14 @@
 
 /* Auf dem Ordnerdeckel richtet sich der Titel nach der Breite des Deckels, nicht nach der
    Schriftgröße des Handys; Wörter brechen nicht um – zu lange verkleinern die Schrift
-   (--title-fit, binder-lid.js), erst ganz klein (.may-break) darf ein Wort noch umbrechen */
+   (--fit, fit-text.js), erst ganz klein (.may-break) darf ein Wort noch umbrechen */
 .binder-lid .lid-front {
   container-type: inline-size;
 }
 
 .binder-lid .lid-title {
   min-width: 0; /* sonst wächst das Schild (Rasterelement) mit dem längsten Wort mit */
-  font-size: calc(min(1.25rem, 8cqi) * var(--title-fit, 1));
+  font-size: calc(min(1.25rem, 8cqi) * var(--fit, 1));
   overflow-wrap: normal;
 }
 
@@ -1756,11 +1756,14 @@
   font-size: 0.6rem;
 }
 
+/* lange Wörter unter dem Orden: silbengerecht trennen (mit Bindestrich), notfalls umbrechen */
 .medal-name {
   font-size: 0.72rem;
   line-height: 1.2;
   text-align: center;
   color: var(--text-muted);
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .badge.medal.done .medal-name {

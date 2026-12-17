@@ -21,12 +21,16 @@ import { Events } from './events.js';
 import { load, save } from './store.js';
 import { showToast } from './toast.js';
 import { getProfile } from './profile.js';
+import { fitText, keepFitted } from './fit-text.js';
+import { entryThumb, forgetThumbs } from './entry-thumbs.js';
+import { CardViewer } from './cardview.js';
 
 function renderCollectionPicker() {
   if (session.activeCollection !== ALL && session.activeCollection !== WISHLIST && !getCollections().some((c) => c.id === session.activeCollection)) {
     session.activeCollection = MAIN_COLLECTION;
   }
   fillCollectionOptions(els.collectionSelect, { includeAll: true, value: session.activeCollection });
+  fitText(els.collectionSelect, 0.65);
   const fixed = session.activeCollection === ALL || session.activeCollection === WISHLIST;
   els.collRename.disabled = fixed;
   const seriesTo = els.seriesTarget.value || load(CONFIG.storage.target, MAIN_COLLECTION);
@@ -83,6 +87,7 @@ function renderStats() {
   els.statCards.textContent = String(cards);
   els.statUnique.textContent = String(collection.length);
   els.statValue.textContent = euro.format(value);
+  fitText(els.statValue, 0.5);
 
   const hasEntries = collection.length > 0;
   const hasAny = getCollection().length > 0;
@@ -120,6 +125,7 @@ export function renderCollection() {
   renderStats();
   Events.emit('collection:shown'); // Ordner, Fortschritt und Wert zeichnen sich mit
   const list = filteredCollection();
+  forgetThumbs(els.collectionList);
   els.collectionList.replaceChildren();
   collectionObserver?.disconnect();
   // Neuer Filter/Ordner → wieder oben mit der ersten Seite beginnen
@@ -185,7 +191,7 @@ function collectionItem(e, ace, gameProfile) {
   info.append(...entryNotes(e));
 
   const li = el('li', null, { class: 'card-entry' });
-  li.append(info, entryValueBox(e), entryActions(e));
+  li.append(entryThumb(e), info, entryValueBox(e), entryActions(e));
   return li;
 }
 
@@ -307,6 +313,9 @@ function handleCollectionClick(event) {
         setCollectionStatus(_t('„{0}“ entfernt.', entry.name));
         PhotoDB.remove(id);
       }
+      break;
+    case 'view': // Großansicht; die Pfeile blättern durch die Liste, wie sie gerade gefiltert ist
+      CardViewer.open(entry, { list: collectionPage?.list });
       break;
     case 'edit':
       openCardDialog(entry, entry.id);
@@ -430,8 +439,12 @@ function deleteActiveCollection() {
 }
 
 export function initCollection() {
+  // Wert und Sammlungsname nicht abschneiden: bei großer Schrift wird ihre Schrift etwas kleiner
+  keepFitted(els.statValue, 0.5);
+  keepFitted(els.collectionSelect, 0.65);
   renderCollection();
   Events.on('collection:changed', renderCollection);
+  Events.on('looks:changed', renderCollection); // Bildwahl oder neues eigenes Foto → Vorschaubilder
   els.collectionSearch.addEventListener('input', renderCollection);
   els.filterLanguage.addEventListener('change', renderCollection);
   els.sortCollection.addEventListener('change', renderCollection);

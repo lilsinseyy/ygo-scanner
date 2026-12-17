@@ -33,7 +33,7 @@ def test_deck_bauen_exportieren_importieren(new_app):
     app.tab("decks")
     expect(pg.locator("#deckList")).to_contain_text("Noch keine Decks")
 
-    pg.click("#newDeck")
+    app.menu("#deckNewMenu", "#newDeck")
     pg.fill("#deckName", "Krieger")
     pg.press("#deckName", "Tab")
     results = pg.locator(".deck-result")
@@ -67,7 +67,7 @@ def test_deck_bauen_exportieren_importieren(new_app):
     expect(pg.locator("#countSide")).to_have_text("1")
 
     with pg.expect_download() as download:
-        pg.click("#exportYdk")
+        app.menu("#deckMenu", "#exportYdk")
     ydk = open(download.value.path(), encoding="utf-8").read()
     assert ydk.split() == ["#created", "by", "YGO", "Scanner", "#main", "16589042", "16589042", "55144522",
                            "#extra", "66889139", "!side", "16589042"]
@@ -103,5 +103,5 @@ def test_deck_bauen_exportieren_importieren(new_app):
     app.tab("decks")
     pg.click("#viewDecks")
     pg.locator(".deck-item").first.click()
-    pg.click("#deleteDeck")
+    app.menu("#deckMenu", "#deleteDeck")
     expect(pg.locator(".deck-item")).to_have_count(1)

@@ -63,7 +63,7 @@ def test_teilen_per_qr_und_link(new_app):
     a.page.click("#qrClose")
     a.tab("decks")
     a.js("openDeck('d1')")
-    a.page.click("#deckQr")
+    a.menu("#deckMenu", "#deckQr")
     a.wait(f"currentShareLink !== {json.dumps(wish_link)}")
     deck_link = a.js("currentShareLink")
     assert len(deck_link) < 300, "kurz genug für einen gut lesbaren QR-Code"

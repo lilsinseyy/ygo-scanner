@@ -2,6 +2,7 @@ import { _t } from './i18n.js';
 import { el, els } from './core.js';
 import { setIconText } from './icons.js';
 import { Events } from './events.js';
+import { fitText } from './fit-text.js';
 
 /* ---------- Einband: auf- und zuklappen ----------
    Der Deckel ist ein Kind der Ordnerseite (#binderGrid) und hat damit dieselbe Bezugskante
@@ -48,20 +49,11 @@ function makeLid(cover, title) {
   return lid;
 }
 
-// Kein Wort im Titel darf umbrechen: ragt die breiteste Zeile in den Innenabstand des Schilds,
-// die Schrift schrittweise verkleinern; passt sie selbst bei 55 % nicht (sehr langes Wort), darf es
-// umbrechen. Gemessen wird der Text selbst – Überstand in den Innenabstand zählt für scrollWidth nicht.
+// Kein Wort im Titel darf umbrechen: die Schrift schrittweise verkleinern (fit-text.js); passt sie
+// selbst bei 55 % nicht (sehr langes Wort), darf es umbrechen.
 /** @param {HTMLElement} plate */
 function fitTitle(plate) {
-  const style = getComputedStyle(plate);
-  const room = plate.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  const text = document.createRange();
-  text.selectNodeContents(plate);
-  for (let fit = 1; fit > 0.5; fit -= 0.05) {
-    plate.style.setProperty('--title-fit', fit.toFixed(2));
-    if (text.getBoundingClientRect().width <= room + 0.5) return;
-  }
-  plate.classList.add('may-break');
+  if (!fitText(plate)) plate.classList.add('may-break');
 }
 
 /** @param {number} deg */

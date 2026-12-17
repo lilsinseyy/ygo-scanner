@@ -1,0 +1,148 @@
+"""Schmales Handy mit größerer Schrift (Android: Einstellungen → Schriftgröße): nichts ragt über den Rand,
+keine Beschriftung wird abgeschnitten oder bricht im Knopf um, Aufklappmenüs bleiben auf dem Bildschirm."""
+import pytest
+from playwright.sync_api import expect
+
+STORAGE = {"ygo.collection": [{"id": f"c{i}", "name": f"Rotäugiger schwarzer Drache {i}", "code": f"LOB-DE{i:03d}", "quantity": 2,
+                               "price": 1234.5, "added": "2026-11-01T10:00:00.000Z"} for i in range(4)]}
+VIEWS = [("scan", None), ("scan", "sub-preis"), ("scan", "sub-echtheit"), ("sammlung", "viewList"), ("sammlung", "viewBinder"),
+         ("sammlung", "viewProgress"), ("sammlung", "viewValue"), ("decks", None), ("handel", "viewTrade"), ("handel", "viewShop"),
+         ("handel", "viewBooster"), ("spielen", "viewGame"), ("spielen", "viewDuel"), ("einstellungen", None)]
+# sichtbare Elemente, die rechts über den Bildschirm hinausragen (Menüleiste und Ordnerdeckel sind eigens begrenzt)
+OVER = """(() => { const W = document.documentElement.clientWidth;
+  return [...document.querySelectorAll('body *')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > W + 0.5 && !e.closest('.tabbar, #binderView'))
+    .map((e) => e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]) })()"""
+# Schriftgröße wie am Handy: steht schon, bevor die App startet (danach lädt Android die Seite neu)
+ZOOM = """new MutationObserver((_, watch) => {
+  if (!document.documentElement) return;
+  document.documentElement.style.fontSize = '%spx';
+  watch.disconnect();
+}).observe(document, { childList: true })"""
+# Texte in einem Bereich: wie viele Zeilen, und wie weit ragen sie aus ihrem Inhaltskasten (abgeschnitten
+# oder über den Rand des Knopfs). Bei einer Auswahlliste zählt die gewählte Option, bei einem Eingabefeld der Inhalt
+# (leer: der Platzhalter).
+TEXTS = """(root) => {
+  const canvas = document.createElement('canvas').getContext('2d');
+  const found = [];
+  for (const el of root.querySelectorAll('button, label, strong, small, span, select, input[type=text], input[type=search]')) {
+    if (!el.offsetParent || el.closest('.pop-menu, .visually-hidden')) continue;
+    const cs = getComputedStyle(el), box = el.getBoundingClientRect();
+    const left = box.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
+    const right = box.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+    const name = el.id ? '#' + el.id : el.tagName.toLowerCase() + ' „' + (el.textContent.trim() || el.value || el.placeholder || '').slice(0, 20) + '“';
+    if (el.matches('select, input')) {
+      canvas.font = cs.font;
+      const need = canvas.measureText(el.matches('select') ? el.selectedOptions[0].textContent : el.value || el.placeholder).width;
+      found.push({ name, button: false, lines: 1, cut: Math.max(0, Math.round(need - (right - left))) });
+      continue;
+    }
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    const rects = [...text.getClientRects()].filter((r) => r.width > 0);
+    if (!rects.length) continue;
+    const cut = Math.max(0, left - Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right)) - right);
+    found.push({ name, button: el.matches('button, label.upload'), lines: new Set(rects.map((r) => Math.round(r.top / 4))).size, cut: Math.round(cut) });
+  }
+  return found;
+}"""
+
+
+def open_phone(new_app, zoom, width=360):
+    app = new_app(init=ZOOM % (16 * zoom), viewport={"width": width, "height": 800}).open(STORAGE)
+    app.wait("document.fonts.status === 'loaded'")
+    return app
+
+
+def problems(app, selector):
+    """abgeschnittene Texte und Knöpfe, deren Beschriftung umbricht"""
+    return [f"{t['name']}: " + (f"{t['cut']} px abgeschnitten" if t["cut"] else f"{t['lines']} Zeilen")
+            for root in app.page.locator(selector).all() if root.is_visible()
+            for t in root.evaluate(TEXTS) if t["cut"] or (t["button"] and t["lines"] > 1)]
+
+
+@pytest.mark.parametrize("zoom", [1.25, 1.5])
+def test_nichts_ragt_ueber_den_rand(new_app, zoom):
+    app = open_phone(new_app, zoom)
+    pg = app.page
+    found = {}
+    for tab, sub in VIEWS:
+        app.tab(tab)
+        if sub:
+            pg.click(f"#{sub}")
+        over = app.js(OVER)
+        if over or app.js("document.documentElement.scrollWidth") > 360:
+            found[f"{tab}/{sub or '-'}"] = over[:4]
+    assert found == {}
+
+
+@pytest.mark.parametrize("zoom", [1, 1.25, 1.5])
+def test_nichts_abgeschnitten_kein_knopf_umbrochen(new_app, zoom):
+    app = open_phone(new_app, zoom)
+    pg = app.page
+    found = {}
+    app.tab("sammlung")
+    assert app.js("els.statValue.textContent") == "9.876,00\xa0€"
+    found["Sammlung"] = problems(app, "#panel-sammlung .coll-picker, #panel-sammlung .stats, .segmented, #backupReminder button")
+    # Sicherungshinweis: der Knopf rutscht unter den Text, statt ihn auf fünf Zeilen zusammenzudrücken
+    expect(pg.locator("#backupReminder")).to_be_visible()
+    assert app.js("""(() => { const text = document.createRange(); text.selectNodeContents(document.querySelector('#backupReminderText'));
+      return new Set([...text.getClientRects()].map(r => Math.round(r.top / 4))).size; })()""") <= 2
+    app.tab("decks")
+    found["Decks"] = problems(app, ".deck-new, .segmented")
+    app.menu("#deckNewMenu", "#newDeck")
+    found["Deck-Editor"] = problems(app, ".deck-head, .deck-search")
+    app.tab("spielen")
+    for view in ["viewGame", "viewDuel"]:
+        pg.click(f"#{view}")
+        found[view] = problems(app, "#panel-spielen .sub-switch, .lp-grid")
+    app.tab("handel")
+    found["Handel"] = problems(app, "#panel-handel .sub-switch")
+    assert {k: v for k, v in found.items() if v} == {}
+
+
+# Leben: nebeneinander, bei größerer Schrift kompakt untereinander (Punkte links, Knöpfe rechts),
+# bei noch größerer ganz untereinander
+@pytest.mark.parametrize("zoom, layout", [(1, "nebeneinander"), (1.25, "kompakt"), (1.5, "untereinander")])
+def test_duell_ordnet_spieler_nach_schriftgroesse(new_app, zoom, layout):
+    app = open_phone(new_app, zoom)
+    app.tab("spielen")
+    app.page.click("#viewDuel")
+    lp1, lp2, buttons = (app.page.locator(s).bounding_box() for s in ["#lp1", "#lp2", ".lp-buttons >> nth=0"])
+    found = ("nebeneinander" if abs(lp1["y"] - lp2["y"]) < 2
+             else "kompakt" if buttons["x"] > lp1["x"] + lp1["width"] else "untereinander")
+    assert found == layout
+
+
+# knapp an den Schwellen (breitere Handys, Zwischengrößen): auch dort passen die Knöpfe
+@pytest.mark.parametrize("width, zoom", [(393, 1.15), (412, 1.2), (360, 1.1), (393, 1.35)])
+def test_duell_knoepfe_passen_an_den_schwellen(new_app, width, zoom):
+    app = open_phone(new_app, zoom, width)
+    app.tab("spielen")
+    app.page.click("#viewDuel")
+    assert problems(app, ".lp-grid") == []
+
+
+def test_ansichten_brechen_gleichmaessig_um(new_app):
+    """Vier Ansichten, die nicht in eine Reihe passen: zwei Reihen zu zweit, nicht drei und eine allein."""
+    app = open_phone(new_app, 1.5)
+    app.tab("sammlung")
+    rows = app.js("[...document.querySelectorAll('.coll-views button')].map(b => Math.round(b.getBoundingClientRect().top))")
+    assert len(set(rows)) == 2 and rows[0] == rows[1] and rows[2] == rows[3], rows
+    # bei normaler Schrift eine Reihe
+    app = open_phone(new_app, 1)
+    app.tab("sammlung")
+    assert len(set(app.js("[...document.querySelectorAll('.coll-views button')].map(b => Math.round(b.getBoundingClientRect().top))"))) == 1
+
+
+@pytest.mark.parametrize("width", [320, 360])
+def test_menues_bleiben_auf_dem_bildschirm(new_app, width):
+    app = open_phone(new_app, 1.5, width)
+    pg = app.page
+    edges = {}
+    app.tab("sammlung")
+    for trigger in ["#addMenu", "#collectionMenu"]:
+        pg.click(trigger)
+        edges[trigger] = pg.locator(trigger).locator("xpath=following-sibling::*[1]").evaluate(
+            "(m) => { const r = m.getBoundingClientRect(); return [Math.round(r.left), Math.round(innerWidth - r.right)]; }")
+        pg.keyboard.press("Escape")
+    assert all(left >= 8 and right >= 8 for left, right in edges.values()), edges

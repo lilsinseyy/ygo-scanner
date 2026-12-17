@@ -60,12 +60,12 @@
   left: 8px;
   min-height: 34px;
   max-width: 45%;
-  padding: 0 8px;
-  border: 1px solid rgb(255 255 255 / 0.35);
-  border-radius: 12px;
-  background: rgb(0 0 0 / 0.55);
+  padding: 0 28px 0 8px;
+  border-color: rgb(255 255 255 / 0.35);
+  background-color: rgb(0 0 0 / 0.55);
+  background-position: right 8px center;
+  background-size: 12px;
   color: #fff;
-  font: inherit;
   font-size: 0.8rem;
 }
 
@@ -257,14 +257,10 @@
   margin-top: 4px;
 }
 
+/* Rahmen, Farben, Schrift und Pfeil aus dem Grundstil für Eingabefelder (01-grundlagen.css) */
 .series-info select {
   width: 100%;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
+  padding-left: 12px;
   min-height: 40px;
   font-size: 0.9rem;
 }

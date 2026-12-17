@@ -67,7 +67,7 @@ def test_kartenzeile_nur_anzahl_und_mehr(new_app):
     app.tab("sammlung")
     entry = pg.locator(".card-entry").first
     visible = lambda e: e.locator("button:visible").evaluate_all("(bs) => bs.map((b) => b.getAttribute('aria-label') || b.textContent)")
-    assert visible(entry) == ["Anzahl von Karte 0 verringern", "Anzahl von Karte 0 erhöhen", "Aktionen für Karte 0"]
+    assert visible(entry) == ["„Karte 0“ groß ansehen", "Anzahl von Karte 0 verringern", "Anzahl von Karte 0 erhöhen", "Aktionen für Karte 0"]
     entry.locator("[aria-haspopup=menu]").click()
     expect(entry.locator(".pop-menu button")).to_have_text(["Bearbeiten", "Verschieben", "Löschen"])
     pg.keyboard.press("Escape")
@@ -75,7 +75,7 @@ def test_kartenzeile_nur_anzahl_und_mehr(new_app):
     # Wunschliste: „Habe ich ✓“ bleibt sichtbar, Verschieben fällt im Menü weg
     pg.select_option("#collectionSelect", "wishlist")
     wish = pg.locator(".card-entry").first
-    assert visible(wish) == ["Anzahl von Karte 2 verringern", "Anzahl von Karte 2 erhöhen", "Habe ich ✓", "Aktionen für Karte 2"]
+    assert visible(wish) == ["„Karte 2“ groß ansehen", "Anzahl von Karte 2 verringern", "Anzahl von Karte 2 erhöhen", "Habe ich ✓", "Aktionen für Karte 2"]
     wish.locator("[aria-haspopup=menu]").click()
     expect(wish.locator(".pop-menu button")).to_have_text(["Bearbeiten", "Löschen"])
 
@@ -103,3 +103,16 @@ def test_alle_bereiche_gleicher_rahmen_und_keine_gestrichelten_knoepfe(new_app):
     dashed = app.js("""[...document.querySelectorAll('button, .upload')]
       .filter((b) => getComputedStyle(b).borderTopStyle === 'dashed').map((b) => b.id || b.textContent.trim())""")
     assert dashed == []
+
+
+def test_jede_auswahlliste_zeigt_ihren_pfeil(new_app):
+    """Jede Auswahlliste hat den Pfeil des Grundstils, und rechts Platz dafür – eine eigene
+    „background“-Angabe in einer Regel hatte ihn früher bei 16 Listen still gelöscht."""
+    app = new_app().open()
+    bad = app.js(r"""[...document.querySelectorAll('select')].filter((s) => {
+      const cs = getComputedStyle(s);
+      const pos = /calc\(100% - ([\d.]+)px\)/.exec(cs.backgroundPositionX);
+      return cs.backgroundImage === 'none' || !pos || parseFloat(cs.paddingRight) < parseFloat(pos[1]) + parseFloat(cs.backgroundSize) + 2;
+    }).map((s) => s.id || s.className)""")
+    assert app.js("document.querySelectorAll('select').length") > 30
+    assert bad == []

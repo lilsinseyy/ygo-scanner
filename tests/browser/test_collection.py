@@ -105,7 +105,7 @@ def test_sammlungen_und_wunschliste(new_app):
 
     # Deck: fehlende Karten auf die Wunschliste, nur einmal
     app.tab("decks")
-    pg.click("#newDeck")
+    app.menu("#deckNewMenu", "#newDeck")
     pg.fill("#deckSearch", "gaia")
     pg.click("#deckSearchForm button")
     results = pg.locator(".deck-result")
@@ -113,9 +113,9 @@ def test_sammlungen_und_wunschliste(new_app):
         results.filter(has_text="Ritter").locator("button").first.click()
     results.filter(has_text="Drachen").locator("button").first.click()
     expect(pg.locator("#deckMissing")).to_contain_text("Dir fehlen 3 Karten · ca. 2,60\xa0€")
-    pg.click("#missingToWishlist")
+    app.menu("#deckMenu", "#missingToWishlist")
     expect(toast).to_have_text("★ 1 Karte auf die Wunschliste gesetzt")
-    pg.click("#missingToWishlist")
+    app.menu("#deckMenu", "#missingToWishlist")
     expect(toast).to_have_text("Alles schon auf der Wunschliste.")
     assert entries(app, ".filter(e => e.collectionId === 'wishlist')") == [
         ["Gaia, der Drachenchampion", "wish", 1], ["Gaia, Ritter des Dunklen Windes", "wish", 2]]

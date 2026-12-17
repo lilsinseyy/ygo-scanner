@@ -1,15 +1,14 @@
 /* Decks, Deckbauer, Banlist und Banlist-Wächter, Testhand. */
 
-.deck-toolbar {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+.deck-new {
   margin: 12px 0;
 }
 
-.deck-toolbar .upload {
-  font-size: 0.9rem;
-  padding: 0 10px;
+/* das Menü so breit wie der Knopf darüber */
+.deck-new .pop-menu {
+  left: 0;
+  width: auto;
+  max-width: none;
 }
 
 .deck-list,
@@ -46,7 +45,7 @@
 
 .deck-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
   margin-bottom: 10px;

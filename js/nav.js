@@ -2,6 +2,7 @@ import { $, $$, byId, CONFIG, els, targetClosest } from './core.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
 import { initMenus } from './menu.js';
+import { keepBalanced } from './fit-text.js';
 
 /* ---------- Menü (Tabs) ----------
    Unten fünf Bereiche; „Scannen“ hat drei Unteransichten
@@ -59,6 +60,7 @@ export function markNews(name) {
 // Menüleiste, Unteransichten und Aufklappmenüs
 export function initTabs() {
   initMenus();
+  $$('.segmented').forEach((group) => { if (group.children.length > 2) keepBalanced(group); });
   els.tabbar.addEventListener('click', (event) => {
     const tab = targetClosest(event, '[data-tab]');
     if (!tab) return;

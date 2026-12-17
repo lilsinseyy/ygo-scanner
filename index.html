@@ -524,13 +524,17 @@
 
       <!-- Liste aller Decks -->
       <div id="deckListView">
-        <div class="deck-toolbar">
-          <button type="button" id="newDeck" class="primary">+ Neues Deck</button>
-          <label class="upload" for="importYdk">.ydk importieren</label>
+        <!-- Ein Knopf, vier Wege zu einem neuen Deck (Aufklappmenü: siehe menu.js) -->
+        <div class="deck-new menu-wrap">
+          <button type="button" id="deckNewMenu" class="primary wide" aria-haspopup="menu" aria-expanded="false">+ Neues Deck</button>
+          <div class="pop-menu" role="menu" hidden>
+            <button type="button" id="newDeck" role="menuitem">Leeres Deck</button>
+            <button type="button" id="autoDeckOpen" role="menuitem">Aus Sammlung bauen</button>
+            <label class="upload" for="importYdk" role="menuitem">.ydk-Datei importieren</label>
+            <label class="upload" for="qrScanDecks" role="menuitem">QR-Code einlesen</label>
+          </div>
           <input type="file" id="importYdk" class="visually-hidden" accept=".ydk,text/plain">
-          <label class="upload" for="qrScanDecks"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>QR einlesen</label>
           <input type="file" id="qrScanDecks" class="visually-hidden" accept="image/*" capture="environment">
-          <button type="button" id="autoDeckOpen"><svg class="ico" aria-hidden="true"><use href="#i-wand"/></svg>Aus Sammlung bauen</button>
         </div>
         <ul id="deckList" class="deck-list"></ul>
         <p id="deckListStatus" class="hint" aria-live="polite"></p>
@@ -538,18 +542,29 @@
 
       <!-- Ein Deck bearbeiten -->
       <div id="deckEditor" hidden>
+        <!-- „⋯“: Aktionen für dieses Deck (Aufklappmenü: siehe menu.js) -->
         <div class="deck-head">
-          <button type="button" id="deckBack">← Decks</button>
+          <button type="button" id="deckBack" class="icon-button" aria-label="Zurück zu den Decks"><svg class="ico" aria-hidden="true"><use href="#i-back"/></svg></button>
           <label for="deckName" class="visually-hidden">Deckname</label>
           <input type="text" id="deckName" maxlength="60" autocomplete="off">
+          <div class="menu-wrap">
+            <button type="button" id="deckMenu" class="icon-button" aria-label="Deck verwalten" aria-haspopup="menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg></button>
+            <div class="pop-menu" role="menu" hidden>
+              <button type="button" id="missingToWishlist" role="menuitem">Fehlende auf Wunschliste</button>
+              <button type="button" id="exportYdk" role="menuitem">Als .ydk exportieren</button>
+              <button type="button" id="deckQr" role="menuitem">Als QR-Code teilen</button>
+              <hr>
+              <button type="button" id="deleteDeck" role="menuitem" class="danger">Deck löschen</button>
+            </div>
+          </div>
         </div>
         <div id="deckStats" class="deck-stats"></div>
         <ul id="deckWarnings" class="deck-warnings"></ul>
 
         <form id="deckSearchForm" class="deck-search">
           <label for="deckSearch" class="visually-hidden">Karte suchen</label>
-          <input type="search" id="deckSearch" placeholder="Karte suchen und hinzufügen…" autocomplete="off" required>
-          <button type="submit">Suchen</button>
+          <input type="search" id="deckSearch" placeholder="Karte suchen…" autocomplete="off" required>
+          <button type="submit" class="icon-button" aria-label="Suchen"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></button>
         </form>
         <ul id="deckSearchResults" class="deck-results"></ul>
 
@@ -567,12 +582,6 @@
           <div id="deckOdds" class="deck-odds" aria-live="polite"></div>
         </details>
 
-        <div class="deck-toolbar">
-          <button type="button" id="missingToWishlist">Fehlende auf Wunschliste</button>
-          <button type="button" id="exportYdk">Als .ydk exportieren</button>
-          <button type="button" id="deckQr"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg>Als QR-Code teilen</button>
-          <button type="button" id="deleteDeck" class="danger">Deck löschen</button>
-        </div>
       </div>
 
       <!-- Aktuelle Bannliste -->
@@ -933,7 +942,7 @@
     </details>
 
       <div class="settings-about">
-      <p data-no-i18n>YGO Scanner – Version 2.28</p>
+      <p data-no-i18n>YGO Scanner – Version 2.29</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
       </div>

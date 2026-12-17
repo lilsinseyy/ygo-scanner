@@ -91,12 +91,8 @@ button.match {
   border: 0;
   background: transparent;
   box-shadow: none;
-  font-size: 0.9rem;
-}
-
-.deck-toolbar button {
-  font-size: 0.9rem;
   padding: 0 10px;
+  font-size: 0.9rem;
 }
 
 .deck-item small {
@@ -200,10 +196,13 @@ button.match:hover {
   font-size: 0.85rem;
 }
 
+/* Wird der Text zu schmal (große Schrift), rutscht der Knopf unter ihn statt ihn auf fünf Zeilen
+   zusammenzudrücken */
 .backup-reminder {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   margin-bottom: 12px;
   padding: 10px 12px;
   border-radius: 12px;
@@ -213,11 +212,11 @@ button.match:hover {
 }
 
 .backup-reminder span {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 10rem;
 }
 
 .backup-reminder button {
+  margin-left: auto; /* umgebrochen: rechtsbündig unter dem Text */
   min-height: 38px;
   padding: 0 12px;
   font-size: 0.85rem;
@@ -272,20 +271,13 @@ button.match:hover {
 }
 
 .coll-views button {
+  padding: 0 6px;
   font-size: 0.82rem;
-  padding: 0 4px;
-}
-
-.sub-switch {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
 }
 
 .sub-switch button {
   position: relative;
   font-size: 0.85rem;
-  padding: 0 4px;
 }
 
 .sub-switch button.has-news::after {
@@ -556,6 +548,55 @@ button.match:hover {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* Bei großer Schrift ist eine halbe Breite zu schmal für „−1000“ und „+ Betrag“: dann stehen die
+   beiden Spieler untereinander, jeder mit der ganzen Breite. Gemessen in rem, also mitwachsend. */
+.duel {
+  container: duel / inline-size;
+}
+
+@container duel (max-width: 18rem) {
+  .lp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* kompakt: Name und Lebenspunkte links, Knöpfe rechts – beide Spieler bleiben auf einem Blick */
+  .lp-player {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "name buttons" "lp buttons";
+    align-content: center;
+    column-gap: 10px;
+    padding: 8px 10px;
+  }
+
+  .lp-player small {
+    grid-area: name;
+    align-self: end;
+  }
+
+  .lp-player .lp {
+    grid-area: lp;
+    align-self: start;
+    font-size: 2rem;
+  }
+
+  .lp-buttons {
+    grid-area: buttons;
+    margin-top: 0;
+  }
+}
+
+/* noch größere Schrift: auch dafür zu schmal – Name, Punkte und Knöpfe untereinander */
+@container duel (max-width: 14rem) {
+  .lp-player {
+    display: block;
+  }
+
+  .lp-buttons {
+    margin-top: 6px;
+  }
 }
 
 .lp-player {
@@ -1048,11 +1089,6 @@ button.match:hover {
   min-width: 0;
 }
 
-.tourney .segmented button {
-  white-space: normal;
-  min-width: 0;
-}
-
 /* ---------- Einkaufs-Rechner ---------- */
 
 .shop-series {
@@ -1107,6 +1143,12 @@ button.match:hover {
   gap: 4px;
   margin: 10px 0 12px;
   font-size: 0.88rem;
+}
+
+/* Feld so breit wie der Bereich: sonst gibt seine eigene Breite (bei großer Schrift) die Spalte vor
+   und die ganze Seite ließe sich seitlich verschieben */
+.shop-bundle input {
+  width: 100%;
 }
 
 .trade > .hint {

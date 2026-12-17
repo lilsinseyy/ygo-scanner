@@ -119,7 +119,7 @@ function shareDeckQr() {
   /** @param {DeckCard[]} list @returns {number[]} */
   const ids = (list) => list.flatMap((c) => Array(c.qty).fill(c.id));
   showQr({ v: 1, t: 'd', n: deck.name, m: ids(deck.main), e: ids(deck.extra), s: ids(deck.side) },
-    _t('Deck „{0}“', deck.name), _t('Dein Gegenüber scannt den Code mit der YGO-Scanner-App (Decks → QR einlesen) und bekommt das Deck als Kopie.'));
+    _t('Deck „{0}“', deck.name), _t('Dein Gegenüber scannt den Code mit der YGO-Scanner-App (Decks → + Neues Deck → QR-Code einlesen) und bekommt das Deck als Kopie.'));
 }
 
 /** @param {'w' | 't'} kind  Wunsch- oder Tauschliste */
@@ -139,7 +139,7 @@ function shareListQr(kind) {
     : _t('Dein Tauschpartner sieht sofort, welche deiner Tauschkarten auf seiner Wunschliste stehen.'));
 }
 
-/* ---------- QR einlesen ---------- */
+/* ---------- QR-Code einlesen ---------- */
 
 /** @param {Blob} file @returns {Promise<string[]>} */
 async function readQrFromFile(file) {

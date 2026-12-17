@@ -98,7 +98,7 @@ def test_doppelte_und_deck_aus_sammlung(new_app):
 
     # Deck aus der Sammlung: eigene Karten + beliebte fehlende + Standardkarte
     app.tab("decks")
-    pg.click("#autoDeckOpen")
+    app.menu("#deckNewMenu", "#autoDeckOpen")
     archetypes = pg.locator("#autoDeckList button[data-archetype]")
     expect(archetypes).to_have_count(1)
     expect(archetypes).to_have_attribute("data-archetype", "Blue-Eyes")

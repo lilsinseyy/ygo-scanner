@@ -486,7 +486,10 @@ button.danger {
   right: 0;
   z-index: 30;
   display: grid;
+  /* so breit wie der längste Eintrag (kein Umbruch bei großer Schrift), aber nie über den Rand */
+  width: max-content;
   min-width: 230px;
+  max-width: calc(100vw - 64px);
   padding: 6px;
   border: 1px solid var(--panel-edge);
   border-radius: 14px;
@@ -688,15 +691,33 @@ dialog {
 
 /* ---------- Decks ---------- */
 
+/* Segment-Umschalter: gleich breite Knöpfe in einer Reihe. Braucht eine Beschriftung mehr Platz,
+   bekommt sie ihn (min-width: fit-content); passt die Reihe gar nicht (große Schrift am Handy),
+   bricht sie in eine zweite um – Wörter werden nie zerteilt, abgeschnitten oder überdeckt. */
 .segmented {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
   margin-bottom: 14px;
   border-radius: 12px;
   background: var(--surface-2);
   border: 1px solid var(--border);
+}
+
+.segmented > button {
+  flex: 1 1 0;
+  min-width: fit-content;
+}
+
+/* umgebrochen (fit-text.js): gleich breit zu zweit, ein übriger Knopf über die ganze Breite */
+.segmented.two-rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.segmented.two-rows > button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .segmented button[aria-pressed="true"] {
