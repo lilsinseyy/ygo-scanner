@@ -1,8 +1,11 @@
 """Ordner-Sammelobjekte: Hüllen & Einbände, Freischalten durch Sammeln, pro Ordner einstellbar;
 Startanimation."""
 import datetime
+import io
 import re
 
+import numpy as np
+from PIL import Image, ImageFilter
 from playwright.sync_api import expect
 
 STORAGE = {"ygo.collection": [{"id": f"c{i}", "name": f"Karte {i}", "code": f"LOB-DE{i:03d}", "quantity": 3, "price": 1} for i in range(10)],
@@ -238,6 +241,51 @@ def test_zuklappen_ohne_aufblitzen_und_sofort_in_bewegung(new_app):
     # nach einer Viertelsekunde schwenkt er sichtbar ein (keine tote Zeit außerhalb des Bildes)
     app.js("document.querySelector('.binder-lid').getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = 250 })")
     assert 0.2 < app.js(LID_COS) < 0.98
+
+
+def test_titel_steht_auf_jedem_einband_auf_ruhigem_grund(new_app):
+    """Muster (Streifen, Schuppen, Blüten, Bänder) dürfen nicht durch die Schrift laufen: Unruhe im Schild messen."""
+    app = new_app().open({**STORAGE, "ygo.unlockAll": True})
+    pg = app.page
+    pg.emulate_media(reduced_motion="reduce")
+    app.tab("sammlung")
+    pg.click("#viewBinder")
+    unrest = {}
+    for cover in app.js("COVERS.map((c) => c.id)"):
+        app.js(f"save('ygo.binderStyles', {{ '*': {{ sleeve: 'standard', cover: '{cover}' }} }}); renderBinder()")
+        if app.js("isBinderClosed()"):
+            pg.click("#binderToggle")
+        pg.click("#binderToggle")
+        # Text ausblenden, Mitte des Schilds fotografieren; feine Unruhe = Bild minus weichgezeichnetes Bild
+        # (weiche Farbverläufe stören die Schrift nicht und zählen so nicht mit)
+        box = app.js("""(() => { const t = document.querySelector('#binderGrid .lid-title'); t.style.color = 'transparent'; t.style.textShadow = 'none';
+          const b = t.getBoundingClientRect(); return { x: b.left + b.width * 0.2, y: b.top + b.height * 0.2, width: b.width * 0.6, height: b.height * 0.6 } })()""")
+        shot = Image.open(io.BytesIO(pg.screenshot(clip=box))).convert("L")
+        detail = np.asarray(shot, dtype=float) - np.asarray(shot.filter(ImageFilter.GaussianBlur(3)), dtype=float)
+        unrest[cover] = round(float(detail.std()), 1)
+    assert {c: u for c, u in unrest.items() if u > 6} == {}, unrest
+
+
+def test_themen_einbaende_haben_ein_eigenes_merkmal(new_app):
+    app = new_app().open(STORAGE)
+    marks = app.js(r"""(async () => { const out = {};
+      for (const c of COVERS) {
+        const d = document.createElement('div'); d.className = 'cover-swatch'; d.dataset.cover = c.id;
+        const t = document.createElement('span'); t.className = 'lid-title'; d.append(t); document.body.append(d);
+        const s = getComputedStyle(d);
+        // jede eingebettete Grafik muss sich als Bild laden lassen (ein Fehler in der Kodierung bliebe sonst still unsichtbar)
+        const urls = [...s.backgroundImage.matchAll(/url\("(data:image[^"]+)"\)/g)].map((m) => m[1]);
+        const loaded = await Promise.all(urls.map((u) => { const i = new Image(); i.src = u; return i.decode().then(() => i.naturalWidth > 0, () => false) }));
+        out[c.id] = { emblem: s.getPropertyValue('--cv-emblem').trim() !== 'none', band: s.getPropertyValue('--cv-band').trim(),
+                      plate: getComputedStyle(t).borderRadius, images: urls.length, loaded: loaded.every(Boolean) };
+        d.remove();
+      }
+      return out })()""")
+    assert [c for c, m in marks.items() if m["emblem"]] == ["wood", "millennium", "obsidian", "dragon"]
+    assert [c for c, m in marks.items() if m["band"] != marks["standard"]["band"]] == ["chest"]  # Schloss statt Gummiband
+    assert [c for c, m in marks.items() if m["plate"] == "999px"] == ["pharaoh"]  # Kartusche
+    assert {c: m["images"] for c, m in marks.items() if m["images"]} == {"wood": 2, "chest": 1, "millennium": 1, "obsidian": 2, "dragon": 1}
+    assert [c for c, m in marks.items() if not m["loaded"]] == []
 
 
 def test_ordner_zuklappen_ohne_animation_bei_bewegung_reduzieren(new_app):
