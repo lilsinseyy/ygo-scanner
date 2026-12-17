@@ -727,6 +727,23 @@
   overflow-wrap: anywhere;
 }
 
+/* Auf dem Ordnerdeckel richtet sich der Titel nach der Breite des Deckels, nicht nach der
+   Schriftgröße des Handys; Wörter brechen nicht um – zu lange verkleinern die Schrift
+   (--title-fit, binder-lid.js), erst ganz klein (.may-break) darf ein Wort noch umbrechen */
+.binder-lid .lid-front {
+  container-type: inline-size;
+}
+
+.binder-lid .lid-title {
+  min-width: 0; /* sonst wächst das Schild (Rasterelement) mit dem längsten Wort mit */
+  font-size: calc(min(1.25rem, 8cqi) * var(--title-fit, 1));
+  overflow-wrap: normal;
+}
+
+.binder-lid .lid-title.may-break {
+  overflow-wrap: anywhere;
+}
+
 /* helle Einbände: dunkle Schrift mit hellem statt dunklem Schatten */
 [data-cover="millennium"] .lid-title,
 [data-cover="silver"] .lid-title,

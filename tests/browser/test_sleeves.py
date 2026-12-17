@@ -184,6 +184,40 @@ def test_ordner_zuklappen_und_wieder_aufklappen(new_app):
     expect(pg.locator(".binder-lid")).to_have_count(0)
 
 
+# Titel auf dem Deckel: welche Wörter auf mehr als eine Zeile verteilt sind, und ob die breiteste Zeile
+# in den Innenabstand des Schilds ragt
+TITLE_CHECK = """(() => { const t = document.querySelector('#binderGrid .lid-title'), node = t.firstChild, split = [];
+  for (const m of node.textContent.matchAll(/\\S+/g)) { const tops = new Set();
+    for (let i = m.index; i < m.index + m[0].length; i++) { const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1); tops.add(Math.round(r.getBoundingClientRect().top)); }
+    if (tops.size > 1) split.push(m[0]); }
+  const cs = getComputedStyle(t), room = t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), all = document.createRange();
+  all.selectNodeContents(t);
+  // das Schild selbst bleibt höchstens 72 % der Vorderseite breit (max-width), wächst also nicht mit dem Wort
+  const f = t.parentElement, fs = getComputedStyle(f), face = f.clientWidth - parseFloat(fs.paddingLeft) - parseFloat(fs.paddingRight);
+  return { split, inside: all.getBoundingClientRect().width <= room + 0.5, plate: t.offsetWidth <= face * 0.72 + 1 } })()"""
+
+
+def test_titel_auf_dem_deckel_trennt_keine_woerter(new_app):
+    # schmales Handy mit größerer Schrift (Android: Einstellungen → Schriftgröße), wie bei Sinseyy
+    app = new_app().open({"ygo.collections": [{"id": "main", "name": "Meine Sammlung"}, {"id": "t", "name": "Sammlerstücke Spezialedition"},
+                                              {"id": "x", "name": "Superlangerordnernamedernichtpasst"}]})
+    pg = app.page
+    pg.emulate_media(reduced_motion="reduce")
+    pg.set_viewport_size({"width": 360, "height": 800})
+    app.js("document.documentElement.style.fontSize = '20px'")
+    app.tab("sammlung")
+    pg.click("#viewBinder")
+    for collection in ["main", "t"]:
+        pg.select_option("#collectionSelect", collection)
+        pg.click("#binderToggle")
+        assert app.js(TITLE_CHECK) == {"split": [], "inside": True, "plate": True}, collection
+        pg.click("#binderToggle")
+    # ein Wort, das selbst bei kleinster Schrift nicht passt: darf als Letztes umbrechen, bleibt aber im Schild
+    pg.select_option("#collectionSelect", "x")
+    pg.click("#binderToggle")
+    assert app.js(TITLE_CHECK) == {"split": ["Superlangerordnernamedernichtpasst"], "inside": True, "plate": True}
+
+
 def test_ordner_zuklappen_ohne_animation_bei_bewegung_reduzieren(new_app):
     app = new_app().open(STORAGE)
     pg = app.page

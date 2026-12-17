@@ -40,10 +40,28 @@ function makeLid(cover, title) {
   const lid = el('div', null, { class: 'binder-lid', 'aria-hidden': 'true' });
   lid.dataset.cover = cover;
   const front = el('div', null, { class: 'lid-front' });
-  front.append(el('span', title, { class: 'lid-title' }));
+  const plate = el('span', title, { class: 'lid-title' });
+  front.append(plate);
   lid.append(front, el('div', null, { class: 'lid-inside' }));
   els.binderGrid.append(lid);
+  fitTitle(plate);
   return lid;
+}
+
+// Kein Wort im Titel darf umbrechen: ragt die breiteste Zeile in den Innenabstand des Schilds,
+// die Schrift schrittweise verkleinern; passt sie selbst bei 55 % nicht (sehr langes Wort), darf es
+// umbrechen. Gemessen wird der Text selbst – Überstand in den Innenabstand zählt für scrollWidth nicht.
+/** @param {HTMLElement} plate */
+function fitTitle(plate) {
+  const style = getComputedStyle(plate);
+  const room = plate.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const text = document.createRange();
+  text.selectNodeContents(plate);
+  for (let fit = 1; fit > 0.5; fit -= 0.05) {
+    plate.style.setProperty('--title-fit', fit.toFixed(2));
+    if (text.getBoundingClientRect().width <= room + 0.5) return;
+  }
+  plate.classList.add('may-break');
 }
 
 // Deckel um den Rücken drehen: normal = aufklappen, reverse = zuklappen.
