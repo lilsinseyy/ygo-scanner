@@ -72,6 +72,8 @@ def test_eigenes_foto_je_nach_einstellung(new_app):
     pg.click("#binderImageSwitch [data-img='own']")
     pg.click("#viewList")
     app.wait("document.querySelector('#collectionList .entry-thumb img')?.src.includes('EIGENES')")
+    # die zweite Karte hat kein eigenes Foto: ihr offizielles Bild (Downloads sind gedrosselt, also warten)
+    app.wait("document.querySelector('#collectionList .entry-thumb[data-id=k01] img')")
     assert dict(app.js(THUMBS))["k01"] == "offiziell", "ohne eigenes Foto bleibt das offizielle"
 
 
