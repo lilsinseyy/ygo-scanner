@@ -161,8 +161,9 @@
   left: 4px;
 }
 
-/* Hinweis bei leerer Seite: mittig und mit Abstand zu den Ringen links */
-.binder-empty {
+/* Hinweis bei leerer Seite: mittig, mit Abstand zu den Ringen links; helle Schrift,
+   weil alle Ordnerseiten dunkel sind – auch im hellen App-Design */
+.hint.binder-empty {
   position: absolute;
   inset: 0;
   display: grid;
@@ -170,6 +171,7 @@
   margin: 0;
   padding: 0 20px 0 36px;
   text-align: center;
+  color: rgb(255 255 255 / 0.8);
 }
 
 .binder-nav {

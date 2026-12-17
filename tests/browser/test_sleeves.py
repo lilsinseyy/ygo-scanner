@@ -1,6 +1,7 @@
 """Ordner-Sammelobjekte: Hüllen & Einbände, Freischalten durch Sammeln, pro Ordner einstellbar;
 Startanimation."""
 import datetime
+import re
 
 from playwright.sync_api import expect
 
@@ -144,7 +145,7 @@ def test_deckel_liegt_beim_aufklappen_genau_auf_dem_einband(new_app):
 
 
 def test_ringleiste_durchgehend_und_leerhinweis_frei_von_ringen(new_app):
-    app = new_app().open({})
+    app = new_app().open({"ygo.theme": "light"})  # helles App-Design, Ordnerseite bleibt dunkel
     pg = app.page
     app.tab("sammlung")
     pg.click("#viewBinder")
@@ -153,6 +154,9 @@ def test_ringleiste_durchgehend_und_leerhinweis_frei_von_ringen(new_app):
       const ring = rings.querySelector('span').getBoundingClientRect(), range = document.createRange();
       range.selectNodeContents(document.querySelector('.binder-empty'));
       return { bar: parseFloat(bar.height) / rings.getBoundingClientRect().height, ringRight: ring.right,
-               textLeft: Math.min(...[...range.getClientRects()].map((r) => r.left)) } })()""")
+               textLeft: Math.min(...[...range.getClientRects()].map((r) => r.left)),
+               text: getComputedStyle(document.querySelector('.binder-empty')).color } })()""")
     assert m["bar"] > 0.95  # Leiste reicht über die ganze Seitenhöhe
     assert m["textLeft"] > m["ringRight"]  # Hinweistext beginnt rechts der Ringe
+    assert app.js("document.documentElement.dataset.theme") == "light"
+    assert min(int(v) for v in re.findall(r"\d+", m["text"])[:3]) > 200  # helle Schrift auf dunkler Seite
