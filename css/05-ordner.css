@@ -182,6 +182,17 @@
   margin: 10px 0;
 }
 
+.binder-nav button {
+  min-width: 48px;
+  font-size: 1.3rem;
+}
+
+/* „Zuklappen“/„Aufklappen“ mittig unter den Seitenpfeilen – eigene Zeile, damit beim Umschalten nichts springt */
+.binder-toggle {
+  display: flex;
+  margin: -6px auto 6px;
+}
+
 .badges {
   list-style: none;
   display: flex;
@@ -357,15 +368,6 @@
 @keyframes pocket-foil {
   from { transform: translate3d(-14%, -8%, 0); }
   to { transform: translate3d(14%, 8%, 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pocket,
-  .pocket::before,
-  .pocket::after,
-  .pocket-foil::before {
-    animation: none !important;
-  }
 }
 
 /* ---------- Ordner: Umblättern ---------- */
@@ -631,13 +633,21 @@
 
 /* Einband zum Aufklappen */
 
+/* Kind der Ordnerseite: dieselbe Bezugskante wie der Einband (::before der Seite) */
 .binder-lid {
   position: absolute;
+  inset: 0;
   z-index: 7;
   pointer-events: none;
   transform-origin: -32px center; /* Scharnier am Ordnerrücken */
   transform-style: preserve-3d;
   will-change: transform;
+}
+
+/* zugeklappt: Deckel bleibt liegen, Antippen schlägt den Ordner auf */
+.binder-lid.closed {
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .binder-lid .lid-front,
@@ -768,12 +778,14 @@
 
 /* ---------- Hüllen ---------- */
 
-/* Jede gefüllte Tasche hat drei Ebenen: ::before ist der Rand, ::after der Folienglanz, .pocket-fx
+/* .sleeve-host + .sleeve-<id> sitzt auf allem, dessen Taschen eine Hülle tragen: der Ordnerseite,
+   der Vorschau in „Alle Belohnungen“ und der Großansicht (dort eine einzelne, vergrößerte Tasche).
+   Jede gefüllte Tasche hat drei Ebenen: ::before ist der Rand, ::after der Folienglanz, .pocket-fx
    (mit eigenem ::before/::after) die Effekte – Lichtlauf am Rand, Funken, Blüten, Edelstein-Glitzern.
    Animiert wird nur transform, opacity und filter: das bleibt auch bei vielen Taschen flüssig. */
 
-.binder-grid[class*="sleeve-"] .pocket:not(.empty)::before,
-.binder-grid[class*="sleeve-"] .pocket:not(.empty)::after {
+.sleeve-host .pocket:not(.empty)::before,
+.sleeve-host .pocket:not(.empty)::after {
   content: "";
   position: absolute;
   pointer-events: none;
@@ -782,7 +794,7 @@
 
 /* Glanz der Folie (bei allen Hüllen) */
 
-.binder-grid[class*="sleeve-"] .pocket:not(.empty)::after {
+.sleeve-host .pocket:not(.empty)::after {
   inset: -40%;
   background: linear-gradient(115deg, transparent 42%, rgb(255 255 255 / 0.16) 48%, rgb(255 255 255 / 0.05) 52%, transparent 58%);
   transform: translate3d(-30%, 0, 0);
@@ -796,7 +808,7 @@
 
 /* Rand der Hülle: Ring mit eigener Füllung */
 
-.binder-grid[class*="sleeve-"] .pocket:not(.empty)::before {
+.sleeve-host .pocket:not(.empty)::before {
   inset: 0;
   padding: 3px;
   border-radius: inherit;
@@ -832,14 +844,14 @@
 
 /* Lichtlauf: die Effekt-Ebene wird zum Ring, darin dreht sich ein Lichtkegel (Carbon: Lichtbalken läuft herab) */
 
-.binder-grid:is(.sleeve-gold, .sleeve-silver, .sleeve-pearl, .sleeve-holo, .sleeve-millennium, .sleeve-emerald, .sleeve-carbon) .pocket-fx {
+.sleeve-host:is(.sleeve-gold, .sleeve-silver, .sleeve-pearl, .sleeve-holo, .sleeve-millennium, .sleeve-emerald, .sleeve-carbon) .pocket-fx {
   padding: 3px;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
-.binder-grid:is(.sleeve-gold, .sleeve-silver, .sleeve-pearl, .sleeve-holo, .sleeve-millennium, .sleeve-emerald) .pocket-fx::before {
+.sleeve-host:is(.sleeve-gold, .sleeve-silver, .sleeve-pearl, .sleeve-holo, .sleeve-millennium, .sleeve-emerald) .pocket-fx::before {
   inset: -50%;
   animation: spin 6s linear infinite;
   will-change: transform;
@@ -847,8 +859,8 @@
 
 /* Edelstein-Glitzern: zwei Sternfunkeln an gegenüberliegenden Ecken */
 
-.binder-grid:is(.sleeve-crystal, .sleeve-sapphire) .pocket-fx::before,
-.binder-grid:is(.sleeve-crystal, .sleeve-sapphire) .pocket-fx::after {
+.sleeve-host:is(.sleeve-crystal, .sleeve-sapphire) .pocket-fx::before,
+.sleeve-host:is(.sleeve-crystal, .sleeve-sapphire) .pocket-fx::after {
   width: 20px;
   height: 20px;
   opacity: 0;
@@ -858,7 +870,7 @@
   animation: sleeve-glint 3.4s ease-in-out infinite;
 }
 
-.binder-grid:is(.sleeve-crystal, .sleeve-sapphire) .pocket-fx::after {
+.sleeve-host:is(.sleeve-crystal, .sleeve-sapphire) .pocket-fx::after {
   animation-delay: 1.7s;
 }
 
@@ -870,54 +882,54 @@
 
 /* Standard: dünner, klarer Rand */
 
-.binder-grid.sleeve-standard .pocket:not(.empty)::before {
+.sleeve-host.sleeve-standard .pocket:not(.empty)::before {
   padding: 1px;
   background: rgb(255 255 255 / 0.35);
 }
 
 /* Matt: weiche Kante, kaum Glanz */
 
-.binder-grid.sleeve-matte .pocket:not(.empty) {
+.sleeve-host.sleeve-matte .pocket:not(.empty) {
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.6);
 }
 
-.binder-grid.sleeve-matte .pocket:not(.empty)::before {
+.sleeve-host.sleeve-matte .pocket:not(.empty)::before {
   padding: 4px;
   background: linear-gradient(160deg, #2a2a2a, #050505);
 }
 
-.binder-grid.sleeve-matte .pocket:not(.empty)::after {
+.sleeve-host.sleeve-matte .pocket:not(.empty)::after {
   opacity: 0.25;
 }
 
 /* Gold: ein Lichtpunkt läuft um den Goldrand */
 
-.binder-grid.sleeve-gold .pocket:not(.empty) {
+.sleeve-host.sleeve-gold .pocket:not(.empty) {
   box-shadow: 0 0 8px rgb(243 210 122 / 0.45);
 }
 
-.binder-grid.sleeve-gold .pocket:not(.empty)::before {
+.sleeve-host.sleeve-gold .pocket:not(.empty)::before {
   padding: 3px;
   background: linear-gradient(135deg, #8a6420, #f3d27a 30%, #c9952f 55%, #fff1b8 75%, #8a6420);
 }
 
-.binder-grid.sleeve-gold .pocket-fx::before {
+.sleeve-host.sleeve-gold .pocket-fx::before {
   background: conic-gradient(transparent 0 250deg, rgb(255 210 110 / 0.5) 300deg, rgb(255 240 190 / 0.95) 335deg, #fff 345deg, transparent 358deg);
   animation-duration: 5s;
 }
 
 /* Perlmutt: Regenbogenschimmer wandert langsam um den Rand */
 
-.binder-grid.sleeve-pearl .pocket:not(.empty)::before {
+.sleeve-host.sleeve-pearl .pocket:not(.empty)::before {
   padding: 3px;
   background: linear-gradient(135deg, #fdfaf3, #f3dfe8 25%, #dff0f6 50%, #f6f0d8 75%, #fdfaf3);
 }
 
-.binder-grid.sleeve-pearl .pocket:not(.empty)::after {
+.sleeve-host.sleeve-pearl .pocket:not(.empty)::after {
   background: linear-gradient(115deg, transparent 38%, rgb(255 210 235 / 0.22) 45%, rgb(200 240 255 / 0.22) 52%, rgb(255 250 220 / 0.18) 58%, transparent 64%);
 }
 
-.binder-grid.sleeve-pearl .pocket-fx::before {
+.sleeve-host.sleeve-pearl .pocket-fx::before {
   background: conic-gradient(#fff3f8, #ffb0d0, #fdfaf3, #a8dcff, #fff0b8, #d4bcff, #fff3f8);
   opacity: 0.85;
   animation-duration: 14s;
@@ -925,12 +937,12 @@
 
 /* Holo: Regenbogenrand dreht sich, Folie zieht über die Karte */
 
-.binder-grid.sleeve-holo .pocket:not(.empty)::before {
+.sleeve-host.sleeve-holo .pocket:not(.empty)::before {
   padding: 3px;
   background: linear-gradient(135deg, #ff5f6d, #ffc371, #47e891, #3fc7ff, #8a6bff, #ff5fd2);
 }
 
-.binder-grid.sleeve-holo .pocket:not(.empty)::after {
+.sleeve-host.sleeve-holo .pocket:not(.empty)::after {
   background: repeating-linear-gradient(115deg,
     rgb(255 80 120 / 0) 0px, rgb(255 80 120 / 0.13) 6px, rgb(255 220 90 / 0.13) 12px,
     rgb(90 255 160 / 0.13) 18px, rgb(80 190 255 / 0.13) 24px, rgb(170 110 255 / 0.13) 30px, rgb(255 80 120 / 0) 36px);
@@ -938,7 +950,7 @@
   animation: sleeve-foil 5s ease-in-out infinite alternate;
 }
 
-.binder-grid.sleeve-holo .pocket-fx::before {
+.sleeve-host.sleeve-holo .pocket-fx::before {
   background: conic-gradient(#ff5f6d, #ffc371, #47e891, #3fc7ff, #8a6bff, #ff5fd2, #ff5f6d);
   animation-duration: 7s;
 }
@@ -950,45 +962,45 @@
 
 /* Kristall: klarer Rand, Lichtkanten und Sternfunkeln */
 
-.binder-grid.sleeve-crystal .pocket:not(.empty) {
+.sleeve-host.sleeve-crystal .pocket:not(.empty) {
   box-shadow: 0 0 10px rgb(200 235 255 / 0.4);
 }
 
-.binder-grid.sleeve-crystal .pocket:not(.empty)::before {
+.sleeve-host.sleeve-crystal .pocket:not(.empty)::before {
   padding: 4px;
   background: linear-gradient(135deg, rgb(255 255 255 / 0.9), rgb(190 225 255 / 0.4) 30%, rgb(255 255 255 / 0.85) 50%, rgb(170 210 255 / 0.35) 75%, rgb(255 255 255 / 0.9));
 }
 
-.binder-grid.sleeve-crystal .pocket:not(.empty)::after {
+.sleeve-host.sleeve-crystal .pocket:not(.empty)::after {
   background: linear-gradient(120deg, transparent 40%, rgb(255 255 255 / 0.35) 44%, transparent 47%),
     linear-gradient(120deg, transparent 50%, rgb(255 255 255 / 0.2) 52%, transparent 54%);
   animation-duration: 5s;
 }
 
-.binder-grid.sleeve-crystal .pocket-fx::before {
+.sleeve-host.sleeve-crystal .pocket-fx::before {
   top: 1px;
   left: 1px;
 }
 
-.binder-grid.sleeve-crystal .pocket-fx::after {
+.sleeve-host.sleeve-crystal .pocket-fx::after {
   right: 1px;
   bottom: 14%;
 }
 
 /* Drachenschuppen: Glut steigt an den Seiten auf, unten flackert Feuerschein */
 
-.binder-grid.sleeve-dragon .pocket:not(.empty) {
+.sleeve-host.sleeve-dragon .pocket:not(.empty) {
   box-shadow: 0 0 8px rgb(210 69 47 / 0.45);
 }
 
-.binder-grid.sleeve-dragon .pocket:not(.empty)::before {
+.sleeve-host.sleeve-dragon .pocket:not(.empty)::before {
   padding: 4px;
   background: radial-gradient(circle at 50% 0, #e0573e 0 30%, #7a170d 34% 46%, transparent 50%) 0 0 / 8px 6px,
     radial-gradient(circle at 50% 0, #e0573e 0 30%, #7a170d 34% 46%, transparent 50%) 4px 3px / 8px 6px,
     #3a0805;
 }
 
-.binder-grid.sleeve-dragon .pocket:not(.empty)::after {
+.sleeve-host.sleeve-dragon .pocket:not(.empty)::after {
   inset: 0 0 -160px 0;
   transform: none;
   mix-blend-mode: screen;
@@ -999,7 +1011,7 @@
   animation: rise 4.5s linear infinite;
 }
 
-.binder-grid.sleeve-dragon .pocket-fx {
+.sleeve-host.sleeve-dragon .pocket-fx {
   background: radial-gradient(ellipse 90% 28% at 50% 100%, rgb(255 110 40 / 0.55), transparent 70%);
   animation: sleeve-flicker 1.8s ease-in-out infinite;
 }
@@ -1014,18 +1026,18 @@
 
 /* Sternennacht: Sterne funkeln, ab und zu zieht eine Sternschnuppe vorbei */
 
-.binder-grid.sleeve-stars .pocket:not(.empty)::before {
+.sleeve-host.sleeve-stars .pocket:not(.empty)::before {
   padding: 4px;
   background: radial-gradient(1px 1px at 20% 30%, #fff, transparent) 0 0 / 9px 11px,
     radial-gradient(1px 1px at 70% 60%, #fbe7a8, transparent) 0 0 / 13px 7px,
     linear-gradient(160deg, #1a2f6a, #050a1a);
 }
 
-.binder-grid.sleeve-stars .pocket:not(.empty) {
+.sleeve-host.sleeve-stars .pocket:not(.empty) {
   box-shadow: 0 0 10px rgb(90 140 255 / 0.4);
 }
 
-.binder-grid.sleeve-stars .pocket:not(.empty)::after {
+.sleeve-host.sleeve-stars .pocket:not(.empty)::after {
   inset: 0;
   transform: none;
   background: radial-gradient(1.5px 1.5px at 12% 8%, #fff, transparent),
@@ -1037,7 +1049,7 @@
 
 @keyframes sleeve-twinkle { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
 
-.binder-grid.sleeve-stars .pocket-fx::before {
+.sleeve-host.sleeve-stars .pocket-fx::before {
   top: 12%;
   left: -45%;
   width: 45%;
@@ -1058,61 +1070,61 @@
 
 /* Millennium: Hieroglyphenband, zwei Lichtpunkte umkreisen es */
 
-.binder-grid.sleeve-millennium .pocket:not(.empty) {
+.sleeve-host.sleeve-millennium .pocket:not(.empty) {
   box-shadow: 0 0 12px rgb(255 215 107 / 0.55);
 }
 
-.binder-grid.sleeve-millennium .pocket:not(.empty)::before {
+.sleeve-host.sleeve-millennium .pocket:not(.empty)::before {
   padding: 4px;
   background: repeating-linear-gradient(90deg, transparent 0 3px, rgb(74 48 8 / 0.55) 3px 4px, transparent 4px 7px),
     linear-gradient(135deg, #a7741c, #fff1b8 30%, #e0b24f 55%, #fff1b8 75%, #a7741c);
 }
 
-.binder-grid.sleeve-millennium .pocket:not(.empty)::after {
+.sleeve-host.sleeve-millennium .pocket:not(.empty)::after {
   background: linear-gradient(115deg, transparent 42%, rgb(255 236 170 / 0.35) 48%, transparent 56%);
   animation-duration: 4.5s;
 }
 
-.binder-grid.sleeve-millennium .pocket-fx {
+.sleeve-host.sleeve-millennium .pocket-fx {
   padding: 4px;
 }
 
-.binder-grid.sleeve-millennium .pocket-fx::before {
+.sleeve-host.sleeve-millennium .pocket-fx::before {
   background: conic-gradient(transparent 0 140deg, rgb(255 236 170 / 0.85) 170deg, #fff 178deg, transparent 180deg 320deg, rgb(255 236 170 / 0.85) 350deg, #fff 358deg, transparent 360deg);
   animation-duration: 8s;
 }
 
 /* Silber-Rand: ein schneller, kühler Lichtblitz läuft herum */
 
-.binder-grid.sleeve-silver .pocket:not(.empty)::before {
+.sleeve-host.sleeve-silver .pocket:not(.empty)::before {
   padding: 3px;
   background: linear-gradient(135deg, #6b737e, #f4f7fb 30%, #a3abb6 55%, #ffffff 75%, #6b737e);
 }
 
-.binder-grid.sleeve-silver .pocket-fx::before {
+.sleeve-host.sleeve-silver .pocket-fx::before {
   background: conic-gradient(transparent 0 320deg, rgb(225 238 255 / 0.9) 350deg, #fff 356deg, transparent 360deg);
   animation-duration: 3.2s;
 }
 
 /* Saphir: blaue Facetten, Sternfunkeln an den anderen beiden Ecken */
 
-.binder-grid.sleeve-sapphire .pocket:not(.empty) {
+.sleeve-host.sleeve-sapphire .pocket:not(.empty) {
   box-shadow: 0 0 9px rgb(70 120 255 / 0.5);
 }
 
-.binder-grid.sleeve-sapphire .pocket:not(.empty)::before {
+.sleeve-host.sleeve-sapphire .pocket:not(.empty)::before {
   padding: 4px;
   background: conic-gradient(from 45deg, #0b1f6a, #4f86ff, #0e2b8f, #9fc0ff, #0b1f6a, #3a6cf0, #0b1f6a);
 }
 
-.binder-grid.sleeve-sapphire .pocket-fx::before {
+.sleeve-host.sleeve-sapphire .pocket-fx::before {
   top: 1px;
   right: 1px;
   filter: drop-shadow(0 0 3px #6fa0ff);
   animation-duration: 4.2s;
 }
 
-.binder-grid.sleeve-sapphire .pocket-fx::after {
+.sleeve-host.sleeve-sapphire .pocket-fx::after {
   bottom: 14%;
   left: 1px;
   filter: drop-shadow(0 0 3px #6fa0ff);
@@ -1122,16 +1134,16 @@
 
 /* Rubin: rotes Glühen im Herzschlag */
 
-.binder-grid.sleeve-ruby .pocket:not(.empty) {
+.sleeve-host.sleeve-ruby .pocket:not(.empty) {
   box-shadow: 0 0 9px rgb(230 40 70 / 0.5);
 }
 
-.binder-grid.sleeve-ruby .pocket:not(.empty)::before {
+.sleeve-host.sleeve-ruby .pocket:not(.empty)::before {
   padding: 4px;
   background: conic-gradient(from 45deg, #5a0414, #ff4d6d, #8c0a24, #ffb3c1, #5a0414, #e0244a, #5a0414);
 }
 
-.binder-grid.sleeve-ruby .pocket-fx {
+.sleeve-host.sleeve-ruby .pocket-fx {
   box-shadow: inset 0 0 14px rgb(255 40 80 / 0.7);
   animation: sleeve-heartbeat 2.4s ease-in-out infinite;
 }
@@ -1145,27 +1157,27 @@
 
 /* Smaragd: geschliffene Facetten drehen sich langsam im Rand */
 
-.binder-grid.sleeve-emerald .pocket:not(.empty) {
+.sleeve-host.sleeve-emerald .pocket:not(.empty) {
   box-shadow: 0 0 9px rgb(40 200 120 / 0.45);
 }
 
-.binder-grid.sleeve-emerald .pocket:not(.empty)::before {
+.sleeve-host.sleeve-emerald .pocket:not(.empty)::before {
   padding: 4px;
   background: conic-gradient(from 45deg, #04381f, #3fe09a, #0a5a33, #b5f5d6, #04381f, #22b56f, #04381f);
 }
 
-.binder-grid.sleeve-emerald .pocket-fx {
+.sleeve-host.sleeve-emerald .pocket-fx {
   padding: 4px;
 }
 
-.binder-grid.sleeve-emerald .pocket-fx::before {
+.sleeve-host.sleeve-emerald .pocket-fx::before {
   background: repeating-conic-gradient(rgb(4 56 31 / 0.2) 0 12deg, rgb(181 245 214 / 0.75) 12deg 16deg, rgb(63 224 154 / 0.25) 16deg 30deg);
   animation-duration: 18s;
 }
 
 /* Carbon: scharfer Lichtstreif gleitet über das Gewebe */
 
-.binder-grid.sleeve-carbon .pocket:not(.empty)::before {
+.sleeve-host.sleeve-carbon .pocket:not(.empty)::before {
   padding: 4px;
   background: linear-gradient(135deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%),
     repeating-linear-gradient(45deg, #5a6068 0 2px, #1c1f23 2px 4px),
@@ -1173,16 +1185,16 @@
   background-blend-mode: normal, lighten, normal;
 }
 
-.binder-grid.sleeve-carbon .pocket:not(.empty)::after {
+.sleeve-host.sleeve-carbon .pocket:not(.empty)::after {
   background: linear-gradient(115deg, transparent 46%, rgb(255 255 255 / 0.3) 49.4%, rgb(255 255 255 / 0.55) 50%, rgb(255 255 255 / 0.3) 50.6%, transparent 54%);
   animation-duration: 3.6s;
 }
 
-.binder-grid.sleeve-carbon .pocket-fx {
+.sleeve-host.sleeve-carbon .pocket-fx {
   padding: 4px;
 }
 
-.binder-grid.sleeve-carbon .pocket-fx::before {
+.sleeve-host.sleeve-carbon .pocket-fx::before {
   inset: 0 0 auto;
   height: 22%;
   background: linear-gradient(180deg, transparent, rgb(140 220 255 / 0.85) 50%, transparent);
@@ -1198,13 +1210,13 @@
 
 /* Kirschblüte: Blütenblätter segeln über die Karte */
 
-.binder-grid.sleeve-sakura .pocket:not(.empty)::before {
+.sleeve-host.sleeve-sakura .pocket:not(.empty)::before {
   padding: 4px;
   background: radial-gradient(circle, #fff 0 1px, #ffb3cc 1.5px 2.5px, transparent 3px) 0 0 / 9px 9px,
     linear-gradient(160deg, #f7a8c4, #d65f8e);
 }
 
-.binder-grid.sleeve-sakura .pocket:not(.empty)::after {
+.sleeve-host.sleeve-sakura .pocket:not(.empty)::after {
   inset: -160px 0 0 -70px;
   transform: none;
   opacity: 0.95;
@@ -1223,11 +1235,11 @@
 
 /* Nordlicht: Farbspiel im Rand, ein Lichtschleier wogt über die Karte */
 
-.binder-grid.sleeve-aurora .pocket:not(.empty) {
+.sleeve-host.sleeve-aurora .pocket:not(.empty) {
   box-shadow: 0 0 10px rgb(90 255 200 / 0.4);
 }
 
-.binder-grid.sleeve-aurora .pocket:not(.empty)::before {
+.sleeve-host.sleeve-aurora .pocket:not(.empty)::before {
   padding: 4px;
   background: linear-gradient(180deg, #3cf2b0, #2fb8ff 35%, #8a5bff 70%, #ff5fd2);
   animation: sleeve-aurora 6s ease-in-out infinite alternate;
@@ -1239,7 +1251,7 @@
   to { filter: hue-rotate(70deg); }
 }
 
-.binder-grid.sleeve-aurora .pocket-fx::before {
+.sleeve-host.sleeve-aurora .pocket-fx::before {
   inset: -10% -60% 45%;
   mix-blend-mode: screen;
   background: radial-gradient(ellipse 30% 60% at 25% 40%, rgb(60 242 176 / 0.45), transparent 70%),
@@ -1255,11 +1267,11 @@
 
 /* Lava: glühende Stellen pulsieren, von unten wallt Hitze */
 
-.binder-grid.sleeve-lava .pocket:not(.empty) {
+.sleeve-host.sleeve-lava .pocket:not(.empty) {
   box-shadow: 0 0 10px rgb(255 110 35 / 0.55);
 }
 
-.binder-grid.sleeve-lava .pocket:not(.empty)::before {
+.sleeve-host.sleeve-lava .pocket:not(.empty)::before {
   padding: 4px;
   background: radial-gradient(circle at 20% 15%, #fff0a8 0 4%, #ff9a1f 10%, transparent 22%),
     radial-gradient(circle at 85% 40%, #ffe07a 0 3%, #ff6a1a 9%, transparent 20%),
@@ -1275,7 +1287,7 @@
   to { filter: brightness(1.3); }
 }
 
-.binder-grid.sleeve-lava .pocket-fx::before {
+.sleeve-host.sleeve-lava .pocket-fx::before {
   inset: 50% 0 0;
   background: linear-gradient(0deg, rgb(255 120 30 / 0.55), rgb(255 70 20 / 0.22) 40%, transparent 80%);
   transform-origin: bottom center;
@@ -1308,9 +1320,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   /* die Regel für * in 01-grundlagen.css erfasst keine Pseudo-Elemente; !important wie dort,
-     damit keine spezifischere Effekt-Regel (z. B. .binder-grid.sleeve-gold .pocket-fx::before) gewinnt */
+     damit keine spezifischere Effekt-Regel (z. B. .sleeve-host.sleeve-gold .pocket-fx::before) gewinnt */
   .pocket::before,
   .pocket::after,
+  .pocket-foil::before,
   .pocket-fx::before,
   .pocket-fx::after {
     animation: none !important;

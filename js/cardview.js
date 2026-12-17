@@ -131,12 +131,15 @@ export const CardViewer = (() => {
 
   /**
    * @param {CollectionEntry} e
-   * @param {{ list?: CollectionEntry[], onLeave?: (e: CollectionEntry) => void }} [options]
-   *   list: Karten zum Blättern (z. B. der Ordner), onLeave: beim Schließen mit der zuletzt gezeigten Karte
+   * @param {{ list?: CollectionEntry[], onLeave?: (e: CollectionEntry) => void, sleeve?: string }} [options]
+   *   list: Karten zum Blättern (z. B. der Ordner), onLeave: beim Schließen mit der zuletzt gezeigten Karte,
+   *   sleeve: Hülle aus dem Ordner, die die Karte auch groß trägt
    */
   async function open(e, options = {}) {
     list = options.list ?? [];
     onLeave = options.onLeave ?? null;
+    els.cardViewerSleeve.className = `cv-sleeve sleeve-host${options.sleeve ? ` sleeve-${options.sleeve}` : ''}`;
+    els.cardViewerSleeve.hidden = !options.sleeve;
     position = list.findIndex((x) => x.id === e.id);
     updateBrowsing();
     await show(e);
@@ -165,6 +168,10 @@ export const CardViewer = (() => {
 
   function init() {
     els.binderPhoto.addEventListener('change', handleBinderPhoto);
+    // Hülle wächst mit der Karte (deren Größe hängt vom Bildschirm ab, z. B. beim Drehen)
+    new ResizeObserver(() => {
+      els.cardViewerCard.style.setProperty('--sleeve-scale', String(els.cardViewerCard.clientWidth / 100));
+    }).observe(els.cardViewerCard);
     els.cardViewerClose.addEventListener('click', close);
     els.cardViewer.addEventListener('close', () => {
       window.removeEventListener('deviceorientation', onOrientation);

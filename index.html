@@ -420,6 +420,7 @@
           <span id="binderPageLabel">Seite 1 / 1</span>
           <button type="button" id="binderNext" aria-label="Nächste Seite">›</button>
         </div>
+        <button type="button" id="binderToggle" class="quiet binder-toggle" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg>Zuklappen</button>
         <p class="hint">Tippe auf eine Karte, um sie groß anzusehen – neige dann dein Handy. Dort kannst du auch ein eigenes Foto aufnehmen. Neue Scans landen automatisch mit Foto im Ordner.</p>
         <input type="file" id="binderPhoto" class="visually-hidden" accept="image/*" capture="environment" aria-label="Foto der Karte aufnehmen">
       </div>
@@ -932,7 +933,7 @@
     </details>
 
       <div class="settings-about">
-      <p data-no-i18n>YGO Scanner – Version 2.23</p>
+      <p data-no-i18n>YGO Scanner – Version 2.24</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
       </div>
@@ -982,6 +983,8 @@
           <img id="cardViewerImg" alt="" draggable="false">
           <div id="cardViewerEmpty" class="cv-empty" hidden></div>
           <div class="cv-foil-clip"><div id="cardViewerHolo" class="cv-holo"></div></div>
+          <!-- Hülle aus dem Ordner (Rand, Glanz, Effekte) – dieselbe Tasche wie dort, auf Kartengröße vergrößert -->
+          <div id="cardViewerSleeve" class="cv-sleeve sleeve-host" aria-hidden="true" hidden><div class="pocket"><span class="pocket-fx"></span></div></div>
           <div id="cardViewerGlare" class="cv-glare"></div>
         </div>
       </div>

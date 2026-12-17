@@ -1828,4 +1828,6 @@ export default {
   "Karte manuell hinzufügen": "Añadir carta a mano",
   "Filter": "Filtros",
   "Aktionen für {0}": "Acciones para {0}",
+  "Zuklappen": "Cerrar",
+  "Aufklappen": "Abrir",
 };

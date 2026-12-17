@@ -80,6 +80,8 @@ interface AppEvents {
   'unlocks:changed': undefined;
   /** Aussehen geändert (Rahmen, Hülle, Kartenbild, Testmodus) → Ordner neu zeichnen */
   'looks:changed': undefined;
+  /** Ordner zu- oder aufgeklappt → Blättern sperren bzw. freigeben */
+  'binder:lid': { closed: boolean };
   /** neue Bannliste geladen */
   'banlist:changed': { before: Record<string, { name: string; status: string }>; after: Record<string, { name: string; status: string }>; dbDate: string | null };
   /** Bereich im Menü gewechselt */

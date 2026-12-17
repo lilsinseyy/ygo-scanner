@@ -121,7 +121,9 @@ def run():
             pg.click("#viewBinder"); pg.wait_for_timeout(300)
             pg.evaluate("document.querySelector('#binderStyleBox').open = true")
             for sl, cv in [("standard", "standard"), ("matte", "black"), ("gold", "ice"), ("pearl", "fire"), ("holo", "purple"),
-                           ("crystal", "wood"), ("dragon", "chest"), ("stars", "millennium"), ("millennium", "standard")]:
+                           ("crystal", "wood"), ("dragon", "chest"), ("stars", "millennium"), ("millennium", "standard"),
+                           ("silver", "silver"), ("sapphire", "abyss"), ("ruby", "dragon"), ("carbon", "obsidian"),
+                           ("emerald", "emerald"), ("sakura", "sakura"), ("aurora", "cosmos"), ("lava", "pharaoh")]:
                 pg.evaluate(f"save('ygo.binderStyles', {{'*': {{sleeve: '{sl}', cover: '{cv}'}}}}); renderBinder()"); pg.wait_for_timeout(250)
                 snap(f"ordner-{sl}-{cv}")
             pg.click("#viewProgress"); snap("fortschritt")

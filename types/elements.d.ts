@@ -153,6 +153,7 @@ export interface Elements {
   binderPrev: HTMLButtonElement;
   binderPageLabel: HTMLElement;
   binderNext: HTMLButtonElement;
+  binderToggle: HTMLButtonElement;
   binderPhoto: HTMLInputElement;
   valueView: HTMLElement;
   weeklyOpen: HTMLButtonElement;
@@ -409,6 +410,7 @@ export interface Elements {
   cardViewerImg: HTMLImageElement;
   cardViewerEmpty: HTMLElement;
   cardViewerHolo: HTMLElement;
+  cardViewerSleeve: HTMLElement;
   cardViewerGlare: HTMLElement;
   cardViewerPrev: HTMLButtonElement;
   cardViewerNext: HTMLButtonElement;

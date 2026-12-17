@@ -11,6 +11,7 @@ import { renderValueView } from './values.js';
 import { medalList } from './medals.js';
 import { aceEntryId, gameBadges } from './rewards.js';
 import { binderStyle, pocketFx, renderBinderStylePicker } from './sleeves.js';
+import { isBinderClosed } from './binder-lid.js';
 import { filteredCollection, wishCards } from './collection-list.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
@@ -60,14 +61,13 @@ export async function renderBinder() {
   const pages = Math.max(1, Math.ceil(list.length / BINDER_PAGE));
   binderPage = clamp(binderPage, 0, pages - 1);
   els.binderPageLabel.textContent = _t('Seite {0} / {1}', binderPage + 1, pages);
-  els.binderPrev.disabled = binderPage === 0;
-  els.binderNext.disabled = binderPage >= pages - 1;
+  updatePager(pages);
 
   const slots = list.slice(binderPage * BINDER_PAGE, (binderPage + 1) * BINDER_PAGE);
   const grid = els.binderGrid;
   const seq = ++binderRenderSeq;
   const look = binderStyle();
-  grid.className = `binder-grid sleeve-${look.sleeve}`;
+  grid.className = `binder-grid sleeve-host sleeve-${look.sleeve}`;
   els.binderView.dataset.cover = look.cover;
   if (els.binderStyleBox?.open) renderBinderStylePicker();
   const photos = await Promise.all(slots.map(async (e) => {
@@ -106,7 +106,16 @@ export async function renderBinder() {
   }
   if (!list.length) frag.append(el('p', _t('Noch keine Karten in dieser Ansicht.'), { class: 'hint binder-empty' }));
   frag.append(binderRings());
+  // der Deckel (zugeklappt oder gerade in Bewegung) bleibt auf der neuen Seite liegen
+  const lid = grid.querySelector('.binder-lid');
+  if (lid) frag.append(lid);
   grid.replaceChildren(frag);
+}
+
+// Blättern nur im aufgeschlagenen Ordner
+function updatePager(pages = Math.max(1, Math.ceil(filteredCollection().length / BINDER_PAGE))) {
+  els.binderPrev.disabled = isBinderClosed() || binderPage === 0;
+  els.binderNext.disabled = isBinderClosed() || binderPage >= pages - 1;
 }
 
 // Ordnerringe am linken Rand (die Seite hängt darin; beim Umblättern bleiben sie stehen)
@@ -134,7 +143,7 @@ export let binderFlipping = false;
 export async function turnBinderPage(dir) {
   const pages = Math.max(1, Math.ceil(filteredCollection().length / BINDER_PAGE));
   const target = binderPage + dir;
-  if (binderFlipping || target < 0 || target >= pages) return;
+  if (binderFlipping || isBinderClosed() || target < 0 || target >= pages) return;
   const grid = els.binderGrid;
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (calm || typeof grid.animate !== 'function' || grid.hidden || !grid.offsetWidth) {
@@ -150,6 +159,7 @@ export async function turnBinderPage(dir) {
   const front = /** @type {HTMLElement} */ (grid.cloneNode(true));
   front.removeAttribute('id');
   front.querySelector('.binder-rings')?.remove();
+  front.querySelector('.binder-lid')?.remove();
   front.classList.add('leaf-front');
   front.append(el('div', null, { class: 'leaf-shade' }));
   leaf.append(front, el('div', null, { class: 'leaf-back' }));
@@ -196,7 +206,7 @@ function handleBinderClick(event) {
   if (!pocket) return;
   const list = filteredCollection();
   const entry = list.find((e) => e.id === pocket.dataset.id);
-  if (entry) CardViewer.open(entry, { list, onLeave: showPageOf });
+  if (entry) CardViewer.open(entry, { list, onLeave: showPageOf, sleeve: binderStyle().sleeve });
 }
 
 // Nach dem Blättern in der Großansicht die Ordnerseite der zuletzt angesehenen Karte aufschlagen
@@ -473,6 +483,7 @@ export function initBinder() {
   els.viewBinder.addEventListener('click', () => showCollectionView('binder'));
   els.viewProgress.addEventListener('click', () => showCollectionView('progress'));
   els.viewValue.addEventListener('click', () => showCollectionView('value'));
+  Events.on('binder:lid', () => updatePager());
   els.binderPrev.addEventListener('click', () => turnBinderPage(-1));
   els.binderNext.addEventListener('click', () => turnBinderPage(1));
   // Wischen blättert wie in einem echten Ordner

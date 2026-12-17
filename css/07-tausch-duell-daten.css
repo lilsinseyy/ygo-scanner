@@ -242,11 +242,6 @@ button.match:hover {
   color: var(--text-muted);
 }
 
-.binder-nav button {
-  min-width: 48px;
-  font-size: 1.3rem;
-}
-
 .progress-row > button {
   display: grid;
   grid-template-columns: auto 1fr auto;

@@ -53,6 +53,7 @@ const ICONS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   more: '<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  book: '<path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3v18M11 8h4"/>',
   trendUp: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
   trendDown: '<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
 };

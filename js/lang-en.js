@@ -1828,4 +1828,6 @@ export default {
   "Karte manuell hinzufügen": "Add card manually",
   "Filter": "Filter",
   "Aktionen für {0}": "Actions for {0}",
+  "Zuklappen": "Close binder",
+  "Aufklappen": "Open binder",
 };

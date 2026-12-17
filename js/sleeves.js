@@ -1,9 +1,10 @@
 import { _t } from './i18n.js';
-import { el, els, localDay, session, UNLOCK_GROUPS } from './core.js';
+import { el, els, localDay, session, targetClosest, UNLOCK_GROUPS } from './core.js';
 import { ALL, getCollections, MAIN_COLLECTION } from './collection.js';
 import { addRewardPreview, available, fillCosmeticSelect } from './rewards.js';
 import { atRank } from './ranks.js';
 import { Events } from './events.js';
+import { closeBinder, initBinderLid, isBinderClosed, openBinder } from './binder-lid.js';
 import { INTRO_COVER_KEY, INTRO_KEY } from './intro.js';
 import { load, save } from './store.js';
 import { showToast } from './toast.js';
@@ -85,7 +86,7 @@ export const pocketFx = () => el('span', null, { class: 'pocket-fx', 'aria-hidde
 
 // Hüllen und Einbände in der Vorschau „Alle Belohnungen“
 addRewardPreview(_t('Hüllen (Ordner)'), SLEEVES, (sl) => {
-  const grid = el('div', null, { class: `binder-grid sleeve-${sl.id} sleeve-preview` });
+  const grid = el('div', null, { class: `binder-grid sleeve-host sleeve-${sl.id} sleeve-preview` });
   const pocket = el('div', null, { class: 'pocket' });
   pocket.append(el('div', null, { class: 'pocket-sample' }), pocketFx());
   grid.append(pocket);
@@ -163,31 +164,12 @@ function checkCollectionUnlocks() {
   }, 800);
 }
 
-function playCoverOpen() {
-  const grid = els.binderGrid;
-  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (calm || typeof grid.animate !== 'function' || !grid.offsetWidth) return;
-  els.binderView.querySelector('.binder-lid')?.remove();
-  const lid = el('div', null, { class: 'binder-lid', 'aria-hidden': 'true' });
-  lid.dataset.cover = binderStyle().cover;
-  const front = el('div', null, { class: 'lid-front' });
-  const inside = el('div', null, { class: 'lid-inside' });
-  front.append(el('span', folderName(), { class: 'lid-title' }));
-  lid.append(front, inside);
-  Object.assign(lid.style, {
-    top: `${grid.offsetTop}px`, left: `${grid.offsetLeft}px`, width: `${grid.offsetWidth}px`, height: `${grid.offsetHeight}px`,
-  });
-  els.binderView.append(lid);
-  /** @type {KeyframeAnimationOptions} */
-  const timing = { duration: 900, delay: 150, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' };
-  const anim = lid.animate([
-    { transform: 'perspective(1800px) rotateY(0deg)' },
-    { transform: 'perspective(1800px) rotateY(-178deg)' },
-  ], timing);
-  // Seiten selbst umschalten (siehe Umblättern): kein gespiegelter Titel am Rand
-  front.animate([{ opacity: 1 }, { opacity: 1, offset: 0.48 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], timing);
-  inside.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.52 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], timing);
-  anim.finished.catch(() => {}).finally(() => lid.remove());
+// Einband auf- und zuklappen (Ablauf in binder-lid.js; hier kommen Einband und Titel dazu)
+const openCover = () => openBinder(binderStyle().cover, folderName());
+
+function toggleCover() {
+  if (isBinderClosed()) openCover();
+  else closeBinder(binderStyle().cover, folderName());
 }
 
 export function initSleeves() {
@@ -207,9 +189,13 @@ export function initSleeves() {
   els.binderCover.addEventListener('change', () => {
     setBinderStyle('cover', els.binderCover.value);
     Events.emit('looks:changed');
-    playCoverOpen();
+    openCover();
   });
   els.binderStyleBox.addEventListener('toggle', () => { if (els.binderStyleBox.open) renderBinderStylePicker(); });
-  els.viewBinder.addEventListener('click', () => setTimeout(playCoverOpen, 30));
+  els.viewBinder.addEventListener('click', () => setTimeout(openCover, 30));
+  initBinderLid();
+  els.binderToggle.addEventListener('click', toggleCover);
+  // zugeklappten Ordner antippen schlägt ihn auf
+  els.binderGrid.addEventListener('click', (event) => { if (isBinderClosed() && targetClosest(event, '.binder-lid')) openCover(); });
   checkCollectionUnlocks();
 }
