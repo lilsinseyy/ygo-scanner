@@ -80,11 +80,14 @@ export function addCollectionUnlocks(...groups) {
 }
 UNLOCK_GROUPS.push(...COLLECTION_UNLOCKS);
 
+/** Effekt-Ebene einer gefüllten Tasche: Lichtlauf am Rand, Funken, Blütenblätter … (Aussehen je Hülle im CSS) */
+export const pocketFx = () => el('span', null, { class: 'pocket-fx', 'aria-hidden': 'true' });
+
 // Hüllen und Einbände in der Vorschau „Alle Belohnungen“
 addRewardPreview(_t('Hüllen (Ordner)'), SLEEVES, (sl) => {
   const grid = el('div', null, { class: `binder-grid sleeve-${sl.id} sleeve-preview` });
   const pocket = el('div', null, { class: 'pocket' });
-  pocket.append(el('div', null, { class: 'pocket-sample' }));
+  pocket.append(el('div', null, { class: 'pocket-sample' }), pocketFx());
   grid.append(pocket);
   return grid;
 });

@@ -10,7 +10,7 @@ import { collectorMedals, renderCollector } from './collector.js';
 import { renderValueView } from './values.js';
 import { medalList } from './medals.js';
 import { aceEntryId, gameBadges } from './rewards.js';
-import { binderStyle, renderBinderStylePicker } from './sleeves.js';
+import { binderStyle, pocketFx, renderBinderStylePicker } from './sleeves.js';
 import { filteredCollection, wishCards } from './collection-list.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
@@ -98,6 +98,7 @@ export async function renderBinder() {
         pocket.classList.add('ace');
         pocket.append(withIcon(el('span', _t('Ass'), { class: 'pocket-ace' }), 'crown'));
       }
+      pocket.append(pocketFx());
     } else {
       pocket.classList.add('empty');
     }

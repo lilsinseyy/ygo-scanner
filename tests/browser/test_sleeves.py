@@ -79,13 +79,15 @@ def test_startanimation(new_app):
 
 
 def test_jede_huelle_und_jeder_einband_sieht_anders_aus_und_bewegt_sich_sparsam(new_app):
+    """Hüllen: eigenes Aussehen, eigener Effekt, nur flüssige Animationen; Schildchen bleiben lesbar."""
     app = new_app().open(STORAGE)
     looks = app.js("""(() => {
       const box = document.createElement('div'); document.body.append(box);
       const sleeve = (id) => { const g = document.createElement('div'); g.className = 'binder-grid sleeve-' + id;
-        const p = document.createElement('div'); p.className = 'pocket'; p.append(document.createElement('div')); g.append(p); box.append(g);
-        const b = getComputedStyle(p, '::before'), a = getComputedStyle(p, '::after');
-        return [b.backgroundImage, b.backgroundColor, b.padding, getComputedStyle(p).boxShadow, a.backgroundImage].join('|') };
+        const p = document.createElement('div'); p.className = 'pocket'; p.append(document.createElement('div'), pocketFx()); g.append(p); box.append(g);
+        const b = getComputedStyle(p, '::before'), a = getComputedStyle(p, '::after'), fx = p.querySelector('.pocket-fx');
+        return [b.backgroundImage, b.backgroundColor, b.padding, getComputedStyle(p).boxShadow, a.backgroundImage,
+          getComputedStyle(fx).boxShadow, getComputedStyle(fx, '::before').backgroundImage].join('|') };
       const cover = (id) => { const d = document.createElement('div'); d.dataset.cover = id; box.append(d);
         const s = getComputedStyle(d); return ['--cv-bg', '--cv-edge', '--cv-page', '--cv-title'].map((v) => s.getPropertyValue(v)).join('|') };
       const out = { sleeves: SLEEVES.map((s) => [s.id, sleeve(s.id)]), covers: COVERS.map((c) => [c.id, cover(c.id)]) };
@@ -96,9 +98,31 @@ def test_jede_huelle_und_jeder_einband_sieht_anders_aus_und_bewegt_sich_sparsam(
             assert look not in seen, f"{kind}: {item} sieht aus wie {seen.get(look)}"
             seen[look] = item
     # Animationen nur mit Eigenschaften, die ohne Neuzeichnen auskommen (wie bei Rahmen und Rückseiten)
-    repaint = app.js("""(() => { const ok = new Set(['transform', 'opacity', 'filter', 'offset', 'easing', 'composite', 'computedOffset']); const bad = [];
+    motion = app.js("""(() => { const ok = new Set(['transform', 'opacity', 'filter', 'offset', 'easing', 'composite', 'computedOffset']); const bad = [], own = {};
       SLEEVES.forEach((s) => { const g = document.createElement('div'); g.className = 'binder-grid sleeve-' + s.id;
-        const p = document.createElement('div'); p.className = 'pocket'; g.append(p); document.body.append(g);
-        g.getAnimations({ subtree: true }).forEach((a) => a.effect.getKeyframes().forEach((k) => Object.keys(k).forEach((prop) => { if (!ok.has(prop)) bad.push(s.id + ':' + prop) })));
-        g.remove() }); return [...new Set(bad)] })()""")
-    assert repaint == []
+        const p = document.createElement('div'); p.className = 'pocket'; p.append(pocketFx()); g.append(p); document.body.append(g);
+        const anims = g.getAnimations({ subtree: true });
+        anims.forEach((a) => a.effect.getKeyframes().forEach((k) => Object.keys(k).forEach((prop) => { if (!ok.has(prop)) bad.push(s.id + ':' + prop) })));
+        own[s.id] = anims.filter((a) => a.animationName !== 'sleeve-sheen').length;
+        g.remove() }); return { bad: [...new Set(bad)], own } })()""")
+    assert motion["bad"] == []
+    # jede besondere Hülle hat einen eigenen Effekt, nicht nur den Folienglanz aller Hüllen
+    assert [sid for sid, n in motion["own"].items() if n == 0] == ["standard", "matte"]
+    # Schildchen (Anzahl, PSA, Ass) liegen über allen Effekten
+    layers = app.js("""(() => { const g = document.createElement('div'); g.className = 'binder-grid sleeve-dragon';
+      const p = document.createElement('div'); p.className = 'pocket'; const q = document.createElement('span'); q.className = 'pocket-qty';
+      p.append(pocketFx(), q); g.append(p); document.body.append(g);
+      const z = (el, pseudo) => +getComputedStyle(el, pseudo).zIndex || 0;
+      const r = { qty: z(q), fx: z(p.querySelector('.pocket-fx')), ring: z(p, '::before'), sheen: z(p, '::after') }; g.remove(); return r })()""")
+    assert layers["qty"] > max(layers["fx"], layers["ring"], layers["sheen"])
+
+
+def test_huellen_stehen_still_bei_bewegung_reduzieren(new_app):
+    app = new_app().open(STORAGE)
+    app.page.emulate_media(reduced_motion="reduce")
+    running = app.js("""(() => { const out = [];
+      SLEEVES.forEach((s) => { const g = document.createElement('div'); g.className = 'binder-grid sleeve-' + s.id;
+        const p = document.createElement('div'); p.className = 'pocket'; p.append(pocketFx()); g.append(p); document.body.append(g);
+        g.getAnimations({ subtree: true }).forEach((a) => out.push(s.id + ':' + a.animationName)); g.remove() });
+      return out })()""")
+    assert running == []
