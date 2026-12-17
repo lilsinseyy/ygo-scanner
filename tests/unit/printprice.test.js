@@ -78,3 +78,43 @@ test('Preistext zeigt, wie sicher der Preis ist', () => {
   assert.match(priceText(80, 'estimate'), /^≈ 80,00\s€$/);
   assert.match(priceText(0.02, 'min'), /^ab 0,02\s€$/);
 });
+
+// Fälle aus dem Audit (Dezember 2026): jeder lieferte vorher einen falschen Preis
+const sets = (...list) => list.map(([set_code, set_rarity, set_price]) => ({ set_name: set_code.slice(0, 3), set_code, set_rarity, set_price }));
+
+test('ohne Setnummer: nicht das teuerste Set derselben Seltenheit nehmen', () => {
+  const card = { card_prices: [{ cardmarket_price: '0.50' }],
+    card_sets: sets(['AAA-EN001', 'Common', '0.20'], ['BBB-EN010', 'Secret Rare', '2.00'], ['LOB-EN005', 'Secret Rare', '200.00']) };
+  // vorher 500 € („≈“); jetzt die günstigste Secret-Ausgabe, und nur als Untergrenze, weil das Set unklar ist
+  assert.deepEqual(printPrice(card, null, 'Secret Rare'), { price: 4, priceKind: 'min', base: 0.5 });
+  // mit Setnummer bleibt es die Schätzung für genau dieses Set
+  assert.deepEqual(printPrice(card, code('LOB-DE005'), 'Secret Rare'), { price: 400, priceKind: 'estimate', base: 0.5 });
+});
+
+test('Ausreißer bei der günstigsten Ausgabe vervielfacht den Preis nicht beliebig', () => {
+  const card = { card_prices: [{ cardmarket_price: '0.10' }],
+    card_sets: sets(['CCC-EN001', 'Common', '0.01'], ['DDD-EN002', 'Ultra Rare', '5.00']) };
+  // vorher 50 € (0,10 € × 500); die Umrechnung ist jetzt auf das Doppelte begrenzt
+  assert.deepEqual(printPrice(card, code('DDD-DE002'), 'Ultra Rare'), { price: 10, priceKind: 'estimate', base: 0.1 });
+});
+
+test('gleich eingestufte Seltenheiten (Super und Gold) werden trotzdem unterschieden', () => {
+  const card = { card_prices: [{ cardmarket_price: '1.00' }],
+    card_sets: sets(['EEE-EN001', 'Super Rare', '1.00'], ['FFF-EN001', 'Premium Gold Rare', '30.00']) };
+  assert.deepEqual(printPrice(card, code('FFF-DE001'), 'Premium Gold Rare'), { price: 30, priceKind: 'estimate', base: 1 });
+  // ohne Preise je Ausgabe: zwei Seltenheiten auf der untersten Stufe → keine davon ist sicher die günstige
+  const unpriced = { ...card, card_sets: card.card_sets.map((s) => ({ ...s, set_price: '0' })) };
+  assert.equal(printPrice(unpriced, code('EEE-DE001'), 'Super Rare').priceKind, 'min');
+});
+
+test('unbekannte Seltenheit wird nicht übergangen', () => {
+  const card = { card_prices: [{ cardmarket_price: '1.00' }],
+    card_sets: sets(['GGG-EN001', 'Common', '1.00'], ['HHH-EN001', 'Holographic Rare', '80.00']) };
+  assert.deepEqual(printPrice(card, code('HHH-DE001'), 'Holographic Rare'), { price: 80, priceKind: 'estimate', base: 1 });
+});
+
+test('„Super Short Print“ ist keine Super Rare', () => {
+  assert.equal(rarityRank('Super Short Print'), 0);
+  assert.equal(rarityRank('Short Print'), 0);
+  assert.equal(rarityRank('Super Rare'), 2);
+});

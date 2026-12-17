@@ -192,3 +192,49 @@ def test_bilddatenbank_fehlt_oder_ist_veraltet(new_app):
     app.open()
     app.js(CARD, None)
     assert app.js("recognizeArtwork(window.__card).then(r => r.status)") == "unavailable"
+
+
+# Android: Google-Texterkennung nachgestellt, Ergebnis aus window.__mlkit
+NATIVE_OCR = """window.__mlkit = { text: '', lines: [] };
+window.Capacitor = { isNativePlatform: () => true, Plugins: { CardOcr: {
+  recognize: async () => ({ width: 686, height: 1000, ...window.__mlkit }) } } };"""
+
+
+def native_scanner(new_app, tesseract=True):
+    app = new_app(init=NATIVE_OCR, api=card_api(CARDS, extra=database))
+    app.context.route("https://cdn.jsdelivr.net/**", (lambda r: r.fulfill(
+        status=200, content_type="application/javascript", headers={"Access-Control-Allow-Origin": "*"}, body=FAKE_TESSERACT))
+        if tesseract else (lambda r: r.abort()))
+    app.open()
+    app.js("document.getElementById('language').value = 'EN'")
+    return app
+
+
+def native_scan(app, mlkit, ocr=None):
+    app.js(CARD, None)
+    app.js("(o) => { window.__mlkit = o.mlkit; window.__ocr = o.ocr; window.__ocrCalls = []; window.__ocrFull = false }",
+           {"mlkit": mlkit, "ocr": ocr or {}})
+    return app.js("identifyCard(window.__card, true, { status: 'none', candidates: [] }, () => {})"
+                  ".then(c => ({ name: c.name, source: c.nameSource, edition: c.edition ?? null, engine: c.raw?.engine ?? null }))")
+
+
+def test_android_auflage_nur_mit_schriftzug(new_app):
+    app = native_scanner(new_app)
+    found = native_scan(app, {"text": "LOB-EN001", "lines": [{"text": "LOB-EN001", "x": 500, "y": 700, "w": 120, "h": 20}]})
+    assert found == {"name": "Blue-Eyes White Dragon", "source": "Set-Code", "edition": "unknown", "engine": "mlkit"}
+    found = native_scan(app, {"text": "LOB-EN001\n1st Edition", "lines": [{"text": "LOB-EN001 1st Edition", "x": 400, "y": 700, "w": 300, "h": 20}]})
+    assert found["edition"] == "first"
+
+
+def test_android_liest_nichts_dann_tesseract(new_app):
+    app = native_scanner(new_app)
+    found = native_scan(app, {"text": "", "lines": []}, {"code": [{"text": "LOB-EN005", "confidence": 90}]})
+    assert found["name"] == "Kuriboh" and found["source"] == "Set-Code"
+    assert app.js("window.__ocrCalls")[0] == "code"  # Tesseract hat übernommen
+
+
+def test_android_liest_nichts_und_tesseract_fehlt(new_app):
+    # offline: kein Fehler, sondern „nichts erkannt“ – wie vorher
+    app = native_scanner(new_app, tesseract=False)
+    found = native_scan(app, {"text": "", "lines": []})
+    assert found == {"name": "", "source": "", "edition": "unknown", "engine": "mlkit"}

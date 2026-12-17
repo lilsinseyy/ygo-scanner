@@ -2,7 +2,7 @@
 
 import { _t, _tn } from './i18n.js';
 import {
-  clamp, CONDITIONS, CONFIG, EDITIONS, el, els, euro, LANG_NAMES, newId, priceText, session,
+  clamp, CONDITIONS, CONFIG, editionNote, el, els, euro, LANG_NAMES, newId, priceText, session,
   targetClosest,
 } from './core.js';
 import { emptyState, withIcon } from './icons.js';
@@ -226,7 +226,7 @@ function showMoreCollection() {
 function collectionItem(e, ace, gameProfile) {
   const info = el('div', null, { class: 'card-info' });
   info.append(el('strong', e.name));
-  const meta = [e.code, e.rarity, LANG_NAMES[e.language], CONDITIONS[e.condition], EDITIONS[e.edition]].filter(Boolean).join(' · ');
+  const meta = [e.code, e.rarity, LANG_NAMES[e.language], CONDITIONS[e.condition], editionNote(e.edition)].filter(Boolean).join(' · ');
   if (meta) info.append(el('small', meta));
   const tags = entryTags(e, ace, gameProfile);
   if (tags.childElementCount) info.append(tags);

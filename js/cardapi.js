@@ -1,7 +1,7 @@
 // Zugriff auf die Kartendatenbank (YGOPRODeck)
 
 import { _t } from './i18n.js';
-import { API_LANG, CONFIG, present, session, toPrice } from './core.js';
+import { API_LANG, clamp, CONFIG, present, session, toPrice } from './core.js';
 import { extractSetCode, rarityRank, sameSetNum, textOverlap } from './cardtext.js';
 
 // Karten per ID laden (in der gewählten Sprache, sonst Englisch)
@@ -157,9 +157,9 @@ export function findPrint(card, code) {
 
 /**
  * Preis einer bestimmten Ausgabe in Euro.
- * Cardmarket liefert nur einen Preis pro Karte, und der passt zur günstigsten Ausgabe.
- * Für teurere Seltenheiten wird er mit dem Preisverhältnis der Ausgaben bei TCGplayer
- * hochgerechnet (priceKind 'estimate'). Fehlt das, ist er nur eine Untergrenze ('min').
+ * Cardmarket liefert nur einen Preis pro Karte; die App nimmt an, dass er zur günstigsten Ausgabe passt.
+ * Für teurere Seltenheiten wird er mit dem Preis dieser Ausgabe bei TCGplayer hochgerechnet
+ * (priceKind 'estimate'). Fehlt der oder ist unklar, welche Ausgabe es ist, gilt er nur als Untergrenze ('min').
  * base ist der Kartenpreis selbst (für den Preisverlauf der Karte).
  * @param {ApiCard | null} card @param {SetCode | null} code @param {string} rarity
  * @returns {{ price: number | null, priceKind: PriceKind, base: number | null }}
@@ -170,19 +170,30 @@ export function printPrice(card, code, rarity) {
   const result = (price, priceKind = '') => ({ price, priceKind, base });
   if (!card || !base) return result(null);
   const prints = card.card_sets ?? [];
-  const ranks = prints.map((s) => rarityRank(s.set_rarity)).filter((r) => r != null);
-  if (new Set(ranks).size <= 1) return result(base); // nur eine Seltenheit: Preis passt
+  const nameOf = (/** @type {ApiCardSet} */ s) => String(s.set_rarity ?? '').trim().toLowerCase();
+  const wanted = rarity.trim().toLowerCase();
+  // Nach Namen zählen: auch gleich eingestufte (Super/Gold) und unbekannte Seltenheiten kosten verschieden
+  if (new Set(prints.map(nameOf)).size <= 1) return result(base);
 
-  const usd = (/** @type {ApiCardSet} */ s) => toPrice(s.set_price) || 0;
-  const cheapest = Math.min(...prints.map(usd).filter((p) => p > 0));
-  const same = (/** @type {ApiCardSet} */ s) => s.set_rarity.toLowerCase() === rarity.toLowerCase();
-  const own = printsOf(card, code).filter(same);
-  const ownUsd = Math.max(0, ...(own.length ? own : prints.filter(same)).map(usd));
-  if (ownUsd > 0 && Number.isFinite(cheapest)) {
-    const ratio = ownUsd / cheapest;
+  const priced = (/** @type {ApiCardSet[]} */ list) => list.map((s) => toPrice(s.set_price) || 0).filter((p) => p > 0);
+  const cheapest = Math.min(...priced(prints));
+  const own = printsOf(card, code).filter((s) => nameOf(s) === wanted);
+  // Ohne passende Setnummer ist unklar, welches Set es ist: dann zählt die günstigste Ausgabe dieser Seltenheit
+  const sameRarity = priced(own.length ? own : prints.filter((s) => nameOf(s) === wanted));
+  if (sameRarity.length && Number.isFinite(cheapest)) {
+    const ownUsd = Math.min(...sameRarity);
+    const unsure = !own.length && Math.max(...sameRarity) >= ownUsd * 1.5;
     // kleine Unterschiede sind Rauschen zwischen den Märkten
-    return ratio < 1.5 ? result(base) : result(toPrice(base * ratio), 'estimate');
+    if (ownUsd / cheapest < 1.5) return result(base, unsure ? 'min' : '');
+    // Umrechnung TCGplayer → Cardmarket, begrenzt: ein Ausreißer bei der günstigsten Ausgabe soll nicht alles vervielfachen
+    const factor = clamp(base / cheapest, 0.5, 2);
+    return result(toPrice(ownUsd * factor), unsure ? 'min' : 'estimate');
   }
+  // Ohne Preise je Ausgabe: genau nur für die einzige Seltenheit der untersten Stufe
+  const rankOf = (/** @type {ApiCardSet} */ s) => rarityRank(s.set_rarity);
+  const ranks = prints.map(rankOf).filter((r) => r != null);
+  const lowest = Math.min(...ranks);
+  const atLowest = new Set(prints.filter((s) => rankOf(s) === lowest).map(nameOf));
   const rank = rarityRank(rarity);
-  return result(base, rank != null && rank <= Math.min(...ranks) ? '' : 'min');
+  return result(base, rank != null && rank <= lowest && atLowest.size <= 1 ? '' : 'min');
 }

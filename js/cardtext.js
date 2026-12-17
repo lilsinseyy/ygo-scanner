@@ -124,12 +124,12 @@ const FIRST_EDITION = /1\.\s*Auflage|1st\s*Edition|1(?:re|ère)\s*[ÉE]dition|1a
 
 const LIMITED_EDITION = /Limited\s*Edition|Limitierte\s*Auflage|[ÉE]dition\s*Limit[ée]e|Edizione\s*Limitata|Edici[oó]n\s*Limitada/i;
 
-// Ohne Schriftzug ist die Karte Unlimited
+// Ohne Schriftzug bleibt die Auflage unbekannt: Unlimited-Karten haben keinen, aber ein überlesener 1st-Edition-Schriftzug fehlt genauso
 /** @param {string} text */
 export function detectEdition(text) {
   if (FIRST_EDITION.test(text)) return 'first';
   if (LIMITED_EDITION.test(text)) return 'limited';
-  return 'unlimited';
+  return 'unknown';
 }
 
 // Set-Codes aus mehreren gelesenen Texten, ohne Doppelte
@@ -156,9 +156,9 @@ export function rarityRank(rarity = '') {
   if (/starlight|collector|quarter|platinum|prismatic|grand master|pharaoh/.test(r)) return 5;
   if (/secret|ghost|ultimate/.test(r)) return 4;
   if (/ultra/.test(r)) return 3;
+  if (/common|short print/.test(r)) return 0; // vor „super“: „Super Short Print“ ist keine Super Rare
   if (/super|gold|starfoil|mosaic|shatterfoil|parallel/.test(r)) return 2;
   if (/^rare$/.test(r)) return 1;
-  if (/common|short print/.test(r)) return 0;
   return null;
 }
 

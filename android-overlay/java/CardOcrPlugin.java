@@ -36,26 +36,42 @@ public class CardOcrPlugin extends Plugin {
         recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
     }
 
-    @PluginMethod
-    public void recognize(PluginCall call) {
+    @Override
+    protected void handleOnDestroy() {
+        if (recognizer != null) recognizer.close();
+    }
+
+    /**
+     * Base64-JPEG aus dem Aufruf als Bild. Fehlt es oder ist es nicht lesbar, wird der Aufruf
+     * abgelehnt (die App nimmt dann Tesseract) und null zurückgegeben.
+     */
+    private Bitmap imageOf(PluginCall call) {
         String data = call.getString("image");
         if (data == null || data.isEmpty()) {
             call.reject("Kein Bild übergeben");
-            return;
+            return null;
         }
-
-        final Bitmap bitmap;
         try {
             byte[] bytes = Base64.decode(data, Base64.DEFAULT);
-            bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-        } catch (IllegalArgumentException e) {
-            call.reject("Bild konnte nicht gelesen werden");
-            return;
+            Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+            if (bitmap == null) call.reject("Bild konnte nicht gelesen werden");
+            return bitmap;
+        } catch (IllegalArgumentException | OutOfMemoryError e) {
+            // OutOfMemoryError ist kein Exception: ohne eigenen Fang würde ein zu großes Bild die App beenden
+            call.reject("Bild konnte nicht gelesen werden: " + reason(e));
+            return null;
         }
-        if (bitmap == null) {
-            call.reject("Bild konnte nicht gelesen werden");
-            return;
-        }
+    }
+
+    /** Fehlermeldung ohne „null“, wenn ML Kit keinen Text mitgibt */
+    private static String reason(Throwable e) {
+        return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+    }
+
+    @PluginMethod
+    public void recognize(PluginCall call) {
+        final Bitmap bitmap = imageOf(call);
+        if (bitmap == null) return;
 
         InputImage image = InputImage.fromBitmap(bitmap, 0);
         recognizer.process(image)
@@ -82,29 +98,14 @@ public class CardOcrPlugin extends Plugin {
                 out.put("lines", lines);
                 call.resolve(out);
             })
-            .addOnFailureListener(e -> call.reject("Texterkennung fehlgeschlagen: " + e.getMessage()));
+            .addOnFailureListener(e -> call.reject("Texterkennung fehlgeschlagen: " + reason(e)));
     }
 
     /** QR-Codes in einem Foto lesen. Aufruf: CardOcr.scanQr({ image }) → { codes: ["…"] } */
     @PluginMethod
     public void scanQr(PluginCall call) {
-        String data = call.getString("image");
-        if (data == null || data.isEmpty()) {
-            call.reject("Kein Bild übergeben");
-            return;
-        }
-        final Bitmap bitmap;
-        try {
-            byte[] bytes = Base64.decode(data, Base64.DEFAULT);
-            bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-        } catch (IllegalArgumentException e) {
-            call.reject("Bild konnte nicht gelesen werden");
-            return;
-        }
-        if (bitmap == null) {
-            call.reject("Bild konnte nicht gelesen werden");
-            return;
-        }
+        final Bitmap bitmap = imageOf(call);
+        if (bitmap == null) return;
         BarcodeScanner scanner = BarcodeScanning.getClient(
             new BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build());
         scanner.process(InputImage.fromBitmap(bitmap, 0))
@@ -117,6 +118,8 @@ public class CardOcrPlugin extends Plugin {
                 out.put("codes", list);
                 call.resolve(out);
             })
-            .addOnFailureListener(e -> call.reject("QR-Code nicht lesbar: " + e.getMessage()));
+            .addOnFailureListener(e -> call.reject("QR-Code nicht lesbar: " + reason(e)))
+            // jeder Aufruf hat seinen eigenen Scanner – danach freigeben
+            .addOnCompleteListener(task -> scanner.close());
     }
 }

@@ -1,7 +1,7 @@
 import { _t, _tn } from './i18n.js';
 import { EDITIONS, els, errorText, markScanned, session, setStatus } from './core.js';
 import { rememberLastScan, setBusy, setCaptureHandler } from './camera.js';
-import { identifyCard } from './recognition.js';
+import { identifyCard, isSureSource } from './recognition.js';
 import { rememberScanReport } from './scanreport.js';
 import { lookupPrice, showArtCandidates } from './price.js';
 import { addHistory } from './history.js';
@@ -58,7 +58,7 @@ function scanResultLines(result, { art, card, ocrNote }) {
     card.name && _t('Erkannter Name: {0} (über {1})', card.name, card.nameSource),
     card.code && _t('Set-Code: {0}', card.code.full),
     card.passcodes.length > 0 && _t('Kartennummer: {0}', card.passcodes.join(', ')),
-    card.edition && _t('Auflage: {0}', EDITIONS[card.edition]),
+    card.edition && (card.edition === 'unknown' ? EDITIONS.unknown : _t('Auflage: {0}', EDITIONS[card.edition])),
     artLine,
     ocrNote,
     tip,
@@ -102,7 +102,7 @@ async function processCanvas(canvas, source) {
 
     // Serien-Scan: sicher erkannte Karten sofort, unsichere nach Antippen in der Trefferliste
     session.seriesArmed = seriesOn() && Boolean(card.name || art.candidates.length);
-    if (card.name) await lookupPrice(card.name, els.language.value, card.code);
+    if (card.name) await lookupPrice(card.name, els.language.value, card.code, { sure: isSureSource(card.nameSource) });
     else if (art.candidates.length) await showArtCandidates(art.candidates, els.language.value, card.code);
     els.resultLinks.hidden = !(card.name || art.candidates.length);
   } catch (err) {

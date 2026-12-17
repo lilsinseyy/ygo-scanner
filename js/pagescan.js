@@ -1,7 +1,7 @@
 import { _t, _tn } from './i18n.js';
 import { $$, API_LANG, clamp, ctx2d, el, els, newId, priceText, takeFile, targetClosest } from './core.js';
 import { loadImage } from './camera.js';
-import { identifyCard } from './recognition.js';
+import { identifyCard, isSureSource } from './recognition.js';
 import {
   collectionName, defaultTarget, fillCollectionOptions, getCollection, mergeInto, newEntry,
   removeFromWishlist, saveCollection, WISHLIST,
@@ -194,11 +194,11 @@ async function recognizePage() {
         result.imageCandidates = art.candidates;
         const card = await identifyCard(canvas, true, art, (step) => { els.psStatus.textContent = _t('Karte {0} von 9: {1}', n, step); });
         result.code = card.code ?? null;
-        result.edition = card.edition ?? 'unlimited';
+        result.edition = card.edition || 'unknown';
         result.source = card.nameSource;
         if (card.name) {
           const found = await lookupCell(result, card.name);
-          result.selected = found && [_t('Set-Code'), _t('Kartennummer'), _t('Bilderkennung'), _t('Kartentext')].includes(card.nameSource);
+          result.selected = found && isSureSource(card.nameSource);
           if (!found) result.name = card.name;
         }
       } catch (err) {

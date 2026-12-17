@@ -87,3 +87,42 @@ def test_eigenes_foto_wird_verbessert(app):
     assert 0.68 <= w / h <= 0.70, "Kartenformat 59 × 86"
     assert mean >= 75, "aufgehellt"
     assert corner > 40, "Ecke ist Karte, nicht Tisch – also freigestellt"
+
+
+# Android-App mit nachgebautem Dateisystem (Cache-Ordner) und nativem Bild-Download
+NATIVE_FS = """window.__files = {};
+window.Capacitor = { isNativePlatform: () => true, Plugins: {
+  Filesystem: {
+    readFile: async ({ path, directory }) => {
+      const data = window.__files[directory + '/' + path];
+      if (data === undefined) throw new Error('File does not exist');
+      return { data };
+    },
+    writeFile: async ({ path, directory, data }) => { window.__files[directory + '/' + path] = data; return { uri: path }; },
+  },
+  CapacitorHttp: { get: async ({ url }) => ({ status: 200, data: 'data:image/jpeg;base64,' + 'A'.repeat(400) + url.match(/(\\d+)\\.jpg/)[1] }) },
+} };"""
+
+
+def test_android_speichert_kartenbilder_im_cache_ordner(new_app):
+    """Die Android-Sicherung hat höchstens 25 MB: Kartenbilder (jederzeit neu ladbar) gehören nicht hinein."""
+    app = new_app(init=NATIVE_FS).open(STORAGE)
+    # neues Bild: landet als Datei im Cache-Ordner, nicht in der Datenbank
+    src = app.js("cardImage(46986414)")
+    assert src.endswith("46986414")
+    cached = "Object.keys(window.__files).filter(k => k.startsWith('CACHE/'))"
+    assert app.js(cached) == ["CACHE/card-images/46986414.txt"]
+    assert app.js("cardImage(46986414, { download: false })") == src
+
+    # Bilder älterer Versionen (noch in der Datenbank) ziehen einmalig um, danach ist die Datenbank weg
+    old = "data:image/jpeg;base64,ALTESBILD"
+    app.js("""(old) => new Promise((done) => {
+      const r = indexedDB.open('ygo-cardimages', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('img');
+      r.onsuccess = () => { const tx = r.result.transaction('img', 'readwrite'); tx.objectStore('img').put(old, 55144522);
+                            tx.oncomplete = () => { r.result.close(); done(); }; };
+    })""", old)
+    app.js("moveOldCardImages()")
+    assert app.js("window.__files['CACHE/card-images/55144522.txt']") == old
+    assert app.js("load('ygo.cardImagesInCache', false)") is True
+    assert app.js("indexedDB.databases().then(l => l.map(d => d.name))").count("ygo-cardimages") == 0

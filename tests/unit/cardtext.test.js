@@ -61,7 +61,10 @@ test('Auflage aus dem Kartentext', () => {
   assert.equal(detectEdition('LOB-DE005 1. Auflage'), 'first');
   assert.equal(detectEdition('1st Edition'), 'first');
   assert.equal(detectEdition('Limited Edition'), 'limited');
-  assert.equal(detectEdition('nichts davon'), 'unlimited');
+  // kein Schriftzug gefunden beweist nicht Unlimited – ein überlesener „1st Edition“ fehlt genauso
+  assert.equal(detectEdition('nichts davon'), 'unknown');
+  assert.equal(detectEdition(''), 'unknown');
+  assert.equal(detectEdition('lst Editlon'), 'unknown');
 });
 
 test('mehrere Texte: jeder Set-Code nur einmal', () => {

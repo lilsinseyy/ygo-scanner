@@ -281,6 +281,7 @@ export default {
   "Spanisch": "Spagnolo",
   "Portugiesisch": "Portoghese",
   "1. Auflage": "1ª edizione",
+  "Auflage unbekannt": "Edizione sconosciuta",
   "Unlimited": "Unlimited",
   "Limited Edition": "Limited Edition",
   "Mint": "Mint",

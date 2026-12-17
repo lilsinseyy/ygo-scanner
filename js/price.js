@@ -80,7 +80,7 @@ function lookupFor(card, code, lang) {
     language: lang,
     price: null,
     priceKind: '',
-    edition: hints?.edition ?? 'unlimited',
+    edition: hints?.edition || 'unknown',
     cardId: card.id ?? null,
     imageId: hints?.imageCandidates.find((c) => c.id === card.id)?.imageId ?? null, // erkanntes Artwork
     archetype: card.archetype ?? '',
@@ -113,7 +113,7 @@ function showCard(card) {
     _t('TCGplayer (Ø): {0}', formatPrice(prices.tcgplayer_price, 'USD')),
     prints.length > 1 && rarityPicker(prints),
     el('span', null, { class: 'print-info' }),
-    session.scanHints?.edition && _t('Auflage (Scan): {0}', EDITIONS[session.scanHints.edition]),
+    session.scanHints?.edition && (session.scanHints.edition === 'unknown' ? EDITIONS.unknown : _t('Auflage (Scan): {0}', EDITIONS[session.scanHints.edition])),
     _t('Durchschnittspreis über alle Ausgaben – unabhängig von Sprache und Auflage (1. Auflage ist oft mehr wert).'),
     cmLink,
   ]);
@@ -324,8 +324,11 @@ export async function showArtCandidates(candidates, lang, code) {
   showMatches();
 }
 
-/** @param {string} name @param {string} lang @param {import('./cardtext.js').SetCode | null} [code] */
-export async function lookupPrice(name, lang, code = null) {
+/**
+ * @param {string} name @param {string} lang @param {import('./cardtext.js').SetCode | null} [code]
+ * @param {{ sure?: boolean }} [opts]  sure: false = Name nur unsicher gelesen, ein einzelner Treffer reicht dann nicht
+ */
+export async function lookupPrice(name, lang, code = null, { sure = true } = {}) {
   name = name.trim();
   if (name.length < 2) {
     showMessage(_t('Bitte mindestens 2 Zeichen eingeben.'));
@@ -355,9 +358,10 @@ export async function lookupPrice(name, lang, code = null) {
     cards = rankCards(cards, name, code);
     lastResults = { cards, query: name, lang, code };
 
-    // Eindeutig: nur ein Treffer, exakter Name oder passender Set-Code → direkt anzeigen
+    // Eindeutig: exakter Name, passender Set-Code oder (bei sicher gelesenem Namen) nur ein Treffer → direkt anzeigen.
+    // Die Suche findet auch Teilwörter – ein einzelner Treffer zu einem verlesenen Namen kann eine ganz andere Karte sein.
     const top = cards[0];
-    const certain = cards.length === 1
+    const certain = (cards.length === 1 && sure)
       || top.name.toLowerCase() === name.toLowerCase()
       || (code && findPrint(top, code));
 

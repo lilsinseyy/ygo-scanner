@@ -140,3 +140,29 @@ def test_sammlungen_und_wunschliste(new_app):
     app.menu("#collectionMenu", "#collDelete")
     assert app.dialogs[-1].startswith("„Meine Sammlung“ ist deine Hauptsammlung")
     assert app.js("getCollections().length") == 1
+
+
+def test_auflage_unbekannt(new_app):
+    """Ohne gelesenen Schriftzug ist die Auflage unbekannt – nicht Unlimited. Filtern und Korrigieren geht."""
+    base = {"quantity": 1, "language": "DE", "condition": "NM", "added": "2026-12-01T00:00:00Z"}
+    app = new_app().open({"ygo.collection": [
+        {**base, "id": "u", "name": "Kuriboh", "edition": "unknown", "code": "LOB-DE005"},
+        {**base, "id": "f", "name": "Dunkler Magier", "edition": "first"},
+        {**base, "id": "o", "name": "Topf der Gier"},  # alter Eintrag ohne Angabe bleibt Unlimited
+    ]})
+    pg = app.page
+    assert app.js("getCollection().map(e => e.edition)") == ["unknown", "first", "unlimited"]
+    app.tab("sammlung")
+    kuriboh = pg.locator(".card-entry").filter(has_text="Kuriboh")
+    expect(kuriboh).not_to_contain_text("unbekannt")  # in der Liste keine Pseudo-Angabe
+    pg.click("#filterToggle")
+    pg.select_option("#filterEdition", "unknown")
+    expect(pg.locator(".card-entry")).to_have_count(1)
+    expect(pg.locator(".card-entry")).to_contain_text("Kuriboh")
+
+    app.entry_action(kuriboh, "edit")
+    expect(pg.locator("#fEdition")).to_have_value("unknown")
+    pg.select_option("#fEdition", "first")
+    pg.click("#saveCard")
+    expect(pg.locator(".card-entry")).to_have_count(0)  # nicht mehr unbekannt
+    assert app.js("load('ygo.collection', []).find(e => e.id === 'u').edition") == "first"

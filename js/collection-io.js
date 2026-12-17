@@ -2,7 +2,7 @@
 
 import { _t, _tn } from './i18n.js';
 import {
-  API_LANG, CONDITIONS, EDITIONS, els, LANG_NAMES, localDay, session, sleep,
+  API_LANG, CONDITIONS, editionNote, EDITIONS, els, LANG_NAMES, localDay, session, sleep,
 } from './core.js';
 import { collectionName, entryValue, getCollection, MARKS, saveCollection, WISHLIST } from './collection.js';
 import { backupNow, importBackup } from './backup.js';
@@ -112,7 +112,7 @@ async function shareList() {
     ? _t('Suche (Wunschliste)')
     : MARKS[mark] ? `${MARKS[mark]} (${collectionName(session.activeCollection)})` : collectionName(session.activeCollection);
   const lines = [...list].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((e) => {
-    const details = [e.code, LANG_NAMES[e.language], CONDITIONS[e.condition], EDITIONS[e.edition]].filter(Boolean).join(', ');
+    const details = [e.code, LANG_NAMES[e.language], CONDITIONS[e.condition], editionNote(e.edition)].filter(Boolean).join(', ');
     return `${e.quantity}× ${e.name}${details ? ` (${details})` : ''}`;
   });
   const text = [`${title}:`, ...lines, '', _t('– erstellt mit YGO Scanner')].join('\n');

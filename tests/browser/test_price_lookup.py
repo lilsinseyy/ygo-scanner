@@ -79,3 +79,26 @@ def test_server_fehler(new_app):
     open_price(app)
     search(app, "Dark Magician")
     expect(app.page.locator("#priceResult")).to_have_text("Preisabfrage fehlgeschlagen: Server antwortet mit Fehler 500.")
+
+
+def test_unsicherer_name_mit_einem_treffer_wird_nicht_einfach_uebernommen(new_app):
+    """Die Suche findet Teilwörter: ein verlesener Name kann genau eine – falsche – Karte treffen.
+    Unsicher gelesen heißt dann: erst auswählen, im Serien-Scan erst nach dem Antippen übernehmen."""
+    app = new_app(api=card_api(CARDS)).open()
+    pg = app.page
+    result = pg.locator("#priceResult")
+    open_price(app)
+    app.js("seriesMode.checked = true; seriesMode.dispatchEvent(new Event('change'))")
+    app.js("session.seriesArmed = true; lookupPrice('Magic Curt', 'EN', null, { sure: false })")
+    expect(result.locator("button.match strong")).to_have_text(["Dark Magic Curtain"])
+    expect(pg.locator("#toastText")).not_to_be_visible()
+    assert app.js("load('ygo.collection', []).length") == 0
+
+    # Antippen bestätigt die Karte – jetzt übernimmt der Serien-Scan sie
+    result.locator("button.match").click()
+    expect(pg.locator("#toastText")).to_have_text("✓ Dark Magic Curtain → Meine Sammlung")
+    assert app.js("load('ygo.collection', []).map(e => e.name)") == ["Dark Magic Curtain"]
+
+    # sicher gelesener Name (z. B. über den Set-Code): ein Treffer reicht wie bisher
+    app.js("session.seriesArmed = true; lookupPrice('Magic Curt', 'EN', null, { sure: true })")
+    expect(pg.locator("#toastText")).to_have_text("✓ Dark Magic Curtain → Meine Sammlung (jetzt 2×)")

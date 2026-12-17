@@ -1,5 +1,5 @@
 import { _t, LOCALE } from './i18n.js';
-import { CONFIG, EDITIONS, el, els, session } from './core.js';
+import { CONFIG, editionNote, el, els, session } from './core.js';
 import { load, save } from './store.js';
 import { extractSetCode } from './cardtext.js';
 import { emptyState } from './icons.js';
@@ -30,7 +30,7 @@ export function renderHistory() {
 
   history.forEach((item) => {
     const li = el('li');
-    const label = [item.name || _t('Unbekannte Karte'), item.code, EDITIONS[item.edition]].filter(Boolean).join(' · ');
+    const label = [item.name || _t('Unbekannte Karte'), item.code, editionNote(item.edition)].filter(Boolean).join(' · ');
     const button = el('button', label, { type: 'button', class: 'history-item' });
     button.addEventListener('click', () => {
       els.cardName.value = item.name || '';

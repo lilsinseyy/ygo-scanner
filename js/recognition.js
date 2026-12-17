@@ -46,6 +46,11 @@ const nameFromPasscodes = (passcodes) => (passcodes.length ? nameFromPasscode(pa
 /** @param {{ id: number, name: string }} best */
 const nameFromArt = async (best) => (await nameFromPasscode([String(best.id)], els.language.value).catch(() => '')) || best.name;
 
+// Diese Quellen liefern den Namen aus der Kartendatenbank – nur die Texterkennung allein ist unsicher
+/** @param {string} nameSource */
+export const isSureSource = (nameSource) =>
+  [_t('Set-Code'), _t('Kartennummer'), _t('Bilderkennung'), _t('Kartentext')].includes(nameSource);
+
 /**
  * @typedef {object} CardGuess
  * @property {string} name
@@ -66,16 +71,27 @@ const nameFromArt = async (best) => (await nameFromPasscode([String(best.id)], e
  * @returns {Promise<CardGuess>}
  */
 export async function identifyCard(canvas, isCropped, art, onStep) {
-  // In der Android-App zuerst die Google-Texterkennung, bei Problemen Tesseract
+  // In der Android-App zuerst die Google-Texterkennung; liest sie nichts oder scheitert sie, Tesseract
+  /** @type {CardGuess | null} */
+  let empty = null;
   if (IS_NATIVE) {
     try {
-      return await identifyCardNative(canvas, isCropped, art, onStep);
+      const guess = await identifyCardNative(canvas, isCropped, art, onStep);
+      if (guess.name || guess.code || guess.extraText.trim()) return guess;
+      empty = guess;
     } catch (err) {
       console.warn('Google-Texterkennung nicht verfügbar, nutze Tesseract', err);
     }
   }
-  const worker = await getWorker();
-  return isCropped ? identifyCroppedCard(worker, canvas, art, onStep) : identifyFullPhoto(worker, canvas, onStep);
+  try {
+    const worker = await getWorker();
+    return await (isCropped ? identifyCroppedCard(worker, canvas, art, onStep) : identifyFullPhoto(worker, canvas, onStep));
+  } catch (err) {
+    // Tesseract nicht erreichbar (offline): das leere Ergebnis zählt dann als „nichts erkannt“ statt als Fehler
+    if (!empty) throw err;
+    console.warn('Tesseract nicht verfügbar', err);
+    return empty;
+  }
 }
 
 // Android: Google ML Kit liest das ganze Bild auf einmal, samt Position jeder Zeile

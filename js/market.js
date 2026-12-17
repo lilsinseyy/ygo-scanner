@@ -1,6 +1,6 @@
 import { _t, _tn, LOCALE } from './i18n.js';
 import {
-  clamp, CONDITIONS, EDITIONS, el, els, euro, LANG_NAMES, localDay, newId, pl, targetClosest,
+  clamp, CONDITIONS, editionNote, el, els, euro, LANG_NAMES, localDay, newId, pl, targetClosest,
   toPrice,
 } from './core.js';
 import { entryValue, getCollection, saveCollection, WISHLIST } from './collection.js';
@@ -210,7 +210,7 @@ async function exportSellList() {
     const lines = [];
     for (const e of sell) {
       const set = await setNameFor(e.code);
-      const details = [e.code, CONDITIONS[e.condition], LANG_NAMES[e.language], e.edition !== 'unlimited' ? EDITIONS[e.edition] : ''].filter(Boolean).join(', ');
+      const details = [e.code, CONDITIONS[e.condition], LANG_NAMES[e.language], e.edition !== 'unlimited' ? editionNote(e.edition) : ''].filter(Boolean).join(', ');
       lines.push(`${e.quantity}x ${en[e.cardId] ?? e.name}${set ? ` (${set})` : ''} – ${details}${e.price != null ? ` – ca. ${euro.format(e.price)}` : ''}`);
     }
     const total = sell.reduce((s, e) => s + entryValue(e), 0);

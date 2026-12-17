@@ -7,7 +7,42 @@ import { idbKV, load, save } from './store.js';
 const CARD_IMAGE_URL = (id) => `https://images.ygoprodeck.com/images/cards/${id}.jpg`;
 export const CARD_IMAGE_MODE_KEY = 'ygo.binderImages'; // 'official' | 'own'
 
-export const CardImageDB = idbKV('ygo-cardimages', 'img');
+const IDB_NAME = 'ygo-cardimages';
+const MOVED_KEY = 'ygo.cardImagesInCache';
+
+/**
+ * Android: Kartenbilder als Dateien im Cache-Ordner der App. Den nimmt die Android-Sicherung nicht mit –
+ * sie hat höchstens 25 MB, und schon gut 200 Kartenbilder füllen das. Die Bilder lassen sich jederzeit neu laden.
+ * @param {any} fs Capacitor-Filesystem
+ */
+function cacheFolderStore(fs) {
+  const where = (/** @type {IDBValidKey} */ id) => ({ path: `card-images/${id}.txt`, directory: 'CACHE', encoding: 'utf8' });
+  return {
+    /** @param {IDBValidKey} id */
+    get: (id) => fs.readFile(where(id)).then((/** @type {{ data: unknown }} */ r) => r.data).catch(() => null),
+    /** @param {IDBValidKey} id @param {string} dataUrl */
+    set: (id, dataUrl) => fs.writeFile({ ...where(id), data: dataUrl, recursive: true }).catch(() => null),
+  };
+}
+
+const nativeFs = IS_NATIVE ? nativePlugin('Filesystem') : null;
+export const CardImageDB = nativeFs?.readFile && nativeFs?.writeFile ? cacheFolderStore(nativeFs) : idbKV(IDB_NAME, 'img');
+
+// Einmalig: Bilder aus älteren App-Versionen (noch in der Datenbank, also in der Sicherung) in den Cache-Ordner
+export async function moveOldCardImages() {
+  if (!nativeFs?.readFile || !nativeFs?.writeFile || load(MOVED_KEY, false)) return;
+  const old = idbKV(IDB_NAME, 'img');
+  for (const id of await old.keys()) {
+    const dataUrl = await old.get(id);
+    if (isPhoto(dataUrl)) await CardImageDB.set(id, /** @type {string} */ (dataUrl));
+  }
+  (await old.db().catch(() => null))?.close();
+  await new Promise((done) => {
+    const r = indexedDB.deleteDatabase(IDB_NAME);
+    r.onsuccess = r.onerror = r.onblocked = done;
+  });
+  save(MOVED_KEY, true);
+}
 
 export function cardImageMode() {
   return load(CARD_IMAGE_MODE_KEY, 'official') === 'own' ? 'own' : 'official';
@@ -131,6 +166,7 @@ export function renderCardImageSwitch() {
 }
 
 export function initCardImages() {
+  setTimeout(() => moveOldCardImages().catch(() => {}), 20_000); // nach dem Start, wenn es ruhig ist
   if (!els.binderImageSwitch) return;
   els.binderImageSwitch.addEventListener('click', (event) => {
     const button = targetClosest(event, 'button[data-img]');

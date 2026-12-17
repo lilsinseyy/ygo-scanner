@@ -9,7 +9,7 @@ export const $$ = (selector, root = document) => /** @type {NodeListOf<HTMLEleme
 export const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 export const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 export const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-export const APP_VERSION = '2.33.0'; // immer zusammen mit VERSION in sw.js ändern
+export const APP_VERSION = '2.34.0'; // immer zusammen mit VERSION in sw.js ändern
 
 // els.scanButton → <… id="scanButton">, beim ersten Zugriff gesucht und gemerkt.
 // Wirft, wenn es die id nicht gibt (tests/test_checks.py prüft alle ids vorab).
@@ -82,7 +82,9 @@ export const CONFIG = {
 export const LANG_NAMES = { DE: _t('Deutsch'), EN: _t('Englisch'), FR: _t('Französisch'), IT: _t('Italienisch'), ES: _t('Spanisch'), PT: _t('Portugiesisch') };
 // Auflage: 1st Edition, Unlimited oder Limited Edition (steht links unter dem Kartenbild)
 /** @type {Record<string, string>} */
-export const EDITIONS = { first: _t('1. Auflage'), unlimited: _t('Unlimited'), limited: _t('Limited Edition') };
+export const EDITIONS = { first: _t('1. Auflage'), unlimited: _t('Unlimited'), limited: _t('Limited Edition'), unknown: _t('Auflage unbekannt') };
+/** Auflage als Zusatzangabe in Listen – „unbekannt“ ist keine Angabe @param {string} edition */
+export const editionNote = (edition) => (edition === 'unknown' ? '' : EDITIONS[edition] ?? '');
 /** @type {Record<string, string>} */
 export const CONDITIONS = { MT: _t('Mint'), NM: _t('Near Mint'), EX: _t('Excellent'), GD: _t('Good'), LP: _t('Light Played'), PL: _t('Played'), PO: _t('Poor') };
 
