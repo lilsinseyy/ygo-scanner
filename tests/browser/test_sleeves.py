@@ -284,8 +284,45 @@ def test_themen_einbaende_haben_ein_eigenes_merkmal(new_app):
     assert [c for c, m in marks.items() if m["emblem"]] == ["wood", "millennium", "obsidian", "dragon"]
     assert [c for c, m in marks.items() if m["band"] != marks["standard"]["band"]] == ["chest"]  # Schloss statt Gummiband
     assert [c for c, m in marks.items() if m["plate"] == "999px"] == ["pharaoh"]  # Kartusche
-    assert {c: m["images"] for c, m in marks.items() if m["images"]} == {"wood": 2, "chest": 1, "millennium": 1, "obsidian": 2, "dragon": 1}
+    # eingebettete Grafiken je Kachel: Merkmale, Schloss und die Werkstoffe (Ledernarbung, gebürstetes Metall)
+    assert {c: m["images"] for c, m in marks.items() if m["images"]} == {
+        "standard": 1, "black": 1, "purple": 1, "emerald": 1, "silver": 1, "millennium": 2,
+        "wood": 2, "chest": 1, "obsidian": 2, "dragon": 1}
     assert [c for c, m in marks.items() if not m["loaded"]] == []
+
+
+def test_leder_ist_genarbt_und_metall_gebuerstet(new_app):
+    """Werkstoff sichtbar machen statt nur behaupten: Struktur auf der Fläche des zugeklappten Deckels messen."""
+    app = new_app().open({**STORAGE, "ygo.unlockAll": True})
+    pg = app.page
+    pg.emulate_media(reduced_motion="reduce")
+    app.tab("sammlung")
+    pg.click("#viewBinder")
+    found = {}
+    for cover in ["standard", "black", "purple", "emerald", "silver", "millennium"]:
+        app.js(f"save('ygo.binderStyles', {{ '*': {{ sleeve: 'standard', cover: '{cover}' }} }}); renderBinder()")
+        if app.js("isBinderClosed()"):
+            pg.click("#binderToggle")
+        pg.click("#binderToggle")
+        # Fläche unten zwischen Schild und Naht: frei von Schild, Merkmal und Band
+        box = app.js("""(() => { const f = document.querySelector('#binderGrid .lid-front').getBoundingClientRect();
+          return { x: f.left + f.width * 0.3, y: f.top + f.height * 0.72, width: f.width * 0.4, height: f.height * 0.12 } })()""")
+        shot = Image.open(io.BytesIO(pg.screenshot(clip=box))).convert("L")
+        pixels = np.asarray(shot, dtype=float)
+        unrest = float((pixels - np.asarray(shot.filter(ImageFilter.GaussianBlur(3)), dtype=float)).std())
+        # Richtung: gebürstet = waagrechte Riefen → von oben nach unten viel Wechsel, von links nach rechts wenig
+        direction = np.abs(np.diff(pixels, axis=0)).mean() / max(np.abs(np.diff(pixels, axis=1)).mean(), 1e-6)
+        emboss = app.js("getComputedStyle(document.querySelector('#binderGrid .lid-front')).getPropertyValue('--cv-emboss').trim() !== 'none'")
+        found[cover] = (round(unrest, 1), round(float(direction), 2), emboss)
+    for cover in ["standard", "black", "purple", "emerald"]:  # Leder: deutliche Narbung ohne Richtung, mit Blindprägung
+        unrest, direction, emboss = found[cover]
+        assert unrest >= 10 and 0.6 <= direction <= 1.6 and emboss, (cover, found[cover])
+    for cover in ["silver", "millennium"]:  # Metall: sichtbare, waagrechte Bürstenstriche, ohne Prägung
+        unrest, direction, emboss = found[cover]
+        assert unrest >= 5 and direction >= 6 and not emboss, (cover, found[cover])
+    # in der kleinen Kachel keine Blindprägung (läge dort auf der Naht)
+    assert app.js("""(() => { const d = document.createElement('div'); d.className = 'cover-swatch'; d.dataset.cover = 'black'; document.body.append(d);
+      const v = getComputedStyle(d).getPropertyValue('--cv-emboss').trim(); d.remove(); return v })()""") == "none"
 
 
 def test_ordner_zuklappen_ohne_animation_bei_bewegung_reduzieren(new_app):

@@ -438,9 +438,13 @@
 
 /* Je Einband: --cv-bg Fläche, --cv-edge Metall und Naht, --cv-page Innenseite, --cv-title/--cv-glow Schrift.
    Auf der Vorderseite außerdem: --cv-plate Titelschild, --cv-band Verschluss rechts (Gummiband),
-   --cv-emblem eigenes Merkmal (eine oder mehrere Hintergrund-Ebenen über der Fläche). */
+   --cv-emblem eigenes Merkmal (eine oder mehrere Hintergrund-Ebenen über der Fläche), --cv-emboss Blindprägung.
+   Werkstoffe als Relief (SVG: Rauschen, von links oben beleuchtet): --cv-grain Ledernarbung, --cv-brush
+   gebürstetes Metall – beide nur Licht und Schatten, die Farbe kommt aus der Fläche darunter. */
 [data-cover] {
-  --cv-grain: repeating-radial-gradient(circle at 30% 40%, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px);
+  --cv-grain: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='200'%20height='200'%3E%3Cfilter%20id='d'%20x='0'%20y='0'%20width='100%'%20height='100%'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.32'%20numOctaves='3'%20seed='7'%20stitchTiles='stitch'%20result='n'/%3E%3CfeDiffuseLighting%20in='n'%20surfaceScale='2.6'%20lighting-color='%23fff'%20result='l'%3E%3CfeDistantLight%20azimuth='225'%20elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix%20in='l'%20values='0%200%200%200%200%200%200%200%200%200%200%200%200%200%200%20-0.8800000000000001%200%200%200%200.55'/%3E%3C/filter%3E%3Cfilter%20id='h'%20x='0'%20y='0'%20width='100%'%20height='100%'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.32'%20numOctaves='3'%20seed='7'%20stitchTiles='stitch'%20result='n'/%3E%3CfeDiffuseLighting%20in='n'%20surfaceScale='2.6'%20lighting-color='%23fff'%20result='l'%3E%3CfeDistantLight%20azimuth='225'%20elevation='50'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix%20in='l'%20values='0%200%200%200%201%200%200%200%200%201%200%200%200%200%201%200.55%200%200%200%20-0.35200000000000004'/%3E%3C/filter%3E%3Crect%20width='100%'%20height='100%'%20filter='url(%23d)'/%3E%3Crect%20width='100%'%20height='100%'%20filter='url(%23h)'/%3E%3C/svg%3E");
+  --cv-brush: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='240'%20height='240'%3E%3Cfilter%20id='d'%20x='0'%20y='0'%20width='100%'%20height='100%'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.004%200.85'%20numOctaves='2'%20seed='5'%20stitchTiles='stitch'%20result='n'/%3E%3CfeColorMatrix%20values='0%200%200%200%200%200%200%200%200%200%200%200%200%200%200%20-0.66%200%200%200%200.28600000000000003'/%3E%3C/filter%3E%3Cfilter%20id='h'%20x='0'%20y='0'%20width='100%'%20height='100%'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.004%200.85'%20numOctaves='2'%20seed='5'%20stitchTiles='stitch'%20result='n'/%3E%3CfeColorMatrix%20values='0%200%200%200%201%200%200%200%200%201%200%200%200%200%201%200.8400000000000001%200%200%200%20-0.42000000000000004'/%3E%3C/filter%3E%3Crect%20width='100%'%20height='100%'%20filter='url(%23d)'/%3E%3Crect%20width='100%'%20height='100%'%20filter='url(%23h)'/%3E%3C/svg%3E");
+  --cv-emboss: none;
   --cv-bg: var(--cv-grain), radial-gradient(ellipse at 35% 30%, #7a5530, #4a3018 70%, #2e1c0c);
   --cv-edge: #8a6420;
   --cv-page: linear-gradient(180deg, #2a2016, #1a140d);
@@ -451,12 +455,27 @@
   --cv-emblem: none;
 }
 
+/* Leder (Braun = Standard, Schwarz, Purpur, Smaragd): der Titel sitzt auf einem glatten, eingelassenen
+   Schild in einem dunkleren Ton – die Narbung liefe sonst durch die Schrift (je Einband: --cv-plate) */
+[data-cover="standard"] {
+  --cv-plate: linear-gradient(180deg, #4a3018, #2a190a);
+}
+
+/* Leder: Blindprägung – doppelte, eingedrückte Linie innerhalb der Naht */
+[data-cover="standard"],
+[data-cover="black"],
+[data-cover="purple"],
+[data-cover="emerald"] {
+  --cv-emboss: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%20preserveAspectRatio='none'%3E%3Crect%20x='6'%20y='5'%20width='88'%20height='90'%20rx='1.2'%20fill='none'%20stroke='%23000'%20stroke-opacity='.5'%20stroke-width='1.4'%20vector-effect='non-scaling-stroke'/%3E%3Crect%20x='6.45'%20y='5.35'%20width='88'%20height='90'%20rx='1.2'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.16'%20stroke-width='1'%20vector-effect='non-scaling-stroke'/%3E%3Crect%20x='8.5'%20y='7'%20width='83.0'%20height='86'%20rx='1.2'%20fill='none'%20stroke='%23000'%20stroke-opacity='.5'%20stroke-width='1.4'%20vector-effect='non-scaling-stroke'/%3E%3Crect%20x='8.95'%20y='7.35'%20width='83.0'%20height='86'%20rx='1.2'%20fill='none'%20stroke='%23fff'%20stroke-opacity='.16'%20stroke-width='1'%20vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") right 0 top 0 / 86% 100% no-repeat;
+}
+
 [data-cover="black"] {
   --cv-bg: var(--cv-grain), radial-gradient(ellipse at 35% 30%, #2b2b2b, #121212 70%, #050505);
   --cv-edge: #e0b24f;
   --cv-page: linear-gradient(180deg, #1b1a18, #0b0a09);
   --cv-title: #f3d27a;
   --cv-glow: rgb(243 210 122 / 0.35);
+  --cv-plate: linear-gradient(180deg, #1d1d1d, #0a0a0a);
 }
 
 [data-cover="ice"] {
@@ -481,6 +500,7 @@
   --cv-page: linear-gradient(180deg, #24123a, #12081d);
   --cv-title: #f3d27a;
   --cv-glow: rgb(170 110 255 / 0.4);
+  --cv-plate: linear-gradient(180deg, #3d1b5e, #220e38);
 }
 
 [data-cover="wood"] {
@@ -516,7 +536,7 @@
 
 [data-cover="millennium"] {
   --cv-bg: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.35) 45%, transparent 58%),
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.06) 0 2px, transparent 2px 9px),
+    var(--cv-brush),
     radial-gradient(ellipse at 40% 30%, #fff1b8, #e0b24f 40%, #a7741c 80%, #6b4a1f);
   --cv-edge: #fff1b8;
   --cv-page: linear-gradient(180deg, #2c2110, #150f06);
@@ -532,11 +552,12 @@
   --cv-page: linear-gradient(180deg, #0f2a1c, #07150e);
   --cv-title: #f3d27a;
   --cv-glow: rgb(80 220 150 / 0.35);
+  --cv-plate: linear-gradient(180deg, #155638, #0a2e1e);
 }
 
 [data-cover="silver"] {
   --cv-bg: linear-gradient(115deg, transparent 32%, rgb(255 255 255 / 0.45) 46%, transparent 58%),
-    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.07) 0 1px, rgb(0 0 0 / 0.05) 1px 3px),
+    var(--cv-brush),
     linear-gradient(160deg, #e9edf2, #a3abb6 45%, #6b737e 80%, #4a515a);
   --cv-edge: #f4f7fb;
   --cv-page: linear-gradient(180deg, #23272d, #121418);
@@ -694,6 +715,7 @@
     var(--cv-band),
     linear-gradient(90deg, rgb(0 0 0 / 0.5), rgb(255 255 255 / 0.1) 32%, rgb(0 0 0 / 0.2) 72%, rgb(0 0 0 / 0.55) 94%, rgb(255 255 255 / 0.2) 95% 100%) left / 14% 100% no-repeat,
     var(--cv-emblem),
+    var(--cv-emboss),
     var(--cv-bg);
   border: 2px solid var(--cv-edge);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.3), inset -8px 0 14px rgb(0 0 0 / 0.22), 0 10px 30px rgb(0 0 0 / 0.5);
@@ -789,6 +811,7 @@
   inset: auto;
   width: 100%;
   aspect-ratio: 3 / 4;
+  --cv-emboss: none; /* nach den Einband-Regeln: in der kleinen Kachel läge die Prägung auf der Naht */
 }
 
 .cover-swatch .lid-title {
