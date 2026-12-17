@@ -80,9 +80,9 @@ const COLLECTOR_RANKS = [
   { level: 40, name: _t('Schatzmeister'), icon: '💰', design: { shape: 'star8', metal: 'gold', enamel: 'green', ribbon: 'forest' } },
   { level: 50, name: _t('Großsammler'), icon: '💎', design: { shape: 'cross', metal: 'platinum', enamel: 'lapis', ribbon: 'royal' } },
   { level: 60, name: _t('Museumsdirektor'), icon: '🖼️', design: { shape: 'laurel', metal: 'platinum', enamel: 'red', ribbon: 'tricolor' } },
-  { level: 75, name: _t('Hüter der Millenniumsschätze'), icon: '👁️', design: { shape: 'sun', metal: 'gold', enamel: 'lapis', ribbon: 'pharaoh' } },
-  { level: 90, name: _t('Ewiger Sammler'), icon: '♾️', design: { shape: 'sun', metal: 'rose', enamel: 'purple', ribbon: 'violet' } },
-  { level: 100, name: _t('Kartengott'), icon: '🌌', design: { shape: 'sun', metal: 'obsidian', enamel: 'lapis', ribbon: 'rainbow' } },
+  { level: 75, name: _t('Hüter der Millenniumsschätze'), icon: '👁️', design: { shape: 'sun', metal: 'gold', enamel: 'lapis', ribbon: 'pharaoh', deco: ['halo'] } },
+  { level: 90, name: _t('Ewiger Sammler'), icon: '♾️', design: { shape: 'sun', metal: 'rose', enamel: 'purple', ribbon: 'violet', deco: ['halo'] } },
+  { level: 100, name: _t('Kartengott'), icon: '🌌', design: { shape: 'sun', metal: 'obsidian', enamel: 'lapis', ribbon: 'rainbow', deco: ['crown', 'halo'] } },
 ];
 
 /** @param {number} level */
@@ -130,7 +130,8 @@ const COLLECTOR_MEDALS = [
 export function tierDesign(shape, enamel, ribbon, tier, tiers) {
   const step = Math.min(MEDAL_TIER_METALS.length - 1, Math.floor((tier / Math.max(1, tiers - 1)) * (MEDAL_TIER_METALS.length - 1)));
   const top = tier === tiers - 1 && tiers > 2;
-  return { shape: top ? 'laurel' : shape, metal: MEDAL_TIER_METALS[step], enamel, ribbon };
+  // höchste Stufe: Lorbeer und Strahlenkranz
+  return top ? { shape: 'laurel', metal: MEDAL_TIER_METALS[step], enamel, ribbon, deco: ['halo'] } : { shape, metal: MEDAL_TIER_METALS[step], enamel, ribbon };
 }
 
 /** @param {CollectorStats} [stats] @param {{ all?: boolean }} [options]  all: auch spätere Stufen */
