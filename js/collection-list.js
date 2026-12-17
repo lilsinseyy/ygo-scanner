@@ -21,16 +21,22 @@ import { Events } from './events.js';
 import { load, save } from './store.js';
 import { showToast } from './toast.js';
 import { getProfile } from './profile.js';
-import { fitText, keepFitted } from './fit-text.js';
+import { fitOrWiden, fitText, keepFitted, keepFittedOrWide } from './fit-text.js';
 import { entryThumb, forgetThumbs } from './entry-thumbs.js';
 import { CardViewer } from './cardview.js';
+
+// Sammlungsname: erst kleiner, aber nie unter 70 % (bei großer Schrift sonst kleiner als normal);
+// passt er dann nicht, steht die Auswahl allein in der Zeile und „+“ und „⋯“ darunter
+const PICKER_FIT = 0.7;
+const pickerRow = () => /** @type {HTMLElement} */ (els.collectionSelect.parentElement);
+const fitPicker = () => fitOrWiden(els.collectionSelect, PICKER_FIT, pickerRow(), 'picker-wide');
 
 function renderCollectionPicker() {
   if (session.activeCollection !== ALL && session.activeCollection !== WISHLIST && !getCollections().some((c) => c.id === session.activeCollection)) {
     session.activeCollection = MAIN_COLLECTION;
   }
   fillCollectionOptions(els.collectionSelect, { includeAll: true, value: session.activeCollection });
-  fitText(els.collectionSelect, 0.65);
+  fitPicker();
   const fixed = session.activeCollection === ALL || session.activeCollection === WISHLIST;
   els.collRename.disabled = fixed;
   const seriesTo = els.seriesTarget.value || load(CONFIG.storage.target, MAIN_COLLECTION);
@@ -441,7 +447,7 @@ function deleteActiveCollection() {
 export function initCollection() {
   // Wert und Sammlungsname nicht abschneiden: bei großer Schrift wird ihre Schrift etwas kleiner
   keepFitted(els.statValue, 0.5);
-  keepFitted(els.collectionSelect, 0.65);
+  keepFittedOrWide(els.collectionSelect, PICKER_FIT, pickerRow(), 'picker-wide');
   renderCollection();
   Events.on('collection:changed', renderCollection);
   Events.on('looks:changed', renderCollection); // Bildwahl oder neues eigenes Foto → Vorschaubilder

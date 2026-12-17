@@ -238,6 +238,19 @@
   position: static;
 }
 
+/* langer Name, große Schrift (fit-text.js): Auswahl über die ganze Breite, „+“ und „⋯“ rechts darunter */
+.coll-picker.picker-wide {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.coll-picker.picker-wide select {
+  grid-column: 1 / -1;
+}
+
+.coll-picker.picker-wide .menu-wrap:first-of-type {
+  grid-column: 2;
+}
+
 /* Pfeil etwas näher am Rand als im Grundstil, damit der Name mehr Platz hat; ein langer Name wird
    erst kleiner (--fit, fit-text.js), dann mit … gekürzt */
 .coll-picker select {

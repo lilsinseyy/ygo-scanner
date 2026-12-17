@@ -43,20 +43,56 @@ export function fitText(el, min = 0.55) {
 }
 
 /**
- * Passt den Text erneut an, sobald sich die Breite des Elements ändert (Ansicht gezeigt, Drehen)
- * oder eine Schrift fertig geladen ist (die Zierschrift ist breiter als der Ersatz davor).
- * Nach einer Textänderung ruft der Aufrufer fitText selbst auf.
+ * Ruft refit auf, sobald sich die Breite von box ändert (Ansicht gezeigt, Drehen) oder eine Schrift
+ * fertig geladen ist (die Zierschrift ist breiter als der Ersatz davor).
+ * @param {HTMLElement} box
+ * @param {() => void} refit
+ */
+function onRoomChange(box, refit) {
+  let width = -1;
+  new ResizeObserver(() => {
+    if (box.clientWidth === width) return;
+    width = box.clientWidth;
+    refit();
+  }).observe(box);
+  document.fonts?.addEventListener('loadingdone', refit);
+}
+
+/**
+ * Passt den Text erneut an, wenn sich der Platz ändert. Nach einer Textänderung ruft der Aufrufer
+ * fitText selbst auf.
  * @param {HTMLElement} el
  * @param {number} [min]
  */
 export function keepFitted(el, min) {
-  let width = -1;
-  new ResizeObserver(() => {
-    if (el.clientWidth === width) return;
-    width = el.clientWidth;
-    fitText(el, min);
-  }).observe(el);
-  document.fonts?.addEventListener('loadingdone', () => fitText(el, min));
+  onRoomChange(el, () => fitText(el, min));
+}
+
+/**
+ * Zweite Stufe: passt der Text selbst verkleinert nicht, bekommt box die Klasse wideClass (dort hat
+ * er mehr Platz, z. B. eine eigene Zeile) und wird dort angepasst. Erst wenn auch das nicht reicht,
+ * kürzt das CSS mit „…“.
+ * @param {HTMLElement} el
+ * @param {number} min
+ * @param {HTMLElement} box
+ * @param {string} wideClass
+ */
+export function fitOrWiden(el, min, box, wideClass) {
+  box.classList.remove(wideClass);
+  if (fitText(el, min) || !el.clientWidth) return;
+  box.classList.add(wideClass);
+  fitText(el, min);
+}
+
+/**
+ * fitOrWiden erneut, wenn sich die Breite von box ändert (das Umstellen selbst ändert sie nicht).
+ * @param {HTMLElement} el
+ * @param {number} min
+ * @param {HTMLElement} box
+ * @param {string} wideClass
+ */
+export function keepFittedOrWide(el, min, box, wideClass) {
+  onRoomChange(box, () => fitOrWiden(el, min, box, wideClass));
 }
 
 /**
@@ -111,12 +147,6 @@ export function keepLayout(box, layouts, selector) {
       if (textsFit(box, selector)) return;
     }
   };
-  let width = -1;
-  new ResizeObserver(() => {
-    if (box.clientWidth === width) return;
-    width = box.clientWidth;
-    choose();
-  }).observe(box);
-  document.fonts?.addEventListener('loadingdone', choose);
+  onRoomChange(box, choose);
   return choose;
 }

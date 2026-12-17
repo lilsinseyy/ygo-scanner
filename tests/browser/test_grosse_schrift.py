@@ -47,8 +47,17 @@ TEXTS = """(root) => {
 }"""
 
 
-def open_phone(new_app, zoom, width=360):
-    app = new_app(init=ZOOM % (16 * zoom), viewport={"width": width, "height": 800}).open(STORAGE)
+# andere Schrift fürs ganze Gerät (Handys und Testumgebungen haben verschiedene; DejaVu ist breit)
+FONT = """document.addEventListener('DOMContentLoaded', () => {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync("* { font-family: %s !important }");
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+})"""
+
+
+def open_phone(new_app, zoom, width=360, font=None, storage=STORAGE):
+    init = ZOOM % (16 * zoom) + (";\n" + FONT % font if font else "")
+    app = new_app(init=init, viewport={"width": width, "height": 800}).open(storage)
     app.wait("document.fonts.status === 'loaded'")
     return app
 
@@ -75,10 +84,12 @@ def test_nichts_ragt_ueber_den_rand(new_app, zoom):
     assert found == {}
 
 
-@pytest.mark.parametrize("zoom", [1, 1.25, 1.5])
-def test_nichts_abgeschnitten_kein_knopf_umbrochen(new_app, zoom):
-    app = open_phone(new_app, zoom)
+@pytest.mark.parametrize("zoom, font", [(1, None), (1.25, None), (1.5, None), (1.25, "'DejaVu Sans'"), (1.5, "'DejaVu Sans'")])
+def test_nichts_abgeschnitten_kein_knopf_umbrochen(new_app, zoom, font):
+    app = open_phone(new_app, zoom, font=font)
     pg = app.page
+    if font:
+        assert font.strip("'") in app.js("getComputedStyle(document.querySelector('#tab-sammlung')).fontFamily")
     found = {}
     app.tab("sammlung")
     assert app.js("els.statValue.textContent") == "9.876,00\xa0€"
@@ -146,6 +157,22 @@ def test_ansichten_brechen_gleichmaessig_um(new_app):
     app = open_phone(new_app, 1)
     app.tab("sammlung")
     assert len(set(app.js("[...document.querySelectorAll('.coll-views button')].map(b => Math.round(b.getBoundingClientRect().top))"))) == 1
+
+
+def test_langer_sammlungsname_bekommt_eine_eigene_zeile(new_app):
+    """Erst kleiner (nie unter 70 %), dann eigene Zeile für die Auswahl – erst danach „…“."""
+    for zoom, name, wide in [(1, "Tauschordner", False), (1.5, "Meine wertvollsten Karten", True)]:
+        storage = {**STORAGE, "ygo.collections": [{"id": "eigen", "name": name}], "ygo.activeCollection": "eigen"}
+        app = open_phone(new_app, zoom, storage=storage)
+        app.tab("sammlung")
+        assert app.js("els.collectionSelect.selectedOptions[0].textContent") == name
+        picker = app.page.locator(".coll-picker")
+        assert ("picker-wide" in (picker.get_attribute("class") or "")) == wide, zoom
+        assert problems(app, ".coll-picker") == [], zoom
+        assert float(app.js("getComputedStyle(els.collectionSelect).getPropertyValue('--fit') || '1'")) >= 0.7
+        if wide:  # „+“ und „⋯“ rechts unter der Auswahl
+            select, add = picker.locator("select").bounding_box(), picker.locator("#addMenu").bounding_box()
+            assert add["y"] >= select["y"] + select["height"] and add["x"] > select["x"] + select["width"] / 2
 
 
 @pytest.mark.parametrize("width", [320, 360])
