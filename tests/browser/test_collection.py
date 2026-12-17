@@ -44,14 +44,12 @@ def test_sammlungen_und_wunschliste(new_app):
     expect(pg.locator("#collectionList")).to_contain_text("Dunkler Magier")
     expect(pg.locator("#statValue")).to_have_text("8,00\xa0€")
 
-    pg.click("#collectionMenu")
-    pg.click("#collNew")
+    app.menu("#collectionMenu", "#collNew")
     pg.fill("#collName", "Ordner 1")
     pg.click("#collForm button[type=submit]")
     expect(select.locator("option:checked")).to_have_text("Ordner 1")
     assert options() == ["Alle Sammlungen", "Meine Sammlung", "Ordner 1", "★ Wunschliste"]
-    pg.click("#collectionMenu")
-    pg.click("#collNew")
+    app.menu("#collectionMenu", "#collNew")
     pg.fill("#collName", "ordner 1")
     pg.click("#collForm button[type=submit]")
     expect(pg.locator("#collError")).to_have_text("Diesen Namen gibt es schon.")
@@ -59,7 +57,7 @@ def test_sammlungen_und_wunschliste(new_app):
 
     # Wunschliste: 3× Gaia von Hand
     select.select_option("wishlist")
-    pg.click("#addManual")
+    app.menu("#addMenu", "#addManual")
     pg.fill("#fName", "Gaia, Ritter des Dunklen Windes")
     pg.fill("#fQuantity", "3")
     pg.click("#saveCard")
@@ -83,24 +81,27 @@ def test_sammlungen_und_wunschliste(new_app):
     expect(pg.locator("#statValue")).to_have_text("8,30\xa0€")
     expect(pg.locator(".tag")).to_have_text(["Ordner 1", "Meine Sammlung"])
     magician = pg.locator(".card-entry").filter(has_text="Magier")
-    magician.locator("button[data-action=move]").click()
+    app.entry_action(magician.first, "move")
     pg.select_option("#moveTarget", label="Ordner 1")
     pg.fill("#moveQty", "1")
     pg.click("#moveForm button[type=submit]")
     expect(magician).to_have_count(2)
     assert entries(app, ".filter(e => e.name === 'Dunkler Magier')") == [["Dunkler Magier", "ordner", 1], ["Dunkler Magier", "main", 1]]
 
-    magician.first.locator("button[data-action=edit]").click()
+    app.entry_action(magician.first, "edit")
     pg.select_option("#fMark", "trade")
     pg.click("#saveCard")
+    pg.click("#filterToggle")
     pg.select_option("#filterMark", "trade")
+    expect(pg.locator("#filterCount")).to_have_text("1")  # Filter-Knopf zeigt, dass ein Filter wirkt
     expect(pg.locator(".card-entry")).to_have_count(1)
     expect(pg.locator(".tag-trade")).to_have_count(1)
-    pg.click("#shareList")
+    app.menu("#collectionMenu", "#shareList")
     app.wait("window.__shared")
     assert app.js("window.__shared.text") == ("Zum Tauschen (Alle Sammlungen):\n1× Dunkler Magier (Deutsch, Near Mint, Unlimited)\n\n"
                                                "– erstellt mit YGO Scanner")
     pg.select_option("#filterMark", "")
+    expect(pg.locator("#filterCount")).to_be_hidden()
 
     # Deck: fehlende Karten auf die Wunschliste, nur einmal
     app.tab("decks")
@@ -122,22 +123,20 @@ def test_sammlungen_und_wunschliste(new_app):
     # CSV-Export (Excel-taugliches Semikolon-Format)
     app.tab("sammlung")
     app.js("window.__csv = null; window.Capacitor.Plugins.Filesystem = { writeFile: async (o) => { window.__csv = o.data; return { uri: 'x' } } }")
-    pg.click("#exportCsv")
+    app.menu("#collectionMenu", "#exportCsv")
     head, first = app.wait("window.__csv && window.__csv.split('\\r\\n').slice(0, 2)")
     assert head.startswith("﻿Sammlung;Markierung;Name;Set-Code;Seltenheit;Sprache;Zustand;Auflage;Anzahl;Preis/Stück (€)")
     assert first.startswith('"Wunschliste";"";"Gaia, der Drachenchampion";"";"";"Deutsch";"Near Mint";"Unlimited";1;2,00;2,00;Nein;')
 
     # Sammlung löschen: Karten wandern in die Hauptsammlung
     select.select_option(label="Ordner 1")
-    pg.click("#collectionMenu")
-    pg.click("#collDelete")
+    app.menu("#collectionMenu", "#collDelete")
     expect(select).to_have_value("main")
     assert options() == ["Alle Sammlungen", "Meine Sammlung", "★ Wunschliste"]
     assert entries(app, ".filter(e => e.collectionId !== 'wishlist')") == [
         ["Gaia, Ritter des Dunklen Windes", "main", 1], ["Dunkler Magier", "main", 2]]
 
     # die Hauptsammlung lässt sich nicht löschen – mit Erklärung
-    pg.click("#collectionMenu")
-    pg.click("#collDelete")
+    app.menu("#collectionMenu", "#collDelete")
     assert app.dialogs[-1].startswith("„Meine Sammlung“ ist deine Hauptsammlung")
     assert app.js("getCollections().length") == 1

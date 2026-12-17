@@ -49,6 +49,10 @@ const ICONS = {
   refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4.5h-4.5"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  // Bedienung
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  more: '<circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   trendUp: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',
   trendDown: '<path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/>',
 };

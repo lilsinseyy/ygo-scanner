@@ -1,15 +1,5 @@
 /* Decks, Deckbauer, Banlist und Banlist-Wächter, Testhand. */
 
-.decks {
-  padding: 16px;
-  position: relative;
-  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
-  background: var(--panel);
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background-clip: padding-box;
-}
-
 .deck-toolbar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -242,34 +232,6 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
-}
-
-.decks::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  border-radius: 17px;
-  background: var(--gold);
-  opacity: 0.85;
-}
-
-.decks::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid rgb(224 178 79 / 0.18);
-  border-radius: 12px;
-  pointer-events: none;
-}
-
-.deck-toolbar .primary,
-.dialog-body .primary {
-  background: var(--gold);
-  border-color: #b5862c;
-  color: var(--accent-text);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 12px rgb(224 178 79 / 0.25);
 }
 
 .deck-item,

@@ -51,6 +51,7 @@
   --gold: linear-gradient(135deg, #8a6420 0%, #f3d27a 38%, #c9952f 62%, #fbe7a8 100%);
   --gold-line: linear-gradient(90deg, transparent, #c9952f 20%, #fbe7a8 50%, #c9952f 80%, transparent);
   --panel: linear-gradient(180deg, #1d160e 0%, #140f09 100%);
+  --panel-edge: rgb(224 178 79 / 0.28);
   --page: radial-gradient(1200px 600px at 50% -10%, rgb(224 178 79 / 0.16), transparent 60%),
     radial-gradient(800px 500px at 100% 110%, rgb(120 40 160 / 0.14), transparent 60%),
     #0c0a08;
@@ -84,6 +85,7 @@
   --gold: linear-gradient(135deg, #7a5410 0%, #c99a3a 40%, #8f6212 70%, #d8b25a 100%);
   --gold-line: linear-gradient(90deg, transparent, #a87a22 20%, #d8b25a 50%, #a87a22 80%, transparent);
   --panel: linear-gradient(180deg, #faf3e2 0%, #f1e5c8 100%);
+  --panel-edge: rgb(143 98 18 / 0.3);
   --page: radial-gradient(1000px 500px at 50% -10%, rgb(201 154 58 / 0.25), transparent 60%),
     #efe5cf;
   --font-display: "Cinzel", "Trajan Pro", "Times New Roman", Georgia, serif;
@@ -169,6 +171,45 @@ a {
   padding: 14px 0 6px;
 }
 
+.page-title {
+  display: none;
+}
+
+/* Außerhalb von „Scannen“: schmale Leiste – Bereichsname links, Zahnrad rechts */
+.app-header:not([data-page="scan"]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0;
+}
+
+.app-header:not([data-page="scan"]) > p,
+.app-header:not([data-page="scan"])::after {
+  display: none;
+}
+
+.app-header:not([data-page="scan"]) > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.app-header:not([data-page="scan"]) > .page-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.app-header:not([data-page="scan"]) > .settings-open {
+  position: static;
+}
+
 /* ---------- Symbole (js/icons.js) ---------- */
 
 .icon-sprite {
@@ -217,12 +258,13 @@ button,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  padding: 0 18px;
+  min-height: 44px;
+  padding: 0 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
   color: var(--text);
   font: inherit;
+  font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   user-select: none;
@@ -350,9 +392,21 @@ input:checked + .opt-bad {
   margin-top: 6px;
 }
 
+.card-actions > button,
+.card-actions .icon-button {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.85rem;
+}
+
+.card-actions .icon-button {
+  width: 40px;
+  padding: 0;
+}
+
 .card-actions button[data-action="inc"],
 .card-actions button[data-action="dec"] {
-  width: 40px;
+  width: 38px;
   padding: 0;
   font-size: 1.2rem;
 }
@@ -364,12 +418,130 @@ input:checked + .opt-bad {
   font-variant-numeric: tabular-nums;
 }
 
-.card-actions button[data-action="edit"] {
+/* nach dem Anzahl-Stepper (−, Zahl, +) rückt der Rest nach rechts: „⋯“ bzw. „Habe ich ✓“ und „⋯“ */
+.card-actions > :nth-child(4) {
   margin-left: auto;
+}
+
+/* Knopf-Rangfolge: .primary = die eine Hauptaktion (Gold), ohne Klasse = normale Aktion,
+   .quiet = Nebenaktion nur als Text, .danger = löscht etwas. .wide nimmt die ganze Breite. */
+
+button.primary,
+.upload.primary {
+  background: var(--gold);
+  border-color: #b5862c;
+  color: var(--accent-text);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 12px rgb(224 178 79 / 0.2);
+}
+
+button.quiet {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
 }
 
 button.danger {
   color: var(--bad);
+}
+
+.wide {
+  width: 100%;
+}
+
+/* Quadratischer Knopf nur mit Symbol („+“, „⋯“) */
+.icon-button {
+  width: 44px;
+  padding: 0;
+}
+
+.icon-button > .ico {
+  width: 1.3em;
+  height: 1.3em;
+  margin-right: 0;
+}
+
+/* kleine Zahl im Knopf, z. B. aktive Filter */
+.count-badge {
+  min-width: 1.4em;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+/* ---------- Aufklappmenü (js/menu.js) ---------- */
+
+.menu-wrap {
+  position: relative;
+}
+
+.pop-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  min-width: 230px;
+  padding: 6px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.pop-menu > button,
+.pop-menu > .upload {
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  font-weight: 500;
+  text-align: left;
+}
+
+.pop-menu > button:hover:not(:disabled),
+.pop-menu > .upload:hover {
+  background: var(--surface-2);
+}
+
+.pop-menu > hr {
+  width: calc(100% - 12px);
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- Bereiche: ein gemeinsamer, ruhiger Rahmen ---------- */
+
+.panel {
+  position: relative;
+  padding: 16px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.3);
+}
+
+/* Erklärtexte: klein und gedämpft, damit sie nicht mit dem Inhalt konkurrieren */
+.hint {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Platzhalter in leeren Listen („Noch keine …“, „Konnte nicht laden …“) */
+li.empty {
+  list-style: none;
+  font-size: 0.9rem;
+  color: var(--text-muted);
 }
 
 /* ---------- Dialog ---------- */
@@ -481,6 +653,11 @@ dialog {
   padding: 10px 12px;
   border-radius: 12px;
   font-size: 0.9rem;
+  background: var(--gold);
+  border-color: #b5862c;
+  color: var(--accent-text);
+  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 12px rgb(224 178 79 / 0.25);
 }
 
 .update-banner span {
@@ -574,20 +751,11 @@ dialog {
   opacity: 0.75;
 }
 
-/* Knöpfe: Gold geprägt bzw. dunkel mit Goldkante */
+/* Knöpfe: dunkel, beim Darüberfahren mit Goldkante */
 
 button:hover:not(:disabled),
 .upload:hover {
   border-color: var(--accent);
-}
-
-#saveCard,
-.update-banner {
-  background: var(--gold);
-  border-color: #b5862c;
-  color: var(--accent-text);
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.35);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 12px rgb(224 178 79 / 0.25);
 }
 
 /* Eingabefelder: eingelassen, Gold beim Fokus */

@@ -1,5 +1,5 @@
     <div class="tab-panel" id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
-    <section class="scanner" aria-labelledby="scannerTitle">
+    <section class="panel scanner" aria-labelledby="scannerTitle">
       <h2 id="scannerTitle" class="visually-hidden">Scanner</h2>
       <div class="camera-wrap" id="cameraWrap">
         <video id="camera" autoplay playsinline muted aria-label="Kameravorschau"
@@ -62,7 +62,7 @@
 
     </section>
 
-    <section class="pagescan" id="pageScanSection" aria-labelledby="pageScanTitle" hidden>
+    <section class="panel pagescan" id="pageScanSection" aria-labelledby="pageScanTitle" hidden>
       <h2 id="pageScanTitle">Ordnerseite</h2>
       <p id="psStatus" class="hint" aria-live="polite"></p>
       <div id="psSetup">
@@ -72,7 +72,7 @@
           <span class="gcorner" data-pcorner="0"></span><span class="gcorner" data-pcorner="1"></span>
           <span class="gcorner" data-pcorner="2"></span><span class="gcorner" data-pcorner="3"></span>
         </div>
-        <button type="button" id="psRecognize" class="add-button">Karten erkennen</button>
+        <button type="button" id="psRecognize" class="primary wide">Karten erkennen</button>
       </div>
       <ol id="psResults" class="ps-results"></ol>
       <div id="psFooter" class="ps-footer" hidden>
@@ -83,7 +83,7 @@
       <button type="button" id="psClose">Schließen</button>
     </section>
 
-    <section class="result" aria-labelledby="resultTitle">
+    <section class="panel result" aria-labelledby="resultTitle">
       <h2 id="resultTitle">Analyseergebnis</h2>
       <div id="scoreCircle" aria-live="polite" aria-label="Echtheits-Score">--</div>
       <h3 id="statusText" aria-live="polite">Bereit zum Scannen</h3>
@@ -97,7 +97,7 @@
     </div>
 
     <div class="tab-panel" id="panel-preis" role="tabpanel" aria-labelledby="sub-preis" hidden>
-    <section class="price" aria-labelledby="priceTitle">
+    <section class="panel price" aria-labelledby="priceTitle">
       <h2 id="priceTitle">Preisrecherche</h2>
       <form id="priceForm">
         <label for="cardName">Kartenname</label>
@@ -117,8 +117,8 @@
         <button type="submit" id="priceButton">Preis suchen</button>
       </form>
       <div id="priceResult" aria-live="polite">Kein Preis abgefragt</div>
-      <button type="button" id="addFromPrice" class="add-button" hidden>+ Zur Sammlung hinzufügen</button>
-      <button type="button" id="addToDeck" class="add-button" hidden>+ Zu einem Deck hinzufügen</button>
+      <button type="button" id="addFromPrice" class="primary wide" hidden>+ Zur Sammlung hinzufügen</button>
+      <button type="button" id="addToDeck" class="wide" hidden>+ Zu einem Deck hinzufügen</button>
     </section>
 
     </div>
@@ -128,7 +128,7 @@
       <button type="button" id="viewAuth" aria-pressed="true">Echtheit</button>
       <button type="button" id="viewGrading" aria-pressed="false">Grading-Check</button>
     </div>
-    <section class="auth" id="authSection" aria-labelledby="authTitle">
+    <section class="panel auth" id="authSection" aria-labelledby="authTitle">
       <h2 id="authTitle">Echtheits-Check</h2>
       <p class="hint">Nimm die Karte in die Hand und gehe die Punkte durch. Je mehr du prüfst, desto aussagekräftiger das Ergebnis. Tipp: Eine sicher echte Karte zum Vergleich hilft enorm.</p>
       <div id="authReference" class="auth-reference" hidden></div>
@@ -137,7 +137,7 @@
       <button type="button" id="authReset">Checkliste zurücksetzen</button>
     </section>
 
-    <section class="grading" id="gradingSection" aria-labelledby="gradingTitle" hidden>
+    <section class="panel grading" id="gradingSection" aria-labelledby="gradingTitle" hidden>
       <h2 id="gradingTitle">Grading-Check</h2>
       <p class="hint">Misst die Zentrierung wie PSA: Rand links gegen rechts, oben gegen unten. Fotografiere die Karte gerade von oben auf dunklem Untergrund.</p>
       <div class="segmented" id="gradingSides" role="group" aria-label="Seite">
@@ -179,7 +179,7 @@
         <label>Oberfläche <select data-cond="surface"><option value="none">einwandfrei</option><option value="light">feine Kratzer</option><option value="clear">Kratzer / Knick</option></select></label>
       </div>
       <div id="gradingEstimate" class="grading-estimate" aria-live="polite"></div>
-      <button type="button" id="gradingSave" class="add-button">Ergebnis bei der Karte speichern</button>
+      <button type="button" id="gradingSave" class="primary wide">Ergebnis bei der Karte speichern</button>
     </section>
 
     </div>

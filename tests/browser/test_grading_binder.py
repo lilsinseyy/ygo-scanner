@@ -99,5 +99,5 @@ def test_ordner_fortschritt_wunschliste_backup(new_app):
 
     # Karte löschen entfernt auch ihr Foto
     pg.click("#viewList")
-    pg.click('#collectionList button[data-action="delete"][data-id="a"]')
+    app.entry_action(pg.locator(".card-entry").filter(has=pg.locator('[data-id="a"]')), "delete")
     app.wait("PhotoDB.get('a').then(p => p == null)")

@@ -1,5 +1,5 @@
     <div class="tab-panel" id="panel-sammlung" role="tabpanel" aria-labelledby="tab-sammlung" hidden>
-    <section class="collection" aria-labelledby="collectionTitle">
+    <section class="panel collection" aria-labelledby="collectionTitle">
       <h2 id="collectionTitle" class="visually-hidden">Sammlungen</h2>
 
       <div id="backupReminder" class="backup-reminder" role="status" hidden>
@@ -7,26 +7,41 @@
         <button type="button" id="backupReminderButton">Jetzt sichern</button>
       </div>
 
+      <!-- Sammlung wählen; „+“ fügt hinzu, „⋯“ verwaltet und exportiert (Menüs: js/menu.js) -->
       <div class="coll-picker">
-        <label for="collectionSelect">Sammlung</label>
+        <label for="collectionSelect" class="visually-hidden">Sammlung</label>
         <select id="collectionSelect"></select>
-        <button type="button" id="collectionMenu" aria-label="Sammlung verwalten" aria-expanded="false">⋯</button>
-      </div>
-      <div id="collectionMenuBox" class="coll-menu" hidden>
-        <button type="button" id="collNew">+ Neue Sammlung</button>
-        <button type="button" id="collRename">Umbenennen</button>
-        <button type="button" id="collDelete" class="danger">Löschen</button>
+        <div class="menu-wrap">
+          <button type="button" id="addMenu" class="icon-button" aria-label="Hinzufügen" aria-haspopup="menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <div class="pop-menu" role="menu" hidden>
+            <button type="button" id="addManual" role="menuitem">Karte manuell hinzufügen</button>
+            <button type="button" id="addSealed" role="menuitem">Versiegeltes Produkt</button>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button type="button" id="collectionMenu" class="icon-button" aria-label="Sammlung verwalten" aria-haspopup="menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg></button>
+          <div id="collectionMenuBox" class="pop-menu" role="menu" hidden>
+            <button type="button" id="collNew" role="menuitem">Neue Sammlung</button>
+            <button type="button" id="collRename" role="menuitem">Umbenennen</button>
+            <button type="button" id="collDelete" role="menuitem" class="danger">Löschen</button>
+            <hr>
+            <button type="button" id="shareList" role="menuitem">Liste teilen</button>
+            <button type="button" id="updatePrices" role="menuitem">Preise aktualisieren</button>
+            <button type="button" id="exportCsv" role="menuitem">CSV exportieren</button>
+            <button type="button" id="cmWantlist" role="menuitem">Wunschliste → Cardmarket</button>
+            <button type="button" id="cmSell" role="menuitem">Verkaufsliste teilen</button>
+            <hr>
+            <button type="button" id="exportBackup" role="menuitem">Backup speichern</button>
+            <label class="upload" for="importBackup" role="menuitem">Backup laden</label>
+          </div>
+        </div>
+        <input type="file" id="importBackup" class="visually-hidden" accept="application/json,.json">
       </div>
 
       <div class="stats">
         <div><strong id="statCards">0</strong><small>Karten</small></div>
         <div><strong id="statUnique">0</strong><small>Einträge</small></div>
         <div><strong id="statValue">0,00 €</strong><small id="statValueLabel">Gesamtwert</small></div>
-      </div>
-
-      <div class="add-row">
-        <button type="button" id="addManual" class="add-button">+ Karte manuell hinzufügen</button>
-        <button type="button" id="addSealed" class="add-button">+ Versiegeltes Produkt</button>
       </div>
 
       <div class="segmented coll-views" role="group" aria-label="Ansicht">
@@ -46,44 +61,49 @@
         <button type="button" id="weeklyBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
       </div>
 
-      <div class="filters" id="collectionFilters">
-        <label for="collectionSearch" class="visually-hidden">Sammlung durchsuchen</label>
-        <input type="search" id="collectionSearch" placeholder="Suchen: Name, Set-Code, Seltenheit" autocomplete="off">
+      <!-- Suche immer sichtbar, Filter und Sortierung erst auf Wunsch -->
+      <div id="collectionFilters" class="filters">
+        <div class="search-row">
+          <label for="collectionSearch" class="visually-hidden">Sammlung durchsuchen</label>
+          <input type="search" id="collectionSearch" placeholder="Karte suchen" autocomplete="off">
+          <button type="button" id="filterToggle" aria-expanded="false" aria-controls="filterBox"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg>Filter<span id="filterCount" class="count-badge" hidden></span></button>
+        </div>
+        <div id="filterBox" class="filter-box" hidden>
+          <label for="filterLanguage" class="visually-hidden">Nach Sprache filtern</label>
+          <select id="filterLanguage">
+            <option value="">Alle Sprachen</option>
+            <option value="DE">Deutsch</option>
+            <option value="EN">Englisch</option>
+            <option value="FR">Französisch</option>
+            <option value="IT">Italienisch</option>
+            <option value="ES">Spanisch</option>
+            <option value="PT">Portugiesisch</option>
+          </select>
 
-        <label for="filterLanguage" class="visually-hidden">Nach Sprache filtern</label>
-        <select id="filterLanguage">
-          <option value="">Alle Sprachen</option>
-          <option value="DE">Deutsch</option>
-          <option value="EN">Englisch</option>
-          <option value="FR">Französisch</option>
-          <option value="IT">Italienisch</option>
-          <option value="ES">Spanisch</option>
-          <option value="PT">Portugiesisch</option>
-        </select>
+          <label for="filterEdition" class="visually-hidden">Nach Auflage filtern</label>
+          <select id="filterEdition">
+            <option value="">Alle Auflagen</option>
+            <option value="first">1. Auflage</option>
+            <option value="unlimited">Unlimited</option>
+            <option value="limited">Limited Edition</option>
+          </select>
 
-        <label for="filterEdition" class="visually-hidden">Nach Auflage filtern</label>
-        <select id="filterEdition">
-          <option value="">Alle Auflagen</option>
-          <option value="first">1. Auflage</option>
-          <option value="unlimited">Unlimited</option>
-          <option value="limited">Limited Edition</option>
-        </select>
+          <label for="filterMark" class="visually-hidden">Nach Markierung filtern</label>
+          <select id="filterMark">
+            <option value="">Alle Markierungen</option>
+            <option value="trade">Zum Tauschen</option>
+            <option value="sell">Zu verkaufen</option>
+            <option value="none">Ohne Markierung</option>
+          </select>
 
-        <label for="filterMark" class="visually-hidden">Nach Markierung filtern</label>
-        <select id="filterMark">
-          <option value="">Alle Markierungen</option>
-          <option value="trade">Zum Tauschen</option>
-          <option value="sell">Zu verkaufen</option>
-          <option value="none">Ohne Markierung</option>
-        </select>
-
-        <label for="sortCollection" class="visually-hidden">Sortieren</label>
-        <select id="sortCollection">
-          <option value="date">Neueste zuerst</option>
-          <option value="name">Name A–Z</option>
-          <option value="value">Wert absteigend</option>
-          <option value="set">Set-Code</option>
-        </select>
+          <label for="sortCollection" class="visually-hidden">Sortieren</label>
+          <select id="sortCollection">
+            <option value="date">Neueste zuerst</option>
+            <option value="name">Name A–Z</option>
+            <option value="value">Wert absteigend</option>
+            <option value="set">Set-Code</option>
+          </select>
+        </div>
       </div>
 
       <ul id="collectionList"></ul>
@@ -194,16 +214,6 @@
         <ul id="archetypeProgress" class="progress-list"></ul>
       </div>
 
-      <div class="collection-actions">
-        <button type="button" id="shareList">Liste teilen</button>
-        <button type="button" id="updatePrices">Preise aktualisieren</button>
-        <button type="button" id="exportCsv">CSV exportieren</button>
-        <button type="button" id="cmWantlist">Wunschliste → Cardmarket</button>
-        <button type="button" id="cmSell">Verkaufsliste teilen</button>
-        <button type="button" id="exportBackup">Backup speichern</button>
-        <label class="upload" for="importBackup">Backup laden</label>
-        <input type="file" id="importBackup" class="visually-hidden" accept="application/json,.json">
-      </div>
       <p id="collectionStatus" aria-live="polite"></p>
     </section>
 

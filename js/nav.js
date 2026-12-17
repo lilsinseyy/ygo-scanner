@@ -1,6 +1,7 @@
 import { $, $$, byId, CONFIG, els, targetClosest } from './core.js';
 import { Events } from './events.js';
 import { load, save } from './store.js';
+import { initMenus } from './menu.js';
 
 /* ---------- Menü (Tabs) ----------
    Unten fünf Bereiche; „Scannen“ hat drei Unteransichten
@@ -26,6 +27,7 @@ export function showTab(name, { push = true } = {}) {
   $$('.tabbar [data-tab]').forEach((tab) => tab.setAttribute('aria-selected', String(tab.dataset.tab === group)));
   SCAN_SUBS.forEach((sub) => byId(`sub-${sub}`).setAttribute('aria-pressed', String(sub === name)));
   els.scanSwitch.hidden = group !== 'scan';
+  showPageTitle(group);
   els['tab-einstellungen'].classList.toggle('is-open', name === 'einstellungen');
   if (group === 'scan') lastScanSub = name;
   if (name !== 'einstellungen') lastMainTab = name;
@@ -39,6 +41,14 @@ export function showTab(name, { push = true } = {}) {
   if (push && location.hash !== `#${name}`) history.pushState(null, '', `#${name}`);
 }
 
+// Kopf: Bereichsname aus der (übersetzten) Menüleiste übernehmen; Einstellungen haben einen eigenen Kopf
+/** @param {string} group */
+function showPageTitle(group) {
+  els.appHeader.dataset.page = group;
+  els.appHeader.hidden = group === 'einstellungen';
+  els.pageTitle.textContent = $(`tab-${group}`)?.querySelector('span')?.textContent ?? '';
+}
+
 /** @param {string} name  Bereich mit Neuigkeiten */
 export function markNews(name) {
   if (!$(`panel-${name}`)?.hidden) return;
@@ -46,7 +56,9 @@ export function markNews(name) {
   $(`sub-${name}`)?.classList.add('has-news');
 }
 
+// Menüleiste, Unteransichten und Aufklappmenüs
 export function initTabs() {
+  initMenus();
   els.tabbar.addEventListener('click', (event) => {
     const tab = targetClosest(event, '[data-tab]');
     if (!tab) return;

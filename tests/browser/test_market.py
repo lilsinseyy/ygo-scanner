@@ -39,7 +39,7 @@ def test_kaufen_verkaufen_bilanz(new_app):
       quantity:2,price:5,purchase:5,language:'DE',condition:'NM',mark:'sell'})); saveCollection(c) })()""")
     assert (dm()["purchase"], dm()["quantity"]) == (4, 4)
 
-    pg.click('#collectionList button[data-action="edit"]')
+    app.entry_action(pg.locator(".card-entry").first, "edit")
     expect(pg.locator("#fPurchase")).to_have_value("4.00")
     expect(pg.locator("#fLocation")).to_have_value("Ordner 1, Seite 2")
     expect(pg.locator("#locationList option")).to_have_count(1)
@@ -48,7 +48,7 @@ def test_kaufen_verkaufen_bilanz(new_app):
     app.wait("getCollection().find(e => e.id === 'dm').location === 'Box Rot'")
 
     # verkaufen über „Verschieben“
-    pg.click('#collectionList button[data-action="move"]')
+    app.entry_action(pg.locator(".card-entry").first, "move")
     pg.click("#moveSell")
     pg.fill("#sellQty", "3")
     pg.fill("#sellPrice", "6")
@@ -71,10 +71,10 @@ def test_kaufen_verkaufen_bilanz(new_app):
 
     # Cardmarket-Listen mit englischen Namen und Setnamen
     pg.click("#viewList")
-    pg.click("#cmWantlist")
+    app.menu("#collectionMenu", "#cmWantlist")
     app.wait("window.__shared.length === 1")
     assert app.js("window.__shared.at(-1).text") == "2x Pot of Greed\n1x Blue-Eyes White Dragon (Legend of Blue Eyes White Dragon)"
-    pg.click("#cmSell")
+    app.menu("#collectionMenu", "#cmSell")
     app.wait("window.__shared.length === 2")
     assert app.js("window.__shared.at(-1).text.split('\\n').slice(0, 2)") == [
         "Zu verkaufen (1 Karte, ca. 5,00\xa0€):",

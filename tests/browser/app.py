@@ -134,6 +134,16 @@ class App:
         """Hauptbereich öffnen (scan, sammlung, decks, handel, spielen, einstellungen)."""
         self.page.click(f"#tab-{name}")
 
+    def menu(self, trigger, item):
+        """Aufklappmenü öffnen und einen Eintrag wählen – wie ein Nutzer (beide sind Selektoren)."""
+        self.page.click(trigger)
+        self.page.click(item)
+
+    def entry_action(self, entry, action):
+        """Bei einer Karte der Sammlungsliste (Locator) „⋯“ öffnen und edit/move/delete wählen."""
+        entry.locator("[aria-haspopup=menu]").click()
+        entry.locator(f"button[data-action={action}]").click()
+
 
 def json_route(route, data, status=200):
     route.fulfill(status=status, headers={"Access-Control-Allow-Origin": "*"},

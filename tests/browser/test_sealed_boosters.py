@@ -19,7 +19,7 @@ SETS = [{"set_name": "Zukunfts-Set", "set_code": "ZUK", "num_of_cards": 100, "tc
 def test_versiegelt_und_gegradet(app):
     pg = app.page
     app.tab("sammlung")
-    pg.click("#addSealed")
+    app.menu("#addMenu", "#addSealed")
     expect(pg.locator("#fNameLabel")).to_have_text("Produktname *")
     expect(pg.locator("#fProduct")).to_be_visible()
     expect(pg.locator("#fCode")).to_be_hidden()
@@ -33,7 +33,7 @@ def test_versiegelt_und_gegradet(app):
 
     # gegradete Karte zweimal, verschiedene Zertifikate → getrennte Einträge
     for cert in ["12345678", "87654321"]:
-        pg.click("#addManual")
+        app.menu("#addMenu", "#addManual")
         expect(pg.locator("#fCode")).to_be_visible()
         expect(pg.locator("#fProduct")).to_be_hidden()
         expect(pg.locator("#fGrade")).to_be_hidden()  # Note erst nach Wahl der Firma

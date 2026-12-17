@@ -51,9 +51,11 @@
         <button type="button" id="saveWarningClose">Später</button>
       </div>
     </div>
-    <header class="app-header">
+    <!-- Beim Scannen großes Logo, sonst schmale Leiste mit dem Namen des Bereichs (siehe showTab) -->
+    <header class="app-header" id="appHeader" data-page="scan">
       <h1>YGO SCANNER</h1>
       <p>Kartensammlung &amp; Echtheitsprüfung</p>
+      <span id="pageTitle" class="page-title" aria-hidden="true"></span>
       <button type="button" id="tab-einstellungen" class="settings-open" data-goto="einstellungen" aria-label="Einstellungen und Daten">
         <svg aria-hidden="true"><use href="#i-gear"/></svg>
       </button>

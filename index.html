@@ -79,9 +79,11 @@
         <button type="button" id="saveWarningClose">Später</button>
       </div>
     </div>
-    <header class="app-header">
+    <!-- Beim Scannen großes Logo, sonst schmale Leiste mit dem Namen des Bereichs (siehe showTab) -->
+    <header class="app-header" id="appHeader" data-page="scan">
       <h1>YGO SCANNER</h1>
       <p>Kartensammlung &amp; Echtheitsprüfung</p>
+      <span id="pageTitle" class="page-title" aria-hidden="true"></span>
       <button type="button" id="tab-einstellungen" class="settings-open" data-goto="einstellungen" aria-label="Einstellungen und Daten">
         <svg aria-hidden="true"><use href="#i-gear"/></svg>
       </button>
@@ -100,7 +102,7 @@
     </div>
 
     <div class="tab-panel" id="panel-scan" role="tabpanel" aria-labelledby="tab-scan">
-    <section class="scanner" aria-labelledby="scannerTitle">
+    <section class="panel scanner" aria-labelledby="scannerTitle">
       <h2 id="scannerTitle" class="visually-hidden">Scanner</h2>
       <div class="camera-wrap" id="cameraWrap">
         <video id="camera" autoplay playsinline muted aria-label="Kameravorschau"
@@ -163,7 +165,7 @@
 
     </section>
 
-    <section class="pagescan" id="pageScanSection" aria-labelledby="pageScanTitle" hidden>
+    <section class="panel pagescan" id="pageScanSection" aria-labelledby="pageScanTitle" hidden>
       <h2 id="pageScanTitle">Ordnerseite</h2>
       <p id="psStatus" class="hint" aria-live="polite"></p>
       <div id="psSetup">
@@ -173,7 +175,7 @@
           <span class="gcorner" data-pcorner="0"></span><span class="gcorner" data-pcorner="1"></span>
           <span class="gcorner" data-pcorner="2"></span><span class="gcorner" data-pcorner="3"></span>
         </div>
-        <button type="button" id="psRecognize" class="add-button">Karten erkennen</button>
+        <button type="button" id="psRecognize" class="primary wide">Karten erkennen</button>
       </div>
       <ol id="psResults" class="ps-results"></ol>
       <div id="psFooter" class="ps-footer" hidden>
@@ -184,7 +186,7 @@
       <button type="button" id="psClose">Schließen</button>
     </section>
 
-    <section class="result" aria-labelledby="resultTitle">
+    <section class="panel result" aria-labelledby="resultTitle">
       <h2 id="resultTitle">Analyseergebnis</h2>
       <div id="scoreCircle" aria-live="polite" aria-label="Echtheits-Score">--</div>
       <h3 id="statusText" aria-live="polite">Bereit zum Scannen</h3>
@@ -198,7 +200,7 @@
     </div>
 
     <div class="tab-panel" id="panel-preis" role="tabpanel" aria-labelledby="sub-preis" hidden>
-    <section class="price" aria-labelledby="priceTitle">
+    <section class="panel price" aria-labelledby="priceTitle">
       <h2 id="priceTitle">Preisrecherche</h2>
       <form id="priceForm">
         <label for="cardName">Kartenname</label>
@@ -218,8 +220,8 @@
         <button type="submit" id="priceButton">Preis suchen</button>
       </form>
       <div id="priceResult" aria-live="polite">Kein Preis abgefragt</div>
-      <button type="button" id="addFromPrice" class="add-button" hidden>+ Zur Sammlung hinzufügen</button>
-      <button type="button" id="addToDeck" class="add-button" hidden>+ Zu einem Deck hinzufügen</button>
+      <button type="button" id="addFromPrice" class="primary wide" hidden>+ Zur Sammlung hinzufügen</button>
+      <button type="button" id="addToDeck" class="wide" hidden>+ Zu einem Deck hinzufügen</button>
     </section>
 
     </div>
@@ -229,7 +231,7 @@
       <button type="button" id="viewAuth" aria-pressed="true">Echtheit</button>
       <button type="button" id="viewGrading" aria-pressed="false">Grading-Check</button>
     </div>
-    <section class="auth" id="authSection" aria-labelledby="authTitle">
+    <section class="panel auth" id="authSection" aria-labelledby="authTitle">
       <h2 id="authTitle">Echtheits-Check</h2>
       <p class="hint">Nimm die Karte in die Hand und gehe die Punkte durch. Je mehr du prüfst, desto aussagekräftiger das Ergebnis. Tipp: Eine sicher echte Karte zum Vergleich hilft enorm.</p>
       <div id="authReference" class="auth-reference" hidden></div>
@@ -238,7 +240,7 @@
       <button type="button" id="authReset">Checkliste zurücksetzen</button>
     </section>
 
-    <section class="grading" id="gradingSection" aria-labelledby="gradingTitle" hidden>
+    <section class="panel grading" id="gradingSection" aria-labelledby="gradingTitle" hidden>
       <h2 id="gradingTitle">Grading-Check</h2>
       <p class="hint">Misst die Zentrierung wie PSA: Rand links gegen rechts, oben gegen unten. Fotografiere die Karte gerade von oben auf dunklem Untergrund.</p>
       <div class="segmented" id="gradingSides" role="group" aria-label="Seite">
@@ -280,13 +282,13 @@
         <label>Oberfläche <select data-cond="surface"><option value="none">einwandfrei</option><option value="light">feine Kratzer</option><option value="clear">Kratzer / Knick</option></select></label>
       </div>
       <div id="gradingEstimate" class="grading-estimate" aria-live="polite"></div>
-      <button type="button" id="gradingSave" class="add-button">Ergebnis bei der Karte speichern</button>
+      <button type="button" id="gradingSave" class="primary wide">Ergebnis bei der Karte speichern</button>
     </section>
 
     </div>
 
     <div class="tab-panel" id="panel-sammlung" role="tabpanel" aria-labelledby="tab-sammlung" hidden>
-    <section class="collection" aria-labelledby="collectionTitle">
+    <section class="panel collection" aria-labelledby="collectionTitle">
       <h2 id="collectionTitle" class="visually-hidden">Sammlungen</h2>
 
       <div id="backupReminder" class="backup-reminder" role="status" hidden>
@@ -294,26 +296,41 @@
         <button type="button" id="backupReminderButton">Jetzt sichern</button>
       </div>
 
+      <!-- Sammlung wählen; „+“ fügt hinzu, „⋯“ verwaltet und exportiert (Menüs: js/menu.js) -->
       <div class="coll-picker">
-        <label for="collectionSelect">Sammlung</label>
+        <label for="collectionSelect" class="visually-hidden">Sammlung</label>
         <select id="collectionSelect"></select>
-        <button type="button" id="collectionMenu" aria-label="Sammlung verwalten" aria-expanded="false">⋯</button>
-      </div>
-      <div id="collectionMenuBox" class="coll-menu" hidden>
-        <button type="button" id="collNew">+ Neue Sammlung</button>
-        <button type="button" id="collRename">Umbenennen</button>
-        <button type="button" id="collDelete" class="danger">Löschen</button>
+        <div class="menu-wrap">
+          <button type="button" id="addMenu" class="icon-button" aria-label="Hinzufügen" aria-haspopup="menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <div class="pop-menu" role="menu" hidden>
+            <button type="button" id="addManual" role="menuitem">Karte manuell hinzufügen</button>
+            <button type="button" id="addSealed" role="menuitem">Versiegeltes Produkt</button>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button type="button" id="collectionMenu" class="icon-button" aria-label="Sammlung verwalten" aria-haspopup="menu" aria-expanded="false"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg></button>
+          <div id="collectionMenuBox" class="pop-menu" role="menu" hidden>
+            <button type="button" id="collNew" role="menuitem">Neue Sammlung</button>
+            <button type="button" id="collRename" role="menuitem">Umbenennen</button>
+            <button type="button" id="collDelete" role="menuitem" class="danger">Löschen</button>
+            <hr>
+            <button type="button" id="shareList" role="menuitem">Liste teilen</button>
+            <button type="button" id="updatePrices" role="menuitem">Preise aktualisieren</button>
+            <button type="button" id="exportCsv" role="menuitem">CSV exportieren</button>
+            <button type="button" id="cmWantlist" role="menuitem">Wunschliste → Cardmarket</button>
+            <button type="button" id="cmSell" role="menuitem">Verkaufsliste teilen</button>
+            <hr>
+            <button type="button" id="exportBackup" role="menuitem">Backup speichern</button>
+            <label class="upload" for="importBackup" role="menuitem">Backup laden</label>
+          </div>
+        </div>
+        <input type="file" id="importBackup" class="visually-hidden" accept="application/json,.json">
       </div>
 
       <div class="stats">
         <div><strong id="statCards">0</strong><small>Karten</small></div>
         <div><strong id="statUnique">0</strong><small>Einträge</small></div>
         <div><strong id="statValue">0,00 €</strong><small id="statValueLabel">Gesamtwert</small></div>
-      </div>
-
-      <div class="add-row">
-        <button type="button" id="addManual" class="add-button">+ Karte manuell hinzufügen</button>
-        <button type="button" id="addSealed" class="add-button">+ Versiegeltes Produkt</button>
       </div>
 
       <div class="segmented coll-views" role="group" aria-label="Ansicht">
@@ -333,44 +350,49 @@
         <button type="button" id="weeklyBannerClose" class="recap-banner-close" aria-label="Hinweis ausblenden">✕</button>
       </div>
 
-      <div class="filters" id="collectionFilters">
-        <label for="collectionSearch" class="visually-hidden">Sammlung durchsuchen</label>
-        <input type="search" id="collectionSearch" placeholder="Suchen: Name, Set-Code, Seltenheit" autocomplete="off">
+      <!-- Suche immer sichtbar, Filter und Sortierung erst auf Wunsch -->
+      <div id="collectionFilters" class="filters">
+        <div class="search-row">
+          <label for="collectionSearch" class="visually-hidden">Sammlung durchsuchen</label>
+          <input type="search" id="collectionSearch" placeholder="Karte suchen" autocomplete="off">
+          <button type="button" id="filterToggle" aria-expanded="false" aria-controls="filterBox"><svg class="ico" aria-hidden="true"><use href="#i-filter"/></svg>Filter<span id="filterCount" class="count-badge" hidden></span></button>
+        </div>
+        <div id="filterBox" class="filter-box" hidden>
+          <label for="filterLanguage" class="visually-hidden">Nach Sprache filtern</label>
+          <select id="filterLanguage">
+            <option value="">Alle Sprachen</option>
+            <option value="DE">Deutsch</option>
+            <option value="EN">Englisch</option>
+            <option value="FR">Französisch</option>
+            <option value="IT">Italienisch</option>
+            <option value="ES">Spanisch</option>
+            <option value="PT">Portugiesisch</option>
+          </select>
 
-        <label for="filterLanguage" class="visually-hidden">Nach Sprache filtern</label>
-        <select id="filterLanguage">
-          <option value="">Alle Sprachen</option>
-          <option value="DE">Deutsch</option>
-          <option value="EN">Englisch</option>
-          <option value="FR">Französisch</option>
-          <option value="IT">Italienisch</option>
-          <option value="ES">Spanisch</option>
-          <option value="PT">Portugiesisch</option>
-        </select>
+          <label for="filterEdition" class="visually-hidden">Nach Auflage filtern</label>
+          <select id="filterEdition">
+            <option value="">Alle Auflagen</option>
+            <option value="first">1. Auflage</option>
+            <option value="unlimited">Unlimited</option>
+            <option value="limited">Limited Edition</option>
+          </select>
 
-        <label for="filterEdition" class="visually-hidden">Nach Auflage filtern</label>
-        <select id="filterEdition">
-          <option value="">Alle Auflagen</option>
-          <option value="first">1. Auflage</option>
-          <option value="unlimited">Unlimited</option>
-          <option value="limited">Limited Edition</option>
-        </select>
+          <label for="filterMark" class="visually-hidden">Nach Markierung filtern</label>
+          <select id="filterMark">
+            <option value="">Alle Markierungen</option>
+            <option value="trade">Zum Tauschen</option>
+            <option value="sell">Zu verkaufen</option>
+            <option value="none">Ohne Markierung</option>
+          </select>
 
-        <label for="filterMark" class="visually-hidden">Nach Markierung filtern</label>
-        <select id="filterMark">
-          <option value="">Alle Markierungen</option>
-          <option value="trade">Zum Tauschen</option>
-          <option value="sell">Zu verkaufen</option>
-          <option value="none">Ohne Markierung</option>
-        </select>
-
-        <label for="sortCollection" class="visually-hidden">Sortieren</label>
-        <select id="sortCollection">
-          <option value="date">Neueste zuerst</option>
-          <option value="name">Name A–Z</option>
-          <option value="value">Wert absteigend</option>
-          <option value="set">Set-Code</option>
-        </select>
+          <label for="sortCollection" class="visually-hidden">Sortieren</label>
+          <select id="sortCollection">
+            <option value="date">Neueste zuerst</option>
+            <option value="name">Name A–Z</option>
+            <option value="value">Wert absteigend</option>
+            <option value="set">Set-Code</option>
+          </select>
+        </div>
       </div>
 
       <ul id="collectionList"></ul>
@@ -481,23 +503,13 @@
         <ul id="archetypeProgress" class="progress-list"></ul>
       </div>
 
-      <div class="collection-actions">
-        <button type="button" id="shareList">Liste teilen</button>
-        <button type="button" id="updatePrices">Preise aktualisieren</button>
-        <button type="button" id="exportCsv">CSV exportieren</button>
-        <button type="button" id="cmWantlist">Wunschliste → Cardmarket</button>
-        <button type="button" id="cmSell">Verkaufsliste teilen</button>
-        <button type="button" id="exportBackup">Backup speichern</button>
-        <label class="upload" for="importBackup">Backup laden</label>
-        <input type="file" id="importBackup" class="visually-hidden" accept="application/json,.json">
-      </div>
       <p id="collectionStatus" aria-live="polite"></p>
     </section>
 
     </div>
 
     <div class="tab-panel" id="panel-decks" role="tabpanel" aria-labelledby="tab-decks" hidden>
-    <section class="decks" aria-labelledby="decksTitle">
+    <section class="panel decks" aria-labelledby="decksTitle">
       <h2 id="decksTitle" class="visually-hidden">Decks</h2>
       <div class="segmented" role="group" aria-label="Ansicht">
         <button type="button" id="viewDecks" aria-pressed="true">Meine Decks</button>
@@ -580,7 +592,7 @@
       <button type="button" id="viewBooster" aria-pressed="false">Booster</button>
     </div>
 
-    <section class="trade" id="tradeSection" aria-labelledby="tradeTitle">
+    <section class="panel trade" id="tradeSection" aria-labelledby="tradeTitle">
       <h2 id="tradeTitle">Tausch-Rechner</h2>
       <div class="trade-side">
         <div class="trade-head"><h3>Ich gebe</h3><strong id="tradeGiveTotal">0,00 €</strong></div>
@@ -637,7 +649,7 @@
       <ul id="spareList" class="mover-list spare-list"></ul>
     </section>
 
-    <section class="trade shop" id="shopSection" aria-labelledby="shopTitle" hidden>
+    <section class="panel trade shop" id="shopSection" aria-labelledby="shopTitle" hidden>
       <h2 id="shopTitle">Einkaufs-Rechner</h2>
       <p class="hint">Für Börse und Flohmarkt: Karten des Verkäufers erfassen, seinen Preis eingeben – die App vergleicht mit Cardmarket.</p>
       <button type="button" id="shopSeries" class="primary shop-series"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Stapel scannen</button>
@@ -664,7 +676,7 @@
       <p class="hint">Preise sind Cardmarket-Durchschnitte – Zustand, Auflage und Sprache können viel ausmachen. Beim Kauf wird der bezahlte Preis als Einkaufspreis gespeichert.</p>
     </section>
 
-    <section class="booster" id="boosterSection" aria-labelledby="boosterTitle" hidden>
+    <section class="panel booster" id="boosterSection" aria-labelledby="boosterTitle" hidden>
       <h2 id="boosterTitle">Booster öffnen</h2>
       <div id="openingLive"></div>
       <form id="openingForm" class="opening-form">
@@ -682,7 +694,7 @@
             <input type="number" id="openingCost" min="0" step="0.01" inputmode="decimal" placeholder="z. B. 4,50">
           </div>
         </div>
-        <button type="submit" class="add-button"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Öffnung starten</button>
+        <button type="submit" class="primary wide"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Öffnung starten</button>
       </form>
       <h3 id="openingHistoryTitle" hidden>Bisherige Öffnungen</h3>
       <div id="openingHistory"></div>
@@ -698,7 +710,7 @@
       <button type="button" id="viewDuel" aria-pressed="false">Duell &amp; Turnier</button>
     </div>
 
-    <section class="game" id="gameSection" aria-labelledby="gameTitle">
+    <section class="panel game" id="gameSection" aria-labelledby="gameTitle">
       <h2 id="gameTitle">Kartenduell</h2>
       <div id="gameSetup">
         <div class="quiz-teaser">
@@ -741,7 +753,7 @@
         <label for="gameField">Spielfeld</label>
         <select id="gameField"></select>
         <p id="gameSetupInfo" class="hint" aria-live="polite"></p>
-        <button type="button" id="gameStart" class="add-button">Spiel starten</button>
+        <button type="button" id="gameStart" class="primary wide">Spiel starten</button>
       </div>
       <div id="gameBoard" hidden>
         <p id="gameScore" class="game-score"></p>
@@ -757,7 +769,7 @@
       </div>
     </section>
 
-    <section class="duel" id="duelSection" aria-labelledby="duelTitle" hidden>
+    <section class="panel duel" id="duelSection" aria-labelledby="duelTitle" hidden>
       <h2 id="duelTitle">Duell</h2>
       <div class="lp-grid">
         <div class="lp-player">
@@ -813,7 +825,7 @@
       <h2 id="settingsTitle">Einstellungen &amp; Daten</h2>
     </div>
 
-    <section class="settings-group" aria-labelledby="settingsLookTitle">
+    <section class="panel settings-group" aria-labelledby="settingsLookTitle">
       <h2 id="settingsLookTitle">Darstellung &amp; Töne</h2>
       <h3 class="backup-sub">Design</h3>
       <button type="button" id="themeButton" class="settings-row" aria-pressed="false">Hell / Dunkel umschalten</button>
@@ -851,7 +863,7 @@
 
     </section>
 
-    <section class="settings-group" aria-labelledby="settingsScanTitle">
+    <section class="panel settings-group" aria-labelledby="settingsScanTitle">
       <h2 id="settingsScanTitle">Scannen</h2>
       <h3 class="backup-sub">Fotoqualität beim Scannen</h3>
       <label for="photoQuality" class="visually-hidden">Fotoqualität</label>
@@ -860,7 +872,7 @@
 
     </section>
 
-    <section class="backup" aria-labelledby="backupTitle">
+    <section class="panel backup" aria-labelledby="backupTitle">
       <h2 id="backupTitle">Datensicherung</h2>
       <p id="backupStatus" class="backup-status">Noch keine Sicherung außerhalb der App.</p>
       <p class="hint">Deine Daten liegen nur auf diesem Gerät. Sichere sie regelmäßig – z. B. in Google Drive oder per Mail an dich selbst. Das Backup enthält alle Sammlungen, die Wunschliste, Decks, deine Kartenfotos, deinen Spielstand und die Historie.</p>
@@ -884,7 +896,7 @@
     </section>
 
 
-    <section class="cloud" id="cloudSection" aria-labelledby="cloudTitle" hidden>
+    <section class="panel cloud" id="cloudSection" aria-labelledby="cloudTitle" hidden>
       <h2 id="cloudTitle">Sicherung bei Google</h2>
       <h3 class="backup-sub">Google Drive</h3>
       <p id="driveStatus" class="hint" aria-live="polite"></p>
@@ -901,7 +913,7 @@
     </section>
 
 
-    <section class="settings-group" aria-labelledby="settingsHelpTitle">
+    <section class="panel settings-group" aria-labelledby="settingsHelpTitle">
       <h2 id="settingsHelpTitle">Hilfe &amp; Infos</h2>
       <button type="button" id="tourButton" class="settings-row">Einführung ansehen</button>
     <details class="history settings-more">
@@ -920,7 +932,7 @@
     </details>
 
       <div class="settings-about">
-      <p data-no-i18n>YGO Scanner – Version 2.22</p>
+      <p data-no-i18n>YGO Scanner – Version 2.23</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
       </div>
@@ -1344,7 +1356,7 @@
 
       <div class="dialog-actions">
         <button type="button" id="cancelDialog">Abbrechen</button>
-        <button type="submit" id="saveCard">Speichern</button>
+        <button type="submit" id="saveCard" class="primary">Speichern</button>
       </div>
     </form>
   </dialog>

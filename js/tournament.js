@@ -220,7 +220,7 @@ function renderTourneySetup(box) {
     ? _t('Verlierer scheiden aus. Bei {0} Spielern: {1} Runden.', n, koRoundCount(n))
     : _t('Alle spielen gegen alle. Bei {0} Spielern: {1} Runden, {2} Spiele. Sieg 3 Punkte, Unentschieden 1.', n, n < 2 ? 0 : n - 1 + (n % 2), (n * (n - 1)) / 2);
   box.append(form, chips, format, el('p', info, { class: 'hint' }),
-    withIcon(el('button', _t('Auslosen & starten'), { type: 'button', class: 'add-button', 'data-tourney-start': '1' }), 'dice'));
+    withIcon(el('button', _t('Auslosen & starten'), { type: 'button', class: 'primary wide', 'data-tourney-start': '1' }), 'dice'));
 }
 
 /** @param {Match} m @param {number} r @param {number} i */

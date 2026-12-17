@@ -1,19 +1,5 @@
 /* Kamera, Scan-Ergebnis, Serien-Scan, Seiten-Scan, Verlauf, Fehlerbericht. */
 
-/* ---------- Karten-Sektionen ---------- */
-
-.scanner,
-.result,
-.pagescan {
-  padding: 16px;
-  box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / 0.05);
-  position: relative;
-  background: var(--panel);
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background-clip: padding-box;
-}
-
 /* ---------- Scanner ---------- */
 
 .camera-wrap {
@@ -281,31 +267,6 @@
   font: inherit;
   min-height: 40px;
   font-size: 0.9rem;
-}
-
-/* Bereiche als Kartenrahmen: goldene Kante, innere Linie, leichter Glanz */
-
-.scanner::before,
-.result::before,
-.pagescan::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  border-radius: 17px;
-  background: var(--gold);
-  opacity: 0.85;
-}
-
-.scanner::after,
-.result::after,
-.pagescan::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid rgb(224 178 79 / 0.18);
-  border-radius: 12px;
-  pointer-events: none;
 }
 
 #scanButton {
@@ -609,7 +570,6 @@
   width: 100%;
   margin-top: 10px;
   font-size: 0.85rem;
-  border-style: dashed;
 }
 
 .scan-report-summary {

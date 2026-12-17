@@ -92,6 +92,14 @@ function renderStats() {
   els.shareList.disabled = !hasEntries;
 }
 
+// Am Filter-Knopf: wie viele Filter gerade wirken (Sortierung zählt mit, wenn nicht „Neueste zuerst“)
+function showFilterCount() {
+  const active = [els.filterLanguage.value, els.filterEdition.value, els.filterMark.value, els.sortCollection.value !== 'date']
+    .filter(Boolean).length;
+  els.filterCount.textContent = String(active);
+  els.filterCount.hidden = active === 0;
+}
+
 /* Große Sammlungen: nur eine Seite zeichnen, der Rest kommt beim Herunterscrollen dazu */
 const COLLECTION_PAGE = 60;
 
@@ -121,6 +129,7 @@ export function renderCollection() {
     collectionShown = COLLECTION_PAGE;
   }
   collectionPage = { list, ace, gameProfile };
+  showFilterCount();
 
   if (!list.length) {
     const empty = entriesInView().length === 0
@@ -246,16 +255,27 @@ function entryValueBox(e) {
   return value;
 }
 
+// Unter jeder Karte: Anzahl ändern, rechts „⋯“ mit Bearbeiten/Verschieben/Löschen.
+// Auf der Wunschliste bleibt „Habe ich ✓“ sichtbar – dort ist das die Hauptaktion.
 /** @param {CollectionEntry} e */
 function entryActions(e) {
+  const wish = e.collectionId === WISHLIST;
+  /** @param {string} label @param {string} action @param {Record<string, string>} [extra] */
+  const item = (label, action, extra = {}) => el('button', label, { type: 'button', role: 'menuitem', 'data-action': action, 'data-id': e.id, ...extra });
+  const menu = el('div', null, { class: 'pop-menu', role: 'menu', hidden: '' });
+  menu.append(item(_t('Bearbeiten'), 'edit'), ...(wish ? [] : [item(_t('Verschieben'), 'move')]), item(_t('Löschen'), 'delete', { class: 'danger' }));
+  const more = el('div', null, { class: 'menu-wrap' });
+  more.append(withIcon(el('button', null, {
+    type: 'button', class: 'icon-button quiet', 'aria-label': _t('Aktionen für {0}', e.name), 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+  }), 'more'), menu);
+
   const actions = el('div', null, { class: 'card-actions' });
   actions.append(
     el('button', '−', { type: 'button', 'data-action': 'dec', 'data-id': e.id, 'aria-label': _t('Anzahl von {0} verringern', e.name) }),
     el('span', String(e.quantity), { class: 'qty', 'aria-label': _t('Anzahl') }),
     el('button', '+', { type: 'button', 'data-action': 'inc', 'data-id': e.id, 'aria-label': _t('Anzahl von {0} erhöhen', e.name) }),
-    el('button', _t('Bearbeiten'), { type: 'button', 'data-action': 'edit', 'data-id': e.id }),
-    el('button', e.collectionId === WISHLIST ? _t('Habe ich ✓') : _t('Verschieben'), { type: 'button', 'data-action': 'move', 'data-id': e.id }),
-    el('button', _t('Löschen'), { type: 'button', 'data-action': 'delete', 'data-id': e.id, class: 'danger' }),
+    ...(wish ? [el('button', _t('Habe ich ✓'), { type: 'button', 'data-action': 'move', 'data-id': e.id })] : []),
+    more,
   );
   return actions;
 }
@@ -343,7 +363,6 @@ function openCollDialog(mode) {
   els.collDialogTitle.textContent = mode === 'new' ? _t('Neue Sammlung') : _t('Sammlung umbenennen');
   els.collName.value = mode === 'new' ? '' : collectionName(session.activeCollection);
   els.collError.textContent = '';
-  els.collectionMenuBox.hidden = true;
   els.collDialog.showModal();
   els.collName.focus();
 }
@@ -378,7 +397,6 @@ function handleCollSubmit(event) {
 }
 
 function deleteActiveCollection() {
-  els.collectionMenuBox.hidden = true;
   // Feste Sammlungen: erklären statt still nichts zu tun
   const why = {
     [ALL]: _t('„Alle Sammlungen“ ist nur eine Ansicht. Wähle oben die Sammlung, die du löschen willst.'),
@@ -421,12 +439,11 @@ export function initCollection() {
   els.collectionSelect.addEventListener('change', () => {
     session.activeCollection = els.collectionSelect.value;
     save(CONFIG.storage.activeCollection, session.activeCollection);
-    els.collectionMenuBox.hidden = true;
     renderCollection();
   });
-  els.collectionMenu.addEventListener('click', () => {
-    els.collectionMenuBox.hidden = !els.collectionMenuBox.hidden;
-    els.collectionMenu.setAttribute('aria-expanded', String(!els.collectionMenuBox.hidden));
+  els.filterToggle.addEventListener('click', () => {
+    els.filterBox.hidden = !els.filterBox.hidden;
+    els.filterToggle.setAttribute('aria-expanded', String(!els.filterBox.hidden));
   });
   els.collNew.addEventListener('click', () => openCollDialog('new'));
   els.collRename.addEventListener('click', () => openCollDialog('rename'));

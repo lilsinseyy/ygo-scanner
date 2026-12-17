@@ -64,7 +64,7 @@ def test_wert_verlauf_und_preisalarm(app):
     expect(pg.locator("#valueChart svg")).to_have_count(1)
 
     pg.click("#viewList")
-    pg.click("#updatePrices")
+    app.menu("#collectionMenu", "#updatePrices")
     expect(pg.locator("#collectionStatus")).to_contain_text("aktualisiert")
     pg.click("#viewValue")
     expect(pg.locator("#winners")).to_contain_text(re.compile(r"Dunkler Magier\s*4,00\xa0€ → 5,00\xa0€ · 2×\s*\+2,00\xa0€"))
@@ -74,7 +74,7 @@ def test_wert_verlauf_und_preisalarm(app):
     # Wunschpreis im Dialog ändern
     pg.select_option("#collectionSelect", "wishlist")
     pg.click("#viewList")
-    pg.click('#collectionList button[data-action="edit"]')
+    app.entry_action(pg.locator(".card-entry").first, "edit")
     expect(pg.locator("#fTarget")).to_be_visible()
     expect(pg.locator("#fTarget")).to_have_value("1.00")
     pg.fill("#fTarget", "0.5")

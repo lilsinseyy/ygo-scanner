@@ -5,7 +5,7 @@
       <button type="button" id="viewBooster" aria-pressed="false">Booster</button>
     </div>
 
-    <section class="trade" id="tradeSection" aria-labelledby="tradeTitle">
+    <section class="panel trade" id="tradeSection" aria-labelledby="tradeTitle">
       <h2 id="tradeTitle">Tausch-Rechner</h2>
       <div class="trade-side">
         <div class="trade-head"><h3>Ich gebe</h3><strong id="tradeGiveTotal">0,00 €</strong></div>
@@ -62,7 +62,7 @@
       <ul id="spareList" class="mover-list spare-list"></ul>
     </section>
 
-    <section class="trade shop" id="shopSection" aria-labelledby="shopTitle" hidden>
+    <section class="panel trade shop" id="shopSection" aria-labelledby="shopTitle" hidden>
       <h2 id="shopTitle">Einkaufs-Rechner</h2>
       <p class="hint">Für Börse und Flohmarkt: Karten des Verkäufers erfassen, seinen Preis eingeben – die App vergleicht mit Cardmarket.</p>
       <button type="button" id="shopSeries" class="primary shop-series"><svg class="ico" aria-hidden="true"><use href="#i-camera"/></svg>Stapel scannen</button>
@@ -89,7 +89,7 @@
       <p class="hint">Preise sind Cardmarket-Durchschnitte – Zustand, Auflage und Sprache können viel ausmachen. Beim Kauf wird der bezahlte Preis als Einkaufspreis gespeichert.</p>
     </section>
 
-    <section class="booster" id="boosterSection" aria-labelledby="boosterTitle" hidden>
+    <section class="panel booster" id="boosterSection" aria-labelledby="boosterTitle" hidden>
       <h2 id="boosterTitle">Booster öffnen</h2>
       <div id="openingLive"></div>
       <form id="openingForm" class="opening-form">
@@ -107,7 +107,7 @@
             <input type="number" id="openingCost" min="0" step="0.01" inputmode="decimal" placeholder="z. B. 4,50">
           </div>
         </div>
-        <button type="submit" class="add-button"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Öffnung starten</button>
+        <button type="submit" class="primary wide"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg>Öffnung starten</button>
       </form>
       <h3 id="openingHistoryTitle" hidden>Bisherige Öffnungen</h3>
       <div id="openingHistory"></div>
