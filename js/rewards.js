@@ -151,6 +151,37 @@ export const FRAMES = [
   { id: 'platinum', label: _t('Platin'), need: _t('Rang Großmeister'), ok: atRank('Großmeister') },
   { id: 'cosmic', label: _t('Sternenstaub'), need: _t('Rang Himmelsdrache'), ok: atRank('Himmelsdrache') },
   { id: 'divine', label: _t('Göttlich'), need: _t('Rang Duellgott'), ok: atRank('Duellgott') },
+  { id: 'bronze', label: _t('Bronze'), need: _t('erster Sieg'), ok: (p) => p.wins >= 1 },
+  { id: 'silver', label: _t('Silber'), need: _t('10 Siege'), ok: (p) => p.wins >= 10 },
+  { id: 'emerald', label: _t('Smaragd'), need: _t('25 Siege'), ok: (p) => p.wins >= 25 },
+  { id: 'ruby', label: _t('Rubin'), need: _t('50 Siege'), ok: (p) => p.wins >= 50 },
+  { id: 'sapphire', label: _t('Saphir'), need: _t('100 Siege'), ok: (p) => p.wins >= 100 },
+  { id: 'frost', label: _t('Frost'), need: _t('10 Missionen erfüllt'), ok: (p) => p.missionsDone >= 10 },
+  { id: 'heavenly', label: _t('Himmelslicht'), need: _t('Titel Himmelsbote'), ok: race('Fairy', 20) },
+  { id: 'bones', label: _t('Knochenrand'), need: _t('Titel Totenbeschwörer'), ok: race('Zombie', 20) },
+  { id: 'hellfire', label: _t('Höllenfeuer'), need: _t('Titel Herr der Unterwelt'), ok: race('Fiend', 20) },
+  { id: 'shieldwall', label: _t('Schildwall'), need: _t('Titel Kriegsherr'), ok: race('Warrior', 20) },
+  { id: 'claws', label: _t('Krallen'), need: _t('Titel Bestienzähmer'), ok: races(['Beast', 'Beast-Warrior', 'Winged Beast'], 20) },
+  { id: 'granite', label: _t('Granit'), need: _t('Titel Felsenfest'), ok: race('Rock', 20) },
+  { id: 'amber', label: _t('Bernstein'), need: _t('Titel Urzeitjäger'), ok: races(['Dinosaur', 'Reptile'], 20) },
+  { id: 'psi', label: _t('Psi-Welle'), need: _t('Titel Gedankenleser'), ok: races(['Psychic', 'Cyberse'], 20) },
+  { id: 'neon', label: _t('Neon'), need: _t('25 Spiele'), ok: (p) => p.games >= 25 },
+  { id: 'prism', label: _t('Prisma'), need: _t('5 perfekte Spiele'), ok: (p) => p.perfect >= 5 },
+  { id: 'highvolt', label: _t('Hochspannung'), need: _t('50 Runden über die ATK gewonnen'), ok: stat('atk', 50) },
+  { id: 'bulwark', label: _t('Bollwerk'), need: _t('30 Runden über die DEF gewonnen'), ok: stat('def', 30) },
+  { id: 'starsign', label: _t('Sternbild'), need: _t('30 Runden über die Stufe gewonnen'), ok: stat('lv', 30) },
+  { id: 'goldcoin', label: _t('Goldmünze'), need: _t('30 Runden über den Preis gewonnen'), ok: stat('price', 30) },
+  { id: 'thorns', label: _t('Dornen'), need: _t('10 Fallen ausgelöst'), ok: (p) => p.trapsTriggered >= 10 },
+  { id: 'counter', label: _t('Konter'), need: _t('10 Rettungen durch Konterfallen'), ok: (p) => p.counterSaves >= 10 },
+  { id: 'sakura', label: _t('Kirschblüte'), need: _t('20 Missionen erfüllt'), ok: (p) => p.missionsDone >= 20 },
+  { id: 'bubbles', label: _t('Seifenblasen'), need: _t('5 Wochenmissionen erfüllt'), ok: (p) => p.weekliesDone >= 5 },
+  { id: 'aurora', label: _t('Polarlicht'), need: _t('25 Wochenmissionen erfüllt'), ok: (p) => p.weekliesDone >= 25 },
+  { id: 'magma', label: _t('Magma'), need: _t('15 Siege in Folge'), ok: (p) => p.bestStreak >= 15 },
+  { id: 'sunwreath', label: _t('Sonnenkranz'), need: _t('Rang Legende'), ok: atRank('Legende') },
+  { id: 'eclipse', label: _t('Finsternis'), need: _t('Rang Ewiger Pharao'), ok: atRank('Ewiger Pharao') },
+  { id: 'skyrider', label: _t('Drachenreiter'), need: _t('Rang Himmelsdrache'), ok: atRank('Himmelsdrache') },
+  { id: 'eye', label: _t('Millenniumsauge'), need: _t('Rang Millenniums-Hüter'), ok: atRank('Millenniums-Hüter') },
+  { id: 'crown', label: _t('Krone'), need: _t('500 Siege'), ok: (p) => p.wins >= 500 },
 ];
 /** @type {Unlock[]} */
 export const BACKS = [
@@ -169,6 +200,37 @@ export const BACKS = [
   { id: 'circuit', label: _t('Schaltkreis'), need: _t('Titel Gedankenleser'), ok: races(['Psychic', 'Cyberse'], 20) },
   { id: 'crystal', label: _t('Kristallgitter'), need: _t('10 perfekte Spiele'), ok: (p) => p.perfect >= 10 },
   { id: 'lotus', label: _t('Lotusblüte'), need: _t('50 Missionen erfüllt'), ok: (p) => p.missionsDone >= 50 },
+  { id: 'checker', label: _t('Schachbrett'), need: _t('25 Spiele'), ok: (p) => p.games >= 25 },
+  { id: 'tartan', label: _t('Schottenkaro'), need: _t('50 Spiele'), ok: (p) => p.games >= 50 },
+  { id: 'honey', label: _t('Honigwaben'), need: _t('15 Missionen erfüllt'), ok: (p) => p.missionsDone >= 15 },
+  { id: 'seigaiha', label: _t('Seigaiha'), need: _t('10 Wochenmissionen erfüllt'), ok: (p) => p.weekliesDone >= 10 },
+  { id: 'sunburst', label: _t('Sonnenstrahlen'), need: _t('Rang Lehrling'), ok: atRank('Lehrling') },
+  { id: 'vortex', label: _t('Wirbel'), need: _t('Rang Duellant'), ok: atRank('Duellant') },
+  { id: 'galaxy', label: _t('Galaxie'), need: _t('Rang Champion'), ok: atRank('Champion') },
+  { id: 'snow', label: _t('Schneegestöber'), need: _t('Rang Veteran'), ok: atRank('Veteran') },
+  { id: 'embers', label: _t('Glutnest'), need: _t('Titel Feuerteufel'), ok: race('Pyro', 20) },
+  { id: 'bubbles', label: _t('Lagune'), need: _t('Titel Herrscher der Tiefe'), ok: races(['Aqua', 'Fish', 'Sea Serpent'], 20) },
+  { id: 'sakura', label: _t('Kirschblüten'), need: _t('Titel Naturgeist'), ok: races(['Plant', 'Insect'], 20) },
+  { id: 'aurora', label: _t('Polarlicht'), need: _t('25 Wochenmissionen erfüllt'), ok: (p) => p.weekliesDone >= 25 },
+  { id: 'neon', label: _t('Neonraster'), need: _t('200 Spiele'), ok: (p) => p.games >= 200 },
+  { id: 'prism', label: _t('Prisma'), need: _t('5 perfekte Spiele'), ok: (p) => p.perfect >= 5 },
+  { id: 'glyphs', label: _t('Glyphenstein'), need: _t('200 Zauber eingesetzt'), ok: (p) => p.spellsUsed >= 200 },
+  { id: 'dragoneye', label: _t('Drachenauge'), need: _t('Titel Drachenbändiger'), ok: race('Dragon', 20) },
+  { id: 'moon', label: _t('Vollmond'), need: _t('Titel Totenbeschwörer'), ok: race('Zombie', 20) },
+  { id: 'eclipse', label: _t('Finsternis'), need: _t('Rang Ewiger Pharao'), ok: atRank('Ewiger Pharao') },
+  { id: 'compass', label: _t('Kompassrose'), need: _t('30 Runden über die Stufe gewonnen'), ok: stat('lv', 30) },
+  { id: 'clock', label: _t('Uhrwerk'), need: _t('1.000 Spiele'), ok: (p) => p.games >= 1000 },
+  { id: 'fan', label: _t('Kartenfächer'), need: _t('30 Runden über den Preis gewonnen'), ok: stat('price', 30) },
+  { id: 'scales', label: _t('Goldschuppen'), need: _t('Rang Elite-Duellant'), ok: atRank('Elite-Duellant') },
+  { id: 'leopard', label: _t('Leopard'), need: _t('Titel Bestienzähmer'), ok: races(['Beast', 'Beast-Warrior', 'Winged Beast'], 20) },
+  { id: 'stained', label: _t('Buntglas'), need: _t('Titel Himmelsbote'), ok: race('Fairy', 20) },
+  { id: 'harlequin', label: _t('Harlekin'), need: _t('3 Unentschieden'), ok: (p) => p.draws >= 3 },
+  { id: 'dungeon', label: _t('Kerker'), need: _t('50 Fallen ausgelöst'), ok: (p) => p.trapsTriggered >= 50 },
+  { id: 'cyclone', label: _t('Wirbelsturm'), need: _t('Titel Sturmbringer'), ok: race('Thunder', 20) },
+  { id: 'heart', label: _t('Herzschlag'), need: _t('10 Rettungen durch Konterfallen'), ok: (p) => p.counterSaves >= 10 },
+  { id: 'rainbow', label: _t('Regenbogen'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
+  { id: 'cartouche', label: _t('Kartusche'), need: _t('Rang König der Spiele'), ok: atRank('König der Spiele') },
+  { id: 'blackhole', label: _t('Schwarzes Loch'), need: _t('Rang Millenniums-Hüter'), ok: atRank('Millenniums-Hüter') },
 ];
 /** @type {Unlock[]} */
 const FIELDS = [
@@ -184,6 +246,38 @@ const FIELDS = [
   { id: 'sky', label: _t('Wolkenreich'), need: _t('Titel Himmelsbote'), ok: race('Fairy', 20) },
   { id: 'cyber', label: _t('Cyberraum'), need: _t('200 Spiele'), ok: (p) => p.games >= 200 },
   { id: 'throne', label: _t('Thronsaal'), need: _t('Rang Millenniums-Hüter'), ok: atRank('Millenniums-Hüter') },
+  { id: 'meadow', label: _t('Blumenwiese'), need: _t('10 Missionen erfüllt'), ok: (p) => p.missionsDone >= 10 },
+  { id: 'beach', label: _t('Strand bei Nacht'), need: _t('20 Missionen erfüllt'), ok: (p) => p.missionsDone >= 20 },
+  { id: 'jungle', label: _t('Dschungel'), need: _t('75 Missionen erfüllt'), ok: (p) => p.missionsDone >= 75 },
+  { id: 'canyon', label: _t('Schlucht'), need: _t('120 Missionen erfüllt'), ok: (p) => p.missionsDone >= 120 },
+  { id: 'swamp', label: _t('Sumpf'), need: _t('Titel Totenbeschwörer'), ok: race('Zombie', 20) },
+  { id: 'graveyard', label: _t('Friedhof'), need: _t('3 Unentschieden'), ok: (p) => p.draws >= 3 },
+  { id: 'colosseum', label: _t('Kolosseum'), need: _t('Titel Kriegsherr'), ok: race('Warrior', 20) },
+  { id: 'dojo', label: _t('Dojo'), need: _t('50 Siege'), ok: (p) => p.wins >= 50 },
+  { id: 'library', label: _t('Zauberbibliothek'), need: _t('Titel Hexenmeister'), ok: race('Spellcaster', 20) },
+  { id: 'lab', label: _t('Labor'), need: _t('Titel Maschinist'), ok: race('Machine', 20) },
+  { id: 'dragonlair', label: _t('Drachenhort'), need: _t('Titel Drachenbändiger'), ok: race('Dragon', 20) },
+  { id: 'underworld', label: _t('Unterwelt'), need: _t('Titel Herr der Unterwelt'), ok: race('Fiend', 20) },
+  { id: 'heaven', label: _t('Himmelstor'), need: _t('Rang Legende'), ok: atRank('Legende') },
+  { id: 'zengarden', label: _t('Zen-Garten'), need: _t('5 perfekte Spiele'), ok: (p) => p.perfect >= 5 },
+  { id: 'polarnight', label: _t('Polarnacht'), need: _t('Rang Veteran'), ok: atRank('Veteran') },
+  { id: 'nebula', label: _t('Nebelwelt'), need: _t('Rang Champion'), ok: atRank('Champion') },
+  { id: 'space', label: _t('Weltall'), need: _t('Rang Großmeister'), ok: atRank('Großmeister') },
+  { id: 'moon', label: _t('Mondlandschaft'), need: _t('300 Spiele'), ok: (p) => p.games >= 300 },
+  { id: 'sunset', label: _t('Sonnenuntergang'), need: _t('10 Siege in Folge'), ok: (p) => p.bestStreak >= 10 },
+  { id: 'stormplain', label: _t('Sturmebene'), need: _t('Titel Sturmbringer'), ok: race('Thunder', 20) },
+  { id: 'reef', label: _t('Korallenriff'), need: _t('Titel Herrscher der Tiefe'), ok: races(['Aqua', 'Fish', 'Sea Serpent'], 20) },
+  { id: 'crystalmine', label: _t('Kristallmine'), need: _t('Titel Felsenfest'), ok: race('Rock', 20) },
+  { id: 'lavalake', label: _t('Lavasee'), need: _t('Titel Feuerteufel'), ok: race('Pyro', 20) },
+  { id: 'ruins', label: _t('Ruinen'), need: _t('Titel Urzeitjäger'), ok: races(['Dinosaur', 'Reptile'], 20) },
+  { id: 'datastream', label: _t('Datenstrom'), need: _t('Titel Gedankenleser'), ok: races(['Psychic', 'Cyberse'], 20) },
+  { id: 'casino', label: _t('Spielsalon'), need: _t('30 Runden über den Preis gewonnen'), ok: stat('price', 30) },
+  { id: 'chessboard', label: _t('Schachfeld'), need: _t('30 Runden über die Stufe gewonnen'), ok: stat('lv', 30) },
+  { id: 'fortress', label: _t('Festung'), need: _t('30 Runden über die DEF gewonnen'), ok: stat('def', 30) },
+  { id: 'battlefield', label: _t('Schlachtfeld'), need: _t('50 Runden über die ATK gewonnen'), ok: stat('atk', 50) },
+  { id: 'market', label: _t('Marktplatz'), need: _t('10 Runden mit Karten unter 1 € gewonnen'), ok: (p) => p.cheapWins >= 10 },
+  { id: 'rainbow', label: _t('Regenbogenbrücke'), need: _t('Rang Pharao'), ok: atRank('Pharao') },
+  { id: 'eclipse', label: _t('Sonnenfinsternis'), need: _t('Rang Ewiger Pharao'), ok: atRank('Ewiger Pharao') },
 ];
 
 // Spiel-Belohnungen stehen in der Liste vorn – egal, wer sich vorher eingetragen hat
@@ -425,6 +519,19 @@ export function addRewardPreview(title, list, render) {
   extraPreviews.push([title, list, render]);
 }
 
+// Über 200 Vorschauen, die meisten animiert: nur die sichtbaren laufen (spart Akku, ruckelt nicht)
+/** @type {IntersectionObserver | null} */
+let previewObserver = null;
+/** @param {HTMLElement} wrap */
+function pauseOffscreen(wrap) {
+  if (!('IntersectionObserver' in window)) return;
+  previewObserver?.disconnect(); // die Galerie wird bei jedem Öffnen neu gebaut
+  previewObserver = new IntersectionObserver((items) => {
+    items.forEach((item) => item.target.classList.toggle('offscreen', !item.isIntersecting));
+  }, { rootMargin: '200px 0px' });
+  wrap.querySelectorAll('figure').forEach((fig) => previewObserver?.observe(fig));
+}
+
 function previewGallery() {
   const wrap = el('div', null, { class: 'preview-gallery' });
   /** @param {string} title @param {Look[]} items @param {(item: any) => HTMLElement} make */
@@ -450,7 +557,7 @@ function previewGallery() {
   });
   section(_t('Spielfelder'), FIELDS, (f) => el('div', null, { class: `field-swatch field-${f.id}` }));
   extraPreviews.forEach(([title, list, render]) => section(title, list, render));
-
+  pauseOffscreen(wrap);
   return wrap;
 }
 

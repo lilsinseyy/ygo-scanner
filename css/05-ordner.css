@@ -2205,7 +2205,7 @@
 /* Farbwechsel im Rand (einmal rundherum) */
 
 .sleeve-host:is(.sleeve-prism, .sleeve-eternal) .pocket:not(.empty)::before {
-  animation: sleeve-spectrum var(--sl-speed) linear infinite;
+  animation: hue var(--sl-speed) linear infinite;
 }
 
 /* Signal: ein Lichtbalken läuft durch den Rand */
@@ -2250,6 +2250,7 @@
   animation: sleeve-shoot var(--sl-speed) ease-in infinite;
 }
 
+/* wie „fall“, aber genau zwei Kachelhöhen (2 × 80 px) weit: so ohne Sprung beim Neustart */
 @keyframes sleeve-fall {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(0, 160px, 0); }
@@ -2266,10 +2267,6 @@
   72% { opacity: 0.15; }
   75% { opacity: 0.85; }
   80% { opacity: 0; }
-}
-
-@keyframes sleeve-spectrum {
-  to { filter: hue-rotate(360deg); }
 }
 
 /* Vorschau in „Alle Belohnungen“ */

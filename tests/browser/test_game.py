@@ -125,8 +125,8 @@ def test_partie_rang_und_belohnungen(app):
     assert len(enabled(app, "gameDifficulty")) == 3
     expect(pg.locator("#gameDaily .mission-list li")).to_have_count(6)
     assert pg.locator("#gameTitleSelect option:not([disabled])").count() >= 2
-    assert enabled(app, "gameFrame") == ["standard", "holo", "ice", "gold"]
-    assert enabled(app, "gameBack") == ["standard", "dragon"]
+    assert enabled(app, "gameFrame") == ["standard", "holo", "ice", "gold", "bronze"]  # Bronze: erster Sieg
+    assert enabled(app, "gameBack") == ["standard", "dragon", "sunburst", "vortex", "snow", "scales"]  # neue an Rängen bis Elite-Duellant
 
     # Missionen: Tag, Bonus, Woche – und keine wird zweimal erfüllt
     progress = f"progressMissions({{ stats: {BIG}, outcome: 'win', difficulty: 2, dailyDone: 0 }}, p)"
@@ -202,8 +202,8 @@ def test_testmodus(app):
     app.js("gameUnlocks.open = true")
     pg.click(".unlock-test")
     assert app.js("[gameFrame, gameBack, gameField, gameTitleSelect, gameDifficulty].every((s) => [...s.options].every((o) => !o.disabled))")
-    expect(pg.locator(".preview-grid .gcard")).to_have_count(32)
-    expect(pg.locator(".field-swatch")).to_have_count(12)
+    expect(pg.locator(".preview-grid .gcard")).to_have_count(94)
+    expect(pg.locator(".field-swatch")).to_have_count(44)
     pg.select_option("#gameFrame", "rainbow")
     pg.select_option("#gameDifficulty", "5")
     pg.click("#gameStart")
@@ -217,3 +217,21 @@ def test_testmodus(app):
     expect(pg.locator("#gameFrame")).to_have_value("standard")
     assert app.js("[...gameFrame.options].find((o) => o.value === 'rainbow').disabled")
 
+
+
+def test_belohnungs_vorschauen_laufen_nur_sichtbar(app):
+    """Über 200 Vorschauen, die meisten animiert: außerhalb des Bildschirms angehalten (Akku, flüssiges Scrollen)."""
+    pg = app.page
+    app.tab("spielen")
+    pg.click("#viewGame")
+    app.js("gameUnlocks.open = true")
+    states = """(() => { const a = document.querySelector('.preview-gallery').getAnimations({ subtree: true });
+      return [a.filter((x) => x.playState === 'running').length, a.filter((x) => x.playState === 'paused').length] })()"""
+    app.wait(f"{states}[1] > 100")
+    running, paused = app.js(states)
+    assert 0 < running < 60 and paused > 100, (running, paused)
+    # eine Vorschau weiter unten läuft, sobald sie zu sehen ist
+    last = "document.querySelector('.preview-grid:last-of-type figure:last-child')"
+    assert app.js(f"{last}.classList.contains('offscreen')")
+    app.js(f"{last}.scrollIntoView()")
+    app.wait(f"!{last}.classList.contains('offscreen')")
