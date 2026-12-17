@@ -96,6 +96,7 @@ def test_nichts_ragt_ueber_den_rand(new_app, zoom, font):
         app.tab(tab)
         if sub:
             pg.click(f"#{sub}")
+        settle(app)  # Anordnungen (z. B. Duell) werden beim Erscheinen gewählt – vor dem ersten Bild, aber nach dem Klick
         over = app.js(OVER)
         if over or app.js("document.documentElement.scrollWidth") > 360:
             found[f"{tab}/{sub or '-'}"] = over[:4]
