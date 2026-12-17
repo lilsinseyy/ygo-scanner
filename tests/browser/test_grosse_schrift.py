@@ -160,10 +160,13 @@ def test_ansichten_brechen_gleichmaessig_um(new_app):
 
 
 def test_langer_sammlungsname_bekommt_eine_eigene_zeile(new_app):
-    """Erst kleiner (nie unter 70 %), dann eigene Zeile für die Auswahl – erst danach „…“."""
-    for zoom, name, wide in [(1, "Tauschordner", False), (1.5, "Meine wertvollsten Karten", True)]:
+    """Erst kleiner (nie unter 70 %), dann eigene Zeile für die Auswahl – erst danach „…“.
+    „Meine Lieblingskarten“ ist bei 150 % in gängigen Schriften 176–210 px breit (bei 70 %): zu breit für
+    die Zeile mit „+“ und „⋯“ (142 px), aber sicher passend über die ganze Breite (248 px)."""
+    for zoom, name, font, wide in [(1, "Tauschordner", None, False), (1.5, "Meine Lieblingskarten", None, True),
+                                   (1.5, "Meine Lieblingskarten", "'DejaVu Sans'", True)]:
         storage = {**STORAGE, "ygo.collections": [{"id": "eigen", "name": name}], "ygo.activeCollection": "eigen"}
-        app = open_phone(new_app, zoom, storage=storage)
+        app = open_phone(new_app, zoom, font=font, storage=storage)
         app.tab("sammlung")
         assert app.js("els.collectionSelect.selectedOptions[0].textContent") == name
         picker = app.page.locator(".coll-picker")
