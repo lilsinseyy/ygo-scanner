@@ -122,6 +122,12 @@
   text-align: center;
 }
 
+/* nur eine Kamera-Meldung, noch kein Scan: schlichte Statuskarte ohne leeren Ring */
+.result:not(.scanned) > h2,
+.result:not(.scanned) #scoreCircle {
+  display: none;
+}
+
 #scoreCircle {
   width: 120px;
   height: 120px;

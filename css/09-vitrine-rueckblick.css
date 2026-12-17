@@ -308,33 +308,52 @@
 
 /* Hinweis in der Sammlung und Knopf im Wert-Bereich */
 
+/* Ruhige Hinweiskarte im Stil der Bereiche: heller bzw. dunkler Grund, links ein Akzentstreifen
+   (Gold; Bannliste rot), das ✕ sitzt schlicht in derselben Karte. Beide Knöpfe ohne eigenen Rahmen. */
 .recap-banner {
+  --banner-accent: var(--accent);
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: stretch;
   margin: 0 0 12px;
+  overflow: hidden;
+  border: 1px solid var(--panel-edge);
+  border-left: 4px solid var(--banner-accent);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow: var(--shadow);
+}
+
+.recap-banner > button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .recap-banner-open {
   display: grid;
+  justify-content: start;
   gap: 2px;
-  padding: 12px 14px;
+  padding: 10px 4px 10px 12px;
   text-align: left;
-  border: 1px solid #c9952f;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #3b1a5a, #1d3f7a 60%, #1f6a4a);
-  color: #fff7e6;
-  box-shadow: 0 0 18px rgb(243 210 122 / 0.25);
+  color: var(--text);
+}
+
+.recap-banner-open strong .ico {
+  color: var(--banner-accent);
 }
 
 .recap-banner-open span {
-  color: #f3d27a;
+  color: var(--banner-accent);
   font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .recap-banner-close {
   width: 44px;
   padding: 0;
+  color: var(--text-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -351,10 +370,6 @@
 }
 
 /* ---------- Wochenbericht ---------- */
-
-.weekly-banner .recap-banner-open {
-  background: linear-gradient(135deg, #1d3f7a, #1f6a4a);
-}
 
 .report-tile small {
   grid-column: 2;
@@ -408,8 +423,9 @@
 
 /* ---------- Banlist-Wächter ---------- */
 
-.ban-banner .recap-banner-open {
-  background: linear-gradient(135deg, #7a1f2a, #3a1240);
+/* Warnung: Akzent rot statt gold (Hinweiskarte siehe Rückblick) */
+.ban-banner {
+  --banner-accent: var(--bad);
 }
 
 .ban-deck-open small {

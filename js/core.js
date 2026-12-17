@@ -9,7 +9,7 @@ export const $$ = (selector, root = document) => /** @type {NodeListOf<HTMLEleme
 export const IS_NATIVE = Boolean(window.Capacitor?.isNativePlatform?.());
 export const APK_URL = 'https://github.com/lilsinseyy/ygo-scanner/releases/download/android-latest/ygo-scanner.apk';
 export const RELEASE_API = 'https://api.github.com/repos/lilsinseyy/ygo-scanner/releases/tags/android-latest';
-export const APP_VERSION = '2.29.0'; // immer zusammen mit VERSION in sw.js ändern
+export const APP_VERSION = '2.30.0'; // immer zusammen mit VERSION in sw.js ändern
 
 // els.scanButton → <… id="scanButton">, beim ersten Zugriff gesucht und gemerkt.
 // Wirft, wenn es die id nicht gibt (tests/test_checks.py prüft alle ids vorab).
@@ -185,10 +185,20 @@ export function setLines(target, lines) {
   });
 }
 
-/** @param {string} title @param {(string | Node | null | undefined | false)[]} lines */
+/**
+ * Meldung im Bereich unter dem Scanner. Vor der ersten Meldung ist er ausgeblendet (sonst stünde dort
+ * ein leeres Ergebnis); Ring und Überschrift „Analyseergebnis“ erst nach einem Scan (scanned).
+ * @param {string} title @param {(string | Node | null | undefined | false)[]} lines
+ */
 export function setStatus(title, ...lines) {
+  els.resultSection.hidden = false;
   els.statusText.textContent = title;
   setLines(els.details, lines);
+}
+
+// ab jetzt zeigt der Bereich ein Scan-Ergebnis (mit Ring und Überschrift), nicht nur Kamera-Meldungen
+export function markScanned() {
+  els.resultSection.classList.add('scanned');
 }
 
 /** @param {string} src */

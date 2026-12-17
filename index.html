@@ -186,11 +186,12 @@
       <button type="button" id="psClose">Schließen</button>
     </section>
 
-    <section class="panel result" aria-labelledby="resultTitle">
+    <!-- erst sichtbar, wenn es etwas zu sagen gibt; Ring und Überschrift erst nach einem Scan (setStatus, core.js) -->
+    <section class="panel result" id="resultSection" aria-labelledby="resultTitle" hidden>
       <h2 id="resultTitle">Analyseergebnis</h2>
       <div id="scoreCircle" aria-live="polite" aria-label="Echtheits-Score">--</div>
-      <h3 id="statusText" aria-live="polite">Bereit zum Scannen</h3>
-      <p id="details" aria-live="polite">Wähle eine Karte aus.</p>
+      <h3 id="statusText" aria-live="polite"></h3>
+      <p id="details" aria-live="polite"></p>
       <div class="result-links" id="resultLinks" hidden>
         <button type="button" data-goto="preis">Preis &amp; Details →</button>
         <button type="button" data-goto="echtheit">Echtheit prüfen →</button>
@@ -235,23 +236,37 @@
       <h2 id="authTitle">Echtheits-Check</h2>
       <p class="hint">Nimm die Karte in die Hand und gehe die Punkte durch. Je mehr du prüfst, desto aussagekräftiger das Ergebnis. Tipp: Eine sicher echte Karte zum Vergleich hilft enorm.</p>
       <div id="authReference" class="auth-reference" hidden></div>
+      <!-- Schritt für Schritt (auth.js): eine Frage nach der anderen, die Leiste springt zu jeder Frage
+           und zur Auswertung; dort erst das Urteil, darunter alle Antworten im Überblick -->
+      <p id="authStepLabel" class="auth-step-label" aria-live="polite"></p>
+      <ol id="authSteps" class="auth-steps" aria-label="Fortschritt der Prüfung"></ol>
       <ol id="authList" class="auth-list"></ol>
       <div id="authResult" class="auth-result" aria-live="polite"></div>
-      <button type="button" id="authReset">Checkliste zurücksetzen</button>
+      <ol id="authOverview" class="auth-overview" hidden></ol>
+      <div class="auth-nav">
+        <button type="button" id="authPrev">Zurück</button>
+        <button type="button" id="authNext" class="primary">Weiter →</button>
+      </div>
+      <button type="button" id="authReset" class="quiet">Checkliste zurücksetzen</button>
     </section>
 
     <section class="panel grading" id="gradingSection" aria-labelledby="gradingTitle" hidden>
       <h2 id="gradingTitle">Grading-Check</h2>
       <p class="hint">Misst die Zentrierung wie PSA: Rand links gegen rechts, oben gegen unten. Fotografiere die Karte gerade von oben auf dunklem Untergrund.</p>
+      <!-- Fünf nummerierte Schritte; 2 und 3 sind gedämpft, bis es ein Foto bzw. die geradegezogene Karte gibt
+           (nur per CSS: :has auf Messfläche und Eckenlupe) -->
+      <h3 class="g-step">Foto</h3>
       <div class="segmented" id="gradingSides" role="group" aria-label="Seite">
         <button type="button" data-side="front" aria-pressed="true">Vorderseite</button>
         <button type="button" data-side="back" aria-pressed="false">Rückseite</button>
       </div>
       <div class="grading-source">
-        <button type="button" id="gradingUseScan">Letzten Scan verwenden</button>
+        <button type="button" id="gradingUseScan">Letzter Scan</button>
         <label class="upload" for="gradingFile">Foto wählen</label>
         <input type="file" id="gradingFile" class="visually-hidden" accept="image/*">
       </div>
+      <h3 class="g-step g-step-measure">Ränder messen</h3>
+      <p class="hint g-later">Nach dem Foto legst du die Kartenecken fest; dann misst die App die Ränder.</p>
       <div id="gradingStage" class="grading-stage" hidden>
         <img id="gradingImg" alt="Karte zum Messen">
         <span class="gline v outer" data-line="oL"></span><span class="gline v outer" data-line="oR"></span>
@@ -273,14 +288,16 @@
       </div>
       <p id="gradingHelp" class="hint" hidden></p>
       <div id="gradingResult" class="grading-result" aria-live="polite"></div>
-      <h3>Ecken unter der Lupe</h3>
+      <h3 class="g-step g-step-corners">Ecken unter der Lupe</h3>
+      <p class="hint g-later">Nach dem Geradeziehen siehst du hier die vier Ecken vergrößert.</p>
       <div id="cornerZoom" class="corner-zoom"></div>
-      <h3>Zustand</h3>
+      <h3 class="g-step">Zustand</h3>
       <div id="gradingConditions" class="grading-conditions">
         <label>Ecken <select data-cond="corners"><option value="none">einwandfrei</option><option value="light">leicht weißlich</option><option value="clear">deutlich bestoßen</option></select></label>
         <label>Kanten <select data-cond="edges"><option value="none">einwandfrei</option><option value="light">kleine Macken</option><option value="clear">deutliche Macken</option></select></label>
         <label>Oberfläche <select data-cond="surface"><option value="none">einwandfrei</option><option value="light">feine Kratzer</option><option value="clear">Kratzer / Knick</option></select></label>
       </div>
+      <h3 class="g-step">Ergebnis</h3>
       <div id="gradingEstimate" class="grading-estimate" aria-live="polite"></div>
       <button type="button" id="gradingSave" class="primary wide">Ergebnis bei der Karte speichern</button>
     </section>
@@ -942,7 +959,7 @@
     </details>
 
       <div class="settings-about">
-      <p data-no-i18n>YGO Scanner – Version 2.29</p>
+      <p data-no-i18n>YGO Scanner – Version 2.30</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
       </div>

@@ -3,11 +3,19 @@ import { el, els, session, targetClosest } from './core.js';
 import { sanitizeAuth } from './collection.js';
 import { markNews } from './nav.js';
 import { cardMeta } from './cardapi.js';
+import { keepLayout } from './fit-text.js';
 
 /** @type {Record<string, any> | null} gewählte Karte als Vergleich für den Echtheits-Check */
 let refCard = null;
 /** @type {Record<string, string>} Antworten der Checkliste: ok, unsure oder bad */
 let authAnswers = {};
+/* Schritt für Schritt: 0 … AUTH_CHECKS.length − 1 sind die Fragen, AUTH_CHECKS.length die Auswertung.
+   Nach einer Antwort geht es kurz darauf zur nächsten Frage – oder zurück zur Auswertung, wenn man
+   von dort aus eine Antwort ändert. */
+let authStep = 0;
+let backToResult = false;
+let advanceTimer = 0;
+const ADVANCE_MS = 350; // kurz sehen, was man gewählt hat
 
 /* ---------- Echtheits-Check (Checkliste) ---------- */
 
@@ -70,6 +78,8 @@ const AUTH_OPTIONS = [
   ['unsure', _t('Unsicher')],
   ['bad', _t('Auffällig')],
 ];
+const ANSWER_LABELS = Object.fromEntries(AUTH_OPTIONS);
+const RESULT_STEP = AUTH_CHECKS.length;
 
 function evaluateAuth() {
   let ok = 0;
@@ -144,6 +154,7 @@ function renderAuthList() {
     });
 
     const help = el('details');
+    help.open = true; // eine Frage pro Schritt: Platz genug, die Anleitung gleich zu zeigen
     help.append(el('summary', _t('So prüfst du das')), el('p', check.help));
 
     fieldset.append(legend, options, help);
@@ -186,10 +197,79 @@ export function renderAuthResult() {
   els.authReset.disabled = !r.answered;
 }
 
+/** Leiste über der Frage: ein Feld je Frage (gefärbt nach Antwort) und eins für die Auswertung */
+function renderAuthSteps() {
+  els.authSteps.replaceChildren(...[...AUTH_CHECKS, null].map((check, i) => {
+    const answer = check ? authAnswers[check.id] : undefined;
+    const label = check ? _t('Frage {0}: {1}', i + 1, check.title) + (answer ? ` – ${ANSWER_LABELS[answer]}` : '') : _t('Auswertung');
+    const button = el('button', null, {
+      type: 'button', 'data-step': String(i), 'aria-label': label, class: `auth-step${answer ? ` is-${answer}` : ''}${check ? '' : ' is-result'}`,
+    });
+    if (i === authStep) button.setAttribute('aria-current', 'step');
+    const li = el('li');
+    li.append(button);
+    return li;
+  }));
+}
+
+// Auswertung: alle Antworten im Überblick – antippen führt zur Frage (und danach hierher zurück)
+function renderAuthOverview() {
+  els.authOverview.replaceChildren(...AUTH_CHECKS.map((check, i) => {
+    const answer = authAnswers[check.id];
+    const button = el('button', null, { type: 'button', 'data-step': String(i), 'data-from-result': '1' });
+    button.append(el('span', check.title), el('span', answer ? ANSWER_LABELS[answer] : _t('nicht beantwortet'), { class: `auth-chip auth-chip-${answer ?? 'open'}` }));
+    const li = el('li');
+    li.append(button);
+    return li;
+  }));
+}
+
+/** @param {number} step */
+function showAuthStep(step) {
+  clearTimeout(advanceTimer);
+  authStep = Math.max(0, Math.min(RESULT_STEP, step));
+  const atResult = authStep === RESULT_STEP;
+  [...els.authList.children].forEach((li, i) => { /** @type {HTMLElement} */ (li).hidden = i !== authStep; });
+  els.authOverview.hidden = !atResult;
+  els.authResult.hidden = !atResult;
+  els.authStepLabel.textContent = atResult ? _t('Auswertung') : _t('Frage {0} von {1}', authStep + 1, RESULT_STEP);
+  els.authPrev.disabled = authStep === 0;
+  els.authNext.hidden = atResult;
+  els.authNext.textContent = authStep === RESULT_STEP - 1 ? _t('Zur Auswertung →') : _t('Weiter →');
+  if (atResult) renderAuthOverview();
+  renderAuthSteps();
+}
+
+// Nach einer Antwort weiter; wer mit der Tastatur antwortet, landet in der nächsten Frage
+function advanceAfterAnswer() {
+  const keyboard = els.authList.contains(document.activeElement) && document.activeElement?.matches(':focus-visible');
+  clearTimeout(advanceTimer);
+  advanceTimer = window.setTimeout(() => {
+    showAuthStep(backToResult ? RESULT_STEP : authStep + 1);
+    backToResult = false;
+    if (keyboard) /** @type {HTMLElement | null} */ (els.authList.querySelector('li:not([hidden]) input'))?.focus();
+  }, ADVANCE_MS);
+}
+
+/** @param {Event} event */
+function handleAuthNav(event) {
+  const target = targetClosest(event, '[data-step], #authPrev, #authNext');
+  if (!target) return;
+  if (target.dataset.step != null) {
+    backToResult = target.dataset.fromResult === '1';
+    showAuthStep(Number(target.dataset.step));
+  } else {
+    backToResult = false;
+    showAuthStep(authStep + (target.id === 'authNext' ? 1 : -1));
+  }
+}
+
 export function resetAuth() {
   authAnswers = {};
+  backToResult = false;
   renderAuthList();
   renderAuthResult();
+  showAuthStep(0);
 }
 
 // Vergleichsdaten der gewählten Karte (offizieller Text, Werte, Ausgabe)
@@ -231,12 +311,17 @@ export function setRefCard(card, print, lang) {
 export function initAuth() {
   renderAuthList();
   renderAuthResult();
+  showAuthStep(0);
+  keepLayout(els.authList, ['row', 'column'], '.opt');
   els.authList.addEventListener('change', (event) => {
     const input = /** @type {HTMLInputElement | null} */ (targetClosest(event, 'input[data-check]'));
     if (!input) return;
     authAnswers[input.dataset.check ?? ''] = input.value;
     renderAuthResult();
+    renderAuthSteps();
+    advanceAfterAnswer();
   });
+  els.authSection.addEventListener('click', handleAuthNav);
   els.authReset.addEventListener('click', () => {
     resetAuth();
     els.authList.querySelector('input')?.focus();

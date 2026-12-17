@@ -54,6 +54,7 @@ export interface Elements {
   psTarget: HTMLSelectElement;
   psAdd: HTMLButtonElement;
   psClose: HTMLButtonElement;
+  resultSection: HTMLElement;
   resultTitle: HTMLElement;
   scoreCircle: HTMLElement;
   statusText: HTMLElement;
@@ -75,8 +76,13 @@ export interface Elements {
   authSection: HTMLElement;
   authTitle: HTMLElement;
   authReference: HTMLElement;
+  authStepLabel: HTMLElement;
+  authSteps: HTMLOListElement;
   authList: HTMLOListElement;
   authResult: HTMLElement;
+  authOverview: HTMLOListElement;
+  authPrev: HTMLButtonElement;
+  authNext: HTMLButtonElement;
   authReset: HTMLButtonElement;
   gradingSection: HTMLElement;
   gradingTitle: HTMLElement;

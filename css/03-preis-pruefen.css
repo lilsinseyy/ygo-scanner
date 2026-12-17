@@ -104,8 +104,146 @@
   gap: 6px;
 }
 
+/* passen „Passt · Unsicher · Auffällig“ nicht nebeneinander (gemessen, fit-text.js): untereinander */
+.auth-list[data-layout="column"] .auth-options {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .auth-item details {
   margin-top: 6px;
+}
+
+/* ---------- Schritt für Schritt (auth.js) ---------- */
+
+.auth-step-label {
+  margin: 12px 0 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Leiste: ein Feld je Frage, gefärbt nach Antwort; das letzte Feld ist die Auswertung.
+   Der Knopf ist 32 px hoch (gut zu treffen), sichtbar ist nur der Balken darin. */
+.auth-steps {
+  display: flex;
+  gap: 3px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-steps li {
+  flex: 1;
+}
+
+.auth-step {
+  position: relative;
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.auth-step::before {
+  content: "";
+  position: absolute;
+  inset: 12px 0;
+  border-radius: 4px;
+  background: var(--border);
+  opacity: 0.55;
+}
+
+.auth-step.is-ok::before {
+  background: var(--good);
+  opacity: 1;
+}
+
+.auth-step.is-unsure::before {
+  background: var(--text-muted);
+  opacity: 1;
+}
+
+.auth-step.is-bad::before {
+  background: var(--bad);
+  opacity: 1;
+}
+
+.auth-step.is-result::before {
+  background: var(--accent);
+  opacity: 0.35;
+}
+
+/* die aktuelle Frage: höherer Balken mit Goldrand */
+.auth-step[aria-current="step"]::before {
+  inset: 8px 0;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* „Weiter“ breiter als „Zurück“; reicht die Zeile nicht, untereinander (Beschriftungen bleiben ganz) */
+.auth-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.auth-nav button {
+  flex: 1 1 0;
+  min-width: fit-content;
+}
+
+.auth-nav #authNext {
+  flex-grow: 2;
+}
+
+.auth-overview {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Titel links, Antwort rechts; ist die Zeile zu schmal, rutscht die Antwort unter den Titel */
+.auth-overview button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  text-align: left;
+  font-weight: 500;
+}
+
+.auth-chip {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.auth-chip-ok {
+  background: var(--good);
+  color: #fff;
+}
+
+.auth-chip-unsure {
+  background: var(--text-muted);
+  color: var(--bg);
+}
+
+.auth-chip-bad {
+  background: var(--bad);
+  color: #fff;
 }
 
 .auth-result {
@@ -167,6 +305,7 @@
 
 #authReset {
   width: 100%;
+  margin-top: 6px;
 }
 
 .auth-badge {
@@ -243,11 +382,67 @@
   margin: 18px 0 8px;
 }
 
-.grading-source {
+/* nummerierte Schritte: Zahl im Goldkreis; ein Schritt, der noch warten muss, ist gedämpft und
+   sagt in einer Zeile, was dort kommt (.g-later) */
+.grading {
+  counter-reset: g-step;
+}
+
+.grading .g-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  counter-increment: g-step;
+}
+
+.grading .g-step::before {
+  content: counter(g-step);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--accent-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* Ziffer wie im Text, nicht in der Zierschrift */
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.grading:not(:has(#gradingStage:not([hidden]))) .g-step-measure,
+.grading:not(:has(#cornerZoom figure)) .g-step-corners {
+  color: var(--text-muted);
+}
+
+.grading:not(:has(#gradingStage:not([hidden]))) .g-step-measure::before,
+.grading:not(:has(#cornerZoom figure)) .g-step-corners::before {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.grading .g-later {
+  margin: -4px 0 8px 36px;
+}
+
+.grading:has(#gradingStage:not([hidden])) .g-step-measure + .g-later,
+.grading:has(#cornerZoom figure) .g-step-corners + .g-later {
+  display: none;
+}
+
+/* nebeneinander, solange beide Beschriftungen passen, sonst untereinander (wie die Umschalter) */
+.grading-source {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
+}
+
+.grading-source > :not(input) {
+  flex: 1 1 0;
+  min-width: fit-content;
 }
 
 .grading-stage {

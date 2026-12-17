@@ -1,5 +1,7 @@
 """Schmales Handy mit größerer Schrift (Android: Einstellungen → Schriftgröße): nichts ragt über den Rand,
 keine Beschriftung wird abgeschnitten oder bricht im Knopf um, Aufklappmenüs bleiben auf dem Bildschirm."""
+import re
+
 import pytest
 from playwright.sync_api import expect
 
@@ -62,8 +64,14 @@ def open_phone(new_app, zoom, width=360, font=None, storage=STORAGE):
     return app
 
 
+def settle(app):
+    """zwei Bildaufbauten abwarten: Größenanpassungen (ResizeObserver) sind dann sicher gelaufen"""
+    app.js("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))")
+
+
 def problems(app, selector):
     """abgeschnittene Texte und Knöpfe, deren Beschriftung umbricht"""
+    settle(app)
     return [f"{t['name']}: " + (f"{t['cut']} px abgeschnitten" if t["cut"] else f"{t['lines']} Zeilen")
             for root in app.page.locator(selector).all() if root.is_visible()
             for t in root.evaluate(TEXTS) if t["cut"] or (t["button"] and t["lines"] > 1)]
@@ -108,6 +116,15 @@ def test_nichts_abgeschnitten_kein_knopf_umbrochen(new_app, zoom, font):
         found[view] = problems(app, "#panel-spielen .sub-switch, .lp-grid")
     app.tab("handel")
     found["Handel"] = problems(app, "#panel-handel .sub-switch")
+    # Prüfen: Echtheits-Frage, Navigation, Auswertung; Grading-Schritte
+    app.tab("scan")
+    pg.click("#sub-echtheit")
+    found["Echtheit"] = problems(app, "#authList li:not([hidden]), .auth-nav, .check-switch")
+    pg.locator("#authSteps button").last.click()
+    # Auswertung: die Antwort darf unter den Titel rutschen (zweizeilig gewollt), abgeschnitten wird nichts
+    found["Auswertung"] = [p for p in problems(app, ".auth-overview") if "abgeschnitten" in p] + problems(app, ".auth-nav")
+    pg.click("#viewGrading")
+    found["Grading"] = problems(app, "#gradingSection .g-step, #gradingSides, .grading-source")
     assert {k: v for k, v in found.items() if v} == {}
 
 
@@ -170,7 +187,11 @@ def test_langer_sammlungsname_bekommt_eine_eigene_zeile(new_app):
         app.tab("sammlung")
         assert app.js("els.collectionSelect.selectedOptions[0].textContent") == name
         picker = app.page.locator(".coll-picker")
-        assert ("picker-wide" in (picker.get_attribute("class") or "")) == wide, zoom
+        if wide:
+            expect(picker).to_have_class(re.compile(r"\bpicker-wide\b"))
+        else:
+            settle(app)
+            expect(picker).not_to_have_class(re.compile(r"\bpicker-wide\b"))
         assert problems(app, ".coll-picker") == [], zoom
         assert float(app.js("getComputedStyle(els.collectionSelect).getPropertyValue('--fit') || '1'")) >= 0.7
         if wide:  # „+“ und „⋯“ rechts unter der Auswahl

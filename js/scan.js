@@ -1,5 +1,5 @@
 import { _t, _tn } from './i18n.js';
-import { EDITIONS, els, errorText, session, setStatus } from './core.js';
+import { EDITIONS, els, errorText, markScanned, session, setStatus } from './core.js';
 import { rememberLastScan, setBusy, setCaptureHandler } from './camera.js';
 import { identifyCard } from './recognition.js';
 import { rememberScanReport } from './scanreport.js';
@@ -69,6 +69,7 @@ function scanResultLines(result, { art, card, ocrNote }) {
 /** @param {HTMLCanvasElement} canvas @param {string} source  Kamera oder Foto */
 async function processCanvas(canvas, source) {
   setBusy(true);
+  markScanned();
   els.scoreCircle.textContent = '…';
   delete els.scoreCircle.dataset.level;
   setStatus(_t('Analysiere…'), _t('Bildqualität wird geprüft.'));
