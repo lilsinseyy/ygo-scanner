@@ -85,6 +85,37 @@ function entriesInView() {
     : all.filter((e) => e.collectionId === session.activeCollection);
 }
 
+/* Sammlungswert: ändert er sich, zählt er vom alten zum neuen Betrag (0,45 s) – beim ersten Anzeigen,
+   unsichtbar oder bei „Bewegung reduzieren“ steht er sofort da. Die Schrift wird vorher für den
+   längeren der beiden Beträge angepasst, damit beim Zählen nichts gekürzt wird. */
+/** @type {number | null} */
+let shownValue = null;
+let countFrame = 0;
+const COUNT_MS = 450;
+
+/** @param {number} value */
+function showValue(value) {
+  const from = shownValue;
+  shownValue = value;
+  cancelAnimationFrame(countFrame);
+  const calm = from == null || from === value || !els.statValue.offsetParent || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const longer = from != null && euro.format(from).length > euro.format(value).length ? from : value;
+  els.statValue.textContent = euro.format(calm ? value : longer);
+  fitText(els.statValue, 0.5);
+  if (calm || from == null) return;
+  els.statValue.textContent = euro.format(from); // im selben Schritt zurück: der Endwert blitzt nicht auf
+  const start = performance.now();
+  /** @param {number} now */
+  const step = (now) => {
+    // der Zeitstempel eines Bilds kann vor „start“ liegen – nie unter 0, sonst sinkt der Wert kurz
+    const k = Math.min(1, Math.max(0, (now - start) / COUNT_MS));
+    els.statValue.textContent = euro.format(from + (value - from) * (1 - (1 - k) ** 3));
+    if (k < 1) countFrame = requestAnimationFrame(step);
+    else fitText(els.statValue, 0.5);
+  };
+  countFrame = requestAnimationFrame(step);
+}
+
 function renderStats() {
   const collection = entriesInView();
   els.statValueLabel.textContent = session.activeCollection === WISHLIST ? _t('Kosten') : session.activeCollection === ALL ? _t('Gesamtwert (alle)') : _t('Wert');
@@ -92,8 +123,7 @@ function renderStats() {
   const value = collection.reduce((sum, e) => sum + entryValue(e), 0);
   els.statCards.textContent = String(cards);
   els.statUnique.textContent = String(collection.length);
-  els.statValue.textContent = euro.format(value);
-  fitText(els.statValue, 0.5);
+  showValue(value);
 
   const hasEntries = collection.length > 0;
   const hasAny = getCollection().length > 0;
@@ -123,6 +153,8 @@ let collectionPage = null;
 
 /** @type {IntersectionObserver | null} */
 let collectionObserver = null;
+/** @type {string | null} Eintrag, dessen Anzahl gerade per +/− geändert wurde (hüpft einmal) */
+let bumpId = null;
 
 export function renderCollection() {
   const gameProfile = getProfile();
@@ -149,6 +181,7 @@ export function renderCollection() {
   }
 
   appendCollectionItems(0, collectionShown);
+  bumpId = null;
 }
 
 // leer: Sammlung (→ scannen), Wunschliste (→ fehlende Karten aus einem Deck) oder nur der Filter
@@ -287,7 +320,7 @@ function entryActions(e) {
   const actions = el('div', null, { class: 'card-actions' });
   actions.append(
     el('button', '−', { type: 'button', 'data-action': 'dec', 'data-id': e.id, 'aria-label': _t('Anzahl von {0} verringern', e.name) }),
-    el('span', String(e.quantity), { class: 'qty', 'aria-label': _t('Anzahl') }),
+    el('span', String(e.quantity), { class: e.id === bumpId ? 'qty bump' : 'qty', 'aria-label': _t('Anzahl') }),
     el('button', '+', { type: 'button', 'data-action': 'inc', 'data-id': e.id, 'aria-label': _t('Anzahl von {0} erhöhen', e.name) }),
     ...(wish ? [el('button', _t('Habe ich ✓'), { type: 'button', 'data-action': 'move', 'data-id': e.id })] : []),
     more,
@@ -311,11 +344,13 @@ function handleCollectionClick(event) {
   switch (action) {
     case 'inc':
       entry.quantity = Math.min(999, entry.quantity + 1);
+      bumpId = id;
       saveCollection(collection);
       break;
     case 'dec':
       if (entry.quantity > 1) {
         entry.quantity -= 1;
+        bumpId = id;
         saveCollection(collection);
       } else if (window.confirm(_t('„{0}“ aus der Sammlung entfernen?', entry.name))) {
         saveCollection(collection.filter((e) => e.id !== id));

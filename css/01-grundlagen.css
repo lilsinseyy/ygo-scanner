@@ -132,9 +132,11 @@ h3 {
   margin: 0;
   line-height: 1.2;
   /* sehr große Schrift: ein einzelnes langes Wort („Erscheinungstermine“) wird getrennt statt
-     über den Rand zu ragen */
+     über den Rand zu ragen; bricht eine Überschrift um, gleich lange Zeilen statt eines einzelnen
+     Worts in der letzten */
   overflow-wrap: break-word;
   hyphens: auto;
+  text-wrap: balance;
 }
 
 h2 {
@@ -651,6 +653,45 @@ dialog {
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+/* kleine Rückmeldungen: Echtheits-Frage gleitet herein (Fragen werden per hidden umgeschaltet, die
+   Animation startet dabei von selbst), Vorschaubild blendet beim ersten Erscheinen ein, die Anzahl nach
+   +/− hüpft kurz (entry-thumbs.js, collection-list.js) */
+@media (prefers-reduced-motion: no-preference) {
+  .auth-list > li,
+  .auth-overview,
+  .auth-result {
+    animation: question-in 0.22s ease-out;
+  }
+
+  .entry-thumb img.fade-in {
+    animation: fade-in 0.3s ease-out;
+  }
+
+  .card-actions .qty.bump {
+    animation: bump 0.3s ease-out;
+  }
+}
+
+@keyframes question-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bump {
+  40% {
+    transform: scale(1.35);
+    color: var(--accent);
   }
 }
 

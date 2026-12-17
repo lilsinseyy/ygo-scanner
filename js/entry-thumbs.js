@@ -28,7 +28,12 @@ async function fill(thumb, entry) {
   const { src } = await entryPicture(entry, own, () => fill(thumb, entry));
   if (!thumb.isConnected) return;
   if (!isPhoto(src)) thumb.replaceChildren(); // Foto gelöscht, kein offizielles: wieder Platzhalter
-  else if (thumb.querySelector('img')?.getAttribute('src') !== src) thumb.replaceChildren(picture(src));
+  else if (thumb.querySelector('img')?.getAttribute('src') !== src) {
+    // ein neues Bild blendet ein; beim Neuzeichnen übernommene (picture ohne fade-in, siehe entryThumb) nicht
+    const img = picture(src);
+    img.classList.add('fade-in');
+    thumb.replaceChildren(img);
+  }
 }
 
 /** @param {string} src */

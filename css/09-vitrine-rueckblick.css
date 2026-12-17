@@ -340,6 +340,11 @@
   color: var(--text);
 }
 
+/* „Dein Sammeljahr 2026 / ist da“ statt „… ist / da“ */
+.recap-banner-open strong {
+  text-wrap: balance;
+}
+
 .recap-banner-open strong .ico {
   color: var(--banner-accent);
 }
