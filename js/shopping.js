@@ -3,7 +3,7 @@ import {
   clamp, EDITIONS, el, els, euro, LANG_NAMES, localDay, newId, pl, present, session, targetClosest,
   toPrice,
 } from './core.js';
-import { setIconText } from './icons.js';
+import { emptyState, setIconText } from './icons.js';
 import {
   collectionName, defaultTarget, getCollection, MAIN_COLLECTION, mergeInto, newEntry,
   removeFromWishlist, sameCard, saveCollection, WISHLIST,
@@ -241,7 +241,7 @@ function renderShopping() {
   if (els.shopList.dataset.key !== shopListKey(shop)) {
     els.shopList.dataset.key = shopListKey(shop);
     els.shopList.replaceChildren();
-    if (!shop.items.length) els.shopList.append(el('li', _t('Noch nichts – scanne die Karten des Verkäufers oder suche sie.'), { class: 'empty' }));
+    if (!shop.items.length) els.shopList.append(emptyState(_t('Noch nichts – scanne die Karten des Verkäufers oder suche sie.'), 'cart'));
     // Wunschlisten-Treffer zuerst
     [...shop.items].sort((a, b) => Number(contextOf(b).wished) - Number(contextOf(a).wished))
       .forEach((item) => els.shopList.append(renderShopItem(item)));

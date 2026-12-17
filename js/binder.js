@@ -1,6 +1,6 @@
 import { _t } from './i18n.js';
 import { clamp, CONFIG, el, els, euro, progressBar, targetClosest } from './core.js';
-import { withIcon } from './icons.js';
+import { emptyState, withIcon } from './icons.js';
 import { getCollection, sameCard, WISHLIST } from './collection.js';
 import { isPhoto, PhotoDB } from './photos.js';
 import { entryPicture } from './cardimages.js';
@@ -90,7 +90,8 @@ export async function renderBinder() {
         if (foil !== 'plain') pocket.append(el('span', null, { class: 'pocket-foil', 'data-foil': foil, 'aria-hidden': 'true' }));
       } else {
         pocket.classList.add('no-photo');
-        pocket.append(el('strong', e.name), el('small', e.code || ''), withIcon(el('small', _t('Foto hinzufügen'), { class: 'add-photo' }), 'camera'));
+        // Mini-Karte: Name oben, Code darunter, unten nur das Kamerasymbol (Text passte nicht in die Tasche)
+        pocket.append(el('strong', e.name), el('small', e.code || ''), withIcon(el('span', null, { class: 'add-photo', role: 'img', 'aria-label': _t('Foto hinzufügen') }), 'camera'));
       }
       if (e.quantity > 1) pocket.append(el('span', `×${e.quantity}`, { class: 'pocket-qty' }));
       if (e.grading) pocket.append(el('span', _t('PSA ≤{0}', e.grading.ceiling), { class: 'pocket-grade' }));
@@ -239,7 +240,7 @@ async function renderProgress() {
   });
   els.setProgress.replaceChildren();
   if (!bySet.size) {
-    els.setProgress.append(el('li', _t('Noch keine Karten mit Set-Code (z. B. LOB-DE005).'), { class: 'empty' }));
+    els.setProgress.append(emptyState(_t('Noch keine Karten mit Set-Code (z. B. LOB-DE005).'), 'target', { label: _t('Karte scannen'), goto: 'scan' }));
   } else {
     /** @type {Record<string, import('./sets.js').SetInfo>} */
     let sets = {};
@@ -435,7 +436,7 @@ async function renderArchetypes(owned) {
   });
   els.archetypeProgress.replaceChildren();
   if (!groups.size) {
-    els.archetypeProgress.append(el('li', _t('Noch keine Archetypen – neue Scans werden automatisch zugeordnet.'), { class: 'empty' }));
+    els.archetypeProgress.append(emptyState(_t('Noch keine Archetypen – neue Scans werden automatisch zugeordnet.'), 'sparkle'));
     return;
   }
   const top = [...groups.entries()].sort((a, b) => b[1].size - a[1].size).slice(0, 12);

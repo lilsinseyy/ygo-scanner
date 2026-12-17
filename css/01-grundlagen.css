@@ -553,6 +553,29 @@ li.empty {
   hyphens: auto;
 }
 
+/* Leerzustand beim ersten Benutzen (emptyState in icons.js): Symbol, Satz, ggf. Knopf – gestrichelter
+   Rahmen statt verlorener grauer Zeile */
+li.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  padding: 18px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+li.empty-state > .ico {
+  width: 1.8em;
+  height: 1.8em;
+  color: var(--accent);
+}
+
+li.empty-state > button {
+  margin-top: 2px;
+}
+
 /* ---------- Dialog ---------- */
 
 dialog {
@@ -602,6 +625,33 @@ dialog {
   flex-direction: column;
   gap: 16px;
   isolation: isolate;
+}
+
+/* Ansichtswechsel: kurz einblenden und ein Stück hochgleiten. Ein Element, das von hidden zu sichtbar
+   wechselt, startet die Animation von selbst neu – Reiter, Unteransichten (Handel, Spielen, Prüfen) und
+   die Sammlungsansichten. Nur transform/opacity; fest positionierte Elemente liegen außerhalb. */
+@media (prefers-reduced-motion: no-preference) {
+  .tab-panel,
+  #tradeSection,
+  #shopSection,
+  #boosterSection,
+  #gameSection,
+  #duelSection,
+  #authSection,
+  #gradingSection,
+  #collectionList,
+  #binderView,
+  #progressView,
+  #valueView {
+    animation: view-in 0.2s ease-out;
+  }
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 .tabbar {

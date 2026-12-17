@@ -855,7 +855,12 @@
     <section class="panel settings-group" aria-labelledby="settingsLookTitle">
       <h2 id="settingsLookTitle">Darstellung &amp; Töne</h2>
       <h3 class="backup-sub">Design</h3>
-      <button type="button" id="themeButton" class="settings-row" aria-pressed="false">Hell / Dunkel umschalten</button>
+      <!-- „Wie Handy“ folgt dem Design des Handys, auch wenn es sich ändert (nav.js) -->
+      <div class="segmented" id="themeSwitch" role="group" aria-label="Design">
+        <button type="button" data-theme-choice="light" aria-pressed="false">Hell</button>
+        <button type="button" data-theme-choice="dark" aria-pressed="false">Dunkel</button>
+        <button type="button" data-theme-choice="system" aria-pressed="false">Wie Handy</button>
+      </div>
 
       <h3 class="backup-sub">Sprache</h3>
       <div class="sound-row">
@@ -959,7 +964,7 @@
     </details>
 
       <div class="settings-about">
-      <p data-no-i18n>YGO Scanner – Version 2.31</p>
+      <p data-no-i18n>YGO Scanner – Version 2.32</p>
       <p id="securityStatus" aria-live="polite">Systemprüfung läuft…</p>
       <a id="appDownload" class="app-download" hidden rel="noopener">Android-App herunterladen</a>
       </div>

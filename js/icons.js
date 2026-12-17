@@ -93,3 +93,27 @@ export function initIcons() {
   sprite.innerHTML = symbols;
   document.body.prepend(sprite);
 }
+
+/**
+ * Leerzustand einer Liste beim ersten Benutzen: Symbol, ein Satz und – wo der nächste Schritt nicht
+ * ohnehin daneben steht – ein Knopf dorthin (data-goto, siehe nav.js). Kurze Zwischenstände wie
+ * „Suche…“ oder „Keine Treffer“ bleiben schlichte li.empty.
+ * @param {string} text
+ * @param {string} name  Symbol
+ * @param {{ label: string, goto: string }} [action]
+ */
+export function emptyState(text, name, action) {
+  const li = document.createElement('li');
+  li.className = 'empty empty-state';
+  const label = document.createElement('span');
+  label.textContent = text;
+  li.append(icon(name), label);
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.goto = action.goto;
+    button.textContent = action.label;
+    li.append(button);
+  }
+  return li;
+}

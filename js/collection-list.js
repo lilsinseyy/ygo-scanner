@@ -5,7 +5,7 @@ import {
   clamp, CONDITIONS, CONFIG, EDITIONS, el, els, euro, LANG_NAMES, newId, priceText, session,
   targetClosest,
 } from './core.js';
-import { withIcon } from './icons.js';
+import { emptyState, withIcon } from './icons.js';
 import {
   ALL, collectionName, defaultTarget, entryValue, fillCollectionOptions, getCollection,
   getCollections, MAIN_COLLECTION, MARKS, mergeInto, newEntry, PRODUCTS, sameCard, saveCollection,
@@ -144,16 +144,19 @@ export function renderCollection() {
   showFilterCount();
 
   if (!list.length) {
-    const empty = entriesInView().length === 0
-      ? (session.activeCollection === WISHLIST
-        ? _t('Die Wunschliste ist leer. Füge Karten hinzu oder übernimm fehlende Karten aus einem Deck.')
-        : _t('Noch keine Karten. Scanne eine Karte oder füge sie manuell hinzu.'))
-      : _t('Keine Treffer für diesen Filter.');
-    els.collectionList.append(el('li', empty, { class: 'empty' }));
+    els.collectionList.append(emptyCollection());
     return;
   }
 
   appendCollectionItems(0, collectionShown);
+}
+
+// leer: Sammlung (→ scannen), Wunschliste (→ fehlende Karten aus einem Deck) oder nur der Filter
+function emptyCollection() {
+  if (entriesInView().length) return el('li', _t('Keine Treffer für diesen Filter.'), { class: 'empty' });
+  return session.activeCollection === WISHLIST
+    ? emptyState(_t('Die Wunschliste ist leer. Füge Karten hinzu oder übernimm fehlende Karten aus einem Deck.'), 'star', { label: _t('Zu den Decks'), goto: 'decks' })
+    : emptyState(_t('Noch keine Karten. Scanne eine Karte oder füge sie manuell hinzu.'), 'collection', { label: _t('Karte scannen'), goto: 'scan' });
 }
 
 /** @param {number} from @param {number} to */

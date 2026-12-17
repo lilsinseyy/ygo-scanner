@@ -74,7 +74,8 @@
   padding: 0;
 }
 
-#collectionList .empty {
+/* schlichte Leer-Zeile („Keine Treffer“); Leerzustände (.empty-state) gestaltet 01-grundlagen.css */
+#collectionList .empty:where(:not(.empty-state)) {
   padding: 20px 0;
   text-align: center;
   color: var(--text-muted);
@@ -341,7 +342,8 @@
   margin: 0;
 }
 
-.mover-list li {
+/* Leerzustand (.empty-state) gestaltet 01-grundlagen.css */
+.mover-list li:where(:not(.empty-state)) {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
@@ -350,7 +352,7 @@
   border-top: 1px solid var(--border);
 }
 
-.mover-list li.empty {
+.mover-list li.empty:where(:not(.empty-state)) {
   display: block;
   color: var(--text-muted);
   font-size: 0.85rem;

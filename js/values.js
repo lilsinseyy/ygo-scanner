@@ -1,6 +1,6 @@
 import { _t, LOCALE } from './i18n.js';
 import { API_LANG, asArray, daysAgo, el, els, euro, localDay, sleep } from './core.js';
-import { withIcon } from './icons.js';
+import { emptyState, withIcon } from './icons.js';
 import { entryValue, getCollection, saveCollection, WISHLIST } from './collection.js';
 import { renderBalance } from './market.js';
 import { markNews } from './nav.js';
@@ -223,7 +223,7 @@ function renderAlarmList() {
   const alarms = getCollection().filter((e) => e.collectionId === WISHLIST && e.target != null);
   els.alarmList.replaceChildren();
   if (!alarms.length) {
-    els.alarmList.append(el('li', _t('Noch keine Alarme. Bearbeite eine Karte auf der Wunschliste und trage einen Wunschpreis ein.'), { class: 'empty' }));
+    els.alarmList.append(emptyState(_t('Noch keine Alarme. Bearbeite eine Karte auf der Wunschliste und trage einen Wunschpreis ein.'), 'bell'));
     return;
   }
   alarms.forEach((e) => {

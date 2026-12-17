@@ -80,23 +80,29 @@ export function initTabs() {
   showTab(location.hash.slice(1), { push: false });
 }
 
-/** @param {string} theme  light oder dark */
-function applyTheme(theme) {
+/* Design: gespeichert „light“, „dark“ oder „system“ (= wie das Handy; auch wenn nichts gespeichert ist).
+   „Wie Handy“ folgt dem Handy auch, wenn es umschaltet (z. B. abends automatisch dunkel). */
+const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+
+/** @returns {string} light, dark oder system */
+const themeChoice = () => load(CONFIG.storage.theme, null) ?? 'system';
+
+function applyTheme() {
+  const choice = themeChoice();
+  const theme = choice === 'system' ? ((darkQuery?.matches ?? true) ? 'dark' : 'light') : choice;
   document.documentElement.dataset.theme = theme;
-  els.themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
+  $$('[data-theme-choice]', els.themeSwitch).forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === choice)));
   document.querySelector('meta[name="theme-color"]')
     ?.setAttribute('content', theme === 'dark' ? '#0c0a08' : '#efe5cf');
 }
 
 export function initTheme() {
-  const stored = load(CONFIG.storage.theme, null);
-  const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true;
-  applyTheme(stored ?? (prefersDark ? 'dark' : 'light'));
-  els.themeButton.addEventListener('click', toggleTheme);
-}
-
-function toggleTheme() {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  applyTheme(next);
-  save(CONFIG.storage.theme, next);
+  applyTheme();
+  els.themeSwitch.addEventListener('click', (event) => {
+    const button = targetClosest(event, '[data-theme-choice]');
+    if (!button) return;
+    save(CONFIG.storage.theme, button.dataset.themeChoice ?? 'system');
+    applyTheme();
+  });
+  darkQuery?.addEventListener?.('change', applyTheme);
 }

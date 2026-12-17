@@ -23,7 +23,7 @@
   gap: 8px;
 }
 
-.deck-list .empty,
+.deck-list .empty:where(:not(.empty-state)),
 .deck-cards .empty,
 .deck-results .empty {
   padding: 12px 0;

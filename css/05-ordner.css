@@ -92,7 +92,10 @@
   border: 1px solid var(--border);
 }
 
+/* container-type: Beschriftungen in der Tasche wachsen mit ihr (cqi) – eine Miniatur der Karte; mit
+   der Schrift des Handys wachsen sie nur, solange sie hineinpassen (alles Weitere zeigt die Großansicht) */
 .pocket {
+  container-type: inline-size;
   position: relative;
   aspect-ratio: 59 / 86;
   border-radius: 5px;
@@ -116,29 +119,58 @@
   opacity: 0.45;
 }
 
+/* Tasche ohne Foto: eine Mini-Karte mit feinem Innenrahmen. Der Name steht oben (höchstens drei
+   Zeilen, getrennt statt mitten im Wort zerrissen), der Code in einer Zeile; unten Platz für das
+   Kamerasymbol und die Abzeichen (×3, PSA). Mittig ausgerichtet ragte ein langer Name oben heraus. */
 .pocket.no-photo {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 4px 24px;
   text-align: center;
   background: var(--panel);
+  box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.03), inset 0 0 0 4px var(--panel-edge);
+}
+
+/* „Ass“-Krone oben links: der Name rückt darunter */
+.pocket.no-photo.ace {
+  padding-top: 26px;
 }
 
 .pocket.no-photo strong {
-  font-size: 0.72rem;
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: min(0.72rem, 19cqi);
   line-height: 1.2;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .pocket.no-photo small {
-  font-size: 0.62rem;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: min(0.62rem, 15.5cqi);
   color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
+/* unten links – rechts sitzt die Anzahl (×2); mit PSA-Abzeichen (auch links) entfällt es */
 .pocket .add-photo {
-  color: var(--accent) !important;
+  position: absolute;
+  bottom: 5px;
+  left: 6px;
+  color: var(--accent);
+  font-size: min(0.85rem, 22cqi);
+  line-height: 1;
+}
+
+.pocket:has(.pocket-grade) .add-photo {
+  display: none;
 }
 
 .pocket-qty,
@@ -147,7 +179,7 @@
   bottom: 4px;
   padding: 1px 5px;
   border-radius: 6px;
-  font-size: 0.65rem;
+  font-size: min(0.65rem, 17cqi);
   font-weight: 700;
   background: rgb(0 0 0 / 0.75);
   color: #fbe7a8;
@@ -328,7 +360,7 @@
   left: 4px;
   padding: 1px 5px;
   border-radius: 6px;
-  font-size: 0.62rem;
+  font-size: min(0.62rem, 16cqi);
   font-weight: 700;
   background: var(--gold);
   color: var(--accent-text);

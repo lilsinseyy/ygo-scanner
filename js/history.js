@@ -2,6 +2,7 @@ import { _t, LOCALE } from './i18n.js';
 import { CONFIG, EDITIONS, el, els, session } from './core.js';
 import { load, save } from './store.js';
 import { extractSetCode } from './cardtext.js';
+import { emptyState } from './icons.js';
 
 export function getHistory() {
   const history = load(CONFIG.storage.history, []);
@@ -21,7 +22,7 @@ export function renderHistory() {
   els.clearHistory.disabled = history.length === 0;
 
   if (!history.length) {
-    els.history.append(el('li', _t('Noch keine Scans.')));
+    els.history.append(emptyState(_t('Noch keine Scans.'), 'scan'));
     return;
   }
 

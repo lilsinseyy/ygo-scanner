@@ -127,10 +127,13 @@ def test_seite_dahinter_scrollt_nicht(new_app):
     pg = app.page
     app.tab("sammlung")
     pg.click("#viewBinder")
+    # erst nach dem Einblenden (0,2 s) – eine Tasche in Bewegung rückt Playwright beim Antippen selbst ins Bild
+    app.wait("!document.getAnimations().some((a) => a.animationName === 'view-in')")
     app.js("scrollTo(0, 200)")
     pg.click("#binderGrid .pocket[data-id]")
     expect(pg.locator("#cardViewer")).to_be_visible()
     start = app.js("scrollY")
+    assert start == 200
     box = pg.locator(".cv-info").bounding_box()
     pg.mouse.move(box["x"] + 10, box["y"] + 5)
     pg.mouse.wheel(0, 600)

@@ -360,7 +360,7 @@ export interface Elements {
   settingsBack: HTMLButtonElement;
   settingsTitle: HTMLElement;
   settingsLookTitle: HTMLElement;
-  themeButton: HTMLButtonElement;
+  themeSwitch: HTMLElement;
   appLanguage: HTMLSelectElement;
   soundToggle: HTMLInputElement;
   soundVolume: HTMLSelectElement;

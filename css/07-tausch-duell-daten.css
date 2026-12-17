@@ -419,7 +419,8 @@ button.match:hover {
   margin: 0;
 }
 
-.trade-list li {
+/* Leerzustand (.empty-state) gestaltet 01-grundlagen.css */
+.trade-list li:where(:not(.empty-state)) {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
@@ -428,7 +429,7 @@ button.match:hover {
   border-top: 1px solid var(--border);
 }
 
-.trade-list li.empty,
+.trade-list li.empty:where(:not(.empty-state)),
 .trade-results li.empty {
   display: block;
   color: var(--text-muted);

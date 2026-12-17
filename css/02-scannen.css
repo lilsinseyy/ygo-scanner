@@ -183,7 +183,8 @@
   overflow-y: auto;
 }
 
-#history li {
+/* Leerzustand (.empty-state) gestaltet 01-grundlagen.css */
+#history li:where(:not(.empty-state)) {
   display: flex;
   flex-direction: column;
   gap: 2px;

@@ -9,6 +9,7 @@ import { normalizeName } from './cardtext.js';
 import { BAN_LIMIT, banStatus, loadBanlist } from './banlist.js';
 import { showToast } from './toast.js';
 import { deckCardFromApi, isExtraCard, ownedCount, updateDeck } from './decks-data.js';
+import { emptyState } from './icons.js';
 
 const AUTO_DECK_SIZE = 40;
 const AUTO_EXTRA_MAX = 15;
@@ -141,7 +142,7 @@ async function openAutoDeck() {
   const list = ownedArchetypes();
   els.autoDeckList.replaceChildren();
   if (!list.length) {
-    els.autoDeckList.append(el('li', _t('Noch keine Archetypen in deiner Sammlung – scanne ein paar Karten, dann geht es los.'), { class: 'empty' }));
+    els.autoDeckList.append(emptyState(_t('Noch keine Archetypen in deiner Sammlung – scanne ein paar Karten, dann geht es los.'), 'sparkle'));
     return;
   }
   list.slice(0, 30).forEach((g) => {

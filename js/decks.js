@@ -9,6 +9,7 @@ import { BAN_LABEL, BAN_LIMIT, banStatus, loadBanlist, renderBanlist } from './b
 import { exportYdk, importYdk } from './deck-io.js';
 import { renderDeckOdds } from './deck-odds.js';
 import { showToast } from './toast.js';
+import { emptyState } from './icons.js';
 import {
   DECK_LIMITS, DECK_PARTS, deckCardFromApi, deckFrom, deckPart, getDecks, missingCards, ownedCount,
   partCount, saveDecks, updateDeck,
@@ -102,7 +103,7 @@ export function renderDeckList() {
   const decks = getDecks().sort((a, b) => b.updated.localeCompare(a.updated));
   els.deckList.replaceChildren();
   if (!decks.length) {
-    els.deckList.append(el('li', _t('Noch keine Decks. Lege eins an oder importiere eine .ydk-Datei.'), { class: 'empty' }));
+    els.deckList.append(emptyState(_t('Noch keine Decks. Lege eins an oder importiere eine .ydk-Datei.'), 'deck')); // „+ Neues Deck“ steht direkt darüber
     return;
   }
   decks.forEach((deck) => {

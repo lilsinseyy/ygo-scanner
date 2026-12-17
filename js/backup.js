@@ -17,6 +17,7 @@ import { getOpenings, OPENINGS_KEY } from './openings.js';
 import { getProfile, PROFILE_KEY } from './profile.js';
 import { getSales, SALES_KEY } from './sales.js';
 import { getDecks, sanitizeDeck, saveDecks } from './decks-data.js';
+import { emptyState } from './icons.js';
 
 const BACKUP = {
   remindAfterDays: 14,
@@ -228,7 +229,7 @@ function renderBackupStatus() {
   els.snapshotList.replaceChildren();
   const snaps = getSnapshots();
   if (!snaps.length) {
-    els.snapshotList.append(el('li', _t('Noch keine Schnappschüsse.'), { class: 'empty' }));
+    els.snapshotList.append(emptyState(_t('Noch keine Schnappschüsse.'), 'box'));
     return;
   }
   const fmt = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'medium', timeStyle: 'short' });
