@@ -333,6 +333,7 @@ export interface Elements {
   gameQuit: HTMLButtonElement;
   duelSection: HTMLElement;
   duelTitle: HTMLElement;
+  lpGrid: HTMLElement;
   lpName1: HTMLElement;
   lp1: HTMLElement;
   lpName2: HTMLElement;

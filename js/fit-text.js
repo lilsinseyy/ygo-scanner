@@ -3,6 +3,8 @@
 //   die Größe mit var(--fit, 1) aus; hier wird nur der Faktor gesucht. Gemessen wird der Text selbst –
 //   Überstand in den Innenabstand zählt für scrollWidth nicht.
 // – Segment-Umschalter: passt die Reihe nicht, zu zweit nebeneinander statt 3 + 1 (keepBalanced).
+// – Bereiche mit mehreren Anordnungen (Duell): die großzügigste, in der jede Beschriftung passt
+//   (keepLayout). Gemessen statt fester Schwellen – jedes Handy hat eine andere Schrift.
 
 const canvas = document.createElement('canvas').getContext('2d');
 
@@ -72,4 +74,49 @@ export function keepBalanced(group) {
     const rows = new Set([...group.children].map((button) => /** @type {HTMLElement} */ (button).offsetTop));
     group.classList.toggle('two-rows', rows.size > 1);
   }).observe(group);
+}
+
+/**
+ * Passt jeder Text in seinen Kasten – vollständig und in einer Zeile?
+ * @param {HTMLElement} box
+ * @param {string} selector  welche Elemente zählen
+ */
+function textsFit(box, selector) {
+  return [...box.querySelectorAll(selector)].every((item) => {
+    const style = getComputedStyle(item);
+    const room = item.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const text = document.createRange();
+    text.selectNodeContents(item);
+    const lines = [...text.getClientRects()].filter((rect) => rect.width > 0);
+    if (!lines.length) return true;
+    const oneLine = lines.every((rect) => Math.abs(rect.top - lines[0].top) < 2);
+    return oneLine && Math.max(...lines.map((rect) => rect.right)) - Math.min(...lines.map((rect) => rect.left)) <= room + 0.5;
+  });
+}
+
+/**
+ * Wählt für einen Bereich die erste Anordnung (data-layout), in der alle Texte passen; passt keine,
+ * gilt die letzte. Neu gewählt wird, wenn sich die Breite ändert, eine Schrift geladen ist oder der
+ * Aufrufer die zurückgegebene Funktion aufruft (z. B. nach neuen Zahlen).
+ * @param {HTMLElement} box
+ * @param {string[]} layouts  von großzügig bis eng
+ * @param {string} selector  welche Texte passen müssen
+ * @returns {() => void}
+ */
+export function keepLayout(box, layouts, selector) {
+  const choose = () => {
+    if (!box.clientWidth) return; // unsichtbar: wenn der Bereich erscheint, ändert sich die Breite
+    for (const layout of layouts) {
+      box.dataset.layout = layout;
+      if (textsFit(box, selector)) return;
+    }
+  };
+  let width = -1;
+  new ResizeObserver(() => {
+    if (box.clientWidth === width) return;
+    width = box.clientWidth;
+    choose();
+  }).observe(box);
+  document.fonts?.addEventListener('loadingdone', choose);
+  return choose;
 }

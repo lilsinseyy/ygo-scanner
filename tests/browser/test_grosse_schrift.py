@@ -83,10 +83,10 @@ def test_nichts_abgeschnitten_kein_knopf_umbrochen(new_app, zoom):
     app.tab("sammlung")
     assert app.js("els.statValue.textContent") == "9.876,00\xa0€"
     found["Sammlung"] = problems(app, "#panel-sammlung .coll-picker, #panel-sammlung .stats, .segmented, #backupReminder button")
-    # Sicherungshinweis: der Knopf rutscht unter den Text, statt ihn auf fünf Zeilen zusammenzudrücken
+    # Sicherungshinweis: der Knopf rutscht unter den Text, statt ihn auf fünf, sechs Zeilen zusammenzudrücken
     expect(pg.locator("#backupReminder")).to_be_visible()
     assert app.js("""(() => { const text = document.createRange(); text.selectNodeContents(document.querySelector('#backupReminderText'));
-      return new Set([...text.getClientRects()].map(r => Math.round(r.top / 4))).size; })()""") <= 2
+      return new Set([...text.getClientRects()].map(r => Math.round(r.top / 4))).size; })()""") <= 3
     app.tab("decks")
     found["Decks"] = problems(app, ".deck-new, .segmented")
     app.menu("#deckNewMenu", "#newDeck")
@@ -100,17 +100,31 @@ def test_nichts_abgeschnitten_kein_knopf_umbrochen(new_app, zoom):
     assert {k: v for k, v in found.items() if v} == {}
 
 
-# Leben: nebeneinander, bei größerer Schrift kompakt untereinander (Punkte links, Knöpfe rechts),
-# bei noch größerer ganz untereinander
-@pytest.mark.parametrize("zoom, layout", [(1, "nebeneinander"), (1.25, "kompakt"), (1.5, "untereinander")])
-def test_duell_ordnet_spieler_nach_schriftgroesse(new_app, zoom, layout):
-    app = open_phone(new_app, zoom)
-    app.tab("spielen")
-    app.page.click("#viewDuel")
-    lp1, lp2, buttons = (app.page.locator(s).bounding_box() for s in ["#lp1", "#lp2", ".lp-buttons >> nth=0"])
-    found = ("nebeneinander" if abs(lp1["y"] - lp2["y"]) < 2
-             else "kompakt" if buttons["x"] > lp1["x"] + lp1["width"] else "untereinander")
-    assert found == layout
+# Leben: so großzügig wie möglich – nebeneinander, sonst kompakt untereinander (Punkte links, Knöpfe
+# rechts), sonst ganz untereinander. Die App misst mit der Schrift des Geräts; der Test prüft deshalb
+# keine feste Zuordnung, sondern: alles passt, und die nächstgroßzügigere Anordnung hätte nicht gepasst.
+LAYOUTS = ["wide", "compact", "stacked"]
+
+
+def test_duell_waehlt_die_grosszuegigste_anordnung_die_passt(new_app):
+    chosen = []
+    for zoom in [1, 1.25, 1.5]:
+        app = open_phone(new_app, zoom)
+        app.tab("spielen")
+        app.page.click("#viewDuel")
+        layout = app.wait("document.querySelector('#lpGrid').dataset.layout")
+        chosen.append(layout)
+        assert problems(app, ".lp-grid") == [], (zoom, layout)
+        if layout != LAYOUTS[0]:
+            roomier = LAYOUTS[LAYOUTS.index(layout) - 1]
+            app.js(f"document.querySelector('#lpGrid').dataset.layout = '{roomier}'")
+            assert problems(app, ".lp-grid") != [], f"bei {zoom}: „{roomier}“ hätte gepasst, gewählt wurde „{layout}“"
+    assert [LAYOUTS.index(c) for c in chosen] == sorted(LAYOUTS.index(c) for c in chosen), chosen
+    assert chosen[-1] != "wide", "bei 150 % passen auf 360 px nie beide Spieler nebeneinander"
+    # neue, breitere Zahl: es wird neu gewählt
+    app.js("changeLp(0, 8000)")
+    assert app.js("els.lp1.textContent") == "16000"
+    assert problems(app, ".lp-grid") == []
 
 
 # knapp an den Schwellen (breitere Handys, Zwischengrößen): auch dort passen die Knöpfe

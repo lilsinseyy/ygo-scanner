@@ -5,6 +5,7 @@ import { Events } from './events.js';
 import { load, save } from './store.js';
 import { showToast } from './toast.js';
 import { getDecks } from './decks-data.js';
+import { keepLayout } from './fit-text.js';
 
 const DUEL_KEY = 'ygo.duel';
 const START_LP = 8000;
@@ -15,6 +16,8 @@ const START_LP = 8000;
 export let duel = { lp: [START_LP, START_LP], log: [] };
 /** @type {{ deckId: string | null, pile: string[], hand: string[] }} */
 let testHand = { deckId: null, pile: [], hand: [] };
+// Spieler neben- oder untereinander – je nachdem, was mit dieser Schrift passt (fit-text.js)
+let relayout = () => {};
 
 function loadDuel() {
   const data = load(DUEL_KEY, null);
@@ -72,6 +75,7 @@ function renderDuel() {
   els.duelLog.textContent = duel.log.slice(-4).reverse().join(' · ');
   els.lpName1.textContent = duelName(0);
   els.lpName2.textContent = duelName(1);
+  relayout(); // z. B. „16000“ ist breiter als „8000“
 }
 
 /** @param {Event} event */
@@ -142,6 +146,7 @@ function drawHand(count) {
 }
 
 export function initDuel() {
+  relayout = keepLayout(els.lpGrid, ['wide', 'compact', 'stacked'], '.lp, button');
   Events.on('view:shown', ({ view }) => { if (view === 'duel') renderHandDecks(); });
   loadDuel();
   els.duelSection.addEventListener('click', handleDuelClick);

@@ -550,53 +550,39 @@ button.match:hover {
   gap: 10px;
 }
 
-/* Bei großer Schrift ist eine halbe Breite zu schmal für „−1000“ und „+ Betrag“: dann stehen die
-   beiden Spieler untereinander, jeder mit der ganzen Breite. Gemessen in rem, also mitwachsend. */
-.duel {
-  container: duel / inline-size;
+/* Anordnung der Spieler (data-layout, gewählt in fit-text.js): nebeneinander („wide“), solange
+   „−1000“, „+ Betrag“ und die Punkte ungekürzt in eine Zeile passen – sonst kompakt untereinander
+   (Name und Punkte links, Knöpfe rechts), und reicht auch das nicht, ganz untereinander („stacked“).
+   Gemessen statt fester Schwellen: jedes Handy hat eine andere Schrift. */
+.lp-grid:is([data-layout="compact"], [data-layout="stacked"]) {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-@container duel (max-width: 18rem) {
-  .lp-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* kompakt: Name und Lebenspunkte links, Knöpfe rechts – beide Spieler bleiben auf einem Blick */
-  .lp-player {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas: "name buttons" "lp buttons";
-    align-content: center;
-    column-gap: 10px;
-    padding: 8px 10px;
-  }
-
-  .lp-player small {
-    grid-area: name;
-    align-self: end;
-  }
-
-  .lp-player .lp {
-    grid-area: lp;
-    align-self: start;
-    font-size: 2rem;
-  }
-
-  .lp-buttons {
-    grid-area: buttons;
-    margin-top: 0;
-  }
+/* kompakt: beide Spieler bleiben auf einem Blick; ein langer Name bricht um statt die Knöpfe zu verdrängen */
+.lp-grid[data-layout="compact"] .lp-player {
+  display: grid;
+  grid-template-columns: fit-content(7rem) minmax(0, 1fr);
+  grid-template-areas: "name buttons" "lp buttons";
+  align-content: center;
+  column-gap: 10px;
+  padding: 8px 10px;
 }
 
-/* noch größere Schrift: auch dafür zu schmal – Name, Punkte und Knöpfe untereinander */
-@container duel (max-width: 14rem) {
-  .lp-player {
-    display: block;
-  }
+.lp-grid[data-layout="compact"] .lp-player small {
+  grid-area: name;
+  align-self: end;
+  overflow-wrap: anywhere;
+}
 
-  .lp-buttons {
-    margin-top: 6px;
-  }
+.lp-grid[data-layout="compact"] .lp {
+  grid-area: lp;
+  align-self: start;
+  font-size: 2rem;
+}
+
+.lp-grid[data-layout="compact"] .lp-buttons {
+  grid-area: buttons;
+  margin-top: 0;
 }
 
 .lp-player {
