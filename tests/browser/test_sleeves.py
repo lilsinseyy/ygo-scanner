@@ -25,7 +25,7 @@ def test_huellen_und_einbaende(new_app):
     # beim ersten Start wird nichts gemeldet, nur gemerkt
     app.wait("load('ygo.unlocksSeen')")
     expect(pg.locator("#toast")).to_be_hidden()
-    assert app.js("load('ygo.unlocksSeen')") == ["sleeve:matte", "scFrame:gold"]
+    assert app.js("load('ygo.unlocksSeen')") == ["sleeve:matte", "sleeve:bronze", "cover:denim", "scFrame:gold"]
 
     # 50 Karten → neue Hülle und neuer Einband werden in einem Satz gemeldet
     app.js("saveCollection([...getCollection(), { id: 'x', name: 'Neu', quantity: 20, price: 1, added: new Date().toISOString() }].map(sanitizeEntry))")
@@ -41,14 +41,16 @@ def test_huellen_und_einbaende(new_app):
     app.tab("sammlung")
     pg.click("#viewBinder")
     pg.click("#binderStyleBox summary")
-    assert app.wait("[...els.binderSleeve.options].filter(o => o.disabled).map(o => o.value).join() || false") == "gold,pearl,holo,crystal,dragon,millennium,ruby,carbon,emerald,sakura,aurora,lava"
+    assert app.wait("[...els.binderSleeve.options].filter(o => o.disabled).map(o => o.value).join() || false") == (
+        "gold,pearl,holo,crystal,dragon,millennium,ruby,carbon,emerald,sakura,aurora,lava,"
+        "rosegold,platinum,obsidian,amethyst,topaz,diamond,blizzard,ocean,coral,phoenix,inferno,thunder,neon,circuit,matrix,galaxy,nebula,sunrise,forest,autumn,gothic,royal,jade,ivory,shadow,prism,pharaoh,eternal,heart")
     pg.select_option("#binderSleeve", "matte")
     pg.select_option("#binderCover", "black")
     expect(pg.locator("#binderGrid")).to_have_class("binder-grid sleeve-host sleeve-matte")
     assert app.js("els.binderView.dataset.cover") == "black"
     expect(pg.locator(".binder-lid")).to_have_count(1)  # neuer Einband klappt auf …
     expect(pg.locator(".binder-lid")).to_have_count(0)  # … und verschwindet wieder
-    expect(pg.locator("#binderStyleHint")).to_contain_text("Gilt für „Meine Sammlung“. 7 von 34 frei")
+    expect(pg.locator("#binderStyleHint")).to_contain_text("Gilt für „Meine Sammlung“. 11 von 96 frei")
     app.js("session.activeCollection = 'wishlist'; renderBinder()")
     expect(pg.locator("#binderGrid")).to_have_class("binder-grid sleeve-host sleeve-standard")
     assert app.js("els.binderView.dataset.cover") == "standard"
@@ -281,13 +283,13 @@ def test_themen_einbaende_haben_ein_eigenes_merkmal(new_app):
         d.remove();
       }
       return out })()""")
-    assert [c for c, m in marks.items() if m["emblem"]] == ["wood", "millennium", "obsidian", "dragon"]
+    assert [c for c, m in marks.items() if m["emblem"]] == ["wood", "millennium", "obsidian", "dragon", "storm"]  # Gewitter: Zackenblitz
     assert [c for c, m in marks.items() if m["band"] != marks["standard"]["band"]] == ["chest"]  # Schloss statt Gummiband
     assert [c for c, m in marks.items() if m["plate"] == "999px"] == ["pharaoh"]  # Kartusche
     # eingebettete Grafiken je Kachel: Merkmale, Schloss und die Werkstoffe (Ledernarbung, gebürstetes Metall)
     assert {c: m["images"] for c, m in marks.items() if m["images"]} == {
         "standard": 1, "black": 1, "purple": 1, "emerald": 1, "silver": 1, "millennium": 2,
-        "wood": 2, "chest": 1, "obsidian": 2, "dragon": 1}
+        "wood": 2, "chest": 1, "obsidian": 2, "dragon": 1, "honey": 1, "storm": 1}
     assert [c for c, m in marks.items() if not m["loaded"]] == []
 
 

@@ -10,6 +10,7 @@ import { load, save } from './store.js';
 import { showToast } from './toast.js';
 import { getProfile } from './profile.js';
 import { cardsAtLeast, cs, SCAN_DAYS_KEY } from './stats.js';
+import { collectorStats } from './collector.js';
 
 const BINDER_STYLE_KEY = 'ygo.binderStyles'; // { [Ordner-ID]: { sleeve, cover } }
 const COLL_UNLOCKS_KEY = 'ygo.unlocksSeen'; // ["gruppe:id", …]
@@ -43,6 +44,37 @@ export const SLEEVES = [
   { id: 'sakura', label: _t('Kirschblüte'), need: _t('Sammlungswert über 250 €'), ok: () => cs().value >= 250 },
   { id: 'aurora', label: _t('Nordlicht'), need: _t('60 Tage am Stück gescannt'), ok: () => cs().streak >= 60 },
   { id: 'lava', label: _t('Lava'), need: _t('Quartett: Rang Großmeister'), ok: (p) => atRank('Großmeister')(p) },
+  { id: 'bronze', label: _t('Bronze-Rand'), need: _t('10 Karten gesammelt'), ok: cardsAtLeast(10) },
+  { id: 'rosegold', label: _t('Roségold'), need: _t('150 Karten gesammelt'), ok: cardsAtLeast(150) },
+  { id: 'platinum', label: _t('Platin-Rand'), need: _t('2.500 Karten gesammelt'), ok: cardsAtLeast(2500) },
+  { id: 'obsidian', label: _t('Obsidian'), need: _t('eine Karte über 200 €'), ok: () => cs().maxPrice >= 200 },
+  { id: 'amethyst', label: _t('Amethyst'), need: _t('eine Karte über 30 €'), ok: () => cs().maxPrice >= 30 },
+  { id: 'topaz', label: _t('Topas'), need: _t('eine Karte über 75 €'), ok: () => cs().maxPrice >= 75 },
+  { id: 'diamond', label: _t('Diamant'), need: _t('eine Karte über 500 €'), ok: () => cs().maxPrice >= 500 },
+  { id: 'frost', label: _t('Raureif'), need: _t('5 Tage am Stück gescannt'), ok: () => cs().streak >= 5 },
+  { id: 'blizzard', label: _t('Schneesturm'), need: _t('21 Tage am Stück gescannt'), ok: () => cs().streak >= 21 },
+  { id: 'ocean', label: _t('Ozean'), need: _t('5 Booster geöffnet'), ok: () => cs().openings >= 5 },
+  { id: 'coral', label: _t('Koralle'), need: _t('100 Booster geöffnet'), ok: () => cs().openings >= 100 },
+  { id: 'phoenix', label: _t('Phönix'), need: _t('Sammlungswert über 750 €'), ok: () => cs().value >= 750 },
+  { id: 'inferno', label: _t('Inferno'), need: _t('Quartett: Rang Champion'), ok: (p) => atRank('Champion')(p) },
+  { id: 'thunder', label: _t('Gewitter'), need: _t('Quartett: Rang Duellant'), ok: (p) => atRank('Duellant')(p) },
+  { id: 'neon', label: _t('Neon'), need: _t('10 Karten geprüft'), ok: () => collectorStats().checked >= 10 },
+  { id: 'circuit', label: _t('Schaltkreis'), need: _t('Karten aus 10 Sets'), ok: () => collectorStats().setsStarted >= 10 },
+  { id: 'matrix', label: _t('Datenregen'), need: _t('Karten aus 25 Sets'), ok: () => collectorStats().setsStarted >= 25 },
+  { id: 'galaxy', label: _t('Galaxie'), need: _t('Sammlungswert über 1.500 €'), ok: () => cs().value >= 1500 },
+  { id: 'nebula', label: _t('Sternennebel'), need: _t('Karten in 3 Sprachen'), ok: () => collectorStats().langs >= 3 },
+  { id: 'sunrise', label: _t('Morgenrot'), need: _t('10 Tage am Stück gescannt'), ok: () => cs().streak >= 10 },
+  { id: 'forest', label: _t('Waldgrün'), need: _t('2 komplette Sets'), ok: () => cs().sets >= 2 },
+  { id: 'autumn', label: _t('Herbstlaub'), need: _t('4 komplette Sets'), ok: () => cs().sets >= 4 },
+  { id: 'gothic', label: _t('Gotik'), need: _t('10 Secret Rares'), ok: () => collectorStats().secret >= 10 },
+  { id: 'royal', label: _t('Königsblau'), need: _t('Quartett: Rang König der Spiele'), ok: (p) => atRank('König der Spiele')(p) },
+  { id: 'jade', label: _t('Jade'), need: _t('25× 1. Auflage'), ok: () => collectorStats().firstEd >= 25 },
+  { id: 'ivory', label: _t('Elfenbein'), need: _t('erstes versiegeltes Produkt'), ok: () => collectorStats().sealed >= 1 },
+  { id: 'shadow', label: _t('Schattenschleier'), need: _t('Quartett: Rang Elite-Duellant'), ok: (p) => atRank('Elite-Duellant')(p) },
+  { id: 'prism', label: _t('Prisma'), need: _t('5 Ghost-/Starlight-Karten'), ok: () => collectorStats().prestige >= 5 },
+  { id: 'pharaoh', label: _t('Pharaonengold'), need: _t('Quartett: Rang Pharao'), ok: (p) => atRank('Pharao')(p) },
+  { id: 'eternal', label: _t('Ewigkeit'), need: _t('Quartett: Rang Ewiger Pharao'), ok: (p) => atRank('Ewiger Pharao')(p) },
+  { id: 'heart', label: _t('Herzblut'), need: _t('3 Sammelziele erreicht'), ok: () => collectorStats().goals >= 3 },
 ];
 
 /** @type {Unlock[]} */
@@ -64,6 +96,37 @@ export const COVERS = [
   { id: 'dragon', label: _t('Drachenhaut'), need: _t('Quartett: Rang Champion'), ok: (p) => atRank('Champion')(p) },
   { id: 'cosmos', label: _t('Kosmos'), need: _t('Sammlungswert über 5.000 €'), ok: () => cs().value >= 5000 },
   { id: 'pharaoh', label: _t('Pharaonengrab'), need: _t('Quartett: Rang Pharao'), ok: (p) => atRank('Pharao')(p) },
+  { id: 'denim', label: _t('Jeansstoff'), need: _t('25 Karten gesammelt'), ok: cardsAtLeast(25) },
+  { id: 'carbon', label: _t('Carbon'), need: _t('75 Booster geöffnet'), ok: () => cs().openings >= 75 },
+  { id: 'marble', label: _t('Marmor'), need: _t('Sammlungswert über 2.000 €'), ok: () => cs().value >= 2000 },
+  { id: 'checker', label: _t('Schachbrett'), need: _t('Quartett: Rang Lehrling'), ok: (p) => atRank('Lehrling')(p) },
+  { id: 'tartan', label: _t('Schottenkaro'), need: _t('750 Karten gesammelt'), ok: cardsAtLeast(750) },
+  { id: 'honey', label: _t('Honigwaben'), need: _t('10 Tage am Stück gescannt'), ok: () => cs().streak >= 10 },
+  { id: 'circuit', label: _t('Platine'), need: _t('25 Karten geprüft'), ok: () => collectorStats().checked >= 25 },
+  { id: 'galaxy', label: _t('Spiralgalaxie'), need: _t('Sammlungswert über 7.500 €'), ok: () => cs().value >= 7500 },
+  { id: 'aurora', label: _t('Polarlicht'), need: _t('45 Tage am Stück gescannt'), ok: () => cs().streak >= 45 },
+  { id: 'sunset', label: _t('Abendrot'), need: _t('7 Tage am Stück gescannt'), ok: () => cs().streak >= 7 },
+  { id: 'seigaiha', label: _t('Seigaiha-Wellen'), need: _t('Karten in 4 Sprachen'), ok: () => collectorStats().langs >= 4 },
+  { id: 'lava', label: _t('Lavastrom'), need: _t('eine Karte über 100 €'), ok: () => cs().maxPrice >= 100 },
+  { id: 'glacier', label: _t('Gletschereis'), need: _t('Quartett: Rang Veteran'), ok: (p) => atRank('Veteran')(p) },
+  { id: 'forest', label: _t('Waldboden'), need: _t('3 komplette Sets'), ok: () => cs().sets >= 3 },
+  { id: 'autumn', label: _t('Herbstlaub'), need: _t('7 komplette Sets'), ok: () => cs().sets >= 7 },
+  { id: 'desert', label: _t('Wüstendünen'), need: _t('Karten aus 30 Sets'), ok: () => collectorStats().setsStarted >= 30 },
+  { id: 'bamboo', label: _t('Bambus'), need: _t('2.000 Karten gesammelt'), ok: cardsAtLeast(2000) },
+  { id: 'tiger', label: _t('Tigerfell'), need: _t('Quartett: Rang Elite-Duellant'), ok: (p) => atRank('Elite-Duellant')(p) },
+  { id: 'snake', label: _t('Schlangenhaut'), need: _t('5 Secret Rares'), ok: () => collectorStats().secret >= 5 },
+  { id: 'runes', label: _t('Runenstein'), need: _t('100 Karten geprüft'), ok: () => collectorStats().checked >= 100 },
+  { id: 'stained', label: _t('Buntglas'), need: _t('10 Ghost-/Starlight-Karten'), ok: () => collectorStats().prestige >= 10 },
+  { id: 'synth', label: _t('Neonraster'), need: _t('Quartett: Rang Duell-Meister'), ok: (p) => atRank('Duell-Meister')(p) },
+  { id: 'retro', label: _t('Retro-Streifen'), need: _t('100× 1. Auflage'), ok: () => collectorStats().firstEd >= 100 },
+  { id: 'polka', label: _t('Tupfen'), need: _t('5 Sammelziele erreicht'), ok: () => collectorStats().goals >= 5 },
+  { id: 'confetti', label: _t('Konfetti'), need: _t('20 Booster geöffnet'), ok: () => cs().openings >= 20 },
+  { id: 'storm', label: _t('Gewitterhimmel'), need: _t('Quartett: Rang Himmelsdrache'), ok: (p) => atRank('Himmelsdrache')(p) },
+  { id: 'crystal', label: _t('Kristallhöhle'), need: _t('eine Karte über 1.000 €'), ok: () => cs().maxPrice >= 1000 },
+  { id: 'harlequin', label: _t('Harlekin'), need: _t('Quartett: Rang König der Spiele'), ok: (p) => atRank('König der Spiele')(p) },
+  { id: 'shadowrealm', label: _t('Schattenreich'), need: _t('Quartett: Rang Millenniums-Hüter'), ok: (p) => atRank('Millenniums-Hüter')(p) },
+  { id: 'suntemple', label: _t('Sonnentempel'), need: _t('Sammlungswert über 25.000 €'), ok: () => cs().value >= 25000 },
+  { id: 'brass', label: _t('Messingwerk'), need: _t('10 versiegelte Produkte'), ok: () => collectorStats().sealed >= 10 },
 ];
 
 /* Sammel-Freischaltungen: jede Gruppe erscheint unter „Alle Belohnungen“ und wird
