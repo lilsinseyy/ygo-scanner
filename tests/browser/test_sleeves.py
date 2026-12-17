@@ -126,3 +126,18 @@ def test_huellen_stehen_still_bei_bewegung_reduzieren(new_app):
         g.getAnimations({ subtree: true }).forEach((a) => out.push(s.id + ':' + a.animationName)); g.remove() });
       return out })()""")
     assert running == []
+
+
+def test_deckel_liegt_beim_aufklappen_genau_auf_dem_einband(new_app):
+    app = new_app().open(STORAGE)
+    pg = app.page
+    app.tab("sammlung")
+    pg.click("#viewBinder")  # Öffnen der Ordneransicht klappt den Einband auf
+    pg.wait_for_selector(".binder-lid", state="attached")
+    # Deckel am Anfang festhalten, dann Kanten mit dem Einband der offenen Seite vergleichen
+    gap = app.js("""(() => { document.querySelector('.binder-lid').getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = 0 });
+      const g = binderGrid.getBoundingClientRect(), f = document.querySelector('.lid-front').getBoundingClientRect(),
+        cs = getComputedStyle(binderGrid, '::before');
+      const cover = [g.left + parseFloat(cs.left), g.top + parseFloat(cs.top), g.right - parseFloat(cs.right), g.bottom - parseFloat(cs.bottom)];
+      return Math.max(...[f.left, f.top, f.right, f.bottom].map((v, i) => Math.abs(v - cover[i]))) })()""")
+    assert gap < 1
