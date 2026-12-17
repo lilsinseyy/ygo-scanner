@@ -156,7 +156,8 @@ def test_ordner_zuklappen_und_wieder_aufklappen(new_app):
     toggle = pg.locator("#binderToggle")
     app.tab("sammlung")
     pg.click("#viewBinder")
-    pg.wait_for_selector(".binder-lid", state="detached")  # Aufklappen beim Öffnen ist vorbei
+    pg.wait_for_selector(".binder-lid", state="attached")  # Aufklappen beim Öffnen startet leicht verzögert …
+    pg.wait_for_selector(".binder-lid", state="detached")  # … und ist vorbei
     expect(toggle).to_have_text("Zuklappen")
     pg.click("#binderNext")
     expect(pg.locator("#binderPageLabel")).to_have_text("Seite 2 / 3")
@@ -216,6 +217,27 @@ def test_titel_auf_dem_deckel_trennt_keine_woerter(new_app):
     pg.select_option("#collectionSelect", "x")
     pg.click("#binderToggle")
     assert app.js(TITLE_CHECK) == {"split": ["Superlangerordnernamedernichtpasst"], "inside": True, "plate": True}
+
+
+# cos des Drehwinkels des Deckels: 1 = zugeklappt, 0 = senkrecht, < 0 = nach links aufgeklappt
+LID_COS = "new DOMMatrix(getComputedStyle(document.querySelector('#binderGrid > .binder-lid')).transform).m11"
+
+
+def test_zuklappen_ohne_aufblitzen_und_sofort_in_bewegung(new_app):
+    app = new_app().open(STORAGE)
+    pg = app.page
+    app.tab("sammlung")
+    pg.click("#viewBinder")
+    # das Aufklappen beim Öffnen startet leicht verzögert: erst kommen, dann gehen lassen
+    pg.wait_for_selector(".binder-lid", state="attached")
+    pg.wait_for_selector(".binder-lid", state="detached")
+    expect(pg.locator("#binderToggle")).to_be_enabled()
+    # Tippen und Messen im selben Augenblick: der Deckel darf nicht erst zugeklappt dastehen (Aufblitzen)
+    closed, cos = app.js(f"(() => {{ binderToggle.click(); return [isBinderClosed(), {LID_COS}] }})()")
+    assert closed and cos < 0.05
+    # nach einer Viertelsekunde schwenkt er sichtbar ein (keine tote Zeit außerhalb des Bildes)
+    app.js("document.querySelector('.binder-lid').getAnimations({ subtree: true }).forEach((a) => { a.pause(); a.currentTime = 250 })")
+    assert 0.2 < app.js(LID_COS) < 0.98
 
 
 def test_ordner_zuklappen_ohne_animation_bei_bewegung_reduzieren(new_app):

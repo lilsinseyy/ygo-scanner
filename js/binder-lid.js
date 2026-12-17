@@ -64,18 +64,38 @@ function fitTitle(plate) {
   plate.classList.add('may-break');
 }
 
-// Deckel um den Rücken drehen: normal = aufklappen, reverse = zuklappen.
-// Vorder- und Innenseite selbst umschalten (siehe Umblättern): kein gespiegelter Titel am Rand
-/** @param {HTMLElement} lid @param {PlaybackDirection} direction */
-async function swing(lid, direction) {
+/** @param {number} deg */
+const turn = (deg) => ({ transform: `perspective(1800px) rotateY(${deg}deg)` });
+
+/* Bewegungen des Deckels um den Rücken. fill „both“: die Startlage gilt schon vor dem ersten Bild –
+   mit „forwards“ stand beim Zuklappen kurz der fertig geschlossene Deckel da (Aufblitzen).
+   Aufklappen: vom geschlossenen Deckel bis fast flach nach links; Vorder- und Innenseite selbst
+   umschalten (siehe Umblättern), sonst zeigen manche Handys den Titel gespiegelt am Rand.
+   Zuklappen: erst ab senkrecht (−90°) – davor läge der Deckel links außerhalb des Ordners, und der
+   Tipp bliebe eine halbe Sekunde ohne sichtbare Wirkung; bis 0° zeigt nur die Vorderseite nach vorn. */
+const SWINGS = {
+  open: {
+    lid: [turn(0), turn(-178)],
+    front: [{ opacity: 1 }, { opacity: 1, offset: 0.48 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }],
+    inside: [{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.52 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }],
+    timing: { duration: 900, delay: 150, easing: 'cubic-bezier(.5,0,.2,1)' },
+  },
+  close: {
+    lid: [turn(-90), turn(0)],
+    front: null,
+    inside: null,
+    timing: { duration: 650, delay: 0, easing: 'cubic-bezier(.35,0,.25,1)' },
+  },
+};
+
+/** @param {HTMLElement} lid @param {'open' | 'close'} kind */
+async function swing(lid, kind) {
+  const motion = SWINGS[kind];
   /** @type {KeyframeAnimationOptions} */
-  const timing = { duration: 900, delay: 150, easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards', direction };
-  const anim = lid.animate([
-    { transform: 'perspective(1800px) rotateY(0deg)' },
-    { transform: 'perspective(1800px) rotateY(-178deg)' },
-  ], timing);
-  lid.querySelector('.lid-front')?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.48 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], timing);
-  lid.querySelector('.lid-inside')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.52 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], timing);
+  const timing = { ...motion.timing, fill: 'both' };
+  const anim = lid.animate(motion.lid, timing);
+  if (motion.front) lid.querySelector('.lid-front')?.animate(motion.front, timing);
+  if (motion.inside) lid.querySelector('.lid-inside')?.animate(motion.inside, timing);
   const id = ++swingId;
   swinging = true;
   els.binderToggle.disabled = true;
@@ -98,7 +118,7 @@ export async function openBinder(cover, title) {
   removeLid();
   if (calm()) return;
   const lid = makeLid(cover, title);
-  if (await swing(lid, 'normal')) lid.remove();
+  if (await swing(lid, 'open')) lid.remove();
 }
 
 /** Ordner zuklappen: Deckel dreht zurück und bleibt liegen @param {string} cover @param {string} title */
@@ -106,7 +126,7 @@ export async function closeBinder(cover, title) {
   if (closed || swinging) return;
   setClosed(true);
   const lid = makeLid(cover, title);
-  if (!calm() && !(await swing(lid, 'reverse'))) return;
+  if (!calm() && !(await swing(lid, 'close'))) return;
   lid.getAnimations({ subtree: true }).forEach((a) => a.cancel()); // Ruhelage: ohne Drehung, Vorderseite oben
   lid.classList.add('closed');
 }
