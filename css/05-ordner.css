@@ -161,12 +161,15 @@
   left: 4px;
 }
 
+/* Hinweis bei leerer Seite: mittig und mit Abstand zu den Ringen links */
 .binder-empty {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
   margin: 0;
+  padding: 0 20px 0 36px;
+  text-align: center;
 }
 
 .binder-nav {
@@ -603,7 +606,7 @@
   box-shadow: 0 0 0 1px var(--cv-edge), 0 0 0 5px rgb(0 0 0 / 0.25), 0 0 18px var(--cv-glow), inset 0 0 22px rgb(0 0 0 / 0.5);
 }
 
-/* Einband hinter der Seite: links breiter für Rücken und Ringmechanik, Ziernaht, Metallecken außen */
+/* Einband hinter der Seite: links breiter für den Rücken, Ziernaht, Metallecken außen */
 #binderView[data-cover] > .binder-grid::before {
   content: "";
   position: absolute;
@@ -613,7 +616,6 @@
   background:
     linear-gradient(225deg, rgb(255 255 255 / 0.6) 0 2px, var(--cv-edge) 2px 14px, rgb(0 0 0 / 0.45) 14px 15px, transparent 15px) top right / 30px 30px no-repeat,
     linear-gradient(315deg, rgb(255 255 255 / 0.35) 0 2px, var(--cv-edge) 2px 14px, rgb(0 0 0 / 0.45) 14px 15px, transparent 15px) bottom right / 30px 30px no-repeat,
-    linear-gradient(90deg, #4a5058, #f4f6f8 35%, #9aa0a8 60%, #3e434a) 9px 8% / 12px 84% no-repeat,
     linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 26px),
     var(--cv-bg);
   outline: 1.5px dashed var(--cv-edge);
@@ -1329,6 +1331,21 @@
   flex-direction: column;
   justify-content: space-around;
   pointer-events: none;
+}
+
+/* Ringmechanik: durchgehende Metallleiste auf dem Rücken, hinter den Ringen */
+
+.binder-rings::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 1px;
+  z-index: -1;
+  width: 12px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #3e434a, #f4f6f8 35%, #9aa0a8 60%, #3e434a);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(0 0 0 / 0.25);
 }
 
 /* Ring: Metallbügel, der durch das Loch in der Seite läuft */

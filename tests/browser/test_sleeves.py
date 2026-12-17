@@ -141,3 +141,18 @@ def test_deckel_liegt_beim_aufklappen_genau_auf_dem_einband(new_app):
       const cover = [g.left + parseFloat(cs.left), g.top + parseFloat(cs.top), g.right - parseFloat(cs.right), g.bottom - parseFloat(cs.bottom)];
       return Math.max(...[f.left, f.top, f.right, f.bottom].map((v, i) => Math.abs(v - cover[i]))) })()""")
     assert gap < 1
+
+
+def test_ringleiste_durchgehend_und_leerhinweis_frei_von_ringen(new_app):
+    app = new_app().open({})
+    pg = app.page
+    app.tab("sammlung")
+    pg.click("#viewBinder")
+    expect(pg.locator(".binder-empty")).to_be_visible()
+    m = app.js("""(() => { const rings = document.querySelector('.binder-rings'), bar = getComputedStyle(rings, '::before');
+      const ring = rings.querySelector('span').getBoundingClientRect(), range = document.createRange();
+      range.selectNodeContents(document.querySelector('.binder-empty'));
+      return { bar: parseFloat(bar.height) / rings.getBoundingClientRect().height, ringRight: ring.right,
+               textLeft: Math.min(...[...range.getClientRects()].map((r) => r.left)) } })()""")
+    assert m["bar"] > 0.95  # Leiste reicht über die ganze Seitenhöhe
+    assert m["textLeft"] > m["ringRight"]  # Hinweistext beginnt rechts der Ringe
