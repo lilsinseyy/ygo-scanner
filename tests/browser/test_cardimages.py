@@ -1,6 +1,7 @@
 """Offizielle Kartenbilder (einmal laden, dann gespeichert), Umschalter im Ordner,
 automatisch verbesserte eigene Fotos (freistellen, geraderücken, aufhellen)."""
 import io
+import json
 
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect
@@ -48,7 +49,8 @@ def test_offizielle_bilder_einmal_laden(new_app):
     pg.click("#viewBinder")
     assert app.js("cardImageMode()") == "official"
     expect(pg.locator("#binderImageSwitch [data-img='official']")).to_have_attribute("aria-pressed", "true")
-    app.wait("document.querySelectorAll('#binderGrid .pocket img').length === 3")
+    # solange ein offizielles Bild noch lädt, steht vorübergehend das eigene Foto da – auf das Ende warten
+    app.wait(f"JSON.stringify({POCKETS}.sort()) === {json.dumps(json.dumps(OFFICIAL, separators=(',', ':')))}", timeout=15_000)
     assert pockets() == OFFICIAL
     assert sorted(requests) == [46986414, 55144522, 89631139]
     assert app.js("CardImageDB.count()") == 3
