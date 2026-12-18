@@ -8,6 +8,19 @@ import { normalizeName } from './cardtext.js';
 
 /* ---------- Sammlung ---------- */
 
+/** @type {string | null} */
+let batchTime = null;
+
+/** Zeit für Einträge ohne Datum (ältere Daten): im selben Einlesen für alle gleich – sonst hinge ihre
+ *  Reihenfolge unter „Neueste zuerst“ davon ab, ob dabei zufällig eine Millisekunde verstrich. */
+function undatedTime() {
+  if (!batchTime) {
+    batchTime = new Date().toISOString();
+    queueMicrotask(() => { batchTime = null; });
+  }
+  return batchTime;
+}
+
 // Bringt jeden Eintrag (auch aus importierten Backups) in eine sichere, einheitliche Form
 /** @typedef {NonNullable<ReturnType<typeof sanitizeEntry>>} CollectionEntry */
 
@@ -41,7 +54,7 @@ export function sanitizeEntry(raw) {
     purchased: typeof raw.purchased === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw.purchased) ? raw.purchased.slice(0, 10) : null,
     location: trimmed(raw.location, 60), // Lagerort, z. B. „Ordner 2, S. 4“
     ...sanitizeKindFields(raw),
-    added: typeof raw.added === 'string' ? raw.added : new Date().toISOString(),
+    added: typeof raw.added === 'string' ? raw.added : undatedTime(),
   };
 }
 

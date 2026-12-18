@@ -103,3 +103,21 @@ test('Karte bekommen → verschwindet in dieser Anzahl von der Wunschliste', () 
   assert.equal(all.removed, 1);
   assert.equal(all.list.filter((e) => e.collectionId === WISHLIST).length, 0);
 });
+
+test('Einträge ohne Datum behalten im selben Einlesen ihre Reihenfolge (gleiche Zeit)', async () => {
+  // Uhr, die bei jedem Ablesen eine Millisekunde weiterspringt – wie beim Einlesen über eine Millisekundengrenze
+  const RealDate = globalThis.Date;
+  let tick = 0;
+  globalThis.Date = class extends RealDate {
+    constructor(...args) { super(...(args.length ? args : [RealDate.UTC(2026, 0, 1) + tick++])); }
+  };
+  try {
+    const first = [{ name: 'a' }, { name: 'b' }, { name: 'c' }].map(sanitizeEntry);
+    assert.equal(new Set(first.map((e) => e.added)).size, 1);
+    await Promise.resolve(); // nächstes Einlesen bekommt eine neue Zeit
+    assert.notEqual(sanitizeEntry({ name: 'd' }).added, first[0].added);
+    assert.equal(sanitizeEntry({ name: 'e', added: '2020-01-01T00:00:00.000Z' }).added, '2020-01-01T00:00:00.000Z');
+  } finally {
+    globalThis.Date = RealDate;
+  }
+});

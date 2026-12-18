@@ -115,9 +115,10 @@ def test_menue_der_untersten_karte_bleibt_antippbar(new_app):
     pg.once("dialog", lambda d: d.accept())
     delete.click(timeout=3000)
     expect(entries).to_have_count(count - 1)
-    # weiter oben ist genug Platz: dort klappt es wie gewohnt nach unten auf
-    entries.first.locator("[aria-haspopup=menu]").click()
-    expect(entries.first.locator(".pop-menu")).to_have_class("pop-menu")
+    # oben auf der Seite ist auf jedem Gerät Platz: dort klappt es wie gewohnt nach unten auf
+    app.js("scrollTo(0, 0)")
+    pg.click("#collectionMenu")
+    expect(pg.locator("#collectionMenuBox")).to_have_class("pop-menu")
 
 def test_alle_bereiche_gleicher_rahmen_und_keine_gestrichelten_knoepfe(new_app):
     app = new_app().open(STORAGE)
