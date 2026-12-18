@@ -112,4 +112,5 @@ def test_csp_test_hinweis(new_app, init, marked, shown):
         expect(banner).to_have_count(0)
         return
     expect(banner).to_contain_text(shown)
-    expect(banner).to_have_class("csp-test-banner " + ("ok" if "OK" in shown else "bad"))
+    expect(banner).to_have_class("csp-test-banner " + ("csp-test-ok" if "OK" in shown else "csp-test-bad"))
+    expect(banner).to_have_css("color", "rgb(255, 255, 255)")  # weiß auf Grün/Rot – keine fremde .ok-Regel

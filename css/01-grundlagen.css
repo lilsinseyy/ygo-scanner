@@ -754,11 +754,11 @@ dialog {
   color: #fff;
 }
 
-.csp-test-banner.ok {
+.csp-test-ok {
   background: #1f7a3a;
 }
 
-.csp-test-banner.bad {
+.csp-test-bad {
   background: #b3261e;
 }
 

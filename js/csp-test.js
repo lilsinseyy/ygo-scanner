@@ -10,7 +10,7 @@ function showCspTest() {
   const text = ok
     ? 'CSP-Test: Android-Verbindung OK ✓ – bitte eine Karte scannen und die Vitrine teilen.'
     : 'CSP-Test: Android-Verbindung FEHLT ✗ – bitte Bescheid geben und die normale App wieder installieren.';
-  document.body.prepend(el('div', text, { class: `csp-test-banner ${ok ? 'ok' : 'bad'}`, role: 'status' }));
+  document.body.prepend(el('div', text, { class: `csp-test-banner ${ok ? 'csp-test-ok' : 'csp-test-bad'}`, role: 'status' }));
 }
 
 showCspTest(); // Module laufen erst nach dem Einlesen der Seite: body ist da
