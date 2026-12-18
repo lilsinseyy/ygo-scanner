@@ -38,6 +38,8 @@ Beide Fassungen werden erst veröffentlicht, wenn alle Tests bestanden sind: die
   `types/elements.d.ts` entsteht mit dem Seitengerüst und beschreibt jedes Element mit id.
 - `vite.config.js` – Vite baut für die Android-App alle Module und Stile gebündelt nach `www/` (`npx vite build`).
   Die Web-Version lädt die Module direkt, ohne Build.
+- `station/` – Scan-Station (Raspberry Pi 5 + Camera Module 3) für Trainingsfotos der Zustandserkennung,
+  siehe [`station/README.md`](station/README.md); Tests in `tests/station/`
 - `tests/` – alle Tests, Aufruf: `pytest`
   - `tests/unit/` – Einzeltests der Rechenlogik (Test-Runner von Node, laufen in unter einer Sekunde)
   - `tests/browser/` – Browser-Tests (Playwright): bedienen die App wie ein Mensch und prüfen jeden Schritt direkt;

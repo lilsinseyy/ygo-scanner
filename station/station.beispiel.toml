@@ -1,0 +1,38 @@
+# Einstellungen der Scan-Station – als station.toml kopieren und anpassen:
+#   cp station.beispiel.toml station.toml
+#   python3 -m ygo_station --einstellungen station.toml aufnehmen --seite vorne
+# Nicht angegebene Werte behalten ihren Standard (siehe ygo_station/einstellungen.py).
+
+# Wohin die Oberkante der Karte im Kamerabild zeigt: links, rechts, oben oder unten
+oben_im_bild = "links"
+
+# Unter welchem Licht die Karte gesucht wird. Mit Durchlicht-Platte unter der Karte: "durchlicht"
+# (findet jede Karte – auch Xyz-Karten mit schwarzem Rahmen auf dunklem Untergrund).
+geometrie_licht = "oben"
+
+# Maßstab der geradegezogenen Karte und der Ausschnitte (fest für alle Trainingsbilder)
+px_pro_mm = 30.0
+rand_mm = 2.0
+ecke_mm = 8.0
+kante_mm = 4.0
+
+# Fokus in Dioptrien = 1 / Abstand in Metern (Kamera 11 cm über der Karte → 9.0)
+fokus_dioptrien = 9.0
+
+speicher_ordner = "scans"
+
+# Lichter in Aufnahme-Reihenfolge. pin = GPIO-Nummer (nicht die Steckerposition).
+# Belichtung in Mikrosekunden – nach dem Aufbau mit Probefotos einstellen.
+[lichter.oben]
+pin = 17
+belichtung_us = 20000
+verstaerkung = 1.0
+
+[lichter.streif]
+pin = 27
+belichtung_us = 40000
+verstaerkung = 1.0
+
+# [lichter.durchlicht]
+# pin = 22
+# belichtung_us = 8000

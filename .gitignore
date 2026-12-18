@@ -4,3 +4,6 @@ __pycache__/
 node_modules/
 www/
 .coverage-data/
+# Scan-Station: Scans und lokale Einstellungen bleiben auf dem Pi
+station/scans/
+station/station.toml
