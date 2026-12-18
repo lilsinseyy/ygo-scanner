@@ -25,7 +25,7 @@ def test_huellen_und_einbaende(new_app):
     # beim ersten Start wird nichts gemeldet, nur gemerkt
     app.wait("load('ygo.unlocksSeen')")
     expect(pg.locator("#toast")).to_be_hidden()
-    assert app.js("load('ygo.unlocksSeen')") == ["sleeve:matte", "sleeve:bronze", "cover:denim", "scFrame:gold"]
+    assert app.js("load('ygo.unlocksSeen')") == ["sleeve:matte", "sleeve:bronze", "cover:denim", "scCase:maple", "scLayout:single", "scLayout:duo", "scBg:navy", "scFrame:gold", "scFrame:bronze"]
 
     # 50 Karten → neue Hülle und neuer Einband werden in einem Satz gemeldet
     app.js("saveCollection([...getCollection(), { id: 'x', name: 'Neu', quantity: 20, price: 1, added: new Date().toISOString() }].map(sanitizeEntry))")

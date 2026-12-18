@@ -30,8 +30,9 @@ def test_kartenauswahl(app, pick, names):
 
 
 def test_freischaltungen(app):
-    # 34 Karten, Wert über 250 €, eine Karte über 50 € – nur der Millennium-Rahmen (Rang) fehlt
-    assert app.js("SHOWCASE_FRAMES.filter(f => available(f, getProfile())).map(f => f.id)") == ["plain", "gold", "holo", "crystal"]
+    # 34 Karten, Wert über 250 €, eine Karte über 50 € – von den ersten acht fehlen die mit Rang, Boostern, Serie;
+    # dazu Bronze (ab 10 Karten) und Amethyst (eine Karte über 30 €)
+    assert app.js("SHOWCASE_FRAMES.filter(f => available(f, getProfile())).map(f => f.id)") == ["plain", "gold", "holo", "crystal", "bronze", "amethyst"]
     # gespeicherte, aber gesperrte Gestaltung fällt auf Erlaubtes zurück
     assert app.js("save(SHOWCASE_KEY, { frame: 'millennium', layout: 'grid12', bg: 'velvet' }), [showcaseSettings().frame, showcaseSettings().layout]") == ["plain", "grid9"]
 
@@ -43,10 +44,14 @@ def test_gestalten_waehlen_teilen(app):
     pg.click("#showcaseOpen")
     expect(pg.locator("#showcaseDialog")).to_be_visible()
     assert app.js("[showcasePreview.width, showcasePreview.height]") == [1080, 1350]
-    assert app.js("[...showcaseFrame.options].filter(o => o.disabled).map(o => o.textContent)") == ["Millennium – Quartett: Rang Duell-Meister", "Rubin – 25 Booster geöffnet", "Saphir – 30 Tage am Stück gescannt", "Obsidian – Quartett: Rang Legende"]
-    assert app.js("[...showcaseCase.options].map(o => [o.value, o.disabled])") == [["oak", False], ["black", False], ["silver", True], ["gold", False], ["walnut", True], ["ivory", True], ["rosegold", True], ["platinum", True]]
+    locked = app.js("[...showcaseFrame.options].filter(o => o.disabled).map(o => o.textContent)")
+    assert locked[:4] == ["Millennium – Quartett: Rang Duell-Meister", "Rubin – 25 Booster geöffnet", "Saphir – 30 Tage am Stück gescannt", "Obsidian – Quartett: Rang Legende"]
+    assert "Silber – 100 Karten gesammelt" in locked and "Bronze – 10 Karten gesammelt" not in locked
+    cases = app.js("[...showcaseCase.options].map(o => [o.value, o.disabled])")
+    assert cases[:8] == [["oak", False], ["black", False], ["silver", True], ["gold", False], ["walnut", True], ["ivory", True], ["rosegold", True], ["platinum", True]]
+    assert ["maple", False] in cases and ["cherry", True] in cases  # Ahorn ab 10 Karten, Kirschholz ab 50
     expect(pg.locator("#showcaseUnlocks")).to_have_text(
-        "11 von 33 Gestaltungen freigeschaltet – mehr gibt es durchs Sammeln, Scannen, das Quiz und den Rang im Kartenspiel.")
+        "19 von 159 Gestaltungen freigeschaltet – mehr gibt es durchs Sammeln, Scannen, das Quiz und den Rang im Kartenspiel.")
     app.wait("showcasePreview.getContext('2d').getImageData(540, 60, 1, 1).data[3] > 0")  # Vorschau gemalt
 
     pg.select_option("#showcaseFrame", "gold")
@@ -77,19 +82,20 @@ def test_gestalten_waehlen_teilen(app):
     assert app.js("showcaseDialog.scrollWidth <= showcaseDialog.clientWidth + 1"), "nichts ragt seitlich heraus (360 px)"
 
 
-# jede Gestaltung einmal zeichnen: Hintergründe, Rahmen, Anordnungen, Gehäuse
-DESIGNS = ([("bg", b) for b in ["velvet", "parchment", "glacier", "night", "holo", "dragon", "shadow", "millennium", "sakura", "abyss", "emerald", "cosmos"]]
-           + [("frame", f) for f in ["plain", "gold", "holo", "crystal", "millennium", "ruby", "sapphire", "obsidian"]]
-           + [("layout", lay) for lay in ["grid9", "grid4", "hero", "podium", "grid12"]]
-           + [("cabinet", c) for c in ["oak", "black", "silver", "gold", "walnut", "ivory", "rosegold", "platinum"]])
+# jede Gestaltung einmal zeichnen: Hintergründe, Rahmen, Anordnungen, Gehäuse – alle aus den Listen der App
+LISTS = {"bg": "SHOWCASE_BACKGROUNDS", "frame": "SHOWCASE_FRAMES", "layout": "SHOWCASE_LAYOUTS", "cabinet": "SHOWCASE_CASES"}
 
 
 def test_jede_gestaltung_wird_gezeichnet(app):
-    # 12 Karten: mit weniger Karten rücken sie zusammen, dann sähen die Raster gleich aus
-    app.js("saveCollection([...getCollection(), ...Array.from({ length: 10 }, (_, i) => sanitizeEntry({ name: 'Karte ' + i, quantity: 1, price: i + 1 }))])")
+    # 16 Karten (so viele wie die größte Anordnung): mit weniger rücken sie zusammen, dann sähen Raster gleich aus
+    app.js("saveCollection([...getCollection(), ...Array.from({ length: 12 }, (_, i) => sanitizeEntry({ name: 'Karte ' + i, quantity: 1, price: i + 1 }))])")
+    assert app.js("Math.max(...SHOWCASE_LAYOUTS.map((l) => l.count))") == 16
+    assert len(app.js("showcaseCards({ ...showcaseSettings(), layout: 'grid16' })")) == 16
     app.js("PhotoDB.set('b', 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')")
+    designs = [(key, value) for key, name in LISTS.items() for value in app.js(f"{name}.map((x) => x.id)")]
+    assert len(designs) >= 4 * 30
     pictures = {}
-    for key, value in DESIGNS:
+    for key, value in designs:
         pictures[(key, value)] = app.js("""async ([key, value]) => {
           const settings = { ...showcaseSettings(), [key]: value, title: 'Test' };
           const c = await renderShowcaseCanvas(settings, showcaseCards(settings));
