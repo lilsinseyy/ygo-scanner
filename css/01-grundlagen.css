@@ -750,24 +750,6 @@ dialog {
   }
 }
 
-/* ---------- Hinweis der Test-APK „CSP-Test“ (js/csp-test.js) ---------- */
-
-.csp-test-banner {
-  padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-align: center;
-  color: #fff;
-}
-
-.csp-test-ok {
-  background: #1f7a3a;
-}
-
-.csp-test-bad {
-  background: #b3261e;
-}
-
 /* ---------- Update-Hinweis ---------- */
 
 .update-banner {
