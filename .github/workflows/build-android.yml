@@ -5,6 +5,11 @@ name: Android-App bauen
 # und auf Knopfdruck unter "Actions" → "Android-App bauen" → "Run workflow".
 on:
   workflow_dispatch:
+    inputs:
+      key_test:
+        description: "Test des Schlüsselwechsels: als eigenes Release android-key-test (mit Gegenprobe-APK), der normale Link bleibt"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -28,7 +33,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-android
+  group: build-android-${{ inputs.key_test && 'key-test' || 'main' }}
   cancel-in-progress: true
 
 jobs:
@@ -92,7 +97,34 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/ygo-scanner.apk"
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/ygo-scanner.aab"
 
+      - name: Gegenprobe-APK beiseitelegen (nur alter Schlüssel)
+        if: ${{ inputs.key_test }}
+        run: cp ygo-scanner.apk ygo-scanner-gegenprobe.apk
+
+      - name: APK zusätzlich mit dem neuen Schlüssel signieren (Schlüsselwechsel)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          NEW_KEYSTORE_B64: ${{ secrets.ANDROID_NEW_KEYSTORE_B64 }}
+          NEW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_NEW_KEYSTORE_PASSWORD }}
+        run: bash android-signing/rotate-sign.sh ygo-scanner.apk
+
+      # Nach dem Test immer noch einen normalen Lauf starten: Android installiert nur höhere Versionsnummern
+      # (100 + Laufnummer) – sonst ließe sich die normale App nicht über die Test-APK spielen.
+      - name: Test-APKs „Schlüsselwechsel“ veröffentlichen
+        if: ${{ inputs.key_test }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Nur zum Testen des Schlüsselwechsels: Version $VERSION_NAME – gebaut am $(date -u +'%d.%m.%Y %H:%M') UTC. Zuerst ygo-scanner.apk als Update installieren; ygo-scanner-gegenprobe.apk muss danach abgelehnt werden."
+          if gh release view android-key-test >/dev/null 2>&1; then
+            gh release edit android-key-test --title "Android-App (Test Schlüsselwechsel) – v$VERSION_NAME" --notes "$NOTES" --prerelease
+          else
+            gh release create android-key-test --target "$GITHUB_SHA" --title "Android-App (Test Schlüsselwechsel) – v$VERSION_NAME" --notes "$NOTES" --prerelease
+          fi
+          gh release upload android-key-test ygo-scanner.apk ygo-scanner-gegenprobe.apk --clobber
+
       - name: Als Release veröffentlichen
+        if: ${{ !inputs.key_test }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
