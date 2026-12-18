@@ -503,6 +503,12 @@ button.danger {
   box-shadow: var(--shadow);
 }
 
+/* unten kein Platz mehr (js/menu.js): nach oben aufklappen */
+.pop-menu.up {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
 .pop-menu > button,
 .pop-menu > .upload {
   justify-content: flex-start;

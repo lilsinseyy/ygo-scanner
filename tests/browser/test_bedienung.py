@@ -97,6 +97,28 @@ def test_filter_eingeklappt_mit_zaehler(new_app):
     expect(pg.locator("#filterCount")).to_have_text("2")  # zugeklappt bleibt sichtbar, dass Filter wirken
 
 
+
+def test_menue_der_untersten_karte_bleibt_antippbar(new_app):
+    """Ganz unten in der Liste ragte das Menü hinter die Leiste unten – „Löschen“ war nicht antippbar,
+    auch ganz nach unten gescrollt. Dort klappt es jetzt nach oben auf."""
+    app = new_app().open(STORAGE)
+    pg = app.page
+    app.tab("sammlung")
+    entries = pg.locator(".card-entry")
+    count = entries.count()
+    app.js("scrollTo(0, document.documentElement.scrollHeight)")
+    entries.last.locator("[aria-haspopup=menu]").click()
+    expect(entries.last.locator(".pop-menu")).to_have_class("pop-menu up")
+    delete = entries.last.locator("button[data-action=delete]")
+    assert delete.evaluate("""(b) => { const r = b.getBoundingClientRect();
+      return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }""")
+    pg.once("dialog", lambda d: d.accept())
+    delete.click(timeout=3000)
+    expect(entries).to_have_count(count - 1)
+    # weiter oben ist genug Platz: dort klappt es wie gewohnt nach unten auf
+    entries.first.locator("[aria-haspopup=menu]").click()
+    expect(entries.first.locator(".pop-menu")).to_have_class("pop-menu")
+
 def test_alle_bereiche_gleicher_rahmen_und_keine_gestrichelten_knoepfe(new_app):
     app = new_app().open(STORAGE)
     assert app.js("[...document.querySelectorAll('.tab-panel > section')].filter((s) => !s.classList.contains('panel')).map((s) => s.className)") == []
