@@ -19,5 +19,7 @@ echo "Erstinstallation vorher $t1 / nachher $t2"
 [ -n "$t1" ] && [ "$t1" = "$t2" ] || { echo "FEHLER: Schritt 2 war kein Update (Erstinstallation hat sich geändert)"; fail=1; }
 expect fehler "3. Gegenprobe: wieder nur alter Schlüssel" alt.apk INSTALL_FAILED_UPDATE_INCOMPATIBLE
 expect ok "4. neuer Schlüssel weiterhin" neu.apk
+expect ok "5. Folge-Update mit neu erzeugter Beglaubigung" neu2.apk
+expect fehler "6. Gegenprobe danach" alt.apk INSTALL_FAILED_UPDATE_INCOMPATIBLE
 [ "$fail" = 0 ] && echo "ALLES WIE ERWARTET" || echo "ABWEICHUNG GEFUNDEN"
 exit "$fail"

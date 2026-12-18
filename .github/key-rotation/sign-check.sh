@@ -24,6 +24,15 @@ apksigner sign --ks alt.jks --ks-pass pass:altpass \
   --next-signer --ks neu.jks --ks-pass pass:neupass \
   --lineage beglaubigung.bin --rotation-min-sdk-version 28 --out neu.apk basis.apk
 
+# Zweite, neu erzeugte Beglaubigung (wie bei jedem späteren Build): andere Datei, gleiche Schlüssel
+apksigner rotate --out beglaubigung2.bin \
+  --old-signer --ks alt.jks --ks-pass pass:altpass \
+  --new-signer --ks neu.jks --ks-pass pass:neupass
+cmp -s beglaubigung.bin beglaubigung2.bin && echo "Beglaubigungen gleich" || echo "Beglaubigungen unterscheiden sich (wie erwartet)"
+apksigner sign --ks alt.jks --ks-pass pass:altpass \
+  --next-signer --ks neu.jks --ks-pass pass:neupass \
+  --lineage beglaubigung2.bin --rotation-min-sdk-version 28 --out neu2.apk basis.apk
+
 echo "== alt.apk"; apksigner verify -v --print-certs alt.apk
 echo "== neu.apk"; apksigner verify -v --print-certs neu.apk
 for sdk in 23 27 28 32 33 35; do
