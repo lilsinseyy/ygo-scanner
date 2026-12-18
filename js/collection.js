@@ -185,6 +185,57 @@ export const sameCard = (a, b) => (a.cardId != null && b.cardId != null
   ? a.cardId === b.cardId
   : normalizeName(a.name) === normalizeName(b.name));
 
+/**
+ * Schlüssel „welche Karte ist das?“ – gleich über alle Sprachen, Zustände und Auflagen.
+ * Gleich sind Karten mit derselben Datenbank-ID (Spiegelkraft = Mirror Force). Einträge ohne ID
+ * (z. B. von Hand eingetragen) gehören dazu, wenn ihr Name in der Sammlung nur zu einer ID passt;
+ * sonst zählt der Name. Versiegelte Produkte bleiben einzeln.
+ * @param {CollectionEntry[]} collection  Einträge, aus denen Name → ID gelernt wird
+ * @returns {(e: Pick<CollectionEntry, 'id' | 'name' | 'cardId' | 'kind'>) => string}
+ */
+export function cardKeys(collection) {
+  /** @type {Map<string, Set<number>>} */
+  const idsByName = new Map();
+  collection.forEach((e) => {
+    if (e.kind !== 'card' || e.cardId == null) return;
+    const name = normalizeName(e.name);
+    const ids = idsByName.get(name) ?? new Set();
+    ids.add(e.cardId);
+    idsByName.set(name, ids);
+  });
+  return (e) => {
+    if (e.kind !== 'card') return `item:${e.id}`;
+    if (e.cardId != null) return `id:${e.cardId}`;
+    const name = normalizeName(e.name);
+    const ids = idsByName.get(name);
+    return ids?.size === 1 ? `id:${[...ids][0]}` : `name:${name}`;
+  };
+}
+
+/**
+ * Wie oft du eine Karte besitzt – alle Sammlungen außer der Wunschliste, alle Sprachen.
+ * Zu verkaufende Karten zählen mit (sie gehören dir noch).
+ * @param {{ cardId: number | null, name: string }} card
+ * @param {CollectionEntry[]} collection
+ * @returns {{ total: number, byLanguage: [string, number][] }}  Sprachen: meiste zuerst
+ */
+export function ownedSummary(card, collection) {
+  const own = collection.filter((e) => e.collectionId !== WISHLIST);
+  const keyOf = cardKeys(own);
+  const wanted = new Set([keyOf({ id: '', name: card.name, cardId: card.cardId, kind: 'card' })]);
+  // Karte mit ID: auch Einträge ohne ID mit genau diesem Namen (deren Name zu keiner ID gehört)
+  if (card.cardId != null) wanted.add(`name:${normalizeName(card.name)}`);
+  /** @type {Map<string, number>} */
+  const byLanguage = new Map();
+  let total = 0;
+  own.forEach((e) => {
+    if (!wanted.has(keyOf(e))) return;
+    total += e.quantity;
+    byLanguage.set(e.language, (byLanguage.get(e.language) ?? 0) + e.quantity);
+  });
+  return { total, byLanguage: [...byLanguage].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) };
+}
+
 // Bekommst du eine Karte, verschwindet sie (in dieser Anzahl) von der Wunschliste
 /** @param {CollectionEntry[]} collection @param {CardRef} card @param {number} qty */
 export function removeFromWishlist(collection, card, qty) {

@@ -7,7 +7,7 @@ import {
 } from './core.js';
 import { emptyState, withIcon } from './icons.js';
 import {
-  ALL, collectionName, defaultTarget, entryValue, fillCollectionOptions, getCollection,
+  ALL, cardKeys, collectionName, defaultTarget, entryValue, fillCollectionOptions, getCollection,
   getCollections, MAIN_COLLECTION, MARKS, mergeInto, newEntry, PRODUCTS, sameCard, saveCollection,
   saveCollections, WISHLIST,
 } from './collection.js';
@@ -148,13 +148,47 @@ let collectionShown = COLLECTION_PAGE;
 
 let collectionViewKey = '';
 
-/** @type {{ list: import('./collection.js').CollectionEntry[], ace: string | null, gameProfile: ReturnType<typeof getProfile> } | null} */
+/** @type {{ list: CollectionEntry[], items: EntryGroup[], ace: string | null, gameProfile: ReturnType<typeof getProfile> } | null} */
 let collectionPage = null;
 
 /** @type {IntersectionObserver | null} */
 let collectionObserver = null;
 /** @type {string | null} Eintrag, dessen Anzahl gerade per +/− geändert wurde (hüpft einmal) */
 let bumpId = null;
+
+/* „Nach Karte zusammenfassen“: gleiche Karten (alle Sprachen, Zustände, Auflagen) als eine Zeile,
+   die Einzeleinträge lassen sich aufklappen. Der Schalter wird gemerkt, aufgeklappte Karten nur bis zum Neuladen. */
+const GROUP_KEY = 'ygo.groupCollection';
+/** @type {Set<string>} */
+const openGroups = new Set();
+
+/** @typedef {{ key: string, entries: CollectionEntry[] }} EntryGroup */
+
+/** @param {EntryGroup} g */
+const groupValue = (g) => g.entries.reduce((sum, e) => sum + entryValue(e), 0);
+
+/**
+ * Gefilterte, sortierte Liste → Zeilen. Eine Gruppe steht dort, wo ihr erster Eintrag steht;
+ * nach Wert sortiert zählt der Gesamtwert der Gruppe.
+ * @param {CollectionEntry[]} list @returns {EntryGroup[]}
+ */
+function groupEntries(list) {
+  if (!els.groupCollection.checked) return list.map((e) => ({ key: `entry:${e.id}`, entries: [e] }));
+  const keyOf = cardKeys(getCollection());
+  /** @type {Map<string, CollectionEntry[]>} */
+  const groups = new Map();
+  list.forEach((e) => {
+    const key = keyOf(e);
+    const group = groups.get(key);
+    if (group) group.push(e);
+    else groups.set(key, [e]);
+  });
+  const items = [...groups].map(([key, entries]) => ({ key, entries }));
+  if (els.sortCollection.value === 'value') {
+    items.sort((a, b) => groupValue(b) - groupValue(a) || a.entries[0].name.localeCompare(b.entries[0].name, 'de'));
+  }
+  return items;
+}
 
 export function renderCollection() {
   const gameProfile = getProfile();
@@ -167,12 +201,12 @@ export function renderCollection() {
   els.collectionList.replaceChildren();
   collectionObserver?.disconnect();
   // Neuer Filter/Ordner → wieder oben mit der ersten Seite beginnen
-  const viewKey = [session.activeCollection, els.collectionSearch.value, els.filterLanguage.value, els.sortCollection.value, els.filterMark.value, els.filterEdition.value].join('|');
+  const viewKey = [session.activeCollection, els.collectionSearch.value, els.filterLanguage.value, els.sortCollection.value, els.filterMark.value, els.filterEdition.value, els.groupCollection.checked].join('|');
   if (viewKey !== collectionViewKey) {
     collectionViewKey = viewKey;
     collectionShown = COLLECTION_PAGE;
   }
-  collectionPage = { list, ace, gameProfile };
+  collectionPage = { list, items: groupEntries(list), ace, gameProfile };
   showFilterCount();
 
   if (!list.length) {
@@ -195,12 +229,12 @@ function emptyCollection() {
 /** @param {number} from @param {number} to */
 function appendCollectionItems(from, to) {
   if (!collectionPage) return;
-  const { list, ace, gameProfile } = collectionPage;
+  const { items: rows, ace, gameProfile } = collectionPage;
   els.collectionList.querySelector('.load-more')?.remove();
   const frag = document.createDocumentFragment();
-  list.slice(from, to).forEach((e) => frag.append(collectionItem(e, ace, gameProfile)));
+  rows.slice(from, to).forEach((g) => frag.append(rowFor(g, ace, gameProfile)));
   els.collectionList.append(frag);
-  const rest = list.length - to;
+  const rest = rows.length - to;
   if (rest <= 0) return;
   const more = el('li', null, { class: 'load-more' });
   more.append(el('button', _t('Weitere {0} anzeigen ({1} übrig)', Math.min(COLLECTION_PAGE, rest), rest), { type: 'button', 'data-action': 'more' }));
@@ -220,6 +254,61 @@ function showMoreCollection() {
   const from = collectionShown;
   collectionShown += COLLECTION_PAGE;
   appendCollectionItems(from, collectionShown);
+}
+
+/** @param {EntryGroup} g @param {string | null} ace @param {Profile} gameProfile */
+function rowFor(g, ace, gameProfile) {
+  return g.entries.length === 1 ? collectionItem(g.entries[0], ace, gameProfile) : groupItem(g, ace, gameProfile);
+}
+
+// „Monster Reborn · 3 Karten · 2× Englisch · 1× Deutsch“, Gesamtwert, aufklappbar zu den Einzeleinträgen
+/** @param {EntryGroup} g @param {string | null} ace @param {Profile} gameProfile */
+function groupItem(g, ace, gameProfile) {
+  const [first] = g.entries;
+  const qty = g.entries.reduce((sum, e) => sum + e.quantity, 0);
+  /** @type {Map<string, number>} */
+  const byLanguage = new Map();
+  g.entries.forEach((e) => byLanguage.set(e.language, (byLanguage.get(e.language) ?? 0) + e.quantity));
+  const languages = [...byLanguage].sort((a, b) => b[1] - a[1]).map(([lang, n]) => `${n}× ${LANG_NAMES[lang] ?? lang}`).join(' · ');
+  const otherNames = [...new Set(g.entries.map((e) => e.name))].filter((name) => name !== first.name);
+
+  const info = el('div', null, { class: 'card-info' });
+  info.append(el('strong', first.name));
+  if (otherNames.length) info.append(el('small', _t('auch: {0}', otherNames.join(', '))));
+  info.append(el('small', languages));
+
+  const value = el('div', null, { class: 'card-value' });
+  const priced = g.entries.some((e) => e.price != null);
+  value.append(el('strong', priced ? euro.format(groupValue(g)) : '–'), el('small', _tn(qty, '{0} Karte', '{0} Karten')));
+
+  const open = openGroups.has(g.key);
+  const actions = el('div', null, { class: 'card-actions' });
+  actions.append(el('button', open ? _t('Einzeln zuklappen') : _tn(g.entries.length, '{0} Eintrag zeigen', '{0} Einträge zeigen'), {
+    type: 'button', 'data-action': 'group', 'data-key': g.key, 'aria-expanded': String(open),
+  }));
+
+  const li = el('li', null, { class: 'card-entry card-group', 'data-key': g.key });
+  li.append(entryThumb(first), info, value, actions);
+  if (open) {
+    const sub = el('ul', null, { class: 'group-entries', 'aria-label': _t('Einträge von {0}', first.name) });
+    g.entries.forEach((e) => sub.append(collectionItem(e, ace, gameProfile)));
+    li.append(sub);
+  }
+  return li;
+}
+
+/** @param {string} key */
+function toggleGroup(key) {
+  if (!collectionPage) return;
+  const { items, ace, gameProfile } = collectionPage;
+  const group = items.find((g) => g.key === key);
+  const row = [.../** @type {NodeListOf<HTMLElement>} */ (els.collectionList.querySelectorAll('.card-group'))].find((li) => li.dataset.key === key);
+  if (!group || !row) return;
+  if (openGroups.has(key)) openGroups.delete(key);
+  else openGroups.add(key);
+  const fresh = groupItem(group, ace, gameProfile);
+  row.replaceWith(fresh);
+  /** @type {HTMLElement | null} */ (fresh.querySelector('[data-action="group"]'))?.focus();
 }
 
 /** @param {CollectionEntry} e @param {string | null} ace  Eintrag mit den meisten Siegen im Kartenspiel @param {Profile} gameProfile */
@@ -335,6 +424,10 @@ function handleCollectionClick(event) {
   const { action, id = '' } = button.dataset;
   if (action === 'more') {
     showMoreCollection();
+    return;
+  }
+  if (action === 'group') {
+    toggleGroup(button.dataset.key ?? '');
     return;
   }
   const collection = getCollection();
@@ -486,12 +579,17 @@ export function initCollection() {
   // Wert und Sammlungsname nicht abschneiden: bei großer Schrift wird ihre Schrift etwas kleiner
   keepFitted(els.statValue, 0.5);
   keepFittedOrWide(els.collectionSelect, PICKER_FIT, pickerRow(), 'picker-wide');
+  els.groupCollection.checked = Boolean(load(GROUP_KEY, false)); // vor dem ersten Zeichnen
   renderCollection();
   Events.on('collection:changed', renderCollection);
   Events.on('looks:changed', renderCollection); // Bildwahl oder neues eigenes Foto → Vorschaubilder
   els.collectionSearch.addEventListener('input', renderCollection);
   els.filterLanguage.addEventListener('change', renderCollection);
   els.sortCollection.addEventListener('change', renderCollection);
+  els.groupCollection.addEventListener('change', () => {
+    save(GROUP_KEY, els.groupCollection.checked);
+    renderCollection();
+  });
   els.collectionList.addEventListener('click', handleCollectionClick);
   els.collectionSelect.addEventListener('change', () => {
     session.activeCollection = els.collectionSelect.value;

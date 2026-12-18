@@ -148,6 +148,7 @@ export interface Elements {
   filterEdition: HTMLSelectElement;
   filterMark: HTMLSelectElement;
   sortCollection: HTMLSelectElement;
+  groupCollection: HTMLInputElement;
   collectionList: HTMLUListElement;
   binderView: HTMLElement;
   binderImageSwitch: HTMLElement;

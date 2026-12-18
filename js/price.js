@@ -11,6 +11,8 @@ import { load, save } from './store.js';
 import { apiGet, cardMeta, cardsByIds, fetchCards, findPrint, printPrice, printsOf, rankCards } from './cardapi.js';
 import { normalizeName } from './cardtext.js';
 import { showToast } from './toast.js';
+import { getCollection, ownedSummary } from './collection.js';
+import { Events } from './events.js';
 
 /**
  * alle Treffer der letzten Suche
@@ -89,6 +91,21 @@ function lookupFor(card, code, lang) {
   };
 }
 
+// „In deiner Sammlung: 3 Karten (2× EN, 1× DE)“ – alle Sprachen und Sammlungen, ohne Wunschliste
+/** @param {{ id?: number | null, name: string }} card */
+function ownedText(card) {
+  const { total, byLanguage } = ownedSummary({ cardId: card.id ?? null, name: card.name }, getCollection());
+  if (!total) return _t('Noch nicht in deiner Sammlung');
+  const detail = byLanguage.map(([lang, n]) => `${n}× ${lang}`).join(', ');
+  return _tn(total, 'In deiner Sammlung: {0} Karte ({1})', 'In deiner Sammlung: {0} Karten ({1})', detail);
+}
+
+// Nach „Zur Sammlung“ (oder jeder anderen Änderung) stimmt die Zahl unter der angezeigten Karte wieder
+function refreshOwned() {
+  const line = els.priceResult.querySelector('.owned-info');
+  if (line && session.lastCard) line.textContent = ownedText(session.lastCard);
+}
+
 /** @param {ApiCard} card */
 function showCard(card) {
   if (!lastResults) return;
@@ -109,6 +126,7 @@ function showCard(card) {
   setLines(details, [
     el('strong', card.name),
     cardMeta(card),
+    el('span', ownedText(card), { class: 'owned-info' }),
     _t('Cardmarket (Ø): {0}', formatPrice(prices.cardmarket_price, 'EUR')),
     _t('TCGplayer (Ø): {0}', formatPrice(prices.tcgplayer_price, 'USD')),
     prints.length > 1 && rarityPicker(prints),
@@ -470,6 +488,7 @@ function renderGradingLinks(card, print, lang) {
 export function initPrice() {
   els.priceForm.addEventListener('submit', handlePriceSubmit);
   els.priceResult.addEventListener('click', handlePriceResultClick);
+  Events.on('collection:changed', refreshOwned);
   // neuer Name von Hand → Hinweise aus dem letzten Scan gelten nicht mehr
   els.cardName.addEventListener('input', () => { session.lastSetCode = null; session.scanHints = null; session.seriesArmed = false; });
 }

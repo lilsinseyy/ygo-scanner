@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeInto, mergeKey, removeFromWishlist, sameCard, sanitizeEntry, sanitizeGrading, WISHLIST } from '../../js/collection.js';
+import {
+  cardKeys, mergeInto, mergeKey, ownedSummary, removeFromWishlist, sameCard, sanitizeEntry, sanitizeGrading, WISHLIST,
+} from '../../js/collection.js';
 
 test('Eintrag ohne Namen wird verworfen', () => {
   assert.equal(sanitizeEntry({ quantity: 2 }), null);
@@ -120,4 +122,53 @@ test('Einträge ohne Datum behalten im selben Einlesen ihre Reihenfolge (gleiche
   } finally {
     globalThis.Date = RealDate;
   }
+});
+
+/** @param {Record<string, any>} fields */
+const eintrag = (fields) => sanitizeEntry({ quantity: 1, ...fields });
+
+test('Gesamtzahl: gleiche Karte in mehreren Sprachen zählt zusammen (über die Karten-ID)', () => {
+  const sammlung = [
+    eintrag({ name: 'Wiedergeburt', cardId: 83764718, language: 'DE' }),
+    eintrag({ name: 'Monster Reborn', cardId: 83764718, language: 'EN', quantity: 2 }),
+    eintrag({ name: 'Monster Reborn', cardId: 83764718, language: 'EN', condition: 'LP', collectionId: 'ordner' }),
+    eintrag({ name: 'Spiegelkraft', cardId: 44095762, language: 'DE' }),             // andere Karte
+    eintrag({ name: 'Monster Reborn', cardId: 83764718, language: 'FR', collectionId: WISHLIST }), // nur gewünscht
+  ];
+  const r = ownedSummary({ cardId: 83764718, name: 'Monster Reborn' }, sammlung);
+  assert.equal(r.total, 4);
+  assert.deepEqual(r.byLanguage, [['EN', 3], ['DE', 1]]);
+  // Gegenprobe: die andere Karte zählt nur sich selbst, eine unbekannte gar nicht
+  assert.deepEqual(ownedSummary({ cardId: 44095762, name: 'Mirror Force' }, sammlung), { total: 1, byLanguage: [['DE', 1]] });
+  assert.deepEqual(ownedSummary({ cardId: 1, name: 'Kuriboh' }, sammlung), { total: 0, byLanguage: [] });
+});
+
+test('Gesamtzahl: Einträge ohne ID zählen über den Namen mit', () => {
+  const sammlung = [
+    eintrag({ name: 'Monster Reborn', cardId: 83764718, language: 'EN' }),
+    eintrag({ name: 'monster reborn', language: 'DE' }),          // von Hand, ohne ID – gleicher Name
+    eintrag({ name: 'Wiedergeburt', language: 'DE' }),            // ohne ID, anderer Name: nicht erkennbar
+  ];
+  assert.equal(ownedSummary({ cardId: 83764718, name: 'Monster Reborn' }, sammlung).total, 2);
+  assert.equal(ownedSummary({ cardId: null, name: 'Monster Reborn' }, sammlung).total, 2);
+  // nur von Hand eingetragen (keine ID in der Sammlung), der Scan liefert die Karte mit ID
+  const vonHand = [eintrag({ name: 'Monster Reborn', language: 'DE' }), eintrag({ name: 'Kuriboh', language: 'DE' })];
+  assert.deepEqual(ownedSummary({ cardId: 83764718, name: 'Monster Reborn' }, vonHand), { total: 1, byLanguage: [['DE', 1]] });
+  // Gegenprobe: ein Name, der zu zwei verschiedenen IDs gehört, wird nicht geraten
+  const zweideutig = [
+    eintrag({ name: 'Doppelt', cardId: 1 }), eintrag({ name: 'Doppelt', cardId: 2 }), eintrag({ name: 'Doppelt' }),
+  ];
+  const keyOf = cardKeys(zweideutig);
+  assert.deepEqual(zweideutig.map(keyOf), ['id:1', 'id:2', 'name:doppelt']);
+});
+
+test('Kartenschlüssel: versiegelte Produkte bleiben einzeln', () => {
+  const a = eintrag({ name: 'Booster', kind: 'sealed', product: 'booster' });
+  const b = eintrag({ name: 'Booster', kind: 'sealed', product: 'booster' });
+  const keyOf = cardKeys([a, b]);
+  assert.notEqual(keyOf(a), keyOf(b));
+  // Gegenprobe: zwei Karten ohne ID mit gleichem Namen gehören zusammen
+  const c = eintrag({ name: 'Kuriboh', language: 'DE' });
+  const d = eintrag({ name: 'Kuriboh', language: 'EN' });
+  assert.equal(cardKeys([c, d])(c), cardKeys([c, d])(d));
 });

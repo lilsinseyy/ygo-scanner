@@ -597,3 +597,28 @@
   font-size: 0.82rem;
   color: var(--text-muted);
 }
+
+/* „Nach Karte zusammenfassen“: Einzeleinträge eingerückt unter der Kartenzeile */
+.filter-box .group-toggle-row {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+/* sonst gilt „.filters input“ (volle Breite, 48 px hoch) auch für das Ankreuzfeld */
+.filter-box .group-toggle-row input {
+  width: 22px;
+  min-height: 0;
+  height: 22px;
+}
+
+.card-group > .group-entries {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-left: 2px solid rgb(224 178 79 / 0.35);
+}
+
+.group-entries > .card-entry:last-child {
+  border-bottom: 0;
+}
