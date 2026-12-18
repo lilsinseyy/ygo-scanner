@@ -45,6 +45,8 @@ import { initBoosters } from './boosters.js';
 import './qr.js';
 import { initShare } from './share.js';
 import { initHealth } from './health.js';
+// Hinweisbalken, nur in der Test-APK ohne 'unsafe-inline'
+import './csp-test.js';
 import { initTour } from './tour.js';
 import { initWidget } from './widget.js';
 import { initSounds } from './sounds.js';

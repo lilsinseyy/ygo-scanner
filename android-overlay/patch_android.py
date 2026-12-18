@@ -97,10 +97,16 @@ def patch_native_code():
     open(path, "w", encoding="utf-8").write(gradle)
 
 
-def patch_csp():
+def patch_csp(test):
+    """Capacitor brauchte früher Inline-Skripte für seine Brücke zu Android; Capacitor 7 richtet sie,
+    wo die WebView es kann, ohne ein. test=True (Test-APK „CSP-Test“) lässt die Ausnahme weg und
+    markiert die Seite, damit js/csp-test.js anzeigt, ob die Brücke trotzdem steht."""
     path = os.path.join(ROOT, "www", "index.html")
     html = open(path, encoding="utf-8").read()
-    html = html.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'", 1)
+    if test:
+        html = html.replace("<html", "<html data-csp-test", 1)
+    else:
+        html = html.replace("script-src 'self'", "script-src 'self' 'unsafe-inline'", 1)
     open(path, "w", encoding="utf-8").write(html)
 
 
@@ -109,6 +115,6 @@ if __name__ == "__main__":
     patch_manifest()
     patch_icons()
     patch_version(version_code, version_name)
-    patch_csp()
+    patch_csp(os.environ.get("CSP_TEST") == "true")
     patch_native_code()
     print(f"Android-Projekt angepasst: Version {version_name} ({version_code})")

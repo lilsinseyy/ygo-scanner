@@ -87,3 +87,29 @@ def test_teilen_abgebrochen_oder_kaputt(new_app):
     expect(pg.locator("#toast")).to_be_hidden()
     app.js("navigator.share = async () => { throw new Error('kaputt') }; shareText('Liste', 'Hallo')")
     expect(pg.locator("#toastText")).to_have_text("Teilen nicht möglich.")
+
+
+def mark_csp_test(route):
+    """index.html so ausliefern, wie patch_android.py sie für die Test-APK „CSP-Test“ markiert."""
+    html = route.fetch().text().replace("<html", "<html data-csp-test", 1)
+    route.fulfill(status=200, content_type="text/html", body=html)
+
+
+@pytest.mark.parametrize("init, marked, shown", [
+    ("window.Capacitor = { isNativePlatform: () => true, isPluginAvailable: (n) => n === 'CardOcr', Plugins: {} };",
+     True, "CSP-Test: Android-Verbindung OK"),
+    (None, True, "CSP-Test: Android-Verbindung FEHLT"),  # Brücke blockiert: die App hält sich für die Web-Version
+    (None, False, None),  # normale App: kein Balken
+])
+def test_csp_test_hinweis(new_app, init, marked, shown):
+    app = new_app(init=init)
+    if marked:
+        app.context.route("**/index.html", mark_csp_test)
+    app.open()
+    app.ready()
+    banner = app.page.locator(".csp-test-banner")
+    if shown is None:
+        expect(banner).to_have_count(0)
+        return
+    expect(banner).to_contain_text(shown)
+    expect(banner).to_have_class("csp-test-banner " + ("ok" if "OK" in shown else "bad"))

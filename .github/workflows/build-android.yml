@@ -5,6 +5,11 @@ name: Android-App bauen
 # und auf Knopfdruck unter "Actions" → "Android-App bauen" → "Run workflow".
 on:
   workflow_dispatch:
+    inputs:
+      csp_test:
+        description: "CSP-Test: ohne 'unsafe-inline' bauen, als eigenes Release android-csp-test (der normale Link bleibt)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -28,7 +33,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-android
+  group: build-android-${{ inputs.csp_test && 'csp-test' || 'main' }}
   cancel-in-progress: true
 
 jobs:
@@ -74,7 +79,7 @@ jobs:
         run: |
           VERSION_NAME=$(sed -n "s/.*const VERSION = 'v\([^']*\)'.*/\1/p" sw.js)
           npx cap add android
-          python3 android-overlay/patch_android.py "$((100 + GITHUB_RUN_NUMBER))" "$VERSION_NAME"
+          CSP_TEST="${{ inputs.csp_test }}" python3 android-overlay/patch_android.py "$((100 + GITHUB_RUN_NUMBER))" "$VERSION_NAME"
           npx cap sync android
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
 
@@ -92,7 +97,23 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/ygo-scanner.apk"
           cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/ygo-scanner.aab"
 
+      # Danach immer noch einen normalen Lauf starten: Android installiert nur höhere Versionsnummern
+      # (100 + Laufnummer) – sonst ließe sich die normale App nicht über die Test-APK zurückspielen.
+      - name: Test-APK „CSP-Test“ veröffentlichen
+        if: ${{ inputs.csp_test }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Nur zum Testen: Version $VERSION_NAME ohne 'unsafe-inline' – gebaut am $(date -u +'%d.%m.%Y %H:%M') UTC. Danach wieder die normale App (android-latest) installieren."
+          if gh release view android-csp-test >/dev/null 2>&1; then
+            gh release edit android-csp-test --title "Android-App (CSP-Test) – v$VERSION_NAME" --notes "$NOTES" --prerelease
+          else
+            gh release create android-csp-test --target main --title "Android-App (CSP-Test) – v$VERSION_NAME" --notes "$NOTES" --prerelease
+          fi
+          gh release upload android-csp-test ygo-scanner.apk --clobber
+
       - name: Als Release veröffentlichen
+        if: ${{ !inputs.csp_test }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

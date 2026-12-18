@@ -118,3 +118,19 @@ def test_css_werkzeug_kennt_nur_echte_varianten():
     assert may_overlap([".back-to-matches"], [".back-eye"])
     assert not may_overlap([".gcard.frame-holo"], [".gcard.frame-gold"])
     assert not may_overlap([".gcard.frame-holo"], [".gcard.back-eye"])
+
+
+@pytest.mark.parametrize("test, inline, marked", [(False, True, False), (True, False, True)])
+def test_android_csp(tmp_path, monkeypatch, test, inline, marked):
+    """Die normale APK erlaubt Inline-Skripte (Capacitor-Brücke); die Test-APK „CSP-Test“ nicht –
+    dafür trägt sie die Markierung, an der js/csp-test.js den Hinweisbalken zeigt."""
+    sys.path.insert(0, os.path.join(ROOT, "android-overlay"))
+    import patch_android
+    (tmp_path / "www").mkdir()
+    shutil.copy(os.path.join(ROOT, "index.html"), tmp_path / "www" / "index.html")
+    monkeypatch.setattr(patch_android, "ROOT", str(tmp_path))
+    patch_android.patch_csp(test)
+    html = (tmp_path / "www" / "index.html").read_text(encoding="utf-8")
+    csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]*)"', html).group(1)
+    assert ("'unsafe-inline'" in csp.split("script-src")[1].split(";")[0]) is inline
+    assert ("<html data-csp-test" in html) is marked
