@@ -490,6 +490,7 @@ button.match:hover {
 
 .trade-results li button {
   display: grid;
+  justify-content: start; /* Knöpfe zentrieren sonst – kurze Treffer rutschten zur Mitte */
   width: 100%;
   text-align: left;
   margin-top: 4px;
@@ -712,6 +713,11 @@ button.match:hover {
 .trade-add input {
   min-width: 0;
   grid-column: 1 / -1;
+  width: 100%;
+}
+
+/* Karte aus der eigenen Sammlung (Tausch): Suchfeld über die volle Breite wie die Treffer darunter */
+.trade-owned-search {
   width: 100%;
 }
 

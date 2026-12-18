@@ -117,12 +117,50 @@ function renderTrade() {
   els.tradeDone.disabled = !trade.give.length && !trade.get.length;
   els.tradeClear.disabled = els.tradeDone.disabled;
 
-  // Auswahl aus der eigenen Sammlung
-  const owned = getCollection().filter((e) => e.collectionId !== WISHLIST).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  els.tradeFromCollection.replaceChildren(el('option', owned.length ? _t('+ Karte aus meiner Sammlung…') : _t('Sammlung ist leer'), { value: '' }));
-  owned.forEach((e) => {
-    els.tradeFromCollection.append(el('option', `${e.name}${e.code ? ` (${e.code})` : ''} · ${e.quantity}× · ${e.price != null ? priceText(e.price, e.priceKind) : '–'}`, { value: e.id }));
-  });
+  // Karte aus der eigenen Sammlung: Suchfeld statt Auswahlliste (die hatte bei 7000 Karten 7000 Zeilen)
+  const hasOwned = getCollection().some((e) => e.collectionId !== WISHLIST);
+  els.tradeOwnedSearch.disabled = !hasOwned;
+  els.tradeOwnedSearch.placeholder = hasOwned ? _t('+ Karte aus meiner Sammlung suchen') : _t('Sammlung ist leer');
+  renderOwnedResults();
+}
+
+const OWNED_HITS = 20;
+
+// Treffer aus der eigenen Sammlung (Name oder Set-Code), höchstens OWNED_HITS; Antippen legt die Karte auf „Ich gebe“
+function renderOwnedResults() {
+  const query = els.tradeOwnedSearch.value.trim().toLowerCase();
+  const box = els.tradeOwnedResults;
+  if (!query) {
+    box.replaceChildren();
+    return;
+  }
+  const hits = getCollection()
+    .filter((e) => e.collectionId !== WISHLIST && (e.name.toLowerCase().includes(query) || e.code.toLowerCase().includes(query)))
+    .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  if (!hits.length) {
+    box.replaceChildren(el('li', _t('Nichts gefunden.'), { class: 'empty' }));
+    return;
+  }
+  box.replaceChildren(...hits.slice(0, OWNED_HITS).map((e) => {
+    const button = el('button', null, { type: 'button', 'data-owned': e.id });
+    button.append(el('strong', `${e.name}${e.code ? ` (${e.code})` : ''}`),
+      el('small', `${e.quantity}× · ${e.price != null ? priceText(e.price, e.priceKind) : '–'}`));
+    const li = el('li');
+    li.append(button);
+    return li;
+  }));
+  if (hits.length > OWNED_HITS) box.append(el('li', _t('{0} weitere – Suche genauer eingeben', hits.length - OWNED_HITS), { class: 'empty' }));
+}
+
+/** @param {Event} event */
+function pickOwned(event) {
+  const pick = targetClosest(event, '[data-owned]');
+  const entry = pick && getCollection().find((e) => e.id === pick.dataset.owned);
+  if (!entry) return;
+  const { id, name, cardId, code, rarity, language, price, edition, quantity } = entry;
+  addTradeItem('give', { entryId: id, name, cardId, code, rarity, language, price, edition, maxQty: quantity });
+  els.tradeOwnedSearch.value = '';
+  renderOwnedResults();
 }
 
 // Kartensuche mit Trefferliste (Tausch und Einkauf): Antippen ruft onPick(Karte, Preis, Sprache)
@@ -250,13 +288,8 @@ function completeTrade() {
 
 export function initTrade() {
   Events.on('view:shown', ({ view }) => { if (view === 'trade') renderTrade(); });
-  els.tradeFromCollection.addEventListener('change', () => {
-    const entry = getCollection().find((e) => e.id === els.tradeFromCollection.value);
-    els.tradeFromCollection.value = '';
-    if (!entry) return;
-    const { id, name, cardId, code, rarity, language, price, edition, quantity } = entry;
-    addTradeItem('give', { entryId: id, name, cardId, code, rarity, language, price, edition, maxQty: quantity });
-  });
+  els.tradeOwnedSearch.addEventListener('input', renderOwnedResults);
+  els.tradeOwnedResults.addEventListener('click', pickOwned);
   els.tradeGiveSearchBtn.addEventListener('click', () => tradeSearch('give'));
   els.tradeGetSearchBtn.addEventListener('click', () => tradeSearch('get'));
   /** @type {[TradeSide, HTMLInputElement][]} */ ([['give', els.tradeGiveSearch], ['get', els.tradeGetSearch]]).forEach(([side, input]) => {

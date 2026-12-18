@@ -260,7 +260,8 @@ export interface Elements {
   tradeTitle: HTMLElement;
   tradeGiveTotal: HTMLElement;
   tradeGiveList: HTMLUListElement;
-  tradeFromCollection: HTMLSelectElement;
+  tradeOwnedSearch: HTMLInputElement;
+  tradeOwnedResults: HTMLUListElement;
   tradeGiveSearch: HTMLInputElement;
   tradeGiveSearchBtn: HTMLButtonElement;
   tradeGiveScan: HTMLButtonElement;

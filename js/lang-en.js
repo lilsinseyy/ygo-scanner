@@ -934,7 +934,6 @@ export default {
   "gut für dich": "good for you",
   "zu deinem Nachteil": "to your disadvantage",
   "{0} % Unterschied – {1}.": "{0} % difference – {1}.",
-  "+ Karte aus meiner Sammlung…": "+ Card from my collection…",
   "Sammlung ist leer": "Collection is empty",
   "Nichts gefunden.": "Nothing found.",
   "Scanne zuerst eine Karte (oder suche sie im Preis-Tab).": "Scan a card first (or search for it in the Price tab).",
@@ -2183,4 +2182,6 @@ export default {
   "In deiner Sammlung: {0} Karte ({1})": "In your collection: {0} card ({1})",
   "In deiner Sammlung: {0} Karten ({1})": "In your collection: {0} cards ({1})",
   "{0} Karte": "{0} card",
+  "+ Karte aus meiner Sammlung suchen": "+ Search card in my collection",
+  "{0} weitere – Suche genauer eingeben": "{0} more – narrow your search",
 };

@@ -1,8 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { resetStorage } from './setup.js';
 import {
-  cardKeys, mergeInto, mergeKey, ownedSummary, removeFromWishlist, sameCard, sanitizeEntry, sanitizeGrading, WISHLIST,
+  cardKeys, getCollection, mergeInto, mergeKey, ownedSummary, removeFromWishlist, sameCard, sanitizeEntry, sanitizeGrading,
+  saveCollection, WISHLIST,
 } from '../../js/collection.js';
+import { CONFIG } from '../../js/core.js';
+import { save } from '../../js/store.js';
 
 test('Eintrag ohne Namen wird verworfen', () => {
   assert.equal(sanitizeEntry({ quantity: 2 }), null);
@@ -171,4 +175,39 @@ test('Kartenschlüssel: versiegelte Produkte bleiben einzeln', () => {
   const c = eintrag({ name: 'Kuriboh', language: 'DE' });
   const d = eintrag({ name: 'Kuriboh', language: 'EN' });
   assert.equal(cardKeys([c, d])(c), cardKeys([c, d])(d));
+});
+
+test('Sammlung wird nur neu eingelesen, wenn sich der gespeicherte Stand ändert', () => {
+  resetStorage();
+  saveCollection([sanitizeEntry({ id: 'a', name: 'Kuriboh', added: '2026-01-01T00:00:00.000Z' })]);
+  const realParse = JSON.parse;
+  let parses = 0;
+  JSON.parse = (...args) => { parses++; return realParse(...args); };
+  try {
+    getCollection(); getCollection(); getCollection();
+    assert.equal(parses, 1, 'dreimal lesen, einmal entpacken');
+    saveCollection([...getCollection(), sanitizeEntry({ id: 'b', name: 'Raigeki', added: '2026-01-02T00:00:00.000Z' })]);
+    assert.deepEqual(getCollection().map((e) => e.id), ['a', 'b']);
+    assert.equal(parses, 2, 'nach dem Speichern genau einmal neu');
+    save(CONFIG.storage.collection, [{ id: 'c', name: 'Pot of Greed', added: '2026-01-03T00:00:00.000Z' }]); // z. B. anderer Tab
+    assert.deepEqual(getCollection().map((e) => e.id), ['c']);
+  } finally {
+    JSON.parse = realParse;
+  }
+});
+
+test('Gelesene Einträge sind Kopien: Ändern ohne Speichern lässt den Stand unberührt', () => {
+  resetStorage();
+  saveCollection([sanitizeEntry({ id: 'a', name: 'Kuriboh', quantity: 2, added: '2026-01-01T00:00:00.000Z',
+    auth: { verdict: 'echt', level: 'good', score: 90 }, grading: { ceiling: 9, lr: 55 } })]);
+  const first = getCollection();
+  first[0].quantity = 99;
+  first[0].auth.score = 1;
+  first[0].grading.ceiling = 1;
+  first.push(sanitizeEntry({ id: 'x', name: 'Fremd' }));
+  const again = getCollection();
+  assert.equal(again.length, 1);
+  assert.equal(again[0].quantity, 2);
+  assert.equal(again[0].auth.score, 90);
+  assert.equal(again[0].grading.ceiling, 9);
 });

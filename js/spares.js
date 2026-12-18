@@ -117,49 +117,90 @@ function markOneSpare(key, mark) {
   showToast(_t('„{0}“: {1}', group.name, MARKS[mark]));
 }
 
+/* Große Sammlungen: nur eine Seite zeichnen (wie die Sammlungsliste), der Rest beim Herunterscrollen.
+   Bei 7000 Karten waren es fast 3000 Zeilen – neu gebaut bei jeder Änderung, auch wenn niemand hinsah. */
+const SPARE_PAGE = 60;
+let sparesShown = SPARE_PAGE;
+/** @type {SpareGroup[]} */
+let spareRows = [];
+/** @type {IntersectionObserver | null} */
+let sparesObserver = null;
+
 function renderSpares() {
-  if (!els.spareList) return;
+  // versteckt (anderer Bereich offen): nichts zeichnen – beim Öffnen kommt view:shown
+  if (!els.spareList || els.spareList.offsetParent === null) return;
   const keep = spareKeep();
   els.spareKeep.value = String(keep);
   const groups = spareGroups(undefined, keep);
-  els.spareList.replaceChildren();
   const copies = groups.reduce((s, g) => s + g.spare, 0);
   const value = groups.reduce((s, g) => s + (g.price ?? 0) * g.spare, 0);
   els.spareSummary.textContent = groups.length
     ? _t('{0} · {1} verschiedene · zusammen ca. {2}', pl(copies, 'Karte', 'Karten'), groups.length, euro.format(value))
     : _t('Keine doppelten Karten – alles wird gebraucht.');
   els.spareActions.hidden = !groups.length;
-  groups.forEach((g) => {
-    const li = el('li', null, { class: 'spare-item' });
-    const text = el('div');
-    const done = Math.max(g.trade, g.sell) >= g.spare;
-    text.append(
-      el('strong', `${g.spare}× ${g.name}`),
-      el('small', [
-        g.codes.slice(0, 2).join(', '),
-        g.need > keep ? _t('du hast {0}, ein Deck braucht {1}', g.total, g.need) : _t('du hast {0}, behältst {1}', g.total, g.kept),
-      ].filter(Boolean).join(' · ')),
-    );
-    if (done) text.append(el('small', g.trade >= g.spare ? `✓ ${MARKS.trade}` : `✓ ${MARKS.sell}`, { class: 'spare-done' }));
-    const actions = el('div', null, { class: 'spare-buttons' });
-    actions.append(
-      el('button', '⇄', { type: 'button', 'data-spare': g.key, 'data-mark': 'trade', title: MARKS.trade, 'aria-label': `${MARKS.trade}: ${g.name}`, 'aria-pressed': String(g.trade >= g.spare) }),
-      withIcon(el('button', null, { type: 'button', 'data-spare': g.key, 'data-mark': 'sell', title: MARKS.sell, 'aria-label': `${MARKS.sell}: ${g.name}`, 'aria-pressed': String(g.sell >= g.spare) }), 'euro'),
-    );
-    li.append(text, el('span', g.price != null ? euro.format(g.price * g.spare) : '–', { class: 'mover-value' }), actions);
-    els.spareList.append(li);
-  });
+  spareRows = groups;
+  els.spareList.replaceChildren();
+  appendSpares(0, sparesShown);
+}
+
+/** @param {number} from @param {number} to */
+function appendSpares(from, to) {
+  sparesObserver?.disconnect();
+  els.spareList.querySelector('.load-more')?.remove();
+  const keep = spareKeep();
+  els.spareList.append(...spareRows.slice(from, to).map((g) => spareItem(g, keep)));
+  const rest = spareRows.length - to;
+  if (rest <= 0) return;
+  const more = el('li', null, { class: 'load-more' });
+  more.append(el('button', _t('Weitere {0} anzeigen ({1} übrig)', Math.min(SPARE_PAGE, rest), rest), { type: 'button', 'data-spares-more': '' }));
+  els.spareList.append(more);
+  if ('IntersectionObserver' in window) {
+    sparesObserver = new IntersectionObserver((items) => {
+      if (items.some((i) => i.isIntersecting)) showMoreSpares();
+    }, { rootMargin: '600px 0px' });
+    sparesObserver.observe(more);
+  }
+}
+
+function showMoreSpares() {
+  const from = sparesShown;
+  sparesShown += SPARE_PAGE;
+  appendSpares(from, sparesShown);
+}
+
+/** @param {SpareGroup} g @param {number} keep */
+function spareItem(g, keep) {
+  const li = el('li', null, { class: 'spare-item' });
+  const text = el('div');
+  const done = Math.max(g.trade, g.sell) >= g.spare;
+  text.append(
+    el('strong', `${g.spare}× ${g.name}`),
+    el('small', [
+      g.codes.slice(0, 2).join(', '),
+      g.need > keep ? _t('du hast {0}, ein Deck braucht {1}', g.total, g.need) : _t('du hast {0}, behältst {1}', g.total, g.kept),
+    ].filter(Boolean).join(' · ')),
+  );
+  if (done) text.append(el('small', g.trade >= g.spare ? `✓ ${MARKS.trade}` : `✓ ${MARKS.sell}`, { class: 'spare-done' }));
+  const actions = el('div', null, { class: 'spare-buttons' });
+  actions.append(
+    el('button', '⇄', { type: 'button', 'data-spare': g.key, 'data-mark': 'trade', title: MARKS.trade, 'aria-label': `${MARKS.trade}: ${g.name}`, 'aria-pressed': String(g.trade >= g.spare) }),
+    withIcon(el('button', null, { type: 'button', 'data-spare': g.key, 'data-mark': 'sell', title: MARKS.sell, 'aria-label': `${MARKS.sell}: ${g.name}`, 'aria-pressed': String(g.sell >= g.spare) }), 'euro'),
+  );
+  li.append(text, el('span', g.price != null ? euro.format(g.price * g.spare) : '–', { class: 'mover-value' }), actions);
+  return li;
 }
 
 export function initSpares() {
   if (!els.spareList) return;
   els.spareKeep.addEventListener('change', () => {
     save(SPARE_KEEP_KEY, Number(els.spareKeep.value) === 3 ? 3 : 1);
+    sparesShown = SPARE_PAGE; // andere Liste: wieder mit der ersten Seite beginnen
     renderSpares();
   });
   els.spareMarkTrade.addEventListener('click', () => markAllSpares('trade'));
   els.spareMarkSell.addEventListener('click', () => markAllSpares('sell'));
   els.spareList.addEventListener('click', (event) => {
+    if (targetClosest(event, '[data-spares-more]')) showMoreSpares();
     const button = targetClosest(event, 'button[data-spare]');
     if (button) markOneSpare(button.dataset.spare ?? '', button.dataset.mark ?? 'trade');
   });

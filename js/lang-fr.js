@@ -934,7 +934,6 @@ export default {
   "gut für dich": "à ton avantage",
   "zu deinem Nachteil": "à ton désavantage",
   "{0} % Unterschied – {1}.": "{0} % d'écart – {1}.",
-  "+ Karte aus meiner Sammlung…": "+ Carte de ma collection…",
   "Sammlung ist leer": "La collection est vide",
   "Nichts gefunden.": "Rien trouvé.",
   "Scanne zuerst eine Karte (oder suche sie im Preis-Tab).": "Scanne d'abord une carte (ou cherche-la dans l'onglet Prix).",
@@ -2183,4 +2182,6 @@ export default {
   "In deiner Sammlung: {0} Karte ({1})": "Dans ta collection : {0} carte ({1})",
   "In deiner Sammlung: {0} Karten ({1})": "Dans ta collection : {0} cartes ({1})",
   "{0} Karte": "{0} carte",
+  "+ Karte aus meiner Sammlung suchen": "+ Chercher une carte dans ma collection",
+  "{0} weitere – Suche genauer eingeben": "{0} de plus – précise ta recherche",
 };

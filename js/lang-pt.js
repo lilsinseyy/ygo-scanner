@@ -934,7 +934,6 @@ export default {
   "gut für dich": "a teu favor",
   "zu deinem Nachteil": "em tua desvantagem",
   "{0} % Unterschied – {1}.": "{0} % de diferença – {1}.",
-  "+ Karte aus meiner Sammlung…": "+ Carta da minha coleção…",
   "Sammlung ist leer": "A coleção está vazia",
   "Nichts gefunden.": "Nada encontrado.",
   "Scanne zuerst eine Karte (oder suche sie im Preis-Tab).": "Digitaliza primeiro uma carta (ou pesquisa-a no separador Preço).",
@@ -2183,4 +2182,6 @@ export default {
   "In deiner Sammlung: {0} Karte ({1})": "Na tua coleção: {0} carta ({1})",
   "In deiner Sammlung: {0} Karten ({1})": "Na tua coleção: {0} cartas ({1})",
   "{0} Karte": "{0} carta",
+  "+ Karte aus meiner Sammlung suchen": "+ Pesquisar carta na minha coleção",
+  "{0} weitere – Suche genauer eingeben": "mais {0} – refina a pesquisa",
 };

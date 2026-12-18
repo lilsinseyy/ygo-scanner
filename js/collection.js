@@ -3,7 +3,7 @@
 import { _t } from './i18n.js';
 import { CONDITIONS, CONFIG, EDITIONS, el, LANG_NAMES, newId, present, session, toPrice } from './core.js';
 import { Events } from './events.js';
-import { load, save } from './store.js';
+import { load, save, Store } from './store.js';
 import { normalizeName } from './cardtext.js';
 
 /* ---------- Sammlung ---------- */
@@ -253,13 +253,39 @@ export function removeFromWishlist(collection, card, qty) {
 }
 
 /** @returns {CollectionEntry[]} */
-export function getCollection() {
-  const data = load(CONFIG.storage.collection, []);
-  if (!Array.isArray(data)) return [];
-  const list = data.map(sanitizeEntry).filter(present);
+/** Zuletzt eingelesener Stand: gespeicherter Text und die daraus geprüften Einträge
+ *  @type {{ json: string | null, list: CollectionEntry[] }} */
+let parsed = { json: null, list: [] };
+
+/** Gespeicherte Sammlung, nur neu eingelesen und geprüft, wenn sich ihr Text geändert hat. Bei 7000 Karten
+ *  kostete jedes Einlesen spürbar (≈ 3 MB JSON plus Prüfung), und ein einziges Speichern löste bis zu
+ *  12 Aufrufe aus, der Start 20 (gemessen). */
+function storedCollection() {
+  const key = CONFIG.storage.collection;
+  const json = Store.get(key);
+  if (json === parsed.json) return parsed.list;
+  let data;
+  try {
+    data = json ? JSON.parse(json) : [];
+  } catch {
+    data = [];
+  }
+  const list = Array.isArray(data) ? data.map(sanitizeEntry).filter(present) : [];
+  parsed = { json, list };
   // Einträge ohne feste ID/Datum einmalig festschreiben – sonst bekämen sie bei jedem Lesen neue Werte
-  if (data.some((e) => e && (typeof e.id !== 'string' || !e.id || typeof e.added !== 'string'))) save(CONFIG.storage.collection, list);
+  if (Array.isArray(data) && data.some((e) => e && (typeof e.id !== 'string' || !e.id || typeof e.added !== 'string'))) {
+    save(key, list);
+    parsed = { json: Store.get(key), list };
+  }
   return list;
+}
+
+/** @param {CollectionEntry} e @returns {CollectionEntry} */
+const copyEntry = (e) => ({ ...e, auth: e.auth && { ...e.auth }, grading: e.grading && { ...e.grading } });
+
+// Liefert Kopien: Aufrufer dürfen sie verändern (und dann speichern), ohne den gemerkten Stand anzutasten
+export function getCollection() {
+  return storedCollection().map(copyEntry);
 }
 
 /** @param {CollectionEntry[]} collection */

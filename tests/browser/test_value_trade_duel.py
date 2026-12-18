@@ -100,8 +100,12 @@ def test_tausch(app):
     pg = app.page
     app.tab("handel")
     pg.click("#viewTrade")
-    pg.select_option("#tradeFromCollection", "a")
-    pg.select_option("#tradeFromCollection", "a")  # zweimal dieselbe Karte → Anzahl 2
+    for _ in range(2):  # zweimal dieselbe Karte → Anzahl 2
+        pg.fill("#tradeOwnedSearch", "magier")
+        expect(pg.locator("#tradeOwnedResults [data-owned]")).to_have_count(1)  # Wunschliste zählt nicht
+        pg.click('#tradeOwnedResults [data-owned="a"]')
+        expect(pg.locator("#tradeOwnedSearch")).to_have_value("")
+        expect(pg.locator("#tradeOwnedResults li")).to_have_count(0)
     pg.fill("#tradeGetSearch", "Topf")
     pg.click("#tradeGetSearchBtn")
     pg.click("#tradeGetResults [data-pick]")
@@ -121,6 +125,34 @@ def test_tausch(app):
     assert app.js("getCollection().map(e => [e.name, e.collectionId, e.quantity])") == [
         ["Dunkler Magier", "main", 1], ["Topf der Gier", "main", 1], ["Blauäugiger w. Drache", "main", 1]]
 
+
+
+def test_tausch_karte_aus_grosser_sammlung(new_app):
+    """Statt einer Auswahlliste mit einer Zeile je Karte (bei 7000 Karten sehr träge): Suche nach Name oder Set-Code."""
+    cards = [{"id": f"d{i}", "name": f"Drache {i:02d}", "code": f"LOB-DE{i:03d}", "quantity": 1, "price": i} for i in range(1, 26)]
+    app = new_app(api=api).open({"ygo.collection": cards})
+    pg = app.page
+    app.tab("handel")
+    pg.click("#viewTrade")
+    pg.fill("#tradeOwnedSearch", "drache")
+    expect(pg.locator("#tradeOwnedResults [data-owned]")).to_have_count(20)
+    expect(pg.locator("#tradeOwnedResults li.empty")).to_have_text("5 weitere – Suche genauer eingeben")
+    expect(pg.locator("#tradeOwnedResults [data-owned]").first).to_contain_text("Drache 01 (LOB-DE001)")
+    pg.fill("#tradeOwnedSearch", "de007")  # Set-Code, Groß-/Kleinschreibung egal
+    expect(pg.locator("#tradeOwnedResults [data-owned]")).to_have_count(1)
+    expect(pg.locator("#tradeOwnedResults [data-owned]")).to_contain_text("1× · 7,00")
+    pg.fill("#tradeOwnedSearch", "xyz")
+    expect(pg.locator("#tradeOwnedResults")).to_have_text("Nichts gefunden.")
+    biggest = app.js("Math.max(0, ...[...document.querySelectorAll('#panel-handel select')].map((s) => s.options.length))")
+    assert biggest < len(cards), "keine Auswahlliste mit einer Zeile je Karte mehr"
+
+
+def test_tausch_leere_sammlung(new_app):
+    app = new_app(api=api).open()
+    app.tab("handel")
+    app.page.click("#viewTrade")
+    expect(app.page.locator("#tradeOwnedSearch")).to_be_disabled()
+    expect(app.page.locator("#tradeOwnedSearch")).to_have_attribute("placeholder", "Sammlung ist leer")
 
 def test_duell_helfer(app):
     pg = app.page

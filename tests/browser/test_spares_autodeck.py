@@ -76,6 +76,33 @@ def test_stempelkarte(new_app):
     assert app.js("load('ygo.setBoxMode')") == "missing"
 
 
+
+def test_doppelte_seitenweise_und_aktuell_nach_wechsel(new_app):
+    """Große Sammlung: 60 Doppelte je Seite. Versteckt wird nicht neu gezeichnet, beim Öffnen ist die Liste aktuell."""
+    cards = [{"id": f"s{i}", "name": f"Karte {i:03d}", "cardId": 1000 + i, "quantity": 2, "price": 1} for i in range(130)]
+    # ohne IntersectionObserver: nur der Knopf lädt nach (sonst hinge es von der Bildschirmhöhe ab)
+    app = new_app(init="delete window.IntersectionObserver").open({"ygo.collection": cards})
+    pg = app.page
+    app.tab("handel")
+    items = pg.locator("#spareList .spare-item")
+    expect(pg.locator("#spareSummary")).to_contain_text("130 Karten · 130 verschiedene")
+    expect(items).to_have_count(60)
+    expect(pg.locator("#spareList .load-more button")).to_have_text("Weitere 60 anzeigen (70 übrig)")
+    pg.click("#spareList .load-more button")
+    expect(items).to_have_count(120)
+    pg.click("#spareList .load-more button")
+    expect(items).to_have_count(130)
+    expect(pg.locator("#spareList .load-more")).to_have_count(0)
+    pg.click('button[data-spare="id:1000"][data-mark="trade"]')  # markieren zeichnet neu, die Seiten bleiben offen
+    expect(pg.locator('button[data-spare="id:1000"][data-mark="trade"]')).to_have_attribute("aria-pressed", "true")
+    expect(items).to_have_count(130)
+
+    app.tab("sammlung")
+    app.js("saveCollection([...getCollection(), sanitizeEntry({ name: 'Neu', cardId: 5000, quantity: 3, price: 1 })])")
+    expect(pg.locator("#spareSummary")).to_contain_text("130 Karten")  # versteckt: nicht neu gezeichnet
+    app.tab("handel")
+    expect(pg.locator("#spareSummary")).to_contain_text("132 Karten · 131 verschiedene")
+
 def test_doppelte_und_deck_aus_sammlung(new_app):
     app = new_app(api=card_api(extra=lookups)).open(STORAGE)
     pg = app.page
