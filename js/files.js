@@ -28,11 +28,38 @@ export async function shareText(title, text) {
   }
 }
 
+// Große Texte stückweise in eine Android-Datei schreiben. Ein einziger writeFile-Aufruf schickt den ganzen Text auf
+// einmal über die Brücke zu Android; Android legt davon mehrere Kopien an. Bei einer Sicherung mit vielen Fotos
+// (Dutzende MB) reicht der Arbeitsspeicher der App dafür nicht, und Android beendet sie ohne Meldung.
+export const NATIVE_CHUNK = 1_000_000; // Zeichen je Aufruf (≈ 1–2 MB)
+
+/**
+ * @param {any} fs  Capacitor-Filesystem
+ * @param {{ path: string, directory: string, text: string, recursive?: boolean }} file
+ * @param {number} [chunk]
+ * @returns {Promise<{ uri?: string }>} Ergebnis des ersten Aufrufs (enthält die Adresse der Datei)
+ */
+export async function writeTextInChunks(fs, { path, directory, text, recursive = false }, chunk = NATIVE_CHUNK) {
+  let result = {};
+  let from = 0;
+  do {
+    let to = Math.min(from + chunk, text.length);
+    // ein Zeichen aus zwei Hälften (z. B. Emoji) nicht zerteilen – sonst stünde in der Datei Unsinn
+    const last = text.charCodeAt(to - 1);
+    if (to < text.length && to - from > 1 && last >= 0xd800 && last <= 0xdbff) to -= 1;
+    const data = text.slice(from, to);
+    if (from === 0) result = (await fs.writeFile({ path, directory, data, encoding: 'utf8', recursive })) ?? {};
+    else await fs.appendFile({ path, directory, data, encoding: 'utf8' });
+    from = to;
+  } while (from < text.length);
+  return result;
+}
+
 // In der Android-App gibt es keine Browser-Downloads → Datei speichern und Teilen-Menü öffnen
 /** @param {string} filename @param {string} content */
 async function shareFileNative(filename, content) {
   const { Filesystem, Share } = window.Capacitor.Plugins;
-  const file = await Filesystem.writeFile({ path: filename, data: content, directory: 'CACHE', encoding: 'utf8' });
+  const file = await writeTextInChunks(Filesystem, { path: filename, directory: 'CACHE', text: content });
   await Share.share({ title: filename, files: [file.uri], dialogTitle: _t('Datei speichern oder teilen') });
 }
 

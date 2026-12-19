@@ -4,6 +4,7 @@ import { getCollection } from './collection.js';
 import { buildBackup, dataHash, hasData, importBackupData, markBackedUp, withPhotos } from './backup.js';
 import { INTERNAL_PHOTO_SIDE } from './photos.js';
 import { applyRemoteBackup, localSyncHash, remoteHash, saveSyncBase, syncSummary } from './sync.js';
+import { writeTextInChunks } from './files.js';
 import { load, save } from './store.js';
 import { showToast } from './toast.js';
 
@@ -33,7 +34,7 @@ async function writeInternalBackup(force = false) {
   const hash = `${dataHash(plain)}:${Object.keys(backup.photos ?? {}).length}`;
   const state = load(CLOUD.keys.internal, {});
   if (!force && state?.hash === hash) return;
-  await fs.writeFile({ path: CLOUD.internalFile, data: text, directory: 'DATA', encoding: 'utf8', recursive: true });
+  await writeTextInChunks(fs, { path: CLOUD.internalFile, directory: 'DATA', text, recursive: true });
   save(CLOUD.keys.internal, { hash, date: new Date().toISOString(), photos: Object.keys(backup.photos ?? {}).length });
   renderCloudStatus();
 }

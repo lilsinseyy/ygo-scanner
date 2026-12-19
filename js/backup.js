@@ -12,7 +12,7 @@ import { markNews } from './nav.js';
 import { logError } from './errorlog.js';
 import { forget, idbKV, load, save, Store } from './store.js';
 import { showToast } from './toast.js';
-import { downloadFile } from './files.js';
+import { downloadFile, writeTextInChunks } from './files.js';
 import { getOpenings, OPENINGS_KEY } from './openings.js';
 import { getProfile, PROFILE_KEY } from './profile.js';
 import { getSales, SALES_KEY } from './sales.js';
@@ -195,9 +195,8 @@ async function autoBackupToDocuments() {
   try {
     // Tagesdatei (Verlauf) + "aktuell" (immer der neueste Stand)
     for (const name of [`ygo-backup-${localDay()}.json`, 'ygo-backup-aktuell.json']) {
-      await fs.writeFile({
-        path: `${BACKUP.docsFolder}/${name}`, data: text, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true,
-      });
+      // stückweise: mit vielen Fotos ist die Datei so groß, dass ein einziger Aufruf die App zum Absturz brachte
+      await writeTextInChunks(fs, { path: `${BACKUP.docsFolder}/${name}`, directory: 'DOCUMENTS', text, recursive: true });
     }
     save(BACKUP_KEYS.lastDocsHash, hash);
     markBackedUp();

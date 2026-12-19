@@ -1,7 +1,7 @@
 import { _t, LOCALE } from './i18n.js';
 import { APP_VERSION, el, els, IS_NATIVE, pl } from './core.js';
 import { backupNow } from './backup.js';
-import { ERROR_LOG_KEY, getErrorLog } from './errorlog.js';
+import { ERROR_LOG_KEY, getErrorLog, importNativeCrash } from './errorlog.js';
 import { Events } from './events.js';
 import { Store } from './store.js';
 import { showToast } from './toast.js';
@@ -75,6 +75,7 @@ function renderErrorLog() {
 }
 
 export function initHealth() {
+  importNativeCrash(); // Android: Absturz vom letzten Mal ins Fehlerprotokoll
   Events.on('view:shown', ({ view }) => {
     if (view !== 'einstellungen') return;
     renderStorageInfo();
