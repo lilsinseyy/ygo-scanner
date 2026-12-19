@@ -40,7 +40,9 @@ jobs:
         with:
           node-version: "22"
       - name: Node-Pakete installieren (Vite für den Bündel-Test)
-        run: npm install --no-audit --no-fund
+        run: |
+          # mit package-lock.json: exakt die festgehaltenen Versionen (npm ci), sonst die neuesten passenden
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 
       - name: Code-Prüfung (ESLint)
         run: npx --yes eslint@10.1.0 js tests/unit
