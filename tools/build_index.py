@@ -6,6 +6,7 @@ Läuft über GitHub Actions (.github/workflows/build-index.yml), nicht im Browse
   heruntergeladen wird nur, was neu ist (schont die API)
 - Anfragen sind gedrosselt (deutlich unter dem Limit von 20/s)
 - Bilder werden nicht gespeichert, nur ihre Fingerabdrücke
+- dazu je Karte Kartenart und Stufe/Rang/Link-Wert (für das Sortieren der Sammlung)
 """
 
 import base64
@@ -84,6 +85,15 @@ def load_previous():
     return known
 
 
+def card_meta(card, frames):
+    """[Kartenart, Wert] – Kartenart als Nummer in frames, Wert = Stufe, Rang (Xyz) oder Link-Wert, sonst -1."""
+    frame = card.get("frameType") or ""
+    if frame not in frames:
+        frames.append(frame)
+    value = card.get("linkval") if frame == "link" else card.get("level")
+    return [frames.index(frame), value if isinstance(value, int) else -1]
+
+
 def process(img_id, url):
     res = get(url)
     if res is None:
@@ -105,8 +115,11 @@ def main():
 
     entries = []  # (img_id, card_id, url)
     names = {}
+    frames = []
+    meta = {}
     for card in cards:
         names[str(card["id"])] = card["name"]
+        meta[str(card["id"])] = card_meta(card, frames)
         for image in card.get("card_images", []):
             url = image.get("image_url_cropped")
             if url:
@@ -151,6 +164,8 @@ def main():
         "imgs": imgs,
         "ids": ids,
         "names": {k: v for k, v in names.items() if k in used},
+        "frames": frames,
+        "meta": {k: v for k, v in meta.items() if k in used},
         "phash": base64.b64encode(bytes(phash)).decode(),
         "color": base64.b64encode(bytes(color)).decode(),
     }
