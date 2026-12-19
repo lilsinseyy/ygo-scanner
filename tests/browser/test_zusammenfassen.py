@@ -1,4 +1,6 @@
 """Gleiche Karte in mehreren Sprachen: Liste „Nach Karte zusammenfassen“ und Besitz-Hinweis nach Scan/Preissuche."""
+import re
+
 from playwright.sync_api import expect
 
 from app import card_api
@@ -120,3 +122,48 @@ def test_besitz_hinweis_nach_der_suche(new_app):
     pg.fill("#cardName", "Kuriboh-Feld")
     pg.click("#priceButton")
     expect(besitz).to_have_text("Noch nicht in deiner Sammlung")
+
+
+def test_nach_sprache_sortieren(new_app):
+    """Sortierung „Sprache“: Deutsch, Englisch, … mit Zwischenüberschrift; zusammengefasst wird dann je Sprache."""
+    sammlung = [*SAMMLUNG, eintrag(6, "Renaissance du Monstre", REBORN, "FR", 2, 1.0, "2026-12-05T10:00:00Z")]
+    app = new_app().open({"ygo.collection": sammlung})
+    pg = app.page
+    app.tab("sammlung")
+    pg.click("#filterToggle")
+    pg.select_option("#sortCollection", "language")
+    headings = pg.locator("#collectionList > li.collection-heading")
+    expect(headings).to_have_text(["Deutsch · 3 Karten", "Englisch · 3 Karten", "Französisch · 2 Karten"])
+    expect(pg.locator("#collectionList > li")).to_have_text([
+        "Deutsch · 3 Karten", re.compile("Kuriboh"), re.compile("Spiegelkraft"), re.compile("Wiedergeburt"),
+        "Englisch · 3 Karten", re.compile("Monster Reborn"), re.compile("Monster Reborn"),
+        "Französisch · 2 Karten", re.compile("Renaissance du Monstre"),
+    ])
+
+    pg.check("#groupCollection")  # je Sprache zusammengefasst: die zwei englischen Einträge werden eine Zeile
+    expect(headings).to_have_count(3)
+    gruppe = pg.locator("#collectionList > li.card-group")
+    expect(gruppe).to_have_count(1)
+    expect(gruppe.locator(":scope > .card-info strong")).to_have_text("Monster Reborn")
+    expect(gruppe.locator(":scope > .card-info")).to_contain_text("3× Englisch")
+    expect(gruppe.locator(":scope > .card-info")).not_to_contain_text("Deutsch")
+    expect(pg.locator("#collectionList > li")).to_have_count(8)
+
+    pg.select_option("#sortCollection", "name")  # andere Sortierung: wieder über alle Sprachen, ohne Überschriften
+    expect(headings).to_have_count(0)
+    expect(pg.locator("#collectionList > li.card-group").first.locator(":scope > .card-info")).to_contain_text(
+        "3× Englisch · 2× Französisch · 1× Deutsch")
+
+
+def test_sprach_ueberschrift_nicht_doppelt_beim_nachladen(new_app):
+    viele = [eintrag(i, f"Karte {i:03d}", 1000 + i, "DE", 1, 1.0, "2026-12-01T10:00:00Z") for i in range(61)]
+    viele.append(eintrag(99, "Zz Englisch", 5000, "EN", 1, 1.0, "2026-12-01T10:00:00Z"))
+    app = new_app(init="delete window.IntersectionObserver").open({"ygo.collection": viele})
+    pg = app.page
+    app.tab("sammlung")
+    pg.click("#filterToggle")
+    pg.select_option("#sortCollection", "language")
+    headings = pg.locator("#collectionList > li.collection-heading")
+    expect(headings).to_have_text(["Deutsch · 61 Karten"])
+    pg.click("#collectionList .load-more button")
+    expect(headings).to_have_text(["Deutsch · 61 Karten", "Englisch · 1 Karte"])

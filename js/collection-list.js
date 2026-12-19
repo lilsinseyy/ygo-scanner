@@ -73,9 +73,15 @@ export function filteredCollection() {
     name: byName,
     value: (a, b) => entryValue(b) - entryValue(a) || byName(a, b),
     set: (a, b) => (a.code || '~').localeCompare(b.code || '~') || byName(a, b),
+    language: (a, b) => languageRank(a) - languageRank(b) || byName(a, b),
   };
   return list.sort(sorters[sort] ?? sorters.date);
 }
+
+// Sortierung „Sprache“: Reihenfolge wie in LANG_NAMES (Deutsch, Englisch, Französisch …)
+const LANGUAGE_ORDER = Object.keys(LANG_NAMES);
+/** @param {CollectionEntry} e */
+const languageRank = (e) => LANGUAGE_ORDER.indexOf(e.language);
 
 // Einträge der gewählten Sammlung ("Alle" = alle außer Wunschliste)
 function entriesInView() {
@@ -174,7 +180,11 @@ const groupValue = (g) => g.entries.reduce((sum, e) => sum + entryValue(e), 0);
  */
 function groupEntries(list) {
   if (!els.groupCollection.checked) return list.map((e) => ({ key: `entry:${e.id}`, entries: [e] }));
-  const keyOf = cardKeys(getCollection());
+  const cardKey = cardKeys(getCollection());
+  // nach Sprache sortiert: je Sprache zusammenfassen („Wiedergeburt“ unter Deutsch, „Monster Reborn“ unter Englisch)
+  const byLanguage = els.sortCollection.value === 'language';
+  /** @param {CollectionEntry} e */
+  const keyOf = (e) => (byLanguage ? `${cardKey(e)}|${e.language}` : cardKey(e));
   /** @type {Map<string, CollectionEntry[]>} */
   const groups = new Map();
   list.forEach((e) => {
@@ -232,7 +242,15 @@ function appendCollectionItems(from, to) {
   const { items: rows, ace, gameProfile } = collectionPage;
   els.collectionList.querySelector('.load-more')?.remove();
   const frag = document.createDocumentFragment();
-  rows.slice(from, to).forEach((g) => frag.append(rowFor(g, ace, gameProfile)));
+  const headings = els.sortCollection.value === 'language';
+  let language = from > 0 ? rows[from - 1].entries[0].language : null;
+  rows.slice(from, to).forEach((g) => {
+    if (headings && g.entries[0].language !== language) {
+      language = g.entries[0].language;
+      frag.append(languageHeading(language));
+    }
+    frag.append(rowFor(g, ace, gameProfile));
+  });
   els.collectionList.append(frag);
   const rest = rows.length - to;
   if (rest <= 0) return;
@@ -254,6 +272,13 @@ function showMoreCollection() {
   const from = collectionShown;
   collectionShown += COLLECTION_PAGE;
   appendCollectionItems(from, collectionShown);
+}
+
+// Zwischenüberschrift der Sortierung „Sprache“: „Deutsch · 12 Karten“ (Anzahl im aktuellen Filter)
+/** @param {string} language */
+function languageHeading(language) {
+  const copies = (collectionPage?.list ?? []).reduce((sum, e) => sum + (e.language === language ? e.quantity : 0), 0);
+  return el('li', `${LANG_NAMES[language] ?? language} · ${_tn(copies, '{0} Karte', '{0} Karten')}`, { class: 'collection-heading' });
 }
 
 /** @param {EntryGroup} g @param {string | null} ace @param {Profile} gameProfile */
