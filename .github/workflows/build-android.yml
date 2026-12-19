@@ -65,12 +65,15 @@ jobs:
           # mit package-lock.json: exakt die festgehaltenen Versionen (npm ci), sonst die neuesten passenden
           if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 
-      - name: Versionsliste aufheben
-        uses: actions/upload-artifact@v4
-        with:
-          name: package-lock
-          path: package-lock.json
-          retention-days: 30
+      - name: Versionsliste einchecken (einmalig, solange keine im Repo liegt)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "package-lock.json: Versionen aus Build ${GITHUB_RUN_NUMBER} festhalten [skip ci]"
+          git push origin HEAD:main
 
       - name: Web-App zusammenstellen
         run: |
