@@ -24,6 +24,7 @@ import { getProfile } from './profile.js';
 import { fitOrWiden, fitText, keepFitted, keepFittedOrWide } from './fit-text.js';
 import { entryThumb, forgetThumbs } from './entry-thumbs.js';
 import { CardViewer } from './cardview.js';
+import { cardMetaReady, levelSection, loadCardMeta, typeSection } from './card-meta.js';
 
 // Sammlungsname: erst kleiner, aber nie unter 70 % (bei großer Schrift sonst kleiner als normal);
 // passt er dann nicht, steht die Auswahl allein in der Zeile und „+“ und „⋯“ darunter
@@ -67,21 +68,42 @@ export function filteredCollection() {
 
   /** @param {CollectionEntry} a @param {CollectionEntry} b */
   const byName = (a, b) => a.name.localeCompare(b.name, 'de');
+  const sectionOf = SECTIONS[sort];
+  if (sectionOf) {
+    // Abschnitt einmal je Eintrag bestimmen (nicht bei jedem Vergleich), dann nach Abschnitt, Set-Code, Name
+    const sections = new Map(list.map((e) => [e, sectionOf(e)]));
+    const order = (/** @type {CollectionEntry} */ e) => /** @type {Section} */ (sections.get(e)).order;
+    const byCode = (/** @type {CollectionEntry} */ a, /** @type {CollectionEntry} */ b) => (sort === 'set' ? (a.code || '~').localeCompare(b.code || '~') : 0);
+    return list.sort((a, b) => order(a) - order(b) || byCode(a, b) || byName(a, b));
+  }
   /** @type {Record<string, (a: CollectionEntry, b: CollectionEntry) => number>} */
   const sorters = {
     date: (a, b) => b.added.localeCompare(a.added),
     name: byName,
     value: (a, b) => entryValue(b) - entryValue(a) || byName(a, b),
-    set: (a, b) => (a.code || '~').localeCompare(b.code || '~') || byName(a, b),
-    language: (a, b) => languageRank(a) - languageRank(b) || byName(a, b),
   };
   return list.sort(sorters[sort] ?? sorters.date);
 }
 
-// Sortierung „Sprache“: Reihenfolge wie in LANG_NAMES (Deutsch, Englisch, Französisch …)
+/* Sortierungen mit Zwischenüberschriften: Abschnitt je Eintrag (Schlüssel, Reihenfolge, Überschrift) */
+/** @typedef {import('./card-meta.js').Section} Section */
+// Sprache: Reihenfolge wie in LANG_NAMES (Deutsch, Englisch, Französisch …)
 const LANGUAGE_ORDER = Object.keys(LANG_NAMES);
-/** @param {CollectionEntry} e */
-const languageRank = (e) => LANGUAGE_ORDER.indexOf(e.language);
+/** @param {string} code */
+const setPrefix = (code) => (code.includes('-') ? code.split('-')[0].trim().toUpperCase() : '');
+/** @type {Partial<Record<string, (e: CollectionEntry) => Section>>} */
+const SECTIONS = {
+  language: (e) => ({ key: e.language, order: LANGUAGE_ORDER.indexOf(e.language), label: LANG_NAMES[e.language] ?? e.language }),
+  // Set: nach Set-Kürzel (LOB-DE005 → LOB); Einträge ohne Set-Code zuletzt
+  set: (e) => {
+    const prefix = setPrefix(e.code);
+    return { key: prefix, order: prefix ? 0 : 1, label: prefix || _t('Ohne Set-Code') };
+  },
+  level: levelSection,
+  type: typeSection,
+};
+// brauchen die Kartendatenbank (Kartenart, Stufe) – wird beim ersten Wählen geladen
+const NEEDS_CARD_DATA = new Set(['level', 'type']);
 
 // Einträge der gewählten Sammlung ("Alle" = alle außer Wunschliste)
 function entriesInView() {
@@ -154,7 +176,7 @@ let collectionShown = COLLECTION_PAGE;
 
 let collectionViewKey = '';
 
-/** @type {{ list: CollectionEntry[], items: EntryGroup[], ace: string | null, gameProfile: ReturnType<typeof getProfile> } | null} */
+/** @type {{ list: CollectionEntry[], items: EntryGroup[], ace: string | null, gameProfile: ReturnType<typeof getProfile>, copies: Map<string, number> } | null} */
 let collectionPage = null;
 
 /** @type {IntersectionObserver | null} */
@@ -181,10 +203,11 @@ const groupValue = (g) => g.entries.reduce((sum, e) => sum + entryValue(e), 0);
 function groupEntries(list) {
   if (!els.groupCollection.checked) return list.map((e) => ({ key: `entry:${e.id}`, entries: [e] }));
   const cardKey = cardKeys(getCollection());
-  // nach Sprache sortiert: je Sprache zusammenfassen („Wiedergeburt“ unter Deutsch, „Monster Reborn“ unter Englisch)
-  const byLanguage = els.sortCollection.value === 'language';
+  // mit Zwischenüberschriften: je Abschnitt zusammenfassen („Wiedergeburt“ unter Deutsch, „Monster Reborn“ unter
+  // Englisch; nach Set: LOB und SDY getrennt), damit Zeile und Überschrift dieselben Karten zählen
+  const sectionOf = SECTIONS[els.sortCollection.value];
   /** @param {CollectionEntry} e */
-  const keyOf = (e) => (byLanguage ? `${cardKey(e)}|${e.language}` : cardKey(e));
+  const keyOf = (e) => (sectionOf ? `${cardKey(e)}|${sectionOf(e).key}` : cardKey(e));
   /** @type {Map<string, CollectionEntry[]>} */
   const groups = new Map();
   list.forEach((e) => {
@@ -216,7 +239,14 @@ export function renderCollection() {
     collectionViewKey = viewKey;
     collectionShown = COLLECTION_PAGE;
   }
-  collectionPage = { list, items: groupEntries(list), ace, gameProfile };
+  // Stufe/Kartenart: erst die Kartendatenbank laden, dann zeichnen
+  if (NEEDS_CARD_DATA.has(els.sortCollection.value) && !cardMetaReady()) {
+    collectionPage = null;
+    els.collectionList.append(el('li', _t('Kartendaten werden geladen …'), { class: 'empty' }));
+    loadCardMeta().then(() => { if (NEEDS_CARD_DATA.has(els.sortCollection.value)) renderCollection(); });
+    return;
+  }
+  collectionPage = { list, items: groupEntries(list), ace, gameProfile, copies: sectionCopies(list) };
   showFilterCount();
 
   if (!list.length) {
@@ -242,12 +272,14 @@ function appendCollectionItems(from, to) {
   const { items: rows, ace, gameProfile } = collectionPage;
   els.collectionList.querySelector('.load-more')?.remove();
   const frag = document.createDocumentFragment();
-  const headings = els.sortCollection.value === 'language';
-  let language = from > 0 ? rows[from - 1].entries[0].language : null;
+  const sectionOf = SECTIONS[els.sortCollection.value];
+  // beim Nachladen: Überschrift nur, wenn der Abschnitt nicht schon auf der vorigen Seite begonnen hat
+  let current = sectionOf && from > 0 ? sectionOf(rows[from - 1].entries[0]).key : null;
   rows.slice(from, to).forEach((g) => {
-    if (headings && g.entries[0].language !== language) {
-      language = g.entries[0].language;
-      frag.append(languageHeading(language));
+    const section = sectionOf?.(g.entries[0]);
+    if (section && section.key !== current) {
+      current = section.key;
+      frag.append(sectionHeading(section));
     }
     frag.append(rowFor(g, ace, gameProfile));
   });
@@ -274,11 +306,21 @@ function showMoreCollection() {
   appendCollectionItems(from, collectionShown);
 }
 
-// Zwischenüberschrift der Sortierung „Sprache“: „Deutsch · 12 Karten“ (Anzahl im aktuellen Filter)
-/** @param {string} language */
-function languageHeading(language) {
-  const copies = (collectionPage?.list ?? []).reduce((sum, e) => sum + (e.language === language ? e.quantity : 0), 0);
-  return el('li', `${LANG_NAMES[language] ?? language} · ${_tn(copies, '{0} Karte', '{0} Karten')}`, { class: 'collection-heading' });
+// Karten je Abschnitt im aktuellen Filter – einmal je Zeichnen, nicht je Überschrift
+/** @param {CollectionEntry[]} list @returns {Map<string, number>} */
+function sectionCopies(list) {
+  const sectionOf = SECTIONS[els.sortCollection.value];
+  /** @type {Map<string, number>} */
+  const copies = new Map();
+  if (sectionOf) list.forEach((e) => { const { key } = sectionOf(e); copies.set(key, (copies.get(key) ?? 0) + e.quantity); });
+  return copies;
+}
+
+// Zwischenüberschrift: „Deutsch · 12 Karten“, „Stufe 4 · 30 Karten“, „LOB · 5 Karten“ (Anzahl im aktuellen Filter)
+/** @param {Section} section */
+function sectionHeading(section) {
+  const copies = collectionPage?.copies.get(section.key) ?? 0;
+  return el('li', `${section.label} · ${_tn(copies, '{0} Karte', '{0} Karten')}`, { class: 'collection-heading' });
 }
 
 /** @param {EntryGroup} g @param {string | null} ace @param {Profile} gameProfile */

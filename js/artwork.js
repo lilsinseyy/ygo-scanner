@@ -158,6 +158,8 @@ const fetchCardIndex = loadOnce(async () => {
     imgs: json.imgs, // Bild-ID je Artwork (alternative Artworks haben eigene)
     ids: json.ids, // Karten-ID je Artwork
     names: json.names,
+    frames: json.frames, // Kartenarten (normal, xyz, spell …) – für das Sortieren der Sammlung (card-meta.js)
+    meta: json.meta, // je Karten-ID [Nummer der Kartenart, Stufe/Rang/Link-Wert]
     generated: json.generated,
     phash: new Uint32Array(phashBytes.buffer, phashBytes.byteOffset, phashBytes.length / 4),
     color: base64Bytes(json.color),
